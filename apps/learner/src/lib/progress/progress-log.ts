@@ -87,6 +87,15 @@ export function fromWire(w: WireMemory, cardId: string): MemoryState {
   };
 }
 
+/**
+ * The time of a change made here: this phone's clock, or just after the time it already holds for the same thing. The
+ * most recent change wins on every phone (decision 0115), so a phone whose clock runs behind must not stamp the
+ * learner's latest choice earlier than the one it replaces (R391).
+ */
+export function changeAt(now: number, held: number | undefined): number {
+  return held === undefined || held < now ? now : held + 1;
+}
+
 /** A card's latest rating, whose memory after it is the card's schedule on every phone (decision 0115) */
 export function latestRating<T extends { at: number }>(ratings: readonly T[]): T | undefined {
   let last: T | undefined;

@@ -6,7 +6,14 @@ import { SYNCED_SETTINGS, type SyncedSetting } from '@fluent/shared/synced-setti
 import type { LocaleCode } from '@fluent/shared/release';
 import type { UserDb } from './storage/db.ts';
 import { transactionDone } from './storage/idb.ts';
-import { queue, queued, settingChange, winningSettings, type SettingTimes } from './progress/progress-log.ts';
+import {
+  changeAt,
+  queue,
+  queued,
+  settingChange,
+  winningSettings,
+  type SettingTimes
+} from './progress/progress-log.ts';
 import { DEFAULT_LAYOUT, readSavedLayout, type SwipeLayout } from './study/gestures.ts';
 import {
   assistedLanguageFor,
@@ -279,8 +286,9 @@ class Settings {
     this.prefs[key] = value;
     if (key === 'appearance') applyAppearance(value as Appearance);
     if (!isSynced(key)) return this.persist();
-    // A study setting goes to the learner's other phones with the time it was chosen (decision 0114)
-    const at = Date.now();
+    // A study setting goes to the learner's other phones with the time it was chosen (decision 0114), never before
+    // the choice it replaces (R391)
+    const at = changeAt(Date.now(), this.prefs.syncAt[key]);
     this.prefs.syncAt = { ...this.prefs.syncAt, [key]: at };
     await this.persist([settingChange(key, $state.snapshot(this.prefs[key]) as never, at)]);
   }

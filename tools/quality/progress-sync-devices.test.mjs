@@ -254,6 +254,82 @@ describe('progress sync between phones', () => {
     await expectConverged(world, [a, b]);
   });
 
+  it('a choice made on a phone whose clock runs behind wins on every phone, as it does on that phone (R391)', async () => {
+    const world = new World();
+    const b = await Phone.open(world, 'b');
+    const c = await Phone.open(world, 'c', -5 * MINUTE);
+    await b.setSetting('newPerDay', 5);
+    await b.setHidden('a.1', true);
+    await b.savePersonal('u-1', { note: 'first' });
+    await b.snapshot(1);
+    await b.settle();
+    await c.settle();
+    // A minute later the learner changes all four on c, whose clock still shows four minutes before b's choices
+    world.time += MINUTE;
+    await c.setSetting('newPerDay', 20);
+    await c.setHidden('a.1', false);
+    await c.savePersonal('u-1', { note: 'second' });
+    await c.snapshot(2);
+    await c.settle();
+    await b.settle();
+    for (const phone of [b, c]) {
+      const view = await phone.view();
+      expect(view.settings[0], phone.name).toBe('20');
+      expect(view.cards, phone.name).toEqual([]);
+      expect(view.personal.map((p) => JSON.parse(p).note), phone.name).toEqual(['second']);
+      expect(view.snapshots.map((s) => s.split(':')[1]), phone.name).toEqual(['2']);
+    }
+    await expectConverged(world, [b, c]);
+  });
+
+  it('a store restored to a backup from before a checkpoint still gets what a phone sent while reading it (R390)', async () => {
+    // The store's clock follows the world here, so weeks pass and it offers a checkpoint (decision 0233)
+    const world = new Account({
+      account: 'ana',
+      start: Date.now(),
+      post: async (request) => {
+        const res = await syncProgress(
+          new Request('http://fluent.test/api/v1/progress/sync', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Cookie: cookie },
+            body: JSON.stringify(request)
+          }),
+          env,
+          world.time
+        );
+        if (!res.ok) throw new Failure(res.status);
+        return res.json();
+      },
+      check: (actual, expected, label) => expect(actual, label).toEqual(expected)
+    });
+    const tables = ['progress_batches', 'checkpoint', 'checkpoint_parts'];
+    const a = await Phone.open(world, 'a');
+    const b = await Phone.open(world, 'b');
+    await b.rate('a.1', 3);
+    await b.settle();
+    const backup = Object.fromEntries(tables.map((t) => [t, server.prepare(`SELECT * FROM ${t}`).all()]));
+    // Five weeks on, a reads b's batch and folds it into a checkpoint
+    world.time += 36 * DAY;
+    await a.settle();
+    await a.sync();
+    expect(server.prepare('SELECT seq FROM checkpoint').get()?.seq).toBe(1);
+    // A new phone sends its rating while it reads the checkpoint: its cursor is the checkpoint's last batch
+    const c = await Phone.open(world, 'c');
+    await c.rate('b.7', 1);
+    await c.sync();
+    // The store goes back to its backup: that batch is there again under the same number, c's batch is gone
+    for (const [table, rows] of Object.entries(backup)) {
+      server.exec(`DELETE FROM ${table}`);
+      for (const row of rows) {
+        const columns = Object.keys(row);
+        server
+          .prepare(`INSERT INTO ${table}(${columns}) VALUES (${columns.map(() => '?')})`)
+          .run(...Object.values(row));
+      }
+    }
+    await expectConverged(world, [a, b, c]);
+  });
+
   it('a batch in a newer format waits for an update, and nothing after it is merged', async () => {
     const world = new World();
     const a = await Phone.open(world, 'a');

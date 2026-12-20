@@ -16,6 +16,8 @@ import {
 } from '../storage/db.ts';
 import { LEVEL_KEY, type Level } from './level.ts';
 import {
+  SHOWN_AT,
+  changeAt,
   latestRating,
   personalChange,
   personalQueued,
@@ -113,7 +115,10 @@ export async function saveRating(
   return saved;
 }
 
-/** A card hidden, or shown again, at `at`, and queued. Returns the card as saved. */
+/**
+ * A card hidden, or shown again, at `at` or just after the time of the card's latest hide or show, and queued
+ * (R391). Returns the card as saved.
+ */
 export async function saveVisibility(
   db: UserDb,
   id: string,
@@ -123,12 +128,20 @@ export async function saveVisibility(
   const tx = db.tx(['cards', 'meta'], 'readwrite');
   const cards = tx.objectStore('cards');
   const deleted = readDeleted(tx.objectStore('meta'), id);
+  const shownAt = tx.objectStore('meta').get(SHOWN_AT + id);
   const stored = cards.get(id);
   let card: CardState | undefined;
   await afterRead(tx, stored, () => {
-    const memory = (stored.result as CardState | undefined)?.memory ?? null;
-    card = putCard(cards, { id, memory, hidden, ...(hidden ? { hiddenAt: at } : {}), updatedAt: at }, deleted);
-    queueShown(tx, id, hidden, at);
+    const now = stored.result as CardState | undefined;
+    const held = (shownAt.result as number | undefined) ?? (now?.hidden ? (now.hiddenAt ?? now.updatedAt) : undefined);
+    const savedAt = changeAt(at, held);
+    const memory = now?.memory ?? null;
+    card = putCard(
+      cards,
+      { id, memory, hidden, ...(hidden ? { hiddenAt: savedAt } : {}), updatedAt: savedAt },
+      deleted
+    );
+    queueShown(tx, id, hidden, savedAt);
   });
   return card;
 }
@@ -175,26 +188,43 @@ export async function saveUndoRating(
   return card;
 }
 
-/** Today's recall estimate for Progress, with its time: the latest of a day wins across phones */
-export async function saveSnapshot(db: UserDb, snapshot: Required<Snapshot>): Promise<void> {
+/**
+ * Today's recall estimate for Progress, with its time: the latest of a day wins across phones, so it is saved after
+ * the day's estimate already held (R391). Returns the estimate as saved.
+ */
+export async function saveSnapshot(db: UserDb, snapshot: Required<Snapshot>): Promise<Required<Snapshot>> {
   const tx = db.tx(['snapshots', 'meta'], 'readwrite');
-  tx.objectStore('snapshots').put(snapshot);
-  queue(tx, snapshotChange(snapshot));
-  await transactionDone(tx);
+  const snapshots = tx.objectStore('snapshots');
+  const held = snapshots.get(snapshot.day);
+  const saved = { ...snapshot };
+  await afterRead(tx, held, () => {
+    saved.at = changeAt(snapshot.at, (held.result as Snapshot | undefined)?.at);
+    snapshots.put(saved);
+    queue(tx, snapshotChange(saved));
+  });
+  return saved;
 }
 
-/** A personal expression saved, new or changed, and queued; `outbox` also sends it to the editor */
+/**
+ * A personal expression saved, new or changed, and queued, after the time of the version already held (R391);
+ * `outbox` also sends it to the editor. Returns it as saved.
+ */
 export async function savePersonal(
   db: UserDb,
   record: PersonalExpression,
   outbox?: OutboxRecord
 ): Promise<PersonalExpression> {
-  const saved = personalQueued(record);
   const tx = db.tx(['personal', 'outbox', 'meta'], 'readwrite');
-  tx.objectStore('personal').put(saved);
-  if (outbox) tx.objectStore('outbox').put(outbox);
-  queue(tx, personalChange(saved));
-  await transactionDone(tx);
+  const personal = tx.objectStore('personal');
+  const held = personal.get(record.id);
+  let saved = personalQueued(record);
+  await afterRead(tx, held, () => {
+    const updatedAt = changeAt(record.updatedAt, (held.result as PersonalExpression | undefined)?.updatedAt);
+    saved = personalQueued({ ...record, updatedAt });
+    personal.put(saved);
+    if (outbox) tx.objectStore('outbox').put(outbox);
+    queue(tx, personalChange(saved));
+  });
   return saved;
 }
 

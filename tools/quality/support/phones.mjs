@@ -8,6 +8,8 @@ import { UserDb } from '../../../apps/learner/src/lib/storage/db.ts';
 import { dayKey } from '../../../apps/learner/src/lib/local-day.ts';
 import { review } from '../../../apps/learner/src/lib/study/scheduler.ts';
 import {
+  SHOWN_AT,
+  changeAt,
   later,
   queue,
   settingChange,
@@ -179,8 +181,9 @@ export class Phone {
   }
 
   async setHidden(card, hidden) {
-    const at = this.now();
-    await saveVisibility(this.db, card, hidden, at);
+    await saveVisibility(this.db, card, hidden, this.now());
+    // The time it was saved with: after the card's latest hide or show, if this phone's clock is behind (R391)
+    const at = await this.db.meta(SHOWN_AT + card);
     const seen = this.world.hides.get(card);
     const mine = { at, hidden };
     if (!seen || at > seen.at || (at === seen.at && hidden && !seen.hidden)) this.world.hides.set(card, mine);
@@ -204,11 +207,11 @@ export class Phone {
       updatedAt: at
     };
     delete record.loggedAt;
-    await savePersonal(this.db, record);
+    const saved = await savePersonal(this.db, record);
     this.expectPersonal(id, {
       k: 'personal',
       id,
-      at,
+      at: saved.updatedAt,
       item: {
         term: record.term,
         meaning: record.meaning,
@@ -235,8 +238,8 @@ export class Phone {
 
   /** A study setting chosen here, saved with its time and queued in one transaction, as Settings does */
   async setSetting(key, value) {
-    const at = this.now();
     const stored = (await this.db.meta('settings')) ?? {};
+    const at = changeAt(this.now(), stored.syncAt?.[key]);
     const tx = this.db.tx(['meta'], 'readwrite');
     tx.objectStore('meta').put({ ...stored, [key]: value, syncAt: { ...stored.syncAt, [key]: at } }, 'settings');
     const change = settingChange(key, value, at);
@@ -250,9 +253,8 @@ export class Phone {
   }
 
   async snapshot(estimate) {
-    const at = this.now();
-    const day = dayKey(at);
-    await saveSnapshot(this.db, { day, estimate, studied: 3, at });
+    const day = dayKey(this.now());
+    const { at } = await saveSnapshot(this.db, { day, estimate, studied: 3, at: this.now() });
     const change = { k: 'snapshot', day, at, estimate, studied: 3 };
     const seen = this.world.snapshots.get(day);
     this.world.snapshots.set(day, seen ? later(seen, change) : change);
