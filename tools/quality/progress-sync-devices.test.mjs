@@ -43,15 +43,19 @@ afterEach(() => {
   shared.close();
 });
 
-/** The Worker's answer to a request, as the app's api() sees it: JSON, or a Failure with the status */
-async function post(request) {
+/**
+ * The Worker's answer to a request, as the app's api() sees it: JSON, or a Failure with the status. `now` is the
+ * store's clock, when a test lets weeks pass for it too.
+ */
+async function post(request, now = Date.now()) {
   const res = await syncProgress(
     new Request('http://fluent.test/api/v1/progress/sync', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Cookie: cookie },
       body: JSON.stringify(request)
     }),
-    env
+    env,
+    now
   ).catch((err) => {
     if (typeof err?.status === 'number') throw new Failure(err.status);
     throw err;
@@ -60,15 +64,32 @@ async function post(request) {
   return res.json();
 }
 
-/** Ana's account, with phones that sync through the Worker above */
+/** Ana's account, with phones that sync through the Worker above. With `storeClock`, the store's time is the world's. */
 class World extends Account {
-  constructor() {
+  constructor({ storeClock = false } = {}) {
     super({
       account: 'ana',
       start: START,
-      post,
+      post: (request) => post(request, storeClock ? this.time : undefined),
       check: (actual, expected, label) => expect(actual, label).toEqual(expected)
     });
+  }
+}
+
+/** A copy of every table in Ana's store, as a backup holds it */
+function backUp() {
+  const tables = server.prepare("SELECT name FROM sqlite_master WHERE type='table'").all();
+  return tables.map(({ name }) => ({ name, rows: server.prepare(`SELECT * FROM ${name}`).all() }));
+}
+
+/** Ana's store goes back to a backup: everything saved after it is lost */
+function restore(backup) {
+  for (const { name, rows } of backup) {
+    server.exec(`DELETE FROM ${name}`);
+    for (const row of rows) {
+      const columns = Object.keys(row);
+      server.prepare(`INSERT INTO ${name}(${columns}) VALUES (${columns.map(() => '?')})`).run(...Object.values(row));
+    }
   }
 }
 
@@ -308,12 +329,11 @@ describe('progress sync between phones', () => {
       },
       check: (actual, expected, label) => expect(actual, label).toEqual(expected)
     });
-    const tables = ['progress_batches', 'checkpoint', 'checkpoint_parts'];
     const a = await Phone.open(world, 'a');
     const b = await Phone.open(world, 'b');
     await b.rate('a.1', 3);
     await b.settle();
-    const backup = Object.fromEntries(tables.map((t) => [t, server.prepare(`SELECT * FROM ${t}`).all()]));
+    const backup = backUp();
     // Five weeks on, a reads b's batch and folds it into a checkpoint
     world.time += 36 * DAY;
     await a.settle();
@@ -324,16 +344,32 @@ describe('progress sync between phones', () => {
     await c.rate('b.7', 1);
     await c.sync();
     // The store goes back to its backup: that batch is there again under the same number, c's batch is gone
-    for (const [table, rows] of Object.entries(backup)) {
-      server.exec(`DELETE FROM ${table}`);
-      for (const row of rows) {
-        const columns = Object.keys(row);
-        server
-          .prepare(`INSERT INTO ${table}(${columns}) VALUES (${columns.map(() => '?')})`)
-          .run(...Object.values(row));
-      }
-    }
+    restore(backup);
     await expectConverged(world, [a, b, c]);
+  });
+
+  it('a phone away since before a restore sends its lost batches again, also once the account folded a checkpoint past its cursor (R392)', async () => {
+    cookie = (await openSession(env, 'ana', START, 'code')).split(';')[0];
+    const world = new World({ storeClock: true });
+    const a = await Phone.open(world, 'a');
+    const b = await Phone.open(world, 'b');
+    const backup = backUp();
+    world.time += MINUTE;
+    await b.rate('a.1', 3);
+    await b.settle();
+    // The store goes back to the backup: b's batch, number 1, is lost, and b is away for weeks
+    restore(backup);
+    for (const card of ['a.2', 'b.7']) {
+      world.time += MINUTE;
+      await a.rate(card, 3);
+      await a.settle();
+    }
+    // a's two batches took numbers 1 and 2. Weeks later a folds them into a checkpoint (decision 0233), past b's cursor
+    world.time += 36 * DAY;
+    await a.rate('c:3', 3);
+    await a.settle();
+    expect(server.prepare('SELECT seq FROM checkpoint').all()).toEqual([{ seq: 2 }]);
+    await expectConverged(world, [a, b], { folded: true, restored: [b] });
   });
 
   it('a batch in a newer format waits for an update, and nothing after it is merged', async () => {
