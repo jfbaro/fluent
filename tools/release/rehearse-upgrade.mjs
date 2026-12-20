@@ -22,7 +22,7 @@ import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, rmSync, s
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { ROOT } from '../local-files.mjs';
+import { ROOT, unlinkOnly } from '../local-files.mjs';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 const { values } = parseArgs({
@@ -50,7 +50,13 @@ const env = {
   REHEARSAL_ROLLBACK: rollback ? '1' : '',
   REHEARSAL_SETUP_CAN_STALL: SETUP_CAN_STALL.has(generation) ? '1' : ''
 };
-const run = (cwd, cmd, args) => execFileSync(cmd, args, { cwd, env, stdio: 'inherit' });
+// Keep both halves' diagnostics in the checkout. The upload step cannot see a host-only temporary path.
+const run = (cwd, cmd, args) =>
+  execFileSync(cmd, args, {
+    cwd,
+    env: cwd === base ? { ...env, WRANGLER_LOG: join(ROOT, 'build/rehearsal-base.log') } : env,
+    stdio: 'inherit'
+  });
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:8787';
 const answers = () =>
@@ -65,6 +71,7 @@ for (const own of ['worker/.wrangler', 'worker/.dev.vars'])
     throw new Error(`${own} exists here: run the rehearsal in a fresh clone or worktree, as CI does`);
 
 // 1. The base release, with its own code, helpers and Worker
+mkdirSync(join(ROOT, 'build'), { recursive: true });
 if (existsSync(base)) run(ROOT, 'git', ['worktree', 'remove', '--force', base]);
 rmSync(work, { recursive: true, force: true });
 mkdirSync(work, { recursive: true });
@@ -81,6 +88,8 @@ run(base, 'npx', [
   '-c',
   'tests/browser/playwright.config.ts',
   'upgrade-base.spec.ts',
+  '--output',
+  join(ROOT, 'build/rehearsal-base'),
   `--project=${values.project}`,
   '--retries=0',
   '--reporter=list'
@@ -89,8 +98,15 @@ run(base, 'npx', [
 // 2. This commit over the same database, objects and secrets, as a deploy over production. The base's Worker must
 // have let go of the address first.
 for (let i = 0; i < 30 && (await answers()); i++) await sleep(1000);
-for (const shared of ['worker/.wrangler', 'worker/.dev.vars']) {
-  rmSync(join(ROOT, shared), { force: true });
-  symlinkSync(join(base, shared), join(ROOT, shared));
+const links = [];
+try {
+  for (const shared of ['worker/.wrangler', 'worker/.dev.vars']) {
+    const path = join(ROOT, shared);
+    unlinkOnly(path);
+    symlinkSync(join(base, shared), path);
+    links.push(path);
+  }
+  run(ROOT, 'npx', ['playwright', 'test', '-c', 'tests/upgrade/playwright.config.ts', `--project=${values.project}`]);
+} finally {
+  for (const link of links) unlinkOnly(link);
 }
-run(ROOT, 'npx', ['playwright', 'test', '-c', 'tests/upgrade/playwright.config.ts', `--project=${values.project}`]);
