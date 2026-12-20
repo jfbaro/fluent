@@ -663,6 +663,9 @@ test.describe('what each swipe did (decision 0020)', () => {
   test('a swipe up rises from the middle as Mastered, in the tone of a rating you knew', async ({
     learner: { page }
   }) => {
+    // Up is the card's only while its text fits (0095), as in the other vertical swipes
+    await page.setViewportSize(WHOLE_IPHONE_15);
+    await expect(page.locator('article.card.text-scrolls'), 'the text fits').toHaveCount(0);
     await cardAtRest(page);
     await swipeCard(page, 0, -240, { settle: 0 });
     await expect(results(page)).toHaveText('Mastered');

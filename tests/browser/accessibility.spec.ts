@@ -127,6 +127,33 @@ test(
   }
 );
 
+test(
+  'a keyboard can scroll the paused listening list on a small phone (R382)',
+  { tag: '@regression' },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await signIn(page, uniqueEmail('a11y-listen-small'));
+    await saveMisses(page, (await recordedCards(page)).slice(0, 5));
+    await page.goto('/listen');
+    await page.getByRole('button', { name: 'Play my list' }).click();
+    await page.getByRole('button', { name: 'Skip intro' }).click();
+    await page.getByRole('button', { name: 'Pause', exact: true }).click();
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await page.getByRole('button', { name: 'Start from the beginning' }).waitFor();
+    const scroll = page.locator('.screen .scroll.setup');
+    expect(await scroll.evaluate((node) => node.scrollHeight > node.clientHeight), 'more than the phone shows').toBe(
+      true
+    );
+    expect(await violations(page)).toEqual([]);
+    await expect(scroll).toHaveAccessibleName('Your listening list');
+    await page.getByRole('button', { name: 'Listening settings' }).focus();
+    await page.keyboard.press('Tab');
+    await expect(scroll).toBeFocused();
+    await page.keyboard.press('PageDown');
+    await expect.poll(() => scroll.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+  }
+);
+
 test('Translation assistance: Explanations with the switch on, and the back of a card in English and translated, Day and Night (decision 0118)', async ({
   learner: { page }
 }) => {

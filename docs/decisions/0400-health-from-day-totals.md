@@ -39,7 +39,10 @@ Keeping the group costs each report written. Measured on local D1 with a fault i
 the small lists the trigger builds. On the free plan the 100,000 rows written a day stay the first D1 limit (about
 3,800 new reports a day instead of 4,300). On the paid plan, at a million reports a day, the extra reads stay inside
 the 25 billion a month it includes, and the 3 extra writes a report cost about US$90 a month (US$1 per million rows),
-beside about US$640 for the 23 rows a report already writes. The action budget for the first sign-in rises from 240 to 360 rows read and from 53 to 56 written.
+beside about US$640 for the 23 rows a report already writes. The action budget for the first sign-in rises from 240 to 390 rows read and from 53 to 57 written.
+Measured on main 8077c1b and on this change in the same container: 203 to 352 rows read, 53 to 57 written. GitHub's
+runner read 34 rows more than the container on main, so the budget expects about 386 there; the next Full run confirms
+it. Admin › People reads 53 rows instead of 1,001 (decision 0401).
 
 Exporting a month for a million daily learners still means about 30,000 pages: the export stays a tool for small
 samples.

@@ -16,10 +16,12 @@
   import Sheet from './Sheet.svelte';
   import { toast } from './Toast.svelte';
   import { fluentOrigin } from '../lib/address.ts';
+  import { app } from '../lib/app.svelte.ts';
   import { homeScreen } from '../lib/platform/home-screen.svelte.ts';
   import { usage } from '../lib/usage/usage.ts';
   import { t } from '../lib/i18n/i18n.svelte.ts';
   import { loadOnce } from '../lib/load-once.ts';
+  import { sw } from '../lib/release/sw-client.svelte.ts';
   import {
     androidMenuBrowser,
     homeScreenPath,
@@ -77,11 +79,18 @@
   /** Under this height the drawing would be too small to read beside the steps, and the plain list stays */
   const ROOM_QUERY = '(min-height: 620px)';
   const InstallScene = loadOnce(() => import('./InstallScene.svelte'));
-  /** Decided as the sheet opens: the drawing, or the plain list */
-  const wanted = $derived(
-    homeScreen.guideOpen && guide !== null && !prefersReducedMotion() && matchMedia(ROOM_QUERY).matches
-  );
   let Scene = $state<typeof import('./InstallScene.svelte').default | null>(null);
+  /**
+   * Decided as the sheet opens: the drawing, or the plain list. Offline the drawing is tried only once the release is
+   * on the phone: before that its file cannot come, and the failed load would only swap the sheet's content (R381).
+   */
+  const wanted = $derived(
+    homeScreen.guideOpen &&
+      guide !== null &&
+      !prefersReducedMotion() &&
+      matchMedia(ROOM_QUERY).matches &&
+      (app.online || sw.status.offlineReady || Scene !== null)
+  );
   /** A drawing that could not load (an old cache, no network) leaves the plain list, which says the same */
   let failed = $state(false);
   $effect(() => {

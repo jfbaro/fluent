@@ -1266,6 +1266,15 @@ test(
           },
           { capture: true, once: true }
         );
+        // CI's WebKit can refuse a copy made a moment ago (R33). The new one is then known to be refused, the player
+        // lets the previous one go and tries a fresh copy.
+        el.addEventListener(
+          'error',
+          () => {
+            if (!events.includes('ready') && !events.includes('waiting')) events.push('refused');
+          },
+          { capture: true }
+        );
         URL.revokeObjectURL = (url) => {
           if (url === previous) events.push('released');
           revoke(url);
@@ -1276,16 +1285,23 @@ test(
     const handoff = await watch();
     await page.getByRole('button', { name: 'Next expression' }).click();
     await expect(page.getByText('2 of 12 expressions')).toBeVisible();
-    await expect.poll(() => handoff.jsonValue()).toHaveLength(2);
-    expect(await handoff.jsonValue()).toEqual(['ready', 'released']);
+    await expect.poll(() => handoff.jsonValue()).toEqual(expect.arrayContaining(['ready', 'released']));
+    // Let go of only once the new recording has loaded or was refused
+    expect(['ready', 'refused']).toContain((await handoff.jsonValue())[0]);
     await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
 
     // Hold the next metadata event. A learner can leave mid-switch without retaining either recording.
     const interrupted = await watch(true);
     await page.getByRole('button', { name: 'Next expression' }).click();
-    await expect.poll(() => interrupted.jsonValue()).toEqual(['waiting']);
+    await expect.poll(() => interrupted.jsonValue()).toContain('waiting');
+    // While the new one waits, the previous stays, unless a refused copy already let it go
+    const held = await interrupted.jsonValue();
+    expect(
+      held[0] === 'refused' || held.join() === 'waiting',
+      `released while the new one waited: ${held.join(', ')}`
+    ).toBe(true);
     await page.getByRole('button', { name: 'Pause and go back', exact: true }).click();
     await openTab(page, 'Study');
-    await expect.poll(() => interrupted.jsonValue()).toEqual(['waiting', 'released']);
+    await expect.poll(() => interrupted.jsonValue()).toEqual(expect.arrayContaining(['waiting', 'released']));
   }
 );
