@@ -19,8 +19,8 @@ import { runs, timeLimit } from './property-runs.ts';
 const START = Date.UTC(2026, 11, 1, 9);
 const PERSONAL = ['u-a', 'u-b'];
 const FAULTS = ['none', 'none', 'none', 'request lost', 'answer lost', 'sent twice', 'refused'] as const;
-/** The store's tables that a restore from an older backup takes back; sign-in sessions are another matter */
-const PROGRESS_TABLES = ['progress_batches', 'checkpoint', 'checkpoint_parts', 'upload_limit'];
+/** A restore from an older backup takes back every table of the store, whatever it holds; sign-in is another matter */
+const SIGN_IN_TABLES = new Set(['sessions', 'legacy_closed']);
 
 const phone = fc.nat(2);
 /** What learners do and what goes wrong on the way, with every phone's clock right */
@@ -85,24 +85,35 @@ async function account(skews: readonly number[]) {
     start: START,
     // The store's clock is the world's: weeks pass for it too
     post: async (request: unknown) => {
-      const res = await syncProgress(
-        new Request('http://fluent.test/api/v1/progress/sync', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Cookie: cookie },
-          body: JSON.stringify(request)
-        }),
-        env as never,
-        world.time
-      ).catch((err: { status?: number }) => {
-        if (typeof err?.status === 'number') throw new Failure(err.status);
-        throw err;
-      });
-      if (!res.ok) throw new Failure(res.status);
-      return res.json();
+      const send = async () => {
+        const res = await syncProgress(
+          new Request('http://fluent.test/api/v1/progress/sync', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Cookie: cookie },
+            body: JSON.stringify(request)
+          }),
+          env as never,
+          world.time
+        ).catch((err: { status?: number }) => {
+          if (typeof err?.status === 'number') throw new Failure(err.status);
+          throw err;
+        });
+        if (!res.ok) throw new Failure(res.status);
+        return res.json();
+      };
+      try {
+        return await send();
+      } catch (err) {
+        if (!(err instanceof Failure) || err.status !== 401) throw err;
+        // Away for longer than a session lasts: the learner signs in again, and the same request goes
+        cookie = await signIn();
+        return send();
+      }
     },
     check: (actual: unknown, wanted: unknown, label: string) => expect(actual, label).toEqual(wanted)
   });
-  const cookie = (await openSession(env as never, 'ana', START, 'code')).split(';')[0]!;
+  const signIn = async () => (await openSession(env as never, 'ana', world.time, 'code')).split(';')[0]!;
+  let cookie = await signIn();
   const phones = [] as Phone[];
   for (const [i, skew] of skews.entries()) phones.push(await Phone.open(world, 'abc'[i]!, skew));
   const server = stores.sql('ana');
@@ -175,7 +186,9 @@ async function play(steps: readonly Step[], skews: readonly number[]) {
             break;
           case 'backup':
             backup = Object.fromEntries(
-              PROGRESS_TABLES.map((table) => [table, server.prepare(`SELECT * FROM ${table}`).all()])
+              (server.prepare("SELECT name FROM sqlite_master WHERE type='table'").all() as { name: string }[])
+                .filter(({ name }) => !SIGN_IN_TABLES.has(name))
+                .map(({ name }) => [name, server.prepare(`SELECT * FROM ${name}`).all()])
             );
             break;
           case 'restore':
