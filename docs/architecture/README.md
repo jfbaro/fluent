@@ -239,8 +239,8 @@ crashes, failed launches, saves, audio, worker ──fault()──┘ (kind, one
                                              ▼
                       D1 changes ──> anonymous counts ──> scheduled snapshots in Workers Analytics Engine
                       Verified SQL results + later D1 changes ──> Overview, Usage and Coming back
-                      D1 only ──> stopped list, named learner pages and export
-                      GET /api/v1/admin/health ──> Admin › Health (faults by release, browser and system; storage)
+                      D1 only ──> stopped list, named learner pages and export (pages of 1,000 reports)
+                      D1 day groups ──> GET /api/v1/admin/health ──> Admin › Health (faults by release, browser and system; storage)
 ```
 
 The [Admin read path](system-diagrams.md#admin-totals) checks the digest and
@@ -251,7 +251,7 @@ when a learner enters its denominator. A phone's latest reported settings count 
 Faults (decision 0116): `lib/usage/faults.ts` keeps an error's one-word name and the first place in Fluent's own scripts
 its stack names; `lib/usage/last-run.ts` keeps a small record in localStorage that tells the next launch whether the last
 one crashed on screen or never showed its first screen; the service worker keeps its own faults in `fluent-usage`
-for the app to count. `worker/src/operations/alerts.ts` adds the site’s incident list from settings. `worker/src/usage/health.ts` builds the Health report from `usage_days`, `usage_totals`, `cleanup_runs` and `issue_attempts`.
+for the app to count. `worker/src/operations/alerts.ts` adds the site’s incident list from settings. `worker/src/usage/health.ts` builds the Health report from one `health` group a day and each phone's latest labels in `admin_counts` (migration 0016, [0400](../decisions/0400-health-from-day-totals.md)), fault counts of days closed before 0016 in `usage_totals`, `cleanup_runs` and `issue_attempts`. It never reads a phone report.
 Every ten minutes, reminders run first. Daily cleanup starts from 06:00 UTC. Close a day and preserve return dates in the same D1 batch as its first delete. [0236](../decisions/0236-daily-cleanup.md) sets each cutoff.
 
 `lib/usage/frames.ts` measures frame pacing during swipes, screen changes and library scroll with a

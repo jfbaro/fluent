@@ -19,6 +19,7 @@
   import Shares from '../components/Shares.svelte';
   import { issues } from '../lib/strings.ts';
   import { api } from '../lib/api.ts';
+  import { exportUsage, saveFile } from '../lib/usage-export.ts';
   import { clearError } from '../lib/feedback.svelte.ts';
   import {
     formatCount,
@@ -77,6 +78,21 @@
     const total = c(s, `frames.${kind}.total`);
     return total ? formatShare(total - c(s, `frames.${kind}.slow`), total) : '–';
   };
+
+  let exported = $state<number | null>(null);
+  /** The export comes a page at a time (decision 0400); the file is the same JSON list as before */
+  async function download(period: number) {
+    exported = 0;
+    clearError();
+    try {
+      const { file, name } = await exportUsage(period, (rows) => (exported = rows));
+      saveFile(file, name);
+    } catch (err) {
+      fail(err, () => download(period));
+    } finally {
+      exported = null;
+    }
+  }
 
   const totals = $derived(report?.totals);
   const reviewCount = $derived(reviews(totals));
@@ -190,7 +206,9 @@
         options={PERIODS.map((p) => ({ value: p, label: `${p} days` }))}
       />
     </div>
-    <a class="button" href="/api/v1/admin/usage/export?days={days}" download>Export JSON</a>
+    <button class="button" disabled={exported !== null} onclick={() => download(days)}>
+      {exported === null ? 'Export JSON' : `Exporting ${formatCount(exported)} days…`}
+    </button>
   {/snippet}
 </PageHeader>
 

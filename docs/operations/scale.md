@@ -973,7 +973,7 @@ With the first phone upload in the action cost test, the original and fallback
 Usage reads were 1,008 and 147. First install rose from 32 reads and 31 writes
 to as many as 237 reads and 53 writes, including the upload. Recheck the D1
 write allowance before increasing sign-ups. Opening the study card offline
-still makes no request.
+still makes no request. Health's day groups ([0400](../decisions/0400-health-from-day-totals.md)) raise that first install to 352 reads and 56 writes, and keep Health at 10 rows read at any size.
 
 A separate local test used one million learner accounts across 365 sign-up
 dates and one administrator. Every learner had one phone reporting three

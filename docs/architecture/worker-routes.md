@@ -42,7 +42,7 @@ have distinct [cache rules](cache-offline-release-spec.md).
 | GET | `/api/v1/health` | Public, rate limited | Database probe. Only `{ok:true}` on success. |
 | POST | `/api/v1/publish/check` | Publisher token | Outside release check result, a boolean. Never grants a staging pass. |
 | POST, PUT, DELETE | `/api/v1/admin/alerts` | Google owner | Check, register or remove the supplied push endpoint. Never list devices. |
-| GET | `/api/v1/admin/health` | Admin | Release health, recent issue attempts, cleanup status and owner alerts |
+| GET | `/api/v1/admin/health` | Admin | Release health from one group a day (0400), recent issue attempts, cleanup status and owner alerts |
 | POST | `/api/v1/progress/sync` | Session, own account only | Batches and format 2 checkpoint pages. The 280,000 byte limit also covers a checkpoint proposal. |
 | POST | `/api/v1/publish/reset-check-account` | Staging host and publish token | Clear only the designated staging test learner’s progress (0234). |
 | POST | `/api/v1/usage` | Session, 48 per day | Up to 14 daily summaries per request, up to 30 UTC days back. Returns accepted revisions and the diagnostics switch. |
@@ -56,7 +56,7 @@ have distinct [cache rules](cache-offline-release-spec.md).
 | GET, POST | `/api/v1/admin/publications[/:gen/republish]` | Admin | History and rollback |
 | GET | `/api/v1/admin/usage?days=7\|30\|90` | Admin | Verified totals, Coming back, stopped list and learner details for lists up to 100 (0237) |
 | GET | `/api/v1/admin/usage/learners?days=30&offset=0` | Admin | Up to 100 learners by reviews, same periods as Usage, at most 30 days of named activity |
-| GET | `/api/v1/admin/usage/export?days=7\|30\|90` | Admin | Raw daily summaries as a JSON download, capped at 30 days |
+| GET | `/api/v1/admin/usage/export?days=7\|30\|90[&after=]` | Admin | Raw daily summaries, capped at 30 days, in pages of 1,000 oldest day first; pass `next` as `after` until it is null. The admin joins the pages into one file (0400) |
 | GET | `/api/v1/admin/support` | Admin | Ko-fi totals and latest supporters |
 | GET | `/api/v1/admin/audit` | Admin | Last 100 administrative events |
 | GET, POST | `/api/v1/admin/promotion` | Admin, staging only | Publish to production (decisions 0081, 0261): what staging serves, its pass, the checks and the last run; POST `{ commit }` asks GitHub to run the publish for that commit and its release once every check says yes. The owner approves the run on GitHub |

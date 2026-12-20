@@ -128,6 +128,8 @@ flowchart TB
   Publish --> Check[Check owner alerts]
   Runs --> Health[Admin Health]
   Totals --> Health
+  Upload[Each usage report] -->|Signed change| Groups[(One Health group a day)]
+  Groups --> Health
   Alarm[Per-account alarm] --> End[Expire old sessions in LearnerStore]
   Phone[Report an issue] --> Form[Public GitHub form]
   Phone --> Tap[Local retry key per tap]

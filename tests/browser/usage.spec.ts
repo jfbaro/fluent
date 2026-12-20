@@ -1,6 +1,15 @@
 /** Usage statistics (decision 0011): counted on the phone, kept while offline, uploaded, reported to the admin. */
+import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { localCount, localUsageDays, offlineReady, showMeaning, swipeCard, wait } from '../support/fluent.ts';
+import {
+  localCount,
+  localUsageDays,
+  offlineReady,
+  showMeaning,
+  swipeCard,
+  wait,
+  type Call
+} from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 /** Forgets when the last upload happened, so the next chance to upload takes it */
@@ -21,6 +30,20 @@ const makeUploadDue = (page: Page) =>
   );
 
 /** The card turns over in DUR_TURN_MS and ignores taps on its buttons until it has landed */
+/** Every page of the admin's usage export for the week (decision 0400), joined as the file the admin saves */
+async function exportedWeek(call: Call) {
+  const rows: { email: string; data: { faults?: { where: string }[]; context: { browser?: string; os?: string } } }[] =
+    [];
+  for (let after = ''; ;) {
+    const page = await call('GET', '/api/v1/admin/usage/export?days=7' + (after ? '&after=' + after : ''));
+    expect(page.status).toBe(200);
+    const { rows: more, next } = page.json();
+    rows.push(...more);
+    if (!next) return rows;
+    after = encodeURIComponent(next);
+  }
+}
+
 const landed = async (page: Page) => {
   await expect(page.locator('article.card .meaning')).toBeVisible();
   await wait(500);
@@ -105,14 +128,21 @@ test(
     const dayparts = ['morning', 'afternoon', 'evening', 'night'].map((p) => c[`daypart.${p}`] ?? 0);
     expect(dayparts.reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(1);
 
-    const exported = await admin.call('GET', '/api/v1/admin/usage/export?days=7');
-    expect(exported.status).toBe(200);
-    expect(exported.headers['content-disposition']).toContain('attachment');
-    expect(JSON.parse(exported.body).length).toBeGreaterThan(0);
+    expect((await exportedWeek(admin.call)).some((row) => row.email === email)).toBe(true);
 
     await admin.page.goto('/admin/#usage');
     await admin.page.reload();
     await expect(admin.page.getByText('Reviews per day')).toBeVisible();
+    // The button joins the export's pages into one file
+    await admin.page.getByRole('radio', { name: '7 days' }).click();
+    const [download] = await Promise.all([
+      admin.page.waitForEvent('download'),
+      admin.page.getByRole('button', { name: 'Export JSON' }).click()
+    ]);
+    expect(download.suggestedFilename()).toMatch(/^fluent-usage-\d{4}-\d{2}-\d{2}-7d\.json$/);
+    const saved = JSON.parse(readFileSync(await download.path(), 'utf8')) as { email: string }[];
+    expect(saved.some((row) => row.email === email)).toBe(true);
+    await admin.page.getByRole('radio', { name: '30 days' }).click();
     // With more than 100 accounts the summary omits the list (0237). Read the same week through
     // the visible controls, stopping as soon as the synthetic learner is in a response.
     const rows: { email: string; reviews: number }[] = report.learners;
@@ -341,10 +371,7 @@ test.describe('faults (decision 0116)', () => {
 
     // What the server kept, from the admin's export: Safari lets a test see a page's requests only while no service
     // worker controls it, so the upload itself cannot be watched there
-    const stored = JSON.parse((await admin.call('GET', '/api/v1/admin/usage/export?days=7')).body) as {
-      email: string;
-      data: { faults?: { where: string }[]; context: { browser?: string; os?: string } };
-    }[];
+    const stored = await exportedWeek(admin.call);
     const day = stored.find((r) => r.email === email && r.data.faults?.some((f) => f.where === `${file}:1:2345`));
     expect(day, 'the day with the fault').toBeTruthy();
     expect(day!.data.context.browser).toMatch(/^[a-z][a-z-]+( \d+)?$/);

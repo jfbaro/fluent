@@ -118,7 +118,7 @@ it('closes 100 days in small transactions, preserves 90-day reports and return d
   const after = await report();
   for (const key of ['daily', 'totals', 'platforms', 'plans', 'cohorts', 'stopped'])
     expect(after[key], key).toEqual(before[key]);
-  expect((await (await usageExport(f.env, url)).json()).length).toBe(60);
+  expect((await (await usageExport(f.env, url)).json()).rows.length).toBe(60);
   const health = await (await healthReport(f.env, url)).json();
   expect(health.releases.find((r) => r.key === '11').problems.saves).toBe(180);
   expect(health.cleanup.overdue).toBe(false);
@@ -183,7 +183,8 @@ it('a crash at each statement boundary, overlapping runs and a repeated run conv
     expect(await finish(f, overlap)).toBe(hash);
     f.db.close();
   }
-});
+  // Thirty interrupted runs over a database whose every report also feeds Health's day groups (0400)
+}, 20_000);
 it('an expired lease can resume and a legacy upload cannot recreate a closed day', async () => {
   const f = fixture();
   f.run('INSERT INTO cleanup_runs(day,started_at,lease_until) VALUES (?,?,?)', ago(0), NOW - 100000, NOW + 1);
