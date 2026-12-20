@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SecurityReport } from '@fluent/shared/api';
-import { formatDate } from './format.ts';
+import { formatDate } from '../format.ts';
 import { signUpChange, signUpSummary } from './sign-ups.ts';
 
 const report = (over: Partial<SecurityReport>): SecurityReport => ({

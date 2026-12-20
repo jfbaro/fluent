@@ -20,7 +20,7 @@
   import { issues } from '../lib/strings.ts';
   import { formatCount, formatShare, formatDateInUtc, wrappingDate } from '../lib/format.ts';
   import { fail } from '../lib/session.svelte.ts';
-  import { timingCell } from '../lib/usage-view.ts';
+  import { timingCell } from '../lib/usage/usage-view.ts';
 
   const PERIODS = [7, 30, 90] as const;
   const PROBLEM_NAMES: Record<HealthProblem, string> = {

@@ -10,8 +10,8 @@
   import type { UsageReport } from '@fluent/shared/api';
   import { joinMeta } from '@fluent/shared/typeset';
   import { formatCount, formatDayShort, formatDuration, plural } from '../lib/format.ts';
-  import { scaleTop } from '../lib/usage-view.ts';
-  import { dayAt, stepDay } from '../lib/chart-days.ts';
+  import { scaleTop } from '../lib/usage/usage-view.ts';
+  import { dayAt, stepDay } from '../lib/usage/chart-days.ts';
 
   type Day = UsageReport['daily'][number];
   let { series }: { series: Day[] } = $props();

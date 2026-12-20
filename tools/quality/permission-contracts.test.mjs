@@ -2,7 +2,7 @@ import { learnerStores } from './support/learner-store.mjs';
 import worker from '../../worker/src/index.ts';
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import { openSession, getUser, signOut } from '../../worker/src/sign-in/auth.ts';
-import { handleAdmin } from '../../worker/src/admin.ts';
+import { handleAdmin } from '../../worker/src/admin/admin.ts';
 import { exceededLimit } from '../../worker/src/sign-in/protection.ts';
 import { d1, migratedDatabase } from './support/d1-sqlite.mjs';
 

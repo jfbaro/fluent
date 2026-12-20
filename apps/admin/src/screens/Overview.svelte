@@ -19,9 +19,9 @@
   import { flash, showError } from '../lib/feedback.svelte.ts';
   import { formatCount, formatDate, formatDayShort, formatMoney, plural } from '../lib/format.ts';
   import { fail } from '../lib/session.svelte.ts';
-  import { readDailyCap, ZERO_CAP_QUESTION } from '../lib/daily-cap.ts';
-  import { activityTable } from '../lib/sign-in-activity.ts';
-  import { signUpChange, signUpSummary } from '../lib/sign-ups.ts';
+  import { readDailyCap, ZERO_CAP_QUESTION } from '../lib/sign-in/daily-cap.ts';
+  import { activityTable } from '../lib/sign-in/sign-in-activity.ts';
+  import { signUpChange, signUpSummary } from '../lib/sign-in/sign-ups.ts';
 
   interface OverviewReport {
     users: Record<string, number>;

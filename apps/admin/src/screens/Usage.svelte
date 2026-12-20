@@ -19,7 +19,7 @@
   import Shares from '../components/Shares.svelte';
   import { issues } from '../lib/strings.ts';
   import { api } from '../lib/api.ts';
-  import { exportUsage, saveFile } from '../lib/usage-export.ts';
+  import { exportUsage, saveFile } from '../lib/usage/usage-export.ts';
   import { clearError } from '../lib/feedback.svelte.ts';
   import {
     formatCount,
@@ -44,7 +44,7 @@
     sharesKeeping,
     timing,
     timingCell
-  } from '../lib/usage-view.ts';
+  } from '../lib/usage/usage-view.ts';
   import { fail } from '../lib/session.svelte.ts';
 
   const PERIODS = [7, 30, 90] as const;

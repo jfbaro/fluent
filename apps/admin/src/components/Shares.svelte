@@ -3,7 +3,7 @@
    * A group of horizontal bars, each entry's share of the group's total, with the share and the count on the right.
    * Label and number columns have fixed widths, so bars start and end at the same place in every group.
    */
-  import type { Share } from '../lib/usage-view.ts';
+  import type { Share } from '../lib/usage/usage-view.ts';
   import { formatCount } from '../lib/format.ts';
 
   let { title, rows }: { title: string; rows: Share[] } = $props();

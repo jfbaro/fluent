@@ -3,7 +3,7 @@
  * number of learners, and the admin joins the pages into the same JSON file as before.
  */
 import type { UsageExportPage } from '@fluent/shared/api';
-import { api } from './api.ts';
+import { api } from '../api.ts';
 
 /** Every page for the period, as one JSON array named as before; `progress` hears the rows read so far */
 export async function exportUsage(

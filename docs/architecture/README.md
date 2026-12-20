@@ -46,7 +46,8 @@ the [platform register](../quality/platform-optimisations.md). A module's first 
 
 | Worker `worker/src/` | Holds |
 | --- | --- |
-| top level | `index.ts` (routing and the scheduled jobs), `env.ts`, HTTP helpers and security headers, crypto, the admin router and its lists in pages (`admin-lists.ts`, `admin-pages.ts`, [0401](../decisions/0401-admin-lists-in-pages.md)), the privacy and support pages, submissions |
+| top level | `index.ts` (routing and the scheduled jobs), `env.ts`, HTTP helpers and security headers, crypto, the privacy and support pages, submissions |
+| `admin/` | The admin router and its lists in pages (`admin-lists.ts`, `admin-pages.ts`, [0401](../decisions/0401-admin-lists-in-pages.md)) |
 | `release/` | Immutable objects, publication, the learner page at the edge, the recording pass, Publish to production and GitHub |
 | `sign-in/` | Email codes, Google, sessions, abuse protection, invitations, the request's language |
 | `mail/` | The mail queue, its sealed envelopes, Resend and the email templates |
@@ -55,6 +56,12 @@ the [platform register](../quality/platform-optimisations.md). A module's first 
 | `usage/` | Usage statistics, daily totals, Admin counts, Health, issue attempts, return rates |
 | `operations/` | Alerts, the daily cleanup, the ten-minute maintenance run, High load mode, the audit trail |
 | `reminders/` | Study reminders and Web Push |
+
+| Admin `apps/admin/src/lib/` | Holds |
+| --- | --- |
+| top level | The shell: API calls, the session, sections and screens, errors, feedback, wording and formatting; the modules of contexts with fewer than three (People, roles, catalog, Publish to production, invitation copy) |
+| `sign-in/` | Overview's sign-up switch, daily cap and sign-in activity |
+| `usage/` | Usage and Health views, the chart's days and the usage export |
 
 ## Storage
 

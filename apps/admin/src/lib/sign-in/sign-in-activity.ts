@@ -4,9 +4,9 @@ import { alertText, alertLanguage } from '@fluent/shared/alerts';
  * column per day, oldest on the left, so a person reads each event across time. Events are grouped by what they
  * are about; an event with no count in the period is named under the table instead of filling a row with zeros.
  */
-import { invitations as text } from './invitation-copy.ts';
+import { invitations as text } from '../invitation-copy.ts';
 import type { SecurityEvent, SecurityReport } from '@fluent/shared/api';
-import { formatMonth } from './format.ts';
+import { formatMonth } from '../format.ts';
 
 const alerts = alertText[alertLanguage(typeof document === 'undefined' ? 'en' : document.documentElement.lang)];
 const EVENT_LABELS: Record<SecurityEvent, string> = {

@@ -33,7 +33,7 @@ import {
 } from './sign-in/auth.ts';
 import { collectGoogle, devAccountPage, googleCallback, googleEnabled, startGoogle } from './sign-in/google.ts';
 import { edgeAllows, humanCheckEnabled, limitedNetwork, signUpOptions } from './sign-in/protection.ts';
-import { handleAdmin } from './admin.ts';
+import { handleAdmin } from './admin/admin.ts';
 import { privacyPage } from './privacy.ts';
 import {
   readJson,

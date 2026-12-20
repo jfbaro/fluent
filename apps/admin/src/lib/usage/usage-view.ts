@@ -6,7 +6,7 @@ import type { PlanReach, UsageReport, UsageSummary, UsageTiming } from '@fluent/
 import { DAY_MS, utcDay } from '@fluent/shared/time';
 import { META_SEPARATOR } from '@fluent/shared/typeset';
 import { COUNTED_CHOICES, type CountedChoice } from '@fluent/shared/usage';
-import { formatBucket } from './format.ts';
+import { formatBucket } from '../format.ts';
 
 export interface Share {
   label: string;

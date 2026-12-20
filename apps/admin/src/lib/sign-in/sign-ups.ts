@@ -1,7 +1,7 @@
 /** What the sign-up switch on Overview says (decision 0045) */
 import type { SecurityReport } from '@fluent/shared/api';
-import { invitations as text } from './invitation-copy.ts';
-import { formatDate } from './format.ts';
+import { invitations as text } from '../invitation-copy.ts';
+import { formatDate } from '../format.ts';
 
 /** What the switch means right now */
 export function signUpSummary(r: SecurityReport): string {

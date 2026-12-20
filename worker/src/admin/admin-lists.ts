@@ -5,7 +5,7 @@
  */
 import type { SubmissionView, UserView } from '@fluent/shared/api';
 import { DAY_MS } from '@fluent/shared/time';
-import type { Env } from './env.ts';
+import type { Env } from '../env.ts';
 import { ADMIN_PAGE, cursorOf, pageOf } from './admin-pages.ts';
 
 const PEOPLE_FILTERS = ['all', 'new', 'blocked'] as const;
