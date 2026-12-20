@@ -30,8 +30,9 @@ that reads the staging recordings:
 Storing on the phone took 1 to 5 ms per file. An earlier test on the same phone wrote about 54 MB/s, so storage
 does not limit the download.
 
-We did not choose ready-made packs. They are faster, but they add a second copy of the recordings and a new
-published format, and a resumed download could fetch part of a pack again (both against 0303). A warm-up of
+At first we did not choose ready-made packs: they add a second copy of the recordings in R2 and a new published
+format, against 0303. Jean then asked for a download that is fast anywhere in the world, so packs came in
+[0351](0351-library-packs.md), as transport only, with each recording still stored on its own. A warm-up of
 the edge cache is also out: a scheduled job cannot choose the São Paulo location.
 
 The real app on staging measured 1 MB/s where the test Worker's copy of its old way measured 2.6. That gap is

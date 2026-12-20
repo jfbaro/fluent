@@ -2,7 +2,7 @@
 /**
  * Publishes the release built on this computer to a Fluent Worker (spec section 8):
  *   1. ask which immutable objects are missing (never overwrite: conflicting bytes abort),
- *   2. upload only the missing objects (code, content, audio clips),
+ *   2. upload only the missing objects (code, content, audio clips and the library packs built from them),
  *   3. commit the new publication generation, which the Worker verifies before switching,
  *   4. fetch the public entry point until it serves that generation and manifest (every instance within seconds).
  *
@@ -12,7 +12,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { releaseClips } from './clips.mjs';
+import { releaseClips, releasePacks } from './clips.mjs';
 import { localWorkerUrl } from './local-worker.mjs';
 import { publisher } from './publisher.mjs';
 
@@ -47,6 +47,8 @@ export async function publishBuild(root, target, note, { dryRun = false, allowMi
   }
   if (missingClips)
     console.log(`publish: ${missingClips} audio clips are not on this computer; phones use the device voice for them`);
+  // The library in packs (decision 0351): built from the same recordings, so they need no other source.
+  objects.push(...(await releasePacks(root)));
 
   const missing = await target.missing(objects);
   const todo = objects.filter((o) => missing.has(o.key));
@@ -56,7 +58,7 @@ export async function publishBuild(root, target, note, { dryRun = false, allowMi
   );
   if (dryRun) return;
 
-  await target.upload(todo, (o) => readFileSync(o.path), console.log);
+  await target.upload(todo, (o) => (o.build ? o.build() : readFileSync(o.path)), console.log);
 
   const status = await target.status();
   const result = await target.commit({

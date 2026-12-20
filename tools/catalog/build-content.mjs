@@ -208,7 +208,7 @@ export function buildContent({
       .sort()
       .map((k) => [k, clips[k]])
   );
-  emit('audio-index', 'index', { schema: 1, accent: 'us', clips: sortedClips });
+  emit('audio-index', 'index', { schema: 1, accent: 'us', clips: sortedClips, ...(audioClips ? { packs: 1 } : {}) });
 
   // Listen indexes: one optional shard per language of one voice. Missing recordings never block a release.
   let listen = null;

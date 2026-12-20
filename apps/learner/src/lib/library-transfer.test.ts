@@ -28,6 +28,7 @@ it('starts small, widens on fast replies and narrows on slow replies', async () 
         running--;
         return true;
       },
+      MAX_WIDTH,
       () => now
     )
   ).toBe(true);
