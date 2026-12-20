@@ -8,7 +8,7 @@ export async function localNetwork() {
   if (worker.protocol !== 'http:' || worker.hostname !== '127.0.0.1') throw new Error('Needs a local Worker');
   const network = {
     origin: '',
-    /** A status instead of the Worker, -1 to cut a response mid-body, or 0 to pass the request on */
+    /** HTTP status, -1 for a broken stream, -2 for a short but readable body, or 0 to pass through. */
     interrupt: (_path: string, _library: boolean, _range?: string): number | Promise<number> => 0,
     close() {
       server.close();
@@ -26,8 +26,8 @@ export async function localNetwork() {
     const status = await network.interrupt(path, req.headers['x-fluent-download'] === 'library', req.headers.range);
     if (res.destroyed) return;
     if (status < 0) {
-      // An empty socket close is ambiguous on a reused connection. Deliver a byte of a two-byte reply (0428).
-      res.writeHead(200, { 'cache-control': 'no-store', 'content-length': 2, connection: 'close' });
+      // The same byte, either cut off midstream or delivered as a short response (0428, 0431).
+      res.writeHead(200, { 'cache-control': 'no-store', 'content-length': status === -1 ? 2 : 1, connection: 'close' });
       res.end(Buffer.from([0]));
       return;
     }
