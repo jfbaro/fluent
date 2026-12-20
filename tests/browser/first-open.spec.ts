@@ -66,7 +66,7 @@ test.describe('someone new on Android who put off installation', () => {
     await recordSound(page);
     await page.goto('/');
     await page.waitForURL('**/welcome');
-    await expect(page.getByRole('heading', { name: 'Advanced English, one expression at a time' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Advanced English', exact: true })).toBeVisible();
     await expect(card(page)).toContainText('in the same breath');
     await expect(
       page.getByText('Free. No ads. Sign in on another phone to restore your saved progress.')
@@ -339,4 +339,82 @@ test.describe('a new account on an iPhone', () => {
       );
     }
   );
+});
+
+test(
+  'a tap on the Welcome waveform plays the example and leaves its question in place (R339)',
+  { tag: '@regression' },
+  async ({ page }) => {
+    await recordSound(page);
+    await page.goto('/welcome');
+    const wave = card(page).locator('.wave');
+    await expect(wave).toBeVisible();
+    const b = (await wave.boundingBox())!;
+    await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => (window as unknown as { __played: number[] }).__played.filter((seconds) => seconds > 1).length
+        )
+      )
+      .toBe(1);
+    await expect(card(page).getByRole('button', { name: 'Show meaning' })).toBeVisible();
+    await expect(card(page)).not.toHaveClass(/turned/);
+    await card(page)
+      .locator('.hint')
+      .evaluate((el) => {
+        el.scrollIntoView({ block: 'nearest' });
+      });
+    const hint = (await card(page).locator('.hint').boundingBox())!;
+    await page.touchscreen.tap(hint.x + hint.width / 2, hint.y + hint.height / 2);
+    await expect(card(page)).toHaveClass(/turned/);
+  }
+);
+
+test('the first expression and both ways forward share an edge and fit above Safari’s toolbar', async ({ browser }) => {
+  for (const locale of ['en-US', 'pt-BR', 'es-ES', 'fr-FR']) {
+    const context = await browser.newContext({
+      userAgent: IPHONE_SAFARI_26_UA,
+      locale,
+      hasTouch: true,
+      viewport: { width: 390, height: 844 }
+    });
+    try {
+      const page = await context.newPage();
+      await page.goto('/welcome');
+      await page.locator('.welcome .btn-primary').waitFor();
+      await page.evaluate(() => document.fonts.ready.then(() => {}));
+      for (const [height, colorScheme] of [
+        [844, 'light'],
+        [746, 'dark']
+      ] as const) {
+        await page.emulateMedia({ colorScheme });
+        await page.setViewportSize({ width: 390, height });
+        await expect
+          .poll(
+            () =>
+              page.locator('.welcome').evaluate((root) => {
+                const rect = (selector: string) => root.querySelector(selector)!.getBoundingClientRect();
+                const title = rect('h1'),
+                  intro = rect('.screen-lead'),
+                  sample = rect('.card'),
+                  action = rect('.btn-primary');
+                return {
+                  sameColumn: [intro, sample, action].every(
+                    (r) => Math.abs(r.left - title.left) < 1 && Math.abs(r.right - title.right) < 1
+                  ),
+                  spaceAbove: sample.top - intro.bottom >= 15,
+                  layersClear: rect('.scroll').bottom >= sample.bottom + 16,
+                  below: action.top > sample.bottom,
+                  bothVisible: rect('.actions button:last-of-type').bottom <= innerHeight
+                };
+              }),
+            { message: locale + ' at ' + height }
+          )
+          .toEqual({ sameColumn: true, spaceAbove: true, layersClear: true, below: true, bothVisible: true });
+      }
+    } finally {
+      await context.close();
+    }
+  }
 });

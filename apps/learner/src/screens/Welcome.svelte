@@ -13,7 +13,7 @@
   import ConfirmSheet from '../components/ConfirmSheet.svelte';
   import { SHEET_CLOSE_MS } from '../components/Sheet.svelte';
   import TopBar from '../components/TopBar.svelte';
-  import Waveform from '../components/Waveform.svelte';
+  import AudioRow from '../components/AudioRow.svelte';
   import { app } from '../lib/app.svelte.ts';
   import { player } from '../lib/audio.svelte.ts';
   import { turnInPlace } from '../lib/study/card-turn.ts';
@@ -26,10 +26,8 @@
   /** The card to try: one of the first expressions a learner meets, and a meeting sentence that uses it (0188) */
   const EXPRESSION = 'in the same breath';
   const [BEFORE, AFTER] = ['She called the deadline unrealistic and, ', ', asked us to deliver early.'];
-  const SAY_KEY = 'welcome:term';
 
   let turned = $state(false);
-  const playing = $derived(player.playing === SAY_KEY);
 
   let card: HTMLElement;
   let turning = false;
@@ -56,7 +54,7 @@
    * 0092). Held whole before the tap, because Safari plays a file from a server only in byte ranges, which Fluent
    * serves for the catalog's recordings alone.
    */
-  let recording = recordingUrl;
+  let recording = $state(recordingUrl);
   onMount(() => {
     void app.loadSignInOptions();
     void fetch(recordingUrl)
@@ -98,6 +96,10 @@
   </TopBar>
   <div class="surface">
     <div class="scroll" class:fade-end={cut} use:overflows={fade}>
+      <div>
+        <h1 class="screen-title">{t('welcomeTitle')}</h1>
+        <p class="screen-lead">{app.signInOptions?.signUp === 'invitations' ? t('byInvitation') : t('welcomeBody')}</p>
+      </div>
       <!-- A card to try: a tap turns it to the meaning and back; the play button says it without turning it -->
       <div class="deck">
         <div class="card" class:turned bind:this={card}>
@@ -109,19 +111,8 @@
           ></button>
           <div class="face front" inert={turned}>
             <p class="expression" lang="en">{EXPRESSION}</p>
-            <div class="audio">
-              <button
-                class="play"
-                type="button"
-                aria-label={t('playPronunciation')}
-                aria-pressed={playing}
-                onclick={() => player.playShipped(recording, SAY_KEY)}
-              >
-                <Icon name={playing ? 'pause' : 'play'} size={20} />
-              </button>
-              <Waveform seed={EXPRESSION} active={playing} bars={18} />
-            </div>
-            <p class="hint" aria-hidden="true">{t('welcomeTapHint')}</p>
+            <AudioRow cardId="welcome" {recording} />
+            <p class="hint" aria-hidden="true"><Icon name="cards" size={20} />{t('welcomeTapHint')}</p>
           </div>
           <div class="face back" inert={!turned}>
             <p class="meaning">{t('welcomeMeaning')}</p>
@@ -129,8 +120,6 @@
           </div>
         </div>
       </div>
-      <h1 class="title">{t('welcomeTitle')}</h1>
-      <p class="lead">{app.signInOptions?.signUp === 'invitations' ? t('byInvitation') : t('welcomeBody')}</p>
     </div>
     <!-- The ways on stay at the foot, in sight on every phone; what is above them scrolls if it must (R83) -->
     <div class="foot actions">
@@ -174,35 +163,33 @@
 {/if}
 
 <style>
-  /* The card to try, on two more cards fanned out behind it, as on the app icon */
+  /* One raised surface on Welcome. The two edges stay still while the sample turns (0323). */
+  .surface {
+    background: none;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  .scroll {
+    display: flex;
+    flex-direction: column;
+    gap: var(--section-gap);
+    padding-block: var(--section-gap) calc(var(--section-gap) + 4 * var(--grid));
+  }
+  .screen-lead {
+    margin: 0;
+  }
   .deck {
-    position: relative;
-    align-self: center;
-    width: min(100%, 300px);
-    margin: 8px 0 30px;
-  }
-  .deck::before,
-  .deck::after {
-    content: '';
-    position: absolute;
-    inset: 10px 0 -12px;
-    border-radius: 24px;
-  }
-  .deck::before {
+    margin-block: auto;
+    border-radius: var(--radius-surface);
     background: var(--accent);
-    transform: translateX(14px) rotate(4deg);
-  }
-  .deck::after {
-    background: var(--accent-soft);
-    transform: translateX(-10px) rotate(-3deg);
+    box-shadow:
+      0 calc(4 * var(--grid)) 0 calc(-2 * var(--grid)) var(--accent),
+      0 calc(8 * var(--grid)) 0 calc(-4 * var(--grid)) var(--track);
   }
   .card {
     position: relative;
-    z-index: 1;
     display: grid;
-    min-height: 210px;
-    border-radius: 24px;
-    border: var(--hairline) solid var(--line);
+    border-radius: inherit;
     background: var(--surface);
     box-shadow: var(--surface-shadow);
   }
@@ -215,11 +202,12 @@
   .face {
     position: relative;
     grid-area: 1 / 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 16px;
-    padding: 24px 24px 20px;
+    gap: calc(5 * var(--grid));
+    padding: var(--pad);
     pointer-events: none;
   }
   .front {
@@ -235,39 +223,29 @@
   }
   .expression {
     margin: 0;
-    font-size: var(--fs-display-sm);
+    font-size: var(--fs-screen);
     font-weight: 700;
     letter-spacing: var(--track-display);
     line-height: 1.06;
-  }
-  .audio {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-  }
-  .play {
-    pointer-events: auto;
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    background: var(--accent);
-    color: var(--accent-ink);
+    text-wrap: balance;
   }
   .hint {
+    display: flex;
+    align-items: center;
+    gap: calc(2 * var(--grid));
     margin: auto 0 0;
     font-size: var(--fs-footnote);
+    font-weight: 600;
     letter-spacing: var(--track-small);
-    color: var(--ink-2);
-    text-align: center;
+    color: var(--accent-text);
   }
   .meaning,
   .example {
     margin: 0;
     font-size: var(--fs-reading);
-    line-height: 1.45;
+  }
+  .meaning {
+    font-weight: 600;
   }
   /* As on the study card: the sentence under the meaning, the expression in it marked */
   .example {
@@ -277,29 +255,9 @@
     color: var(--accent-text);
     font-weight: 700;
   }
-  .title {
-    margin: 0 0 12px;
-    font-size: var(--fs-title);
-    font-weight: 700;
-    letter-spacing: var(--track-title);
-    line-height: 1.1;
-  }
-  .lead {
-    margin: 0;
-    font-size: var(--fs-callout);
-    letter-spacing: var(--track-small);
-    line-height: 1.45;
-    color: var(--ink-2);
-  }
-  /* The way on sits at the foot of the screen, under the reading, always in sight */
   .actions {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
-    gap: 12px;
-    padding-top: 16px;
-  }
-  .actions .btn-primary {
-    justify-self: stretch;
+    gap: var(--text-gap);
+    padding-top: var(--pad);
   }
   /* The way on in the browser stays in sight, a step quieter than the recommended one (decision 0101) */
   .quiet {
@@ -307,45 +265,18 @@
     font-size: var(--fs-callout);
     letter-spacing: var(--track-small);
   }
-  /* Short screens (Safari's bars on a 15 Pro or an SE, and 320 pt phones): a smaller card, so the title and the
-     line under it fit above the buttons too */
-  @media (max-height: 720px) {
+  @media (max-height: 49em) {
     .scroll {
-      padding-top: 16px;
-      padding-bottom: 12px;
-    }
-    .deck {
-      margin: 0 0 20px;
-    }
-    .card {
-      min-height: 0;
+      padding-block: var(--text-gap) calc(8 * var(--grid));
+      gap: calc(4 * var(--grid));
     }
     .face {
-      gap: 8px;
-      padding: 16px 20px 12px;
-    }
-    .expression {
-      font-size: var(--fs-heading);
-    }
-    /* The back's two lines make the card as tall as they are: on a short screen they keep it near the front's size */
-    .meaning,
-    .example {
-      font-size: var(--fs-callout);
-      letter-spacing: var(--track-small);
-    }
-    .title {
-      margin-bottom: 8px;
-      font-size: var(--fs-heading);
+      gap: calc(2 * var(--grid));
+      padding-block: calc(4 * var(--grid));
     }
     .actions {
-      gap: 8px;
-      padding-top: 12px;
-      padding-bottom: 16px;
-    }
-  }
-  @media (max-height: 600px) {
-    .face {
-      gap: 8px;
+      gap: calc(2 * var(--grid));
+      padding-block: var(--text-gap);
     }
   }
   .note {

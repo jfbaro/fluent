@@ -131,6 +131,7 @@ export function wayOf(axis: 'x' | 'y', travel: number): Exit {
 export function swipe(node: HTMLElement, options: SwipeOptions) {
   let opts = options;
   let pointerId: number | null = null;
+  let onControl = false;
   let startX = 0;
   let startY = 0;
   let downAt = 0;
@@ -262,7 +263,10 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
   function onDown(e: PointerEvent): void {
     if (busy || pointerId !== null || !e.isPrimary || e.button !== 0 || !opts.active()) return;
     const target = e.target as HTMLElement;
-    if (target.closest('button, a, input, textarea, select, [data-no-swipe]')) return;
+    // The recording spans the card. A tap plays it, a drag transfers capture to the card (0323).
+    const control = target.closest('button, a, input, textarea, select, [data-no-swipe]');
+    if (control && !control.hasAttribute('data-swipe')) return;
+    onControl = !!control;
     pointerId = e.pointerId;
     startX = e.clientX;
     startY = e.clientY;
@@ -319,7 +323,7 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
     frame = 0;
     if (!dragging) {
       const quick = e.timeStamp - downAt < TAP_MS;
-      if (e.type === 'pointerup' && quick && !locked(e.timeStamp) && opts.active()) opts.tap?.();
+      if (!onControl && e.type === 'pointerup' && quick && !locked(e.timeStamp) && opts.active()) opts.tap?.();
       return;
     }
     if (e.type === 'pointerup') {

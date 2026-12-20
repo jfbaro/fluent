@@ -143,10 +143,11 @@ export async function textIssues(page: Page): Promise<string[]> {
       const tag = el.tagName + ' ' + content.slice(0, 36);
       const font = parseFloat(style.fontSize);
       const fit = parseFloat(style.getPropertyValue('--fit')) || 1;
-      let role = el.matches('.bar h1.title, form.typing .screen-title')
-        ? 'bar'
-        : [...el.classList].map((name) => roles[name]).find(Boolean);
-      if (el.matches('.welcome h1.title')) role = innerHeight <= 720 ? 'heading' : 'title';
+      const role = el.matches('.welcome .expression')
+        ? 'screen'
+        : el.matches('.bar h1.title, form.typing .screen-title')
+          ? 'bar'
+          : [...el.classList].map((name) => roles[name]).find(Boolean);
       const base = role ? [sizeOf(role)] : sizes;
       const allowed = [...base, ...base.map((size) => size * fit)];
       if (el.closest('[data-tight="fit"]')) allowed.push(parseFloat(style.getPropertyValue('--word-size')));

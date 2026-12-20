@@ -1,33 +1,37 @@
 <script lang="ts">
-  /** Play the pronunciation for one expression in the chosen accent. */
+  /** One pronunciation button for the circle, the wave and the accent. Welcome has a built-in recording (0323). */
   import Icon from './Icon.svelte';
   import Waveform from './Waveform.svelte';
   import { player } from '../lib/audio.svelte.ts';
   import { t } from '../lib/i18n/i18n.svelte.ts';
-  let { cardId }: { cardId: string } = $props();
-  const playing = $derived(player.playing === `${cardId}:term`);
+  let { cardId, recording }: { cardId: string; recording?: string } = $props();
+  const key = $derived(cardId + ':term');
+  const playing = $derived(player.playing === key);
 </script>
 
-{#if player.available(cardId, 'term')}
-  <div class="audio">
-    <button
-      class="play"
-      aria-label={t('playPronunciation')}
-      aria-pressed={playing}
-      onclick={() => player.play(cardId, 'term')}
-    >
-      <Icon name={playing ? 'pause' : 'play'} size={22} />
-    </button>
+{#if recording || player.available(cardId, 'term')}
+  <button
+    class="audio"
+    data-swipe
+    type="button"
+    aria-pressed={playing}
+    onclick={() => (recording ? player.playShipped(recording, key) : player.play(cardId, 'term'))}
+  >
+    <span class="visually-hidden">{t('playPronunciation')}</span>
+    <span class="play"><Icon name={playing ? 'pause' : 'play'} size={22} /></span>
     <Waveform seed={cardId} active={playing} />
-    <span class="accent-label">{player.accentLabel()}</span>
-  </div>
+    {#if !recording}<span class="accent-label">{player.accentLabel()}</span>{/if}
+  </button>
 {/if}
 
 <style>
   .audio {
+    pointer-events: auto;
     display: flex;
     align-items: center;
-    gap: 18px;
+    width: 100%;
+    gap: calc(4 * var(--grid));
+    border-radius: var(--radius-pill);
   }
   .play {
     display: grid;
@@ -40,7 +44,7 @@
     color: var(--accent-ink);
     transition: transform var(--dur-fast) var(--ease-out);
   }
-  .play:active {
+  .audio:active .play {
     transform: scale(0.93);
   }
   .accent-label {
