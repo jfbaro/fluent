@@ -14,7 +14,7 @@ have distinct [cache rules](cache-offline-release-spec.md).
 | GET, HEAD | `/sw.js` | Public | Stable learner service worker |
 | GET, HEAD | `/assets/*` | Public | Immutable code, styles, icons, install manifest |
 | GET, HEAD | `/content/*`, `/releases/*` | Public | Immutable catalog text and release manifests, so a phone whose session ended still updates (decision 0113) |
-| GET, HEAD | `/audio/*` | Session or session-bound five-minute pass (0239) | Immutable clips (single byte ranges). Only marked Full library requests may pause for an hour (0241). |
+| GET, HEAD | `/audio/*` | Session or session-bound five-minute pass (0239) | Immutable clips and library packs (single byte ranges, 0351). Only marked Full library requests may pause for an hour (0241). |
 | GET, HEAD | `/privacy` | Public | Standalone privacy policy in four languages |
 | GET, HEAD | `/robots.txt` and other static files | Public | Worker Static Assets, including install and preview files |
 | GET | `/admin` | Public | 308 to `/admin/` |

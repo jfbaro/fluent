@@ -203,7 +203,9 @@ The [offline specification](../architecture/cache-offline-release-spec.md#93-stu
 describes the short Study queue and the 200-card forecast. Full library covers
 required files and Study recordings. Separate optional Listen indexes, additional
 meanings and prompts download as needed. The service worker checks SHA-256 before
-keeping a complete recording.
+keeping a complete recording. Publishing also stores Study's recordings in library
+packs, which Full library fetches and splits back into separate recordings
+([0351](../decisions/0351-library-packs.md)).
 
 Changing a meaning or example in the catalog changes its text; the next `generate` re-creates only that clip,
 and `master` gives it a new digest, so phones download only that file.

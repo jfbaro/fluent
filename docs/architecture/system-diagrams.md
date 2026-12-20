@@ -109,6 +109,8 @@ A successful session check on a recording, `/me` or sync can grant a five-minute
 pass. A pass cannot renew itself. Revocation stops account access immediately.
 A previously issued pass can still fetch recordings until it expires. Local
 playback needs neither the pass nor a session ([0239](../decisions/0239-clip-pass.md)).
+A library pack follows the same path; the service worker splits it, verifies and saves each recording on its own,
+and keeps no copy of the pack ([0351](../decisions/0351-library-packs.md)).
 
 ### Scheduled work and reporting
 

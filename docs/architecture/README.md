@@ -122,7 +122,7 @@ then does it insert the next generation. A rollback republishes an older HTML ob
    loads itself again to take a ready release when the learner comes back to the study card after five minutes away
    (`lib/release/release-watch.ts`, [0055](../decisions/0055-updates-reach-an-app-left-open.md)).
 5. **Audio.** After every card change the page asks for the current, next and remaining batch clips (0148) at priorities
-   0, 1 and 2. Full library uses priority 4 in adaptive groups of up to 64 (0303). The longer forecast uses priority 5 after setup (0226).
+   0, 1 and 2. Full library uses priority 4: Study's recordings in library packs, up to 16 at once, each split back into its recordings (0351), and the rest in a sliding window of up to 128 (0350). The longer forecast uses priority 5 after setup (0226).
 6. **Cleanup.** After a healthy boot, objects not reachable from the active, previous, candidate or
    live-pinned releases are deleted.
 7. **Listen** ([0050](../decisions/0050-listen-on-the-phone.md), [0051](../decisions/0051-listen-plays-one-recording.md),

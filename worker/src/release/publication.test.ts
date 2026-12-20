@@ -54,6 +54,32 @@ describe('checking which objects R2 has', () => {
   });
 });
 
+describe('asking only whether a library pack exists (decision 0351)', () => {
+  it('a null digest finds a stored pack present, never in conflict, and a missing one missing', async () => {
+    const env = {
+      OBJECTS: {
+        head: async (key: string) => (key.endsWith('a.bin') ? { customMetadata: { sha256: 'b'.repeat(64) } } : null)
+      },
+      PUBLISH_TOKEN: TOKEN,
+      SESSION_PEPPER: 'p'.repeat(40)
+    } as unknown as Env;
+    const res = await listMissing(
+      new Request('https://fluent.example/api/v1/publish/missing', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${TOKEN}` },
+        body: JSON.stringify({
+          objects: [
+            { key: 'audio/pack-a.bin', sha256: null },
+            { key: 'audio/pack-c.bin', sha256: null }
+          ]
+        })
+      }),
+      env
+    );
+    expect(await res.json()).toEqual({ missing: ['audio/pack-c.bin'], conflicts: [] });
+  });
+});
+
 describe('reading a stored object, for the copy of staging to production (decision 0081)', () => {
   const KEY = 'assets/index.0123456789abcdef.js';
   const stored = () => {

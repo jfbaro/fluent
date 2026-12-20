@@ -123,6 +123,15 @@ return the limit to four if playback or Study slows during downloads,
 or a new measurement shows no benefit. Check a real phone on Wi-Fi and
 again after losing the connection.
 
+On 20 December 2026 the groups became a sliding window of up to 128
+files ([0350](../decisions/0350-library-window.md)). Each cold
+recording waits 0.15 to 0.4 s for R2 from São Paulo, so idle slots set
+the pace. Return to 64 if Study or playback slows during a download.
+The same day Study's recordings started to come in about 256 packs, 16
+at a time ([0351](../decisions/0351-library-packs.md)); the window
+still carries the recordings outside any pack. Measure a real phone
+once it reaches staging.
+
 ## Engine adaptations in the code, 19 December 2026
 
 Registered on 19 December 2026 during the code review of the bar-raiser pass. Each one was already in `main` with

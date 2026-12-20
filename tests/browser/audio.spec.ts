@@ -308,22 +308,28 @@ test.describe('offline downloads', () => {
     { tag: '@regression' },
     async ({ page, network }) => {
       await prepareLibrary(page, network.origin);
-      // Holds the first two recordings Download library fetches until the app has asked for them too, as it does when
-      // the learner plays an expression whose recording the download is still fetching.
+      // Holds what Download library fetches first (a library pack, decision 0351) until the app has asked for two of
+      // the library's recordings too, as it does when the learner plays an expression the download is still fetching.
       const held: string[] = [];
+      const clips = [
+        ...new Set(Object.values(await audioIndex(page)).flatMap((c) => Object.values(c).map((r) => r[0])))
+      ];
       await page.goto(network.origin + '/settings/downloads');
       let release!: () => void;
       const released = new Promise<void>((resolve) => (release = resolve));
-      network.interrupt = async (path) => {
-        if (/^\/audio\/[0-9a-f]{64}\.mp3$/.test(path) && held.length < 2) {
+      network.interrupt = async (path, library) => {
+        if (library && held.length < 2) {
           held.push(path);
           await released;
         }
         return 0;
       };
       await page.getByRole('button', { name: 'Download library' }).click();
-      await expect.poll(() => held.length).toBe(2);
-      const asked = page.evaluate((paths) => Promise.all(paths.map((p) => fetch(p).then((r) => r.status))), held);
+      await expect.poll(() => held.length).toBeGreaterThan(0);
+      const asked = page.evaluate(
+        (paths) => Promise.all(paths.map((p) => fetch(p).then((r) => r.status))),
+        clips.slice(0, 2)
+      );
       // Nothing outside the service worker shows when it has taken the app's requests, so give it a moment.
       await wait(1000);
       release();
@@ -517,9 +523,62 @@ test('the background queue prepares recordings far beyond the next round for an 
   ).toEqual([true, true, true]);
 });
 
-async function prepareLibrary(page: Page, origin?: string) {
+/**
+ * What the phone keeps: every Cache Storage address and download receipt, and each stored recording with its
+ * status, headers, digest and receipt
+ */
+async function storedLibrary(page: Page) {
+  return page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = indexedDB.open('fluent-release');
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(open.error);
+    });
+    const receipts = await new Promise<{ url: string; sha256: string; bytes: number }[]>((resolve, reject) => {
+      const all = db.transaction('verified').objectStore('verified').getAll();
+      all.onsuccess = () => resolve(all.result);
+      all.onerror = () => reject(all.error);
+    });
+    db.close();
+    const keys: string[] = [];
+    for (const name of await caches.keys())
+      for (const req of await (await caches.open(name)).keys()) keys.push(new URL(req.url).pathname);
+    const hex = (buffer: ArrayBuffer) =>
+      [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    const clips = [];
+    for (const receipt of receipts.filter((r) => /^\/audio\/[0-9a-f]{64}\.mp3$/.test(r.url))) {
+      const stored = (await caches.match(receipt.url))!;
+      const bytes = await stored.arrayBuffer();
+      clips.push({
+        receipt,
+        status: stored.status,
+        headers: [...stored.headers].sort(([a], [b]) => (a < b ? -1 : 1)),
+        digest: hex(await crypto.subtle.digest('SHA-256', bytes)),
+        size: bytes.byteLength
+      });
+    }
+    return { keys, receipts: receipts.map((r) => r.url), clips };
+  });
+}
+
+/** Whether a page's request for this address reaches the network, or a copy in the browser's HTTP cache answers it */
+async function reachesNetwork(
+  page: Page,
+  network: { interrupt: (path: string, library: boolean) => unknown },
+  path: string
+) {
+  let reached = false;
+  network.interrupt = (asked) => {
+    if (asked === path) reached = true;
+    return 0;
+  };
+  await page.evaluate((p) => fetch(p, { cache: 'force-cache' }).then((r) => r.arrayBuffer()), path);
+  return reached;
+}
+
+async function prepareLibrary(page: Page, origin?: string, httpCache = false) {
   await keepLibraryForDownload(page);
-  await signIn(page, uniqueEmail('downloadLibrary'), undefined, { origin });
+  await signIn(page, uniqueEmail('downloadLibrary'), undefined, { origin, httpCache });
   await offlineReady(page);
 }
 
@@ -558,22 +617,24 @@ test(
   async ({ page, network }) => {
     await prepareLibrary(page, network.origin);
     await page.goto(network.origin + '/settings/downloads');
+    // A library request is a recording or a byte range of a library pack (decision 0351): none may come twice.
     const requested: string[] = [];
     let release!: () => void;
     const hold = new Promise<void>((resolve) => (release = resolve));
-    network.interrupt = async (path, library) => {
+    network.interrupt = async (path, library, range) => {
       if (library) {
-        requested.push(path);
+        requested.push(`${path} ${range ?? 'whole'}`);
         if (requested.length > 1) await hold;
       }
       return 0;
     };
     const resume = page.getByRole('button', { name: 'Resume download' });
+    const before = (await storedLibrary(page)).clips.length;
     let sameNotice!: () => Promise<boolean>;
     try {
       await page.getByRole('button', { name: 'Download library' }).click();
       await expect.poll(() => requested.length).toBeGreaterThan(1);
-      await expect.poll(() => page.evaluate(async (path) => !!(await caches.match(path)), requested[0]!)).toBe(true);
+      await expect.poll(async () => (await storedLibrary(page)).clips.length).toBeGreaterThan(before);
       await page.getByRole('button', { name: 'Pause download' }).click();
       await expect(resume).toBeVisible();
       const status = page.locator('.screen [role="status"]');
@@ -685,3 +746,88 @@ test(
     expect(await asked(page)).toBe(0);
   }
 );
+
+test.describe('library packs (decision 0351)', () => {
+  test.describe.configure({ mode: 'serial' });
+  /** The recordings as the packed download stored them, to compare with a download one by one */
+  let packed: Awaited<ReturnType<typeof storedLibrary>>['clips'] = [];
+
+  /**
+   * Downloads the library with `answer` deciding each library request, and checks what stays on the phone: each
+   * recording on its own under its address with its receipt, and no pack in Cache Storage, in the receipts or in the
+   * browser's HTTP cache
+   */
+  async function downloadLibrary(
+    page: Page,
+    network: Parameters<typeof reachesNetwork>[1] & { origin: string },
+    answer: (path: string) => number
+  ) {
+    // The HTTP cache stays on, as on a phone, so a pack copy kept there would show (no request route turns it off).
+    await prepareLibrary(page, network.origin, true);
+    const clips = [...new Set(Object.values(await audioIndex(page)).flatMap((c) => Object.values(c).map((r) => r[0])))];
+    const asked: string[] = [];
+    network.interrupt = (path, library) => {
+      if (!library) return 0;
+      asked.push(path);
+      return answer(path);
+    };
+    await page.goto(network.origin + '/settings/downloads');
+    await page.getByRole('button', { name: 'Download library' }).click();
+    await expect(page.getByText('Cards and pronunciations downloaded')).toBeVisible({ timeout: 30_000 });
+    const packs = [...new Set(asked.filter((p) => p.startsWith('/audio/pack-')))];
+    expect(packs.length, 'the release publishes its library in packs').toBeGreaterThan(0);
+    const stored = await storedLibrary(page);
+    expect(
+      stored.keys.filter((k) => k.includes('pack-')),
+      'no pack in Cache Storage'
+    ).toEqual([]);
+    expect(
+      stored.receipts.filter((k) => k.includes('pack-')),
+      'no pack among the receipts'
+    ).toEqual([]);
+    for (const clip of clips) expect(stored.receipts, `${clip} stored on its own`).toContain(clip);
+    for (const pack of packs)
+      expect(await reachesNetwork(page, network, pack), `${pack} left no copy in the HTTP cache`).toBe(true);
+    return { asked, packs, clips, stored };
+  }
+
+  test('a downloaded library keeps each recording on its own and no pack', async ({ page, network }) => {
+    const { asked, stored } = await downloadLibrary(page, network, () => 0);
+    expect(
+      asked.filter((p) => p.endsWith('.mp3')),
+      'every recording came in a pack'
+    ).toEqual([]);
+    packed = stored.clips;
+  });
+
+  test('a recording from a pack is stored exactly as one downloaded on its own', async ({ page, network }) => {
+    test.skip(!packed.length, 'needs the packed download above');
+    // Every pack fails, so each recording comes on its own as before decision 0351.
+    const { asked, stored } = await downloadLibrary(page, network, (path) =>
+      path.startsWith('/audio/pack-') ? 500 : 0
+    );
+    expect(
+      asked.some((p) => p.endsWith('.mp3')),
+      'a failed pack falls back to recordings one by one'
+    ).toBe(true);
+    const alone = new Map(stored.clips.map((c) => [c.receipt.url, c]));
+    for (const clip of packed) expect(alone.get(clip.receipt.url)).toEqual(clip);
+    for (const clip of packed) {
+      expect(clip.digest).toBe(clip.receipt.sha256);
+      expect(clip.headers).toEqual([
+        ['content-length', String(clip.size)],
+        ['content-type', 'audio/mpeg'],
+        ['etag', `"${clip.digest}"`]
+      ]);
+    }
+  });
+
+  test('a pack cut off on the way is fetched again and leaves nothing behind', async ({ page, network }) => {
+    let cut = 0;
+    const { asked, packs } = await downloadLibrary(page, network, (path) =>
+      path.startsWith('/audio/pack-') && cut++ === 0 ? -1 : 0
+    );
+    expect(cut).toBeGreaterThan(1);
+    expect(asked.filter((p) => p === packs[0]).length, 'the cut pack was asked again').toBe(2);
+  });
+});
