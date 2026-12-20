@@ -66,7 +66,7 @@ button {
   white-space: nowrap;
 }
 
-/* The large figures: the Progress estimate, the download percentage, the admin's counts */
+/* The large figures: the Progress estimate and the admin's counts */
 .numeral {
   font-weight: 700;
   letter-spacing: var(--track-numeral);

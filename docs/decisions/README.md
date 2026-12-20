@@ -312,3 +312,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0333](0333-after-the-last-card.md) | Show what is done and when the next review is due | Accepted |
 | [0334](0334-library-expression.md) | Read a meaning the same way in Library and Study | Accepted |
 | [0335](0335-saving-controls.md) | Know which copy you are saving | Accepted |
+| [0336](0336-download-progress.md) | See what is ready offline and when to resume | Accepted |

@@ -160,7 +160,6 @@
   --fs-screen: clamp(calc(34 * var(--text-unit, 1px)), 10.25vw, calc(40 * var(--text-unit, 1px)));
   --fs-display-sm: var(--fs-title); /* preview */
   --fs-numeral: calc(72 * var(--text-unit, 1px));
-  --fs-numeral-sm: calc(58 * var(--text-unit, 1px));
   --fs-title: calc(34 * var(--text-unit, 1px)); /* sheet and state titles */
   --fs-heading: calc(28 * var(--text-unit, 1px));
   --fs-list-title: calc(24 * var(--text-unit, 1px));
