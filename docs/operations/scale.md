@@ -255,7 +255,7 @@ answer for as long as the account exists.
 
 A new phone still costs 36 requests (section 2). A learner who taps Download library fetches every clip once: 9,696
 card clips (about 290 MB) and 4,944 Listen clips (about 190 MB), each one a Worker request, a D1 session read and an
-R2 read.
+R2 read. Since 0351 the card clips come in about 256 library packs, so a full card download costs about 260 requests.
 
 ### 9.2 Every limit, for learners of an hour a day
 

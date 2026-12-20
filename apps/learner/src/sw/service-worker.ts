@@ -39,7 +39,8 @@ import { openOnce, requestResult, transactionDone } from '../lib/storage/idb.ts'
 import { codePlace, eventPlace, faultName, fileKind } from '../lib/usage/faults.ts';
 import { addUnclaimed, uploadIfDue } from '../lib/usage/usage-store.ts';
 import { USAGE_SYNC_TAG, type FaultKind } from '@fluent/shared/usage';
-import { libraryFits, transfer } from './library-transfer.ts';
+import { libraryFits, PACKS_AT_ONCE, transfer } from './library-transfer.ts';
+import { libraryPacks, missingRuns, type LibraryPack } from '@fluent/shared/library-packs';
 import { smartBatches, smartRoom } from './smart-download.ts';
 import { needsConnectionPage } from './offline-page.ts';
 import { sha256Hex } from '@fluent/shared/digest';
@@ -208,19 +209,57 @@ async function fetchAndStore(
     if (mode === 'default') return fetchAndStore(url, expectedSha, priority, library, 'reload');
     throw new IntegrityError(`${url}: digest mismatch`);
   }
+  return keepVerified(url, bytes, actual);
+}
+
+/** Stores bytes whose digest was just checked, with their receipt. */
+async function keepVerified(url: string, bytes: ArrayBuffer, sha256: string): Promise<Response> {
   const stored = new Response(bytes, {
     status: 200,
-    headers: { 'Content-Type': contentTypeFor(url), 'Content-Length': String(bytes.byteLength), ETag: `"${actual}"` }
+    headers: { 'Content-Type': contentTypeFor(url), 'Content-Length': String(bytes.byteLength), ETag: `"${sha256}"` }
   });
   const cache = await caches.open(ASSET_CACHE);
   await cache.put(url, stored.clone());
-  await markVerified({ url, sha256: actual, bytes: bytes.byteLength });
+  await markVerified({ url, sha256, bytes: bytes.byteLength });
   // A Listen index now held locally makes its clips known: rebuild the inventories that list them.
   if (url.startsWith(LISTEN_SHARD_PREFIX)) {
     inventories.clear();
     indexCache = null;
   }
   return stored;
+}
+
+/**
+ * Fetches the recordings this phone lacks from one library pack, one byte range per run of missing neighbours, and
+ * stores each recording on its own, verified, exactly as if it had come alone (decision 0351). Answers false when
+ * the pack cannot help, for example a release published before packs or a pack the site lacks: its recordings then
+ * come one by one.
+ */
+async function fetchPack(pack: LibraryPack, urlOf: Map<string, string>): Promise<boolean> {
+  const runs = missingRuns(pack, (sha) => verified.get(urlOf.get(sha)!)?.sha256 === sha);
+  for (const run of runs) {
+    const first = run[0]!;
+    const end = run.at(-1)!.offset + run.at(-1)!.bytes;
+    const whole = run.length === pack.clips.length;
+    const res = await fetch(pack.url, {
+      credentials: 'same-origin',
+      cache: 'no-store',
+      priority: 'low',
+      headers: { 'X-Fluent-Download': 'library', ...(whole ? {} : { Range: `bytes=${first.offset}-${end - 1}` }) }
+    });
+    if (res.status === 503 && res.headers.get('Retry-After') === '3600') throw new LibraryPause();
+    if (res.status === 401) throw new AuthRequired(pack.url);
+    if (res.status !== (whole ? 200 : 206) || res.redirected || res.type !== 'basic') return false;
+    const bytes = await res.arrayBuffer();
+    if (bytes.byteLength !== end - first.offset) return false;
+    for (const clip of run) {
+      const part = bytes.slice(clip.offset - first.offset, clip.offset - first.offset + clip.bytes);
+      if ((await sha256Hex(part)) !== clip.sha256) return false;
+      await keepVerified(urlOf.get(clip.sha256)!, part, clip.sha256);
+    }
+    onProgress();
+  }
+  return true;
 }
 
 async function cachedResponse(url: string): Promise<Response | undefined> {
@@ -266,7 +305,7 @@ function request(item: WantItem, priority: number): Promise<boolean> {
   let resolve!: (ok: boolean) => void;
   const promise = new Promise<boolean>((r) => (resolve = r));
   const pending = { ...item, priority, promise, resolve };
-  // Only transfer() admits a library group. Never fill the study and update slots (0303).
+  // Only transfer() admits library files, a window at a time. Never fill the study and update slots (0303).
   if (priority === 4) startJob(pending);
   else {
     queue.push(pending);
@@ -330,39 +369,76 @@ async function runJob(job: Job): Promise<void> {
       onProgress();
       return;
     } catch (err) {
-      if (err instanceof LibraryPause) {
-        if (bulk === 'running') {
-          bulkRetryAt = Date.now() + HOUR_MS;
-          setBulkState('paused');
-          scheduleBulk();
-        }
-        if (job.priority !== 4) continue;
-        break;
-      }
-      if (err instanceof AuthRequired) {
-        authBlocked = true;
-        break;
-      }
-      if (err instanceof IntegrityError) {
-        noteFault('integrity', null, fileKind(job.url), 'candidate');
-        break; // a deployment fault: never retry into a poisoned store
-      }
-      if (isStorageFull(err)) {
-        // Trying again fills nothing: the status says so until the next check finds room (R110, decision 0106)
-        storageFull = true;
-        if (job.priority === 4 && bulk === 'running') setBulkState('space');
-        noteFault('space', err, 'download', 'candidate');
-        break;
-      }
-      if (!navigator.onLine) {
-        if (job.priority === 4 && bulk === 'running') setBulkState('offline');
-        break;
-      }
+      if (stopsDownload(err, job.priority === 4, job.url)) break;
       if (job.priority === 5) break; // The next study window can retry a speculative download.
-      await new Promise((r) => setTimeout(r, Math.min(30_000, 1000 * 2 ** attempt) * (0.8 + Math.random() * 0.4)));
+      await retryDelay(attempt);
     }
   }
   job.resolve(false);
+}
+
+/** Records why a download failed. True when trying the same download again cannot help now. */
+function stopsDownload(err: unknown, library: boolean, url: string): boolean {
+  if (err instanceof LibraryPause) {
+    if (bulk === 'running') {
+      bulkRetryAt = Date.now() + HOUR_MS;
+      setBulkState('paused');
+      scheduleBulk();
+    }
+    return true;
+  }
+  if (err instanceof AuthRequired) {
+    authBlocked = true;
+    return true;
+  }
+  if (err instanceof IntegrityError) {
+    noteFault('integrity', null, fileKind(url), 'candidate');
+    return true; // a deployment fault: never retry into a poisoned store
+  }
+  if (isStorageFull(err)) {
+    // Trying again fills nothing: the status says so until the next check finds room (R110, decision 0106)
+    storageFull = true;
+    if (library && bulk === 'running') setBulkState('space');
+    noteFault('space', err, 'download', 'candidate');
+    return true;
+  }
+  if (!navigator.onLine) {
+    if (library && bulk === 'running') setBulkState('offline');
+    return true;
+  }
+  return false;
+}
+
+const retryDelay = (attempt: number) =>
+  new Promise((r) => setTimeout(r, Math.min(30_000, 1000 * 2 ** attempt) * (0.8 + Math.random() * 0.4)));
+
+/** A pack still under way when the download resumes is awaited, never fetched a second time. */
+const packsInFlight = new Map<string, Promise<boolean>>();
+function startPack(pack: LibraryPack, urlOf: Map<string, string>): Promise<boolean> {
+  let running = packsInFlight.get(pack.url);
+  if (!running) {
+    running = runPack(pack, urlOf).finally(() => packsInFlight.delete(pack.url));
+    packsInFlight.set(pack.url, running);
+  }
+  return running;
+}
+
+/** One library pack, tried like a single download; if the pack cannot help, its recordings come one by one. */
+async function runPack(pack: LibraryPack, urlOf: Map<string, string>): Promise<boolean> {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    if (!bulkMayRun()) return false;
+    try {
+      if (await fetchPack(pack, urlOf)) return true;
+      break;
+    } catch (err) {
+      if (stopsDownload(err, true, pack.url)) return false;
+      await retryDelay(attempt);
+    }
+  }
+  const left = pack.clips
+    .map((c) => ({ url: urlOf.get(c.sha256)!, sha256: c.sha256, bytes: c.bytes }))
+    .filter((c) => verified.get(c.url)?.sha256 !== c.sha256);
+  return (await Promise.all(left.map((c) => request(c, 4)))).every(Boolean);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -375,6 +451,8 @@ interface ReleaseInventory {
   clips: AudioIndexShard['clips'];
   /** Study's clips: what Full library downloads */
   optional: { url: string; sha256: string; bytes: number }[];
+  /** Whether the release also publishes Study's clips in library packs (decision 0351) */
+  packs: boolean;
   /**
    * Listen's clips in the languages whose index this phone holds (it fetched them when Listen opened): verified on
    * download and kept by cleanup, never part of Full library (decision 0051).
@@ -407,7 +485,14 @@ async function inventory(rec: ReleaseRecord | undefined): Promise<ReleaseInvento
           const held = await cachedResponse(url);
           if (held) listen.push(...clipRefs((await held.json()) as ListenIndexShard).map(ref));
         }
-        return { manifest, required: manifest.assets.filter((a) => a.required), clips: audio.clips, optional, listen };
+        return {
+          manifest,
+          required: manifest.assets.filter((a) => a.required),
+          clips: audio.clips,
+          optional,
+          packs: audio.packs === 1,
+          listen
+        };
       } catch {
         return null;
       }
@@ -928,10 +1013,17 @@ async function startBulk(): Promise<void> {
     return setBulkState('space');
   if (!navigator.onLine) return setBulkState('offline');
   setBulkState('running');
-  const complete = await transfer(missing, async (group) => {
-    if (run !== bulkRun || !bulkMayRun()) return false;
-    return (await Promise.all(group.map((a) => request(a, 4)))).every(Boolean);
-  });
+  // Study's recordings come in packs when the release has them (0351); the rest, and any pack that fails, one by one
+  const urlOf = new Map(inv.optional.map((a) => [a.sha256, a.url]));
+  const packs = inv.packs ? await libraryPacks(inv.optional) : [];
+  const packed = new Set(packs.flatMap((p) => p.clips.map((c) => urlOf.get(c.sha256))));
+  const wanted = packs.filter((p) => missingRuns(p, (sha) => verified.get(urlOf.get(sha)!)?.sha256 === sha).length);
+  const keepGoing = () => run === bulkRun && bulkMayRun();
+  const complete =
+    (await transfer(
+      missing.filter((a) => !packed.has(a.url)),
+      async (file) => keepGoing() && request(file, 4)
+    )) && (await transfer(wanted, async (pack) => keepGoing() && startPack(pack, urlOf), PACKS_AT_ONCE));
   if (run === bulkRun && bulk === 'running')
     setBulkState(complete ? 'complete' : navigator.onLine ? 'paused' : 'offline');
 }

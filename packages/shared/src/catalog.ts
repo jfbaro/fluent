@@ -69,6 +69,8 @@ export interface AudioIndexShard {
   accent: 'us';
   /** id -> slot -> clip */
   clips: Record<string, Partial<Record<'t' | 'm' | 'x', ClipRef>>>;
+  /** 1 when the release also publishes these clips in library packs (decision 0351, library-packs.ts) */
+  packs?: 1;
 }
 
 export const SLOT_KEY: Record<ClipSlot, 't' | 'm' | 'x'> = { term: 't', meaning: 'm', example: 'x' };

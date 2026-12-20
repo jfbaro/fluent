@@ -48,10 +48,13 @@ export async function requirePublisher(request: Request, env: Env): Promise<void
   if (!safeEqual(a, b)) throw new HttpError(401, 'UNAUTHORIZED');
 }
 
-/** POST /api/v1/publish/missing  { objects: [{ key, sha256 }] } -> { missing: [key], conflicts: [key] } */
+/**
+ * POST /api/v1/publish/missing  { objects: [{ key, sha256 }] } -> { missing: [key], conflicts: [key] }
+ * A null digest asks only whether the key exists: a library pack's digest is known only where it was built (0351).
+ */
 export async function listMissing(request: Request, env: Env): Promise<Response> {
   await requirePublisher(request, env);
-  const body = await readJson<{ objects?: { key: string; sha256: string }[] }>(request, 200_000);
+  const body = await readJson<{ objects?: { key: string; sha256: string | null }[] }>(request, 200_000);
   if (!Array.isArray(body.objects)) throw new HttpError(400, 'INVALID_REQUEST');
   // One R2 call per object: past the free plan's calls per request, the whole check would fail part way
   if (body.objects.length > LIMITS.maxObjectsPerCheck)
@@ -64,7 +67,7 @@ export async function listMissing(request: Request, env: Env): Promise<Response>
       if (!OBJECT_KEY.test(o.key)) throw new HttpError(400, 'INVALID_KEY', o.key);
       const head = await env.OBJECTS.head(o.key);
       if (!head) missing.push(o.key);
-      else if (head.customMetadata?.sha256 !== o.sha256) conflicts.push(o.key);
+      else if (o.sha256 !== null && head.customMetadata?.sha256 !== o.sha256) conflicts.push(o.key);
     }
   };
   await Promise.all(Array.from({ length: 16 }, worker));

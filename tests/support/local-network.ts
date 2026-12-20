@@ -8,7 +8,8 @@ export async function localNetwork() {
   if (worker.protocol !== 'http:' || worker.hostname !== '127.0.0.1') throw new Error('Needs a local Worker');
   const network = {
     origin: '',
-    interrupt: (_path: string, _library: boolean): number | Promise<number> => 0,
+    /** A status to answer instead of the Worker, -1 to drop the connection, or 0 to pass the request on */
+    interrupt: (_path: string, _library: boolean, _range?: string): number | Promise<number> => 0,
     close() {
       server.close();
       server.closeAllConnections();
@@ -22,8 +23,12 @@ export async function localNetwork() {
       res.writeHead(400).end();
       return;
     }
-    const status = await network.interrupt(path, req.headers['x-fluent-download'] === 'library');
+    const status = await network.interrupt(path, req.headers['x-fluent-download'] === 'library', req.headers.range);
     if (res.destroyed) return;
+    if (status < 0) {
+      res.destroy();
+      return;
+    }
     if (status) {
       res.writeHead(status, { 'cache-control': 'no-store', 'content-type': 'application/json' });
       res.end(JSON.stringify({ error: { code: status === 401 ? 'SIGNED_OUT' : 'UNAVAILABLE' } }));
