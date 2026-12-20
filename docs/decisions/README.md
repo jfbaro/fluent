@@ -26,7 +26,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0011](0011-usage-statistics.md) | Separate daily usage statistics from private account progress | Amended by 0015, 0023, 0064, 0066, 0069, 0116, 0150, 0236 and 0237 |
 | [0012](0012-gestures.md) | Gesture guide overlay, swipe layout, edge swipe back and haptics | Accepted, amended by 0020; ratings and swipes superseded by 0030, guide removed by 0052. See 0130 |
 | [0013](0013-support-the-creator.md) | Support Fluent through Ko-fi: a quiet line in Settings, tips listed in the admin | Accepted, built; Ko-fi page `jfbaro`, extended by 0080 |
-| [0014](0014-open-sign-up-and-abuse-protection.md) | Sign-up controls, blocking and abuse protection | Amended by 0022, 0045, 0107, 0157, 0212, 0235 and 0240 to 0243 |
+| [0014](0014-open-sign-up-and-abuse-protection.md) | Sign-up controls, blocking and abuse protection | Amended by 0022, 0045, 0107, 0157, 0212, 0235, 0240 to 0243 and 0401 |
 | [0015](0015-server-time-is-utc.md) | Server time is UTC. Only the learner app shows local time. | Accepted. See 0114 for account storage |
 | [0016](0016-repository-ci-and-no-regressions.md) | Pull request checks and one test for every fixed bug | Repository visibility superseded by 0054. Checks amended by 0061, 0178 and 0198 |
 | [0017](0017-metrics-and-alerts.md) | Phone diagnostics, service metrics and owner alerts | Amended by 0116. Alert plan superseded by 0155 and 0242 |
@@ -125,7 +125,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0113](0113-releases-need-no-session.md) | Releases need no session: release manifests and catalog text are public like the code, so a phone whose session ended still updates; the first setup waits for the signed-in app | Accepted |
 | [0114](0114-progress-is-kept-in-the-learners-account.md) | Keep a switchable private account copy for recovery on another phone | Amended by 0162, 0188, 0233, 0234, 0241 and 0381 |
 | [0115](0115-one-rule-for-progress-conflicts.md) | One rule for progress conflicts: an answer is kept once and never changed, everything else the most recent change wins | Accepted, amended by 0233 |
-| [0116](0116-faults-reach-admin-health.md) | Faults from phones (the error's one-word name, its place in Fluent's own code, the release, the browser and system; never its message) ride in the usage statistics to a new Admin › Health, with crashes and failed launches seen at the next launch, a remote switch, and Worker errors left in Workers Logs | Accepted. See 0150, 0236 and 0242 |
+| [0116](0116-faults-reach-admin-health.md) | Faults from phones (the error's one-word name, its place in Fluent's own code, the release, the browser and system; never its message) ride in the usage statistics to a new Admin › Health, with crashes and failed launches seen at the next launch, a remote switch, and Worker errors left in Workers Logs | Accepted. See 0150, 0236, 0242 and 0400 |
 | [0117](0117-keep-private-starts-off.md) | Keep private starts off on Add expression; the line under it says the editor may add it to the official list, and once a release does, the expression's page points to the official card | Accepted. See 0114 and 0189 |
 | [0118](0118-translation-assistance-in-english.md) | In English, Translate waits for a Translation assistance switch (off by default; Portuguese or Spanish) and shows the meaning and example in place of the English, without moving anything; every card starts in English | Accepted |
 | [0119](0119-harden-add-to-home-screen.md) | Add to Home Screen, hardened: Safari 27's Page Menu, a prompt that fails or is closed, nothing on a computer or once installed, no arrow on wide screens; the Web Install API checked and not adopted | Accepted |
@@ -235,7 +235,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0234](0234-learner-store.md) | Verify the move to a per-account SQLite store | Accepted, amended by 0381. See 0235 |
 | [0235](0235-session-routing.md) | Validate and revoke sessions in the learner store | Clip exception in 0239 |
 | [0236](0236-daily-cleanup.md) | Close each usage day once | Accepted, amended by 0237 |
-| [0237](0237-admin-analytics.md) | Read exact Admin totals from Workers Analytics Engine | Accepted |
+| [0237](0237-admin-analytics.md) | Read exact Admin totals from Workers Analytics Engine | Accepted, amended by 0400 and 0401 |
 | [0238](0238-immutable-edge.md) | Share only immutable release files at the edge | Amended by 0306 |
 | [0239](0239-clip-pass.md) | Check a short clip pass before the private edge cache | Accepted |
 | [0240](0240-paced-mail.md) | Pace mail and keep each code with its place in line | Accepted |
@@ -327,3 +327,5 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0370](0370-round-summary.md) | End a round with a summary; missed cards come back when the learner asks | Accepted |
 | [0380](0380-property-tests.md) | Check the rules with generated cases, quickly in every run and for days on a Mac | Accepted |
 | [0381](0381-cursor-behind-the-checkpoint.md) | Check a phone's cursor behind the checkpoint too | Accepted |
+| [0400](0400-health-from-day-totals.md) | Admin › Health reads one group a day, and the usage export comes in pages | Accepted |
+| [0401](0401-admin-lists-in-pages.md) | Admin lists come in pages: People searched on the server, Submissions (waiting oldest first), the audit log and the Usage learners by most recent report | Accepted |

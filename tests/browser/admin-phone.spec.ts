@@ -110,7 +110,9 @@ test(
       explanationLanguage: 'en',
       createdAt: Date.now()
     };
-    await page.route('**/admin/submissions?*', (r) => r.fulfill({ json: { submissions: [submission] } }));
+    await page.route('**/admin/submissions?*', (r) =>
+      r.fulfill({ json: { submissions: [submission], next: null, total: 1 } })
+    );
     await page.setViewportSize(phone);
     await page.goto('/admin/?review#submissions');
     await page.locator('.decide').waitFor();
@@ -131,7 +133,7 @@ test(
     await page.setViewportSize(phone);
     const email = 'lucas@a-longer-domain.example.com';
     const user = { email, id: 'person', role: 'learner', status: 'active', createdAt: Date.now() };
-    await page.route('**/admin/users', (r) => r.fulfill({ json: { users: [user] } }));
+    await page.route('**/admin/users?*', (r) => r.fulfill({ json: { users: [user], next: null, total: 1 } }));
     await page.route('**/admin/sign-in-codes', (r) =>
       r.fulfill({ json: { codes: [{ email, code: '538041', expiresAt: Date.now() + 600000 }] } })
     );

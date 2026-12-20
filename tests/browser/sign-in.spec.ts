@@ -21,7 +21,8 @@ import {
   toCodeSignIn,
   toFirstCard,
   uniqueEmail,
-  wait
+  wait,
+  adminAccount
 } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
@@ -724,8 +725,7 @@ test.describe('blocking', () => {
     const { page, email } = learner;
     const call = apiCaller(page);
     expect((await call('GET', '/api/v1/me')).status).toBe(200);
-    const people = (await admin.call('GET', '/api/v1/admin/users')).json().users as { id: string; email: string }[];
-    const id = people.find((u) => u.email === email)!.id;
+    const id = (await adminAccount(admin.call, email))!.id;
     expect((await admin.call('PATCH', `/api/v1/admin/users/${id}`, { status: 'blocked' })).status).toBe(200);
     expect((await call('GET', '/api/v1/me')).status).toBe(401);
     // Studying keeps working on the phone: learning history never depended on the server.

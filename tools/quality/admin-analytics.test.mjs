@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { connectAnalytics } from './support/analytics.mjs';
@@ -15,8 +15,14 @@ import { closeDay } from '../../worker/src/usage/usage-totals.ts';
 const NOW = Date.parse('2026-12-18T23:59:55Z');
 const ago = (n) => utcDay(NOW - DAY_MS * n);
 let db, env, analytics, cookie, queries;
-const migrate = () =>
-  db.exec(readFileSync(new URL('../../worker/migrations/0014_admin_counts.sql', import.meta.url), 'utf8'));
+const MIGRATIONS = new URL('../../worker/migrations/', import.meta.url);
+/** 0014 over existing data, and every migration after it */
+const migrate = () => {
+  for (const name of readdirSync(MIGRATIONS)
+    .filter((f) => f.endsWith('.sql') && Number(f.slice(0, 4)) >= 14)
+    .sort())
+    db.exec(readFileSync(new URL(name, MIGRATIONS), 'utf8'));
+};
 const exec = (sql, ...params) => db.prepare(sql).run(...params);
 beforeEach(async () => {
   vi.spyOn(Date, 'now').mockReturnValue(NOW);
@@ -99,6 +105,8 @@ async function compare(hot = true) {
     for (const key of ['gestures', 'standalone', 'releases', 'explanations']) {
       for (const report of [before, after]) report[key].sort((a, b) => a.value.localeCompare(b.value));
     }
+    // The same learners; the list now comes by most recent report, not busiest first (0401)
+    for (const report of [before, after]) report.learners.sort((a, b) => a.email.localeCompare(b.email));
     expect(after).toEqual({ ...before, invitationDays: [] });
     if (hot)
       expect(queries.filter((q) => q.includes('FROM admin_counts'))).toEqual([expect.stringContaining('dirty=1')]);
@@ -199,12 +207,19 @@ it('opens large totals without scanning phone reports or sending names to Analyt
   const report = await admin('usage');
   expect(report).toMatchObject({ activeLearners: 111, sharing: 111, learners: [], installs: 111 });
   expect(queries.some((q) => q.includes('usage_days') || q.includes('usage_returns'))).toBe(false);
-  const first = await admin('usage/learners?offset=0');
-  const last = await admin('usage/learners?offset=100');
-  expect(first.length).toBe(100);
-  expect(last.length).toBe(11);
-  expect(first.concat(last)).toEqual(
-    (await (await originalReport(env, new URL('https://fixture.invalid/'))).json()).learners
+  queries.length = 0;
+  const first = await admin('usage/learners');
+  // One page reads only its own learners' reports, through the indexes of 0017
+  expect(queries.join('\n')).toContain('usage_members_by_upload');
+  const last = await admin('usage/learners?before=' + first.next);
+  expect(first.learners.length).toBe(100);
+  expect(last.learners.length).toBe(11);
+  expect(last.next).toBeNull();
+  // Everyone reported today, so the order falls back to the account id, from the highest ('u99')
+  expect(first.learners[0].email).toBe('99@example.com');
+  const byEmail = (a, b) => a.email.localeCompare(b.email);
+  expect(first.learners.concat(last.learners).sort(byEmail)).toEqual(
+    (await (await originalReport(env, new URL('https://fixture.invalid/'))).json()).learners.sort(byEmail)
   );
 });
 

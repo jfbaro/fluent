@@ -9,7 +9,10 @@ import {
   nextCode,
   signInByApi,
   uniqueEmail,
-  wait
+  wait,
+  adminAccount,
+  latestSubmissions,
+  waitingSubmissionRow
 } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
@@ -258,8 +261,7 @@ test.describe('people', () => {
       await expect.poll(() => question).toContain(`Make ${email} an administrator?`);
       expect(question).toContain('publish');
       await expect(row).not.toContainText('Administrator');
-      const users = (await call('GET', '/api/v1/admin/users')).json().users as { email: string; role: string }[];
-      expect(users.find((u) => u.email === email)?.role).toBe('learner');
+      expect((await adminAccount(call, email))?.role).toBe('learner');
 
       // Inviting someone straight in as an administrator asks too
       const invitee = uniqueEmail('invited-admin');
@@ -295,16 +297,13 @@ test(
       expect(sent.status).toBe(201);
       await ctx.close();
     }
-    const list = (await call('GET', '/api/v1/admin/submissions?status=with_editor')).json().submissions as {
-      term: string;
-    }[];
-    const mine = list.find((s) => s.term === term);
+    const mine = (await latestSubmissions(call)).find((s) => s.term === term);
     expect(mine).toBeDefined();
     expect(JSON.stringify(mine)).not.toContain(email);
     expect(Object.keys(mine!)).not.toContain('email');
     await page.goto('/admin/#submissions');
     await page.reload();
-    const row = page.locator('li', { hasText: term });
+    const row = await waitingSubmissionRow(page, term);
     await expect(row).toContainText('Use what we have learned');
     await expect(row).not.toContainText(email);
   }
@@ -720,10 +719,10 @@ test(
     const alert = page.getByRole('alert');
 
     // The browser is online but the server never answers a read
-    await page.route('**/api/v1/admin/users', (route) => route.abort('connectionreset'));
+    await page.route('**/api/v1/admin/users?*', (route) => route.abort('connectionreset'));
     await nav.getByRole('button', { name: 'People' }).click();
     await expect(alert).toHaveText('The server did not answer. Check the connection and try again.');
-    await page.unroute('**/api/v1/admin/users');
+    await page.unroute('**/api/v1/admin/users?*');
     await page.getByRole('button', { name: 'Reload' }).click();
     await expect(alert).toHaveCount(0);
     await expect(personRow(page, email)).toBeVisible();
@@ -761,7 +760,7 @@ test(
     let answer: () => void = () => {};
     const answered = new Promise<void>((resolve) => (answer = resolve));
     let reads = 0;
-    await page.route('**/api/v1/admin/users', async (route) => {
+    await page.route('**/api/v1/admin/users?*', async (route) => {
       if (++reads > 1) await answered;
       await route.abort('connectionreset');
     });
@@ -775,7 +774,7 @@ test(
     // People's answer arrives late, after the section changed
     answer();
     await page.waitForTimeout(500);
-    await page.unroute('**/api/v1/admin/users');
+    await page.unroute('**/api/v1/admin/users?*');
     await page.context().setOffline(false);
 
     // Reload loads Overview, the section on screen

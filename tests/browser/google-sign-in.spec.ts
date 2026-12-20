@@ -12,7 +12,8 @@ import {
   offlineReady,
   toFirstCard,
   uniqueEmail,
-  type Call
+  type Call,
+  adminAccount
 } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
@@ -31,12 +32,7 @@ async function setSignUp(call: Call, signUp: string): Promise<void> {
 }
 
 async function userRow(email: string, admin: Call): Promise<{ id: string; status: string } | undefined> {
-  const people = (await admin('GET', '/api/v1/admin/users')).json().users as {
-    id: string;
-    email: string;
-    status: string;
-  }[];
-  return people.find((u) => u.email === email);
+  return adminAccount(admin, email);
 }
 
 test.describe('sign in with Google', () => {

@@ -20,7 +20,9 @@ import {
   turnOnTranslationAssistance,
   uniqueEmail,
   useInterface,
-  wait
+  wait,
+  latestSubmissions,
+  waitingSubmissionRow
 } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
@@ -347,19 +349,12 @@ test('sharing with the editor: queued, with editor, then the admin’s decision 
   await expect
     .poll(
       async () => {
-        const list = (await admin.call('GET', '/api/v1/admin/submissions?status=with_editor')).json().submissions as {
-          term: string;
-        }[];
-        return list.some((s) => s.term === term);
+        return (await latestSubmissions(admin.call)).some((s) => s.term === term);
       },
       { timeout: 20_000 }
     )
     .toBe(true);
-  const list = (await admin.call('GET', '/api/v1/admin/submissions?status=with_editor')).json().submissions as {
-    id: string;
-    term: string;
-    meaning: string;
-  }[];
+  const list = await latestSubmissions(admin.call);
   const mine = list.find((s) => s.term === term)!;
   expect(mine.meaning).toBe('Make brief contact');
   expect(JSON.stringify(list)).not.toContain('never leaves the phone');
@@ -368,7 +363,7 @@ test('sharing with the editor: queued, with editor, then the admin’s decision 
   // A decision cannot be taken back, so it asks first and says accepting publishes nothing (0185)
   let question = '';
   admin.page.once('dialog', (d) => ((question = d.message()), void d.accept()));
-  await admin.page.locator('li', { hasText: term }).getByRole('button', { name: 'Accept' }).click();
+  await (await waitingSubmissionRow(admin.page, term)).getByRole('button', { name: 'Accept' }).click();
   await expect(admin.page.getByText(`“${term}” marked accepted.`)).toBeVisible();
   expect(question).toContain(`Accept “${term}”?`);
   expect(question).toContain('publish a release');

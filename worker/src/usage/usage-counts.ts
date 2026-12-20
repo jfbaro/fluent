@@ -1,4 +1,5 @@
 /** Read anonymous groups from 0014. Identifiable lists never enter Analytics Engine. */
+import { cursorOf, pageOf } from '../admin-pages.ts';
 import type { UsageReport, UsageSummary, UsageCohort, StoppedLearner, PlanReach } from '@fluent/shared/api';
 import { DAY_MS, utcDay, utcWeek } from '@fluent/shared/time';
 import {
@@ -143,25 +144,36 @@ export async function stoppedLearners(db: D1Database, now: number) {
 }
 
 export const LEARNER_PAGE = 100;
+type LearnerRow = UsageReport['learners'][number] & { cursorDay: string; cursorId: string };
 // As in mergeDay, take the latest non-missing value for each setting.
 // The ten date characters and sixteen rowid digits sort same-day uploads in
 // insertion order. The first byte of the value is at SQL position 27.
-export async function learnerPage(db: D1Database, from: string, offset: number) {
-  const result = await db
+/**
+ * Learners who shared statistics since `from`, 100 at a time, the most recent report first (decision 0401). The page
+ * is chosen from the per-learner table of 0014 through its index; only its learners' reports are then read.
+ */
+export async function learnerPage(db: D1Database, from: string, before: string | null) {
+  const [day, id] = cursorOf(before, ['9999-12-31', '']);
+  const { results } = await db
     .prepare(
-      `SELECT u.email,count(DISTINCT d.install_id) AS installs,
+      `WITH page AS (
+    SELECT user_id,uploaded FROM usage_members INDEXED BY usage_members_by_upload
+    WHERE uploaded<>'' AND uploaded>=?2 AND (uploaded,user_id)<(?3,?4) ORDER BY uploaded DESC,user_id DESC LIMIT ?5)
+    SELECT p.uploaded AS cursorDay,p.user_id AS cursorId,u.email,count(DISTINCT d.install_id) AS installs,
     count(DISTINCT CASE WHEN json_extract(d.data,'$.counters."session.count"')>0 THEN d.day END) AS activeDays,
-    sum(coalesce(json_extract(d.data,'$.counters."session.count"'),0)) AS sessions,
-    sum(coalesce(json_extract(d.data,'$.counters."session.activeMs"'),0)) AS activeMs,
-    sum((SELECT coalesce(sum(value),0) FROM json_each(d.data,'$.counters') WHERE key IN (SELECT value FROM json_each(?1)))) AS reviews,
+    coalesce(sum(coalesce(json_extract(d.data,'$.counters."session.count"'),0)),0) AS sessions,
+    coalesce(sum(coalesce(json_extract(d.data,'$.counters."session.activeMs"'),0)),0) AS activeMs,
+    coalesce(sum((SELECT coalesce(sum(value),0) FROM json_each(d.data,'$.counters') WHERE key IN (SELECT value FROM json_each(?1)))),0) AS reviews,
     substr(max(d.day||printf('%016x',d.rowid)||json_extract(d.data,'$.context.platform')),27) AS platform,
     substr(max(d.day||printf('%016x',d.rowid)||json_extract(d.data,'$.context.release')),27) AS release,
     max(d.received_at) AS lastUploadAt
-    FROM usage_days d INDEXED BY usage_days_by_day JOIN users u ON u.id=d.user_id WHERE d.day>=?2
-    AND NOT EXISTS(SELECT 1 FROM usage_totals t WHERE t.day=d.day)
-    GROUP BY d.user_id ORDER BY reviews DESC,min(d.day||printf('%016x',d.rowid)) LIMIT ?3 OFFSET ?4`
+    FROM page p JOIN users u ON u.id=p.user_id
+    LEFT JOIN usage_days d INDEXED BY usage_days_by_user_day ON d.user_id=p.user_id AND d.day>=?2
+      AND NOT EXISTS(SELECT 1 FROM usage_totals t WHERE t.day=d.day)
+    GROUP BY p.user_id ORDER BY p.uploaded DESC,p.user_id DESC`
     )
-    .bind(JSON.stringify(RATING_COUNTERS), from, LEARNER_PAGE, offset)
-    .all<UsageReport['learners'][number]>();
-  return result.results;
+    .bind(JSON.stringify(RATING_COUNTERS), from, day, id, LEARNER_PAGE + 1)
+    .all<LearnerRow>();
+  const { items, next } = pageOf(results, LEARNER_PAGE, (r) => [r.cursorDay, r.cursorId]);
+  return { learners: items.map(({ cursorDay: _, cursorId: __, ...row }) => row), next };
 }

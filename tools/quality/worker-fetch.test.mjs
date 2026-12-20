@@ -12,6 +12,7 @@ const root = new URL('../../', import.meta.url);
 const entry = `
 import worker, { LearnerStore } from './worker/src/index.ts';
 import { adminCounts } from './worker/src/usage/admin-analytics.ts';
+import { listPeople } from './worker/src/admin-lists.ts';
 import { notify } from './worker/src/operations/alerts.ts';
 import { vapidKeys } from './worker/src/reminders/push-target.ts';
 import { sendPush } from './worker/src/reminders/web-push.ts';
@@ -25,6 +26,7 @@ export default {
     }
     if (pathname === '/telegram') await notify(env, { kind: 'server', count: 1, at: 0, active: true });
     else if (pathname === '/analytics') await adminCounts(env, 'overview');
+    else if (pathname === '/people') return Response.json(await listPeople(env, new URL(request.url).searchParams));
     else return worker.fetch(request, env, ctx);
     return new Response();
   }
@@ -133,4 +135,20 @@ it('never follows a redirect with a key or a code in hand', async () => {
   await call('/telegram');
   await call('/analytics');
   expect(sent).toHaveLength(3);
+});
+
+it('Admin › People finds part of a long address on D1, whose LIKE patterns stop at 50 bytes (0401)', async () => {
+  const email = 'a-rather-long-address-for-a-search-' + '%_'.repeat(4) + '@an-even-longer-domain.example.com';
+  await db
+    .prepare(`INSERT INTO users(id,email,role,status,created_at,updated_at) VALUES('long',?,'learner','active',1,1)`)
+    .bind(email)
+    .run();
+  const find = async (q) => {
+    const answer = await local.dispatchFetch('https://fixture.invalid/people?q=' + encodeURIComponent(q));
+    expect(answer.status).toBe(200);
+    return (await answer.json()).users.map((u) => u.id);
+  };
+  expect(await find(email.toUpperCase())).toEqual(['long']);
+  expect(await find('%_%_@')).toEqual(['long']);
+  expect(await find('%x')).toEqual([]);
 });

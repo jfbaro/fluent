@@ -5,12 +5,16 @@ import { DatabaseSync } from 'node:sqlite';
 import { readdirSync, readFileSync } from 'node:fs';
 
 /** D1's interface over a node:sqlite database; `counts.queries` counts the statements run */
+/** A SELECT, or a WITH whose statement after its tables is a SELECT */
+const reads = (sql) =>
+  /^\s*select\b/i.test(sql) || (/^\s*with\b/i.test(sql) && !/\)\s*(insert|update|delete|replace)\b/i.test(sql));
+
 export function d1(db) {
   const counts = { queries: 0 };
   const run = (sql, args) => {
     counts.queries++;
     const statement = db.prepare(sql);
-    if (/^\s*select/i.test(sql) || /returning/i.test(sql)) return { results: statement.all(...args), meta: {} };
+    if (reads(sql) || /returning/i.test(sql)) return { results: statement.all(...args), meta: {} };
     const info = statement.run(...args);
     return { results: [], meta: { changes: Number(info.changes) } };
   };
