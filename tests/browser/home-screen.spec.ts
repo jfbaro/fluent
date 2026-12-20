@@ -531,6 +531,26 @@ test.describe('the drawn install steps', () => {
     expect(await sheet.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(0);
   });
 
+  test(
+    'offline before the first setup, the sheet keeps the plain list and asks for no drawing it cannot get (R381)',
+    { tag: '@regression' },
+    async ({ page, context }) => {
+      const asked: string[] = [];
+      page.on('request', (request) => {
+        if (request.url().includes('/assets/InstallScene')) asked.push(request.url());
+      });
+      await page.goto('/');
+      const add = page.getByRole('button', { name: 'Add to Home screen', exact: true });
+      await expect(add).toBeVisible();
+      await context.setOffline(true);
+      await add.click();
+      await expect(steps(page)).toHaveText(CHROME_STEPS);
+      await wait(400);
+      await expect(page.locator('dialog[open] .stage')).toHaveCount(0);
+      expect(asked).toEqual([]);
+    }
+  );
+
   test('Reduce Motion keeps the plain list', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
