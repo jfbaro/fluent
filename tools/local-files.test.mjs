@@ -2,7 +2,23 @@ import { it, expect } from 'vitest';
 import { mkdtempSync, readFileSync, rmSync, statSync, utimesSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { writeObject, optionalText, replaceText } from './local-files.mjs';
+import { writeObject, optionalText, replaceText, unlinkOnly } from './local-files.mjs';
+
+it('a second rehearsal releases only the link to the first Worker directory (R419)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'fluent-rehearsal-'));
+  try {
+    const link = join(dir, 'worker');
+    const file = join(dir, 'state');
+    writeFileSync(file, 'saved');
+    symlinkSync(dir, link, 'dir');
+    unlinkOnly(link);
+    expect(() => statSync(link)).toThrow();
+    expect(() => unlinkOnly(file)).toThrow();
+    expect(readFileSync(file, 'utf8')).toBe('saved');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 it('uses an existing release object without ever rewriting it (R261)', () => {
   const dir = mkdtempSync(join(tmpdir(), 'fluent-object-'));
