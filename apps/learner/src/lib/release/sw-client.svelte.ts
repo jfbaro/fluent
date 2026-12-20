@@ -1,4 +1,5 @@
 /** Page side of the service-worker protocol. Never awaited before the first card renders. */
+import { storageProtected } from '../platform/platform.ts';
 import { SW_PROTOCOL, type PageMessage, type SwStatus, type WantItem, type WorkerMessage } from './sw-protocol.ts';
 
 const EMPTY: SwStatus = {
@@ -85,7 +86,7 @@ class ServiceWorkerClient {
 
   async persist(): Promise<boolean> {
     try {
-      if (await navigator.storage?.persisted?.()) return true;
+      if (await storageProtected()) return true;
       return (await navigator.storage?.persist?.()) ?? false;
     } catch {
       return false;

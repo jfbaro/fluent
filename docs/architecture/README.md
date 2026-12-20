@@ -620,6 +620,18 @@ See [0233](../decisions/0233-phone-checkpoints.md).
 
 ### Address and promotion
 
+#### Check for updates in About Fluent (0106, 0341)
+
+```mermaid
+flowchart LR
+  Button[Check for updates] --> Online{Online?}
+  Online -->|No| Offline[Show offline until reconnection]
+  Online -->|Yes| Check[Ask the service worker]
+  Check -->|No answer| Retry[Offer another check]
+  Check -->|Reply| Result[Follow release status on this screen]
+  Result -->|Session ended| SignIn[Offer sign-in here]
+```
+
 #### Moving to the new address (0225)
 
 ```mermaid

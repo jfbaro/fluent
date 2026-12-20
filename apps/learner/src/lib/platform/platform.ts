@@ -99,3 +99,8 @@ export async function registerPeriodicSync(tag: string, minIntervalMs: number): 
 
 /** Outside a portrait phone window, regardless of the input device (0164) */
 export const DESKTOP_QUERY = '(min-width: 461px), (min-aspect-ratio: 7/10), (max-aspect-ratio: 1/3)';
+
+/** Only read the browser’s current protection. Asking for it remains a separate step (0341). */
+export async function storageProtected() {
+  return navigator.storage?.persisted?.();
+}
