@@ -23,7 +23,7 @@ import { type Total } from './usage-totals.ts';
 import type { Env } from '../env.ts';
 import { requireUser } from '../sign-in/auth.ts';
 import { exceededLimit } from '../sign-in/protection.ts';
-import { HttpError, json, readJson } from '../http.ts';
+import { HttpError, json, jsonText, readJson } from '../http.ts';
 import { adminCounts } from './admin-analytics.ts';
 import { usageCounts, stoppedLearners, learnerPage, LEARNER_PAGE } from './usage-counts.ts';
 import { DAY_MS, utcDay } from '@fluent/shared/time';
@@ -138,9 +138,9 @@ export function parse(row: Row): UsageDay | null {
 /** Asking for names is separate from loading a large report. */
 export async function usageLearners(env: Env, url: URL) {
   const { days, from } = periodOf(url);
-  const offset = Number(url.searchParams.get('offset'));
-  if (!Number.isSafeInteger(offset) || offset < 0) throw new HttpError(400, 'INVALID_OFFSET');
-  return json(await learnerPage(env.DB, days > USAGE_KEEP_UNSENT_DAYS ? recentFrom() : from, offset));
+  return json(
+    await learnerPage(env.DB, days > USAGE_KEEP_UNSENT_DAYS ? recentFrom() : from, url.searchParams.get('before'))
+  );
 }
 
 export async function usageReport(env: Env, url: URL): Promise<Response> {
@@ -154,9 +154,20 @@ export async function usageReport(env: Env, url: URL): Promise<Response> {
   ]);
   const report = usageCounts(groups.rows, recent, from, now);
   // Never rank the entire audience before showing the numbers.
-  const learners = report.sharing && report.sharing <= LEARNER_PAGE ? await learnerPage(env.DB, recent, 0) : [];
+  const { learners, next } =
+    report.sharing && report.sharing <= LEARNER_PAGE
+      ? await learnerPage(env.DB, recent, null)
+      : { learners: [], next: null };
   return json(
-    { ...report, from, days, learners, invitationDays: invitations.results, stopped: inactive } satisfies UsageReport,
+    {
+      ...report,
+      from,
+      days,
+      learners,
+      learnersNext: next,
+      invitationDays: invitations.results,
+      stopped: inactive
+    } satisfies UsageReport,
     200,
     { 'X-Fluent-Analytics': groups.source }
   );
@@ -179,16 +190,34 @@ function invitationCounts(db: D1Database, from: string, now: number) {
     .all<NonNullable<UsageReport['invitationDays']>[number]>();
 }
 
+/** Rows in one page of the export. The raw JSON is copied, never parsed, so a page costs little CPU. */
+export const EXPORT_PAGE = 1000;
+
+/**
+ * One page of the raw daily summaries, oldest day first (decision 0400). `after` is the `next` of the page before;
+ * the admin joins the pages into one file. Each page reads at most EXPORT_PAGE rows through the day index.
+ */
 export async function usageExport(env: Env, url: URL): Promise<Response> {
   const days = Math.min(periodOf(url).days, USAGE_KEEP_UNSENT_DAYS);
   const from = utcDay(Date.now() - (days - 1) * DAY_MS);
-  const { results: rows } = await rawSince(env, from).all<Row>();
-  const out = rows.map((r) => ({
-    email: r.email,
-    installId: r.install_id,
-    day: r.day,
-    receivedAt: r.received_at,
-    data: parse(r)
-  }));
-  return json(out, 200, { 'Content-Disposition': `attachment; filename="fluent-usage-${from}-${days}d.json"` });
+  const [, afterDay = '', afterRow = '0'] =
+    /^(\d{4}-\d{2}-\d{2})\.(\d{1,16})$/.exec(url.searchParams.get('after') ?? '') ?? [];
+  const { results: rows } = await env.DB.prepare(
+    `SELECT d.rowid AS position,u.email,d.install_id,d.day,d.received_at,d.data
+  FROM usage_days d INDEXED BY usage_days_by_day JOIN users u ON u.id=d.user_id
+  WHERE d.day>=?1 AND (d.day,d.rowid)>(?2,?3) AND NOT EXISTS (SELECT 1 FROM usage_totals t WHERE t.day=d.day)
+  ORDER BY d.day,d.rowid LIMIT ?4`
+  )
+    .bind(from, afterDay, Number(afterRow), EXPORT_PAGE)
+    .all<Row & { position: number }>();
+  const last = rows.length === EXPORT_PAGE ? rows.at(-1) : undefined;
+  // Each row's data was written as JSON by receiveUsage after sanitizeDay, so it is copied as it is.
+  const body = rows
+    .map(
+      (r) =>
+        `{"email":${JSON.stringify(r.email)},"installId":${JSON.stringify(r.install_id)},"day":${JSON.stringify(r.day)},"receivedAt":${r.received_at},"data":${r.data}}`
+    )
+    .join(',');
+  const next = last ? JSON.stringify(`${last.day}.${last.position}`) : 'null';
+  return jsonText(`{"from":${JSON.stringify(from)},"days":${days},"rows":[${body}],"next":${next}}`);
 }

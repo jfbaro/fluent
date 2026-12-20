@@ -6,7 +6,7 @@
    */
   import { invitations as text } from '../lib/invitation-copy.ts';
   import InvitationHistory from '../components/InvitationHistory.svelte';
-  import type { UserView } from '@fluent/shared/api';
+  import type { UserView, UsersPage } from '@fluent/shared/api';
   import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
   import Segmented from '@fluent/shared/components/Segmented.svelte';
   import { joinMeta } from '@fluent/shared/typeset';
@@ -16,7 +16,7 @@
   import { api } from '../lib/api.ts';
   import { flash } from '../lib/feedback.svelte.ts';
   import { formatCountry, wrappingDate, formatDateInUtc, formatDay, plural } from '../lib/format.ts';
-  import { peopleShown, type PeopleFilter } from '../lib/people.ts';
+  import { peoplePath, type PeopleFilter } from '../lib/people.ts';
   import { inviteQuestion, roleQuestion } from '../lib/roles.ts';
   import { fail } from '../lib/session.svelte.ts';
 
@@ -24,6 +24,9 @@
   let { self }: { self: string } = $props();
 
   let users = $state<UserView[]>([]);
+  let next = $state<string | null>(null);
+  let total = $state<number | null>(null);
+  let paging = $state(false);
   let codes = $state<{ email: string; code: string; expiresAt: number }[]>([]);
   let query = $state('');
   let filter = $state<PeopleFilter>('all');
@@ -34,12 +37,33 @@
   const STATUS: Record<UserView['status'], string> = { active: 'Active', invited: 'Invited', blocked: 'Blocked' };
   const ROLE: Record<UserView['role'], string> = { learner: 'Learner', admin: 'Administrator' };
 
+  /** The first page for the search and filter on screen (decision 0401); a later answer never shows an older ask */
+  let asked = 0;
   async function load() {
+    const ask = ++asked;
     try {
-      users = (await api<{ users: UserView[] }>('/api/v1/admin/users')).users;
+      const page = await api<UsersPage>(peoplePath(filter, query));
+      if (ask !== asked) return;
+      ({ users, next, total } = page);
       codes = (await api<{ codes: typeof codes }>('/api/v1/admin/sign-in-codes')).codes;
     } catch (err) {
       fail(err, load);
+    }
+  }
+
+  async function more() {
+    if (!next || paging) return;
+    paging = true;
+    const ask = asked;
+    try {
+      const page = await api<UsersPage>(peoplePath(filter, query, next));
+      if (ask !== asked) return;
+      users = [...users, ...page.users];
+      next = page.next;
+    } catch (err) {
+      fail(err, more);
+    } finally {
+      paging = false;
     }
   }
 
@@ -79,10 +103,11 @@
     }
   }
 
-  const shown = $derived(peopleShown(users, query, filter, Date.now()));
-
+  // A new search or filter asks the server again, a moment after the last key
   $effect(() => {
-    void load();
+    void [filter, query];
+    const timer = setTimeout(load, query ? 250 : 0);
+    return () => clearTimeout(timer);
   });
 </script>
 
@@ -170,7 +195,12 @@
     </Panel>
   {/if}
 
-  <Panel title="Accounts" note={plural(users.length, 'account', 'accounts')}>
+  <Panel
+    title="Accounts"
+    note={total !== null
+      ? plural(total, 'account', 'accounts')
+      : `${plural(users.length, 'account', 'accounts')} shown`}
+  >
     {#snippet action()}
       <Segmented
         size="sm"
@@ -188,7 +218,7 @@
       <span>{wording.findPerson}</span>
       <input type="search" class="field" bind:value={query} />
     </label>
-    {#if !shown.length}
+    {#if !users.length}
       <p class="empty" role="status">{wording.noAccounts}</p>
     {:else}
       <ScrollTable label="People" class="people records">
@@ -202,7 +232,7 @@
           </tr>
         </thead>
         <tbody>
-          {#each shown as u (u.id)}
+          {#each users as u (u.id)}
             <tr>
               <td class="person">
                 <span class="email"><EmailAddress address={u.email} /></span>
@@ -226,6 +256,11 @@
           {/each}
         </tbody>
       </ScrollTable>
+      {#if next}
+        <div class="more">
+          <button class="button" disabled={paging} aria-busy={paging} onclick={more}>Show more</button>
+        </div>
+      {/if}
     {/if}
   </Panel>
 </div>
@@ -243,6 +278,9 @@
   }
   .search {
     margin-bottom: 12px;
+  }
+  .more {
+    margin-top: 12px;
   }
   .code {
     font-size: var(--fs-row);
