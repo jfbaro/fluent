@@ -47,7 +47,7 @@
     },
     "offline release": {
       "release": "build/release/release.json",
-      "kb": 5215
+      "kb": 5216
     },
     "link preview image": {
       "files": "apps/learner/src/assets/link-preview.*.png",

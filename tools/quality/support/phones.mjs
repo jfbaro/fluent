@@ -320,6 +320,9 @@ export class Phone {
  * With `folded`, the account's store holds a checkpoint (decision 0233): phones in `restored` and the new phone hold
  * the retained ratings only. They must still agree on every card, expression, setting and snapshot. `open` signs in
  * the new phone.
+ * @param {World} world
+ * @param {Phone[]} phones
+ * @param {{ folded?: boolean, restored?: Phone[], open?: () => Promise<Phone> }} [options]
  */
 export async function expectConverged(
   world,

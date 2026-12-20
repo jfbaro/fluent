@@ -279,7 +279,9 @@ The job runs separately from the repository scans and has no deployment permissi
 | `npm run format:check` | Code is formatted by Prettier (Markdown and content are not) |
 | `npm run check` | Type and Svelte checks with zero errors and zero warnings |
 | `npm run check:unused` | No unused files, exports or dependencies (knip) |
-| `npm test` | Unit tests: 100 days of interrupted, simultaneous and repeated cleanup, scheduler, progress, highlight, typography, release manifest, catalog build, usage format and store, swipe layout, frame pacing, backup, progress sync (the Worker's checks, several phones, when rounds run), sign-in emails, protection, UTC days, the regression register |
+| `npm test` | Unit tests: 100 days of interrupted, simultaneous and repeated cleanup, scheduler, progress, highlight, typography, release manifest, catalog build, usage format and store, swipe layout, frame pacing, backup, progress sync (the Worker's checks, several phones, when rounds run), sign-in emails, protection, UTC days, the regression register, and the property tests of `tests/properties` from a fixed seed ([0380](../decisions/0380-property-tests.md)) |
+| `npm run test:properties` | Only the property tests: rules of progress sync, studying, Listen, text, library files, the release gate and invitations, each checked on generated cases ([0380](../decisions/0380-property-tests.md)) |
+| `npm run test:soak` | The property tests round after round with a new seed each, for 48 hours unless `--hours` says otherwise, on this machine only; results and replay commands in `build/soak/summary.md` ([0380](../decisions/0380-property-tests.md)) |
 | `npm run build` | A full production build |
 | `npm run test:browser` | Browser scenarios in Chromium and WebKit with phone profiles. See the coverage inventory for device gaps |
 | `npm run test:smoke` | The browser tests tagged `@smoke`: the core paths a pull request must prove, in about 2 minutes |

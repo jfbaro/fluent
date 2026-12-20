@@ -6,14 +6,7 @@ import { SYNCED_SETTINGS, type SyncedSetting } from '@fluent/shared/synced-setti
 import type { LocaleCode } from '@fluent/shared/release';
 import type { UserDb } from './storage/db.ts';
 import { transactionDone } from './storage/idb.ts';
-import {
-  changeAt,
-  queue,
-  queued,
-  settingChange,
-  winningSettings,
-  type SettingTimes
-} from './progress/progress-log.ts';
+import { changeAt, queue, queued, settingChange, winningSettings, type SettingTimes } from './progress/progress-log.ts';
 import { DEFAULT_LAYOUT, readSavedLayout, type SwipeLayout } from './study/gestures.ts';
 import {
   assistedLanguageFor,

@@ -1,0 +1,8 @@
+{
+  // The properties that also run the Worker's code, with Cloudflare's types beside the browser's
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node", "@cloudflare/workers-types"]
+  },
+  "include": ["progress-sync.test.ts", "invitations.test.ts"]
+}

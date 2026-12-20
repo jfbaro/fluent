@@ -276,8 +276,14 @@ describe('progress sync between phones', () => {
       const view = await phone.view();
       expect(view.settings[0], phone.name).toBe('20');
       expect(view.cards, phone.name).toEqual([]);
-      expect(view.personal.map((p) => JSON.parse(p).note), phone.name).toEqual(['second']);
-      expect(view.snapshots.map((s) => s.split(':')[1]), phone.name).toEqual(['2']);
+      expect(
+        view.personal.map((p) => JSON.parse(p).note),
+        phone.name
+      ).toEqual(['second']);
+      expect(
+        view.snapshots.map((s) => s.split(':')[1]),
+        phone.name
+      ).toEqual(['2']);
     }
     await expectConverged(world, [b, c]);
   });

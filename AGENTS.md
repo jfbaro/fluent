@@ -24,7 +24,8 @@ worker           Cloudflare Worker (src/ grouped by context: release/, sign-in/,
 packages/shared  contracts and design tokens shared by all of the above
 content          catalog CSV and the audio manifest
 tools            catalog build, release assembly and publishing, audio generation, icons
-tests            browser tests (browser/), helpers (support/) and frame timing (perf/) against a local Worker
+tests            browser tests (browser/), helpers (support/) and frame timing (perf/) against a local Worker,
+                 property tests (properties/) on generated cases
 docs             specifications, decisions, design, operations, quality (regression register), backlog
 .github          CI, Dependabot, pull request and issue templates
 .githooks        pre-push check, installed by npm ci
@@ -49,6 +50,8 @@ npm run test:smoke                       # the journeys tagged @smoke, as a pull
 npm run test:light                       # between batches, core Chrome and Safari journeys with file restore
 npm run test:full                        # on clean main, dispatch and follow all release checks before either publish
 npm run test:regressions                 # only the tests that keep fixed bugs fixed
+npm run test:properties                  # the property tests alone, fixed seed (decision 0380); npm test runs them too
+npm run test:soak -- --hours 48         # the property tests for hours with new seeds, locally; see build/soak/summary.md
 npm run render:screens                   # every screen with a month of history, beside its mockup (dev with --audio-fixtures)
 npm run render:link-preview              # the link preview image, after a change to the study card's look
 npm run render:pix-qr                    # the Pix QR code, after a change to the Pix key (decision 0080)

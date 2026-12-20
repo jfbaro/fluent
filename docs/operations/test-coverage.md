@@ -62,6 +62,20 @@ rows are then checked exactly. Reports are in
 run in CI and never reaches a site. Real phones, Cloudflare's own latency and
 a real inbox stay outside it.
 
+## Rules checked on generated cases
+
+[0380](../decisions/0380-property-tests.md) adds property tests in
+`tests/properties/`. Each states one rule of a decision and checks it on
+cases fast-check generates: progress sync between phones with lost requests,
+wrong clocks, restores and checkpoints; a day of study in 12 time zones; a
+Listen pass; text display; byte ranges, library packs and the download
+window; the production gate and the release manifest; invitations. `npm test`
+runs them from a fixed seed in about 6 seconds. `npm run test:soak` runs them
+for 48 hours with a new seed each round and writes every failure, its
+smallest case and its replay command to `build/soak/summary.md`. It runs on
+one machine only and never reaches a site. Open finding: R392, a restore
+followed by another phone's checkpoint (see the decision).
+
 ## Checks that depend on several parts of the app
 
 In `usage.spec.ts`, opening a large learner list and asking for the next page
