@@ -200,15 +200,22 @@ export async function seedDemoHistory(
   );
 }
 
-/** Sets the 30-days-ago snapshot so Progress reads "Up <gain> cards in 30 days" against the current estimate. */
-export async function setEstimateGain(page: Page, accountId: string, current: number, gain = 18): Promise<void> {
+/** Save one estimate for a chosen local day so Progress can show its change. */
+export async function setEstimateGain(
+  page: Page,
+  accountId: string,
+  current: number,
+  gain = 18,
+  days = 30
+): Promise<void> {
   await page.evaluate(
-    async ({ accountId, estimate }: { accountId: string; estimate: number }) => {
+    async ({ accountId, estimate, days }: { accountId: string; estimate: number; days: number }) => {
       const db = await new Promise((resolve) => {
         const r = indexedDB.open(`fluent-user-${accountId}`);
         r.onsuccess = () => resolve(r.result);
       });
-      const d = new Date(Date.now() - 30 * 86_400_000);
+      const d = new Date();
+      d.setDate(d.getDate() - days);
       const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       await new Promise((resolve) => {
         const tx = db.transaction('snapshots', 'readwrite');
@@ -219,7 +226,7 @@ export async function setEstimateGain(page: Page, accountId: string, current: nu
       });
       db.close();
     },
-    { accountId, estimate: current - gain }
+    { accountId, estimate: current - gain, days }
   );
 }
 
