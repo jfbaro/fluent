@@ -331,3 +331,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0401](0401-admin-lists-in-pages.md) | Admin lists come in pages: People searched on the server, Submissions (waiting oldest first), the audit log and the Usage learners by most recent report | Accepted |
 | [0423](0423-study-in-layers.md) | Reveal the next card as soon as the answer is saved | Accepted |
 | [0424](0424-give-space-back-to-the-swipe.md) | Give spare room below Play back to the swipe | Accepted |
+| [0425](0425-study-reading-width.md) | Fit the words and Play to the width of the card | Accepted |

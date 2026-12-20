@@ -1156,6 +1156,32 @@ test(
 );
 
 test(
+  'a long expression and its audio stay inside the card when text grows on a narrow phone (R413)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await cardAtRest(page);
+    await page.setViewportSize({ width: 320, height: 568 });
+    const card = page.locator('article.card');
+    for (const [id, term] of [
+      ['en-fac581e4a4cd1141', 'make a virtue of necessity'],
+      ['en-317bf2c3895d29c2', 'disabuse']
+    ] as const) {
+      await planOnly(page, id);
+      await page.reload();
+      await expect(card.locator('.hero')).toHaveText(term);
+      await cardAtRest(page);
+      for (const size of [32, 48, 16]) {
+        await page.evaluate((size) => (document.documentElement.style.fontSize = size + 'px'), size);
+        await settled(page);
+        expect(await overflowing(page), term + ' at ' + size + 'px').toEqual([]);
+        expect(await card.locator('.reading').evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+        expect(await splitWords(page, 'article.card .hero')).toEqual([]);
+      }
+    }
+  }
+);
+
+test(
   'a large expression opens clear of the fade and adjacent tab names stay apart (R202)',
   { tag: '@regression' },
   async ({ learner: { page } }) => {
