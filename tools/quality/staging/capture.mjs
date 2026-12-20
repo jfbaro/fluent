@@ -1,4 +1,4 @@
-/** Read only the five approved staging responses, then discard credentials and bodies (0246, 0431). */
+/** Read only the five approved staging responses, then discard credentials and bodies (0246, 0432). */
 import { isGeneration } from '../../release/checked-publication.mjs';
 import { writeCachePolicies } from './nuclei.mjs';
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';

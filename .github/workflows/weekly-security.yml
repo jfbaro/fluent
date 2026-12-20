@@ -1,4 +1,4 @@
-# Review the default branch and the currently served staging release independently (0431).
+# Review the default branch and the currently served staging release independently (0432).
 name: Weekly security
 on:
   schedule:

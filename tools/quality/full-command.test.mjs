@@ -60,7 +60,7 @@ it('follows its own run and refuses a moved or dirty checkout without deploying'
   expect(calls.some(([cmd]) => cmd === 'gh')).toBe(false);
 });
 
-it('a green job without authenticated staging evidence cannot approve Full (R420)', () => {
+it('a green job without authenticated staging evidence cannot approve Full (R423)', () => {
   const results = Object.fromEntries(
     workflow
       .match(/needs: \[(checks, [^\]]+)\]/)[1]

@@ -1,4 +1,4 @@
-/** Match the public page to its immutable manifest. Never accept a release change during a check (0431). */
+/** Match the public page to its immutable manifest. Never accept a release change during a check (0432). */
 import { createHash } from 'node:crypto';
 
 export function isGeneration(value) {

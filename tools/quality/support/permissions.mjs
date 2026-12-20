@@ -1,4 +1,4 @@
-/** Read the method and access columns of the Worker contract for tests with disposable accounts (0431). */
+/** Read the method and access columns of the Worker contract for tests with disposable accounts (0432). */
 import { readFileSync } from 'node:fs';
 
 export function permissions() {

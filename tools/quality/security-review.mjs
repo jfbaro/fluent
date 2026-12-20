@@ -1,4 +1,4 @@
-/** Summarise only known groups and public release identifiers. A skipped review is never a pass (0431). */
+/** Summarise only known groups and public release identifiers. A skipped review is never a pass (0432). */
 import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { isGeneration } from '../release/checked-publication.mjs';

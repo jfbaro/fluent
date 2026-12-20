@@ -1,4 +1,4 @@
-/** Check the current public staging release independently of the two dedicated sessions (0431). */
+/** Check the current public staging release independently of the two dedicated sessions (0432). */
 import { appendFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { readPublication, requirePublication } from '../../release/checked-publication.mjs';

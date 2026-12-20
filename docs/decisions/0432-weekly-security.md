@@ -1,4 +1,4 @@
-# 0431 Require staging evidence and review security every week
+# 0432 Require staging evidence and review security every week
 
 Accepted on 20 December 2026. Amends 0025, 0205, 0246 and 0247.
 

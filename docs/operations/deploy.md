@@ -191,7 +191,7 @@ the public and authenticated checks to agree on the generation. Match that
 release to staging, not to the SHA of the workflow.
 
 The **Staging security** job in both Weekly security and manual Full
-requires authenticated evidence ([0431](../decisions/0431-weekly-security.md)).
+requires authenticated evidence ([0432](../decisions/0432-weekly-security.md)).
 The candidate still runs locally. Neither workflow deploys. Never run
 security tests against production. At staging deploy the outside check
 verifies the save policy and matches the served generation, release ID

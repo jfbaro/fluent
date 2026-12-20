@@ -440,7 +440,7 @@ flowchart LR
   Stores --> Verify
 ```
 
-### Staging security checks (0246, 0247 and 0431)
+### Staging security checks (0246, 0247 and 0432)
 
 ```mermaid
 flowchart LR

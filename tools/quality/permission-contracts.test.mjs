@@ -1,4 +1,4 @@
-/** Verify the Worker's account and access contracts on synthetic data only (0245, 0431). */
+/** Verify the Worker's account and access contracts on synthetic data only (0245, 0432). */
 import { readFileSync } from 'node:fs';
 import { permissions, fixturePath } from './support/permissions.mjs';
 import { learnerStores } from './support/learner-store.mjs';
