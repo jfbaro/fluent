@@ -187,6 +187,18 @@ then does it insert the next generation. A rollback republishes an older HTML ob
 - Keyboard: Space or Enter turns the card; 1 Missed it, 2 Knew it, 3 Mastered, H hides, Z undoes. Keys follow ratings, not
   the swipe layout.
 
+#### Daily choices (0148, 0340)
+
+```mermaid
+flowchart LR
+  Daily[Daily goal] --> Plan[Regular new cards]
+  Topics[Selected topics] --> Plan
+  Topics --> Listen[Listen after missed expressions]
+  Extra[Learn 10 more] --> Selected{Any left in these topics?}
+  Selected -->|Yes| Here[Keep the chosen topics]
+  Selected -->|No| Other[Look in other topics]
+```
+
 #### Repeating the gestures (0290, 0338)
 
 ```mermaid

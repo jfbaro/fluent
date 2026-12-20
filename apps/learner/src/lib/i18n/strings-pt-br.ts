@@ -375,8 +375,9 @@ const dictionary: Dictionary = {
   topicGeneral: 'Comunicação empresarial',
   topicOperations: 'Cadeia de suprimentos e operações',
   topicLegal: 'Contratos e questões jurídicas',
+  extraStudy: 'Se ainda houver cartões novos, você pode tocar em “{action}” mesmo com a meta em zero.',
   topicsNote:
-    'Os cartões novos, e o restante da lista do Ouvir depois das expressões para rever, vêm dos temas ativados. Desativar um tema não remove nenhum cartão que você já estuda.',
+    'Estes temas definem os cartões novos do dia. No Ouvir, entram depois das expressões que você errou. As revisões não mudam. Se faltarem cartões, as rodadas extras podem incluir outros temas.',
   topicLastOn: 'Ative outro tema antes de desativar este.',
   confirmBeforeHiding: 'Confirmar antes de ocultar',
   confirmBeforeSharing: 'Confirmar antes de enviar ao editor',
@@ -392,7 +393,6 @@ const dictionary: Dictionary = {
   upDownNote:
     'Em cartões longos, deslize para cima ou para baixo para ler. Use os botões ou as teclas para avaliar ou ocultar.',
   resetLayout: 'Restaurar o padrão',
-  yourData: 'Seus dados',
   supportLine: 'Feito por {name}\u00a0· Apoie o Fluent',
   openSourceOnGitHub: 'Código aberto no GitHub',
   supportTitle: 'Apoie o Fluent',
@@ -409,7 +409,7 @@ const dictionary: Dictionary = {
   day: 'Dia',
   night: 'Noite',
   automatic: 'Automático',
-  appearanceNote: 'Automático segue o modo claro ou escuro do celular. Dia e Noite valem só neste navegador ou app.',
+  appearanceNote: 'No modo automático, o Fluent segue o tema do celular. Dia e Noite valem só neste app ou navegador.',
   deviceLanguage: 'Idioma do aparelho',
   meaningLanguage: 'Idioma do significado',
   translateTo: 'Traduzir para',
@@ -543,7 +543,6 @@ const dictionary: Dictionary = {
   remindersAfterADayNote:
     'Com “Depois de um dia sem estudar”, o lembrete chega um dia depois da última vez que você estudou. Quem estuda todo dia não recebe nenhum.',
   remindersWeekly: 'Toda semana',
-  remindersOnToast: 'Lembretes ativados.',
   remindersDenied: 'As notificações do Fluent estão desativadas. Ative nos ajustes do aparelho.',
   remindersFailed: 'Não foi possível ativar os lembretes. Verifique sua conexão e tente de novo.',
   remindersInstallFirst: 'Adicione o Fluent à Tela de Início para receber lembretes.',

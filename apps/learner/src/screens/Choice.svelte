@@ -5,6 +5,7 @@
    */
   import { radioGroup } from '@fluent/shared/radio-group';
   import { NEW_PER_DAY_CHOICES } from '@fluent/shared/fsrs-settings';
+  import { overflows } from '../lib/overflow.ts';
   import Icon from '../components/Icon.svelte';
   import ToggleRow from '../components/ToggleRow.svelte';
   import TopBar from '../components/TopBar.svelte';
@@ -54,38 +55,28 @@
       };
     if (kind === 'explanations') {
       const shown = translateLanguage();
-      const meanings: Section = { title: t('meaningLanguage'), key: 'explanations', options: langs };
-      // In English, Translate is Translation assistance: off until switched on, then Portuguese or Spanish (0118)
-      if (uiLanguage() === 'en')
-        return {
-          title: t('explanations'),
-          sections: [
-            meanings,
-            {
-              title: t('translateTo'),
-              key: 'translateTo',
-              options: assistedChoices(shown).map((v) => ({ value: v, label: LANGUAGE_NAMES[v]! })),
-              chosen: shown ?? undefined,
-              switch: {
-                label: t('translationAssistance'),
-                note: t('translationAssistanceNote'),
-                on: !!shown,
-                onchange: (on) =>
-                  void (on ? settings.chooseTranslation(assistedLanguage()) : settings.clearTranslationChoice())
-              }
-            }
-          ]
-        };
+      // In English the assistance switch reveals the options (0118). Other languages include Off (0093).
+      const assisted = uiLanguage() === 'en';
       return {
         title: t('explanations'),
         sections: [
-          meanings,
+          { title: t('meaningLanguage'), key: 'explanations', options: langs },
           {
-            // Follows the learner's own language until one is picked here, and is off without one (decision 0093)
             title: t('translateTo'),
             key: 'translateTo',
-            options: [...langs.slice(1), { value: 'off', label: t('dontTranslate') }],
-            chosen: shown ?? 'off'
+            chosen: shown ?? 'off',
+            options: assisted
+              ? assistedChoices(shown).map((v) => ({ value: v, label: LANGUAGE_NAMES[v]! }))
+              : [...langs.slice(1), { value: 'off', label: t('dontTranslate') }],
+            switch: assisted
+              ? {
+                  label: t('translationAssistance'),
+                  note: t('translationAssistanceNote'),
+                  on: !!shown,
+                  onchange: (on) =>
+                    void (on ? settings.chooseTranslation(assistedLanguage()) : settings.clearTranslationChoice())
+                }
+              : undefined
           }
         ]
       };
@@ -95,6 +86,7 @@
       sections: [
         {
           key: 'newPerDay',
+          note: t('extraStudy', { action: t('keepGoing') }),
           options: NEW_PER_DAY_CHOICES.map((n) => ({
             value: n,
             label: n === 0 ? '0 · ' + t('reviewsOnly') : String(n)
@@ -118,7 +110,7 @@
       </button>{/snippet}
   </TopBar>
   <div class="surface">
-    <div class="scroll">
+    <div class="scroll preferences" use:overflows>
       {#each sections.sections as s (s.key)}
         {#if s.switch}
           <ul class="rows switch">
@@ -151,15 +143,7 @@
 </div>
 
 <style>
-  .row {
-    min-height: 60px;
-    font-size: var(--fs-row);
-  }
-  /* A switch stands apart from the list above it, as the other settings screens do */
   .switch {
-    margin-top: 26px;
-  }
-  .switch :global(.row) {
-    min-height: 60px;
+    margin-top: 20px;
   }
 </style>

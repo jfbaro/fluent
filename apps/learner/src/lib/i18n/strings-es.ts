@@ -374,8 +374,9 @@ const dictionary: Dictionary = {
   topicGeneral: 'Comunicación empresarial',
   topicOperations: 'Cadena de suministro y operaciones',
   topicLegal: 'Contratos y asuntos legales',
+  extraStudy: 'Si quedan tarjetas nuevas, puedes elegir «{action}» aunque la meta sea cero.',
   topicsNote:
-    'Las tarjetas nuevas, y el resto de la lista de Escuchar después de las expresiones para repasar, vienen de los temas activados. Desactivar un tema no quita ninguna tarjeta que ya estudias.',
+    'Estos temas determinan las tarjetas nuevas del día. En Escuchar, se usan después de las expresiones que fallaste. Tus repasos no cambian. Si se acaban las tarjetas, las rondas extra pueden incluir otros temas.',
   topicLastOn: 'Activa otro tema antes de desactivar este.',
   confirmBeforeHiding: 'Confirmar antes de ocultar',
   confirmBeforeSharing: 'Confirmar antes de enviar al editor',
@@ -391,7 +392,6 @@ const dictionary: Dictionary = {
   upDownNote:
     'En tarjetas largas, desliza hacia arriba o abajo para leer. Usa los botones o las teclas para evaluar u ocultar.',
   resetLayout: 'Restablecer la combinación predeterminada',
-  yourData: 'Tus datos',
   supportLine: 'Hecho por {name}\u00a0· Apoya Fluent',
   openSourceOnGitHub: 'Código abierto en GitHub',
   supportTitle: 'Apoya Fluent',
@@ -408,7 +408,7 @@ const dictionary: Dictionary = {
   day: 'Día',
   night: 'Noche',
   automatic: 'Automático',
-  appearanceNote: 'Automático sigue la apariencia del teléfono. Día y Noche valen solo en este navegador o app.',
+  appearanceNote: 'Automático sigue el modo del teléfono. Día y Noche solo se aplican a esta app o navegador.',
   deviceLanguage: 'Idioma del dispositivo',
   meaningLanguage: 'Idioma del significado',
   translateTo: 'Traducir a',
@@ -542,7 +542,6 @@ const dictionary: Dictionary = {
   remindersAfterADayNote:
     'Con «Después de un día sin estudiar», el recordatorio llega un día después de la última vez que estudiaste. Si estudias cada día, no llega ninguno.',
   remindersWeekly: 'Cada semana',
-  remindersOnToast: 'Recordatorios activados.',
   remindersDenied: 'Las notificaciones de Fluent están desactivadas. Actívalas en los ajustes del teléfono.',
   remindersFailed: 'No se pudieron activar los recordatorios. Revisa tu conexión e inténtalo de nuevo.',
   remindersInstallFirst: 'Añade Fluent a tu pantalla de inicio para recibir recordatorios.',
