@@ -35,6 +35,9 @@ revealed, its list with the expressions played in this pass, its place kept with
 ([0099](../decisions/0099-listen-plays-missed-expressions-then-the-whole-catalog.md)), for a second learner whose misses are on the cards with test
 recordings (the Worker must run with `--audio-fixtures`).
 
+[Library at 390 points](reviews/0328) updates mockups 08 and 34
+([0328](../decisions/0328-library-reading.md)).
+
 [Progress at 390 points](reviews/0327) updates mockups 11, 25 and 35
 ([0327](../decisions/0327-progress-week.md)).
 

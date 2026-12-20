@@ -13,7 +13,7 @@
     search,
     type Card
   } from '../lib/study/content.ts';
-  import { personalStatus, t, uiLanguage } from '../lib/i18n/i18n.svelte.ts';
+  import { personalStatus, t } from '../lib/i18n/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { study } from '../lib/study/study.svelte.ts';
   import { recallLibrary, rememberLibrary, rowHeights, type LibraryFilter } from '../lib/library/library-memo.ts';
@@ -222,29 +222,29 @@
   </TopBar>
   <div class="surface" onscroll={onScroll}>
     <div class="controls">
-      <label class="search">
-        <Icon name="search" size={24} />
-        <span class="visually-hidden">{t('searchExpressions')}</span>
-        <input
-          type="search"
-          placeholder={t('searchExpressions')}
-          bind:value={query}
-          bind:this={searchInput}
-          oninput={restartList}
-          autocapitalize="off"
-          autocomplete="off"
-          spellcheck="false"
-          enterkeyhint="search"
-        />
+      <div class="search">
+        <label>
+          <Icon name="search" size={22} />
+          <span class="visually-hidden">{t('searchExpressions')}</span>
+          <input
+            type="search"
+            placeholder={t('searchExpressions')}
+            bind:value={query}
+            bind:this={searchInput}
+            oninput={restartList}
+            autocapitalize="off"
+            autocomplete="off"
+            spellcheck="false"
+            enterkeyhint="search"
+          />
+        </label>
         {#if query}
           <button type="button" class="clear" aria-label={t('clearSearch')} onclick={clearQuery}>
             <Icon name="close" size={20} stroke={2.2} />
           </button>
         {/if}
-      </label>
+      </div>
       <Segmented
-        variant="accent"
-        size="lg"
         label={t('library')}
         value={filter}
         onchange={setFilter}
@@ -255,24 +255,25 @@
         ]}
       />
     </div>
-    <div class="list" use:scrollArea onscroll={onScroll}>
+    <div class="list" class:fade-end={offsets[results.length]! > viewport} use:scrollArea onscroll={onScroll}>
       {#if results.length === 0}
-        <!-- An empty Mine leads to the way to add one, as an empty search leads to clearing it (decision 0189) -->
-        <p class="empty">
-          {#if query.trim()}{t('noResults', { q: query.trim() })}<br /><button
-              type="button"
-              class="clear-text"
-              onclick={clearQuery}
-            >
-              {t('clearSearch')}
-            </button>{:else if filter === 'mine'}{t('emptyMine')}<br /><button
-              type="button"
-              class="clear-text"
-              onclick={() => router.go('/library/new')}
-            >
-              {t('addAnExpression')}
-            </button>{:else if filter === 'hidden'}{t('emptyHidden')}{/if}
-        </p>
+        <div class="empty">
+          <h2 class="group-title" aria-live="polite">
+            {query.trim()
+              ? t('noResults', { q: query.trim() })
+              : t(filter === 'mine' ? 'yourExpressions' : filter === 'hidden' ? 'nothingHidden' : 'allHidden')}
+          </h2>
+          {#if query.trim()}
+            <button class="btn-text" onclick={clearQuery}>{t('clearSearch')}</button>
+          {:else if filter === 'mine'}
+            <p class="caption">{t('emptyMine')}</p>
+            <button class="btn-text" onclick={() => router.go('/library/new')}>{t('addAnExpression')}</button>
+          {:else if filter === 'hidden'}
+            <p class="caption">{t('emptyHidden')}</p>
+          {:else}
+            <button class="btn-text" onclick={() => setFilter('hidden')}>{t('seeHiddenCards')}</button>
+          {/if}
+        </div>
       {:else}
         <!-- Only the space above the window is estimated. The browser stacks the visible rows immediately (0291). -->
         <ul
@@ -282,20 +283,17 @@
         >
           {#each visible as c, i (c.i)}
             <li data-id={c.i} data-index={first + i} use:sized>
-              <button class="entry" onclick={() => router.go(`/library/${c.i}`)}>
+              <button class="row entry" onclick={() => router.go(`/library/${c.i}`)}>
                 <span class="definition">
                   <span class="term" lang="en">{c.t}</span>
-                  <span class="meaning" lang="en">
-                    {#if c.personal}{@const m = app.personal.find((x) => x.id === c.i)}{#if m}<span
-                          class="status"
-                          lang={uiLanguage()}
-                        >
-                          {personalStatus(m.status)}
-                        </span>{/if}{/if}
-                    {c.m || '·'}
-                  </span>
+                  {#if c.m}<span class="meaning" lang="en">{c.m}</span>
+                  {:else if c.personal}<span class="meaning">{t('meaningNeeded')}</span>{/if}
+                  {#if c.personal}
+                    {@const m = app.personal.find((x) => x.id === c.i)}
+                    {#if m}<span class="status">{personalStatus(m.private ? 'private' : m.status)}</span>{/if}
+                  {/if}
                 </span>
-                <span class="chev"><Icon name="chevron" size={22} stroke={2.1} /></span>
+                <span class="chev"><Icon name="chevron" size={20} stroke={2.1} /></span>
               </button>
             </li>
           {/each}
@@ -313,18 +311,24 @@
     flex: none;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-    padding: 24px var(--pad) 8px;
+    gap: 12px;
+    padding: 20px var(--pad) 8px;
   }
   .search {
     display: flex;
     align-items: center;
-    gap: 12px;
-    min-height: 58px;
-    padding: 0 16px;
+    padding: 0 12px;
     border-radius: var(--radius-field);
     background: var(--field);
     color: var(--ink-2);
+  }
+  .search label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    min-height: 48px;
+    flex: 1;
   }
   .search input {
     flex: 1;
@@ -333,7 +337,7 @@
     border: 0;
     outline: 0;
     background: transparent;
-    font-size: var(--fs-row);
+    font-size: var(--fs-callout);
     color: var(--ink);
   }
   .search input::placeholder {
@@ -352,16 +356,9 @@
     place-items: center;
     width: var(--tap);
     height: var(--tap);
-    margin-right: -12px;
+    margin-right: -8px;
     border-radius: 50%;
     color: var(--ink-2);
-  }
-  .clear-text {
-    min-height: var(--tap);
-    margin-top: 8px;
-    padding: 0 12px;
-    color: var(--accent-text);
-    font-weight: 600;
   }
   .list:global([data-tab-scroll]),
   .surface:global([data-tab-scroll]) {
@@ -377,7 +374,7 @@
     position: relative;
     flex: 1;
     min-height: 0;
-    padding: 0 var(--pad);
+    padding: 0 var(--pad) 8px;
     contain: strict;
   }
   .vlist {
@@ -389,50 +386,29 @@
     /* Each row is laid out and painted on its own; no permanent layer per row */
     contain: layout paint;
   }
-  /* As tall as its text: a one-line name and meaning make the row of the mockup */
   .entry {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    width: 100%;
-    min-height: 92px;
     padding: 16px 0;
-    border-bottom: 1px solid var(--line);
-    text-align: left;
+    min-height: 92px;
   }
   .entry:active {
     opacity: 0.6;
   }
-  .term {
-    font-size: var(--fs-list-title);
-    font-weight: 700;
-    letter-spacing: var(--track-heading);
-    line-height: 1.2;
-  }
-  .meaning {
-    font-size: var(--fs-callout);
-    line-height: 1.35;
-    color: var(--ink-2);
+  .entry .chev {
+    align-self: flex-start;
+    margin-top: 2px;
   }
   .status {
+    font-size: var(--fs-footnote);
     color: var(--accent-text);
     font-weight: 600;
-    margin-right: 6px;
-  }
-  .status::after {
-    content: ' ·';
-    color: var(--ink-3);
-  }
-  .chev {
-    display: grid;
-    color: var(--ink-2);
-    flex: none;
   }
   .empty {
-    margin: 40px 0;
-    text-align: center;
-    color: var(--ink-2);
-    font-size: var(--fs-callout);
-    letter-spacing: var(--track-small);
+    margin: 20px 0;
+  }
+  .empty button {
+    margin-top: 8px;
+    padding: 0;
+    text-align: start;
+    font-weight: 600;
   }
 </style>

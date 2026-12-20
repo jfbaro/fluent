@@ -400,6 +400,17 @@ p.caption:first-child {
   gap: 4px;
 }
 
+.definition .term {
+  font-weight: 600;
+  letter-spacing: var(--track-text);
+  line-height: 1.2;
+}
+.definition .meaning {
+  font-size: var(--fs-subhead);
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+
 .rows {
   list-style: none;
   margin: 0;
@@ -566,7 +577,6 @@ p.caption:first-child {
 }
 :root[data-large-text] .seg[data-overfull] .label {
   line-height: 1.2;
-  overflow: visible;
 }
 :root[data-large-text] .seg .bold {
   display: none;

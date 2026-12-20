@@ -379,13 +379,4 @@
   .hardest .row {
     padding: 12px 0;
   }
-  .term {
-    font-size: var(--fs-row);
-    font-weight: 600;
-  }
-  .meaning {
-    font-size: var(--fs-subhead);
-    line-height: 1.35;
-    color: var(--ink-2);
-  }
 </style>

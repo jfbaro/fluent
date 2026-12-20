@@ -8,6 +8,7 @@ import {
   LANGUAGES,
   footShowsEdge,
   nextCode,
+  offlineReady,
   openTab,
   screenSettled,
   settingsSaved,
@@ -417,7 +418,8 @@ test('deleting a personal expression removes it everywhere', async ({ learner: {
   await filter(page, 'Mine');
   await expect(page.locator('.entry')).toHaveCount(0);
   // An empty Mine leads to adding one, as the plus above does (decision 0189)
-  await expect(page.getByText('Expressions you add appear here.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your expressions' })).toBeVisible();
+  await expect(page.getByText('Save an expression with its meaning to study it.')).toBeVisible();
   await page.getByRole('button', { name: 'Add an expression' }).click();
   await page.waitForURL('**/library/new');
 });
@@ -684,5 +686,128 @@ test(
     expect(Math.max(...counts)).toBe(1);
     expect(await cutRows(page)).toEqual([]);
     expect(await rowsStack(page)).toBe(true);
+  }
+);
+
+test(
+  'Mine shows how to make a private expression ready to study, even offline (R351)',
+  { tag: '@regression' },
+  async ({ learner: { page }, context }) => {
+    await offlineReady(page);
+    await addExpression(page, 'give it some thought');
+    const url = page.url();
+    await page.goto('/library');
+    await filter(page, 'Mine');
+    const row = page.locator('.entry').first();
+    await expect(row.locator('.status')).toHaveText('Private');
+    await expect(row).toContainText('Add a meaning to study this expression.');
+    await context.setOffline(true);
+    await row.click();
+    await page.getByRole('button', { name: 'Add a meaning', exact: true }).click();
+    await page.locator('textarea').first().fill('Consider it carefully.');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await page.waitForURL(url);
+    await page.goto('/library');
+    await filter(page, 'Mine');
+    await expect(row).toContainText('Consider it carefully.');
+    await expect(row).not.toContainText('Add a meaning');
+  }
+);
+
+test(
+  'Search keeps its own name while a learner types, clears and tries again (R352)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await openLibrary(page);
+    const input = page.getByRole('searchbox');
+    await expect(input).toHaveAccessibleName('Search');
+    await input.fill('zyx');
+    await expect(page.locator('.list')).toContainText('No expressions match');
+    await expect(input).toHaveAccessibleName('Search');
+    const clear = page.locator('.search').getByRole('button', { name: 'Clear search' });
+    await clear.focus();
+    await page.keyboard.press('Enter');
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue('');
+    await expect(page.locator('.entry').first()).toBeVisible();
+  }
+);
+
+test(
+  'if every card is hidden, All still leads to Restore offline (R353)',
+  { tag: '@regression' },
+  async ({ learner: { page }, context }) => {
+    await offlineReady(page);
+    await page.evaluate(async () => {
+      const url = document.querySelector<HTMLMetaElement>('meta[name="fluent-release-manifest"]')!.content;
+      const manifest = await (await fetch(url)).json();
+      const catalog = await (await fetch(manifest.content.catalog)).json();
+      const name = (await indexedDB.databases()).find((d) => d.name?.startsWith('fluent-user-'))!.name!;
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const r = indexedDB.open(name);
+        r.onsuccess = () => resolve(r.result);
+        r.onerror = () => reject(r.error);
+      });
+      const tx = db.transaction('cards', 'readwrite');
+      const cards = tx.objectStore('cards');
+      const now = Date.now();
+      for (const { i } of catalog.cards)
+        cards.put({ id: i, hidden: true, hiddenAt: now, memory: null, updatedAt: now });
+      await new Promise((resolve, reject) => {
+        tx.oncomplete = resolve;
+        tx.onabort = () => reject(tx.error);
+      });
+      db.close();
+    });
+    await context.setOffline(true);
+    await page.goto('/library');
+    await expect(page.locator('.list .empty')).toBeAttached();
+    const hidden = page.getByRole('button', { name: 'See hidden cards' });
+    await expect(hidden).toBeVisible();
+    await hidden.click();
+    const row = page.locator('.entry').first();
+    const term = await row.locator('.term').innerText();
+    await row.click();
+    await page.getByRole('button', { name: 'Restore to study' }).click();
+    await expect(page.getByText('Hidden from study')).toHaveCount(0);
+    await page.goto('/library');
+    await filter(page, 'All');
+    await expect(page.locator('.entry')).toHaveCount(1);
+    await expect(row.locator('.term')).toHaveText(term);
+  }
+);
+
+test(
+  'a selected filter shows every letter even between two pixel widths (R354)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await useInterface(page, 'Français', 'fr');
+    await page.goto('/library');
+    await expect(page.locator('.entry').first()).toBeVisible();
+    const mine = page.getByRole('radio', { name: 'Les miennes', exact: true });
+    await mine.click();
+    await expect(mine).toBeChecked();
+    await page.evaluate(() => document.fonts.ready.then(() => {}));
+    for (const width of [320, 362, 368, 372, 390, 440]) {
+      await page.setViewportSize({ width, height: 844 });
+      await settled(page);
+      for (const option of await page.getByRole('radio').all()) {
+        await option.click();
+        await expect(option).toBeChecked();
+        const cut = await option.evaluate((button) => {
+          const label = button.querySelector<HTMLElement>('.label')!;
+          const range = document.createRange();
+          range.selectNodeContents(label.firstChild!);
+          // CSS rounds scrollWidth and clientWidth to whole pixels. WebKit can draw an ellipsis for a fraction.
+          const box =
+            getComputedStyle(label).overflowX === 'visible'
+              ? button.getBoundingClientRect()
+              : label.getBoundingClientRect();
+          const text = range.getBoundingClientRect();
+          return text.left < box.left - 0.02 || text.right > box.right + 0.02 ? label.innerText : null;
+        });
+        expect.soft(cut, 'visible labels at ' + width + ' pt').toBeNull();
+      }
+    }
   }
 );

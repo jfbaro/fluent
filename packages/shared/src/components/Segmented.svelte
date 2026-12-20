@@ -9,8 +9,7 @@
     value,
     label,
     onchange,
-    size = 'md',
-    variant = 'plain'
+    size = 'md'
   }: {
     options: { value: T; label: string; accessibleLabel?: string }[];
     value: T;
@@ -18,7 +17,6 @@
     onchange: (v: T) => void;
     /** sm: the admin's size, as tall as its fields and buttons where a mouse points; still 44 pt under a finger */
     size?: 'sm' | 'md' | 'lg';
-    variant?: 'plain' | 'accent';
   } = $props();
   const index = $derived(
     Math.max(
@@ -27,11 +25,11 @@
     )
   );
   /** Labels never go below 13 px, the size of Apple's own segmented controls */
-  const min = $derived(size === 'lg' ? 0.65 : size === 'sm' ? 0.77 : 0.72);
+  const min = $derived(size === 'lg' ? 0.65 : 0.77);
 </script>
 
 <div
-  class="seg {size} {variant}"
+  class="seg {size}"
   role="radiogroup"
   aria-label={label}
   style:--n={options.length}
@@ -77,11 +75,11 @@
     transform: translateX(calc(100% * var(--i)));
     transition: transform var(--dur) var(--ease-out);
   }
-  :global([data-theme='night']) .plain .thumb {
+  :global([data-theme='night']) .seg .thumb {
     background: var(--chip);
   }
   @media (prefers-color-scheme: dark) {
-    :global(:root:not([data-theme='day'])) .plain .thumb {
+    :global(:root:not([data-theme='day'])) .seg .thumb {
       background: var(--chip);
     }
   }
@@ -90,17 +88,16 @@
   button {
     position: relative;
     min-height: var(--tap);
-    padding: 0 6px;
+    padding: 0 4px;
     border-radius: var(--seg-thumb-radius, 11px);
     font-size: calc(var(--fs-callout) * var(--fit, 1));
     color: var(--ink);
     font-weight: 400;
   }
+  /* Label widths round to integer pixels. The padding takes a small fraction, even after selecting (0328). */
   .label {
     display: block;
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
   .bold {
     display: block;
@@ -127,18 +124,8 @@
   .seg:global([data-overfull]) .active {
     background: var(--surface);
   }
-  .accent:global([data-overfull]) .active {
-    background: var(--accent);
-  }
   button.active {
     font-weight: 600;
-  }
-  .accent .thumb {
-    background: var(--accent);
-    box-shadow: none;
-  }
-  .accent button.active {
-    color: var(--accent-ink);
   }
   .sm button {
     font-size: calc(var(--fs-subhead) * var(--fit, 1));

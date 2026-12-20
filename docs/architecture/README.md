@@ -464,6 +464,19 @@ flowchart LR
   Player -->|Recording starts| Keep[Save position]
 ```
 
+#### Library routes (0189, 0328)
+
+```mermaid
+flowchart LR
+  Results{Any results?} -->|Yes| Open[Open the expression]
+  Open -->|No meaning yet| Edit[Add a meaning]
+  Results -->|No| Empty{What is empty?}
+  Empty -->|Search| Clear[Clear the query]
+  Empty -->|Mine| Add[Add an expression]
+  Empty -->|All| Hidden[Show hidden cards] --> Open
+  Empty -->|Hidden| Explain[Explain what appears here]
+```
+
 #### Library layout (0103, 0291, 0314)
 
 ```mermaid
