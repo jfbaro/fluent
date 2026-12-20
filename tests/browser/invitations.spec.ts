@@ -36,6 +36,7 @@ test('an invitation link discloses who sees the email and uses one seat only aft
     await page.goto('/invite#' + item.code);
     await expect(page.getByText(/will see the email address/)).toBeVisible();
     await expect(page.getByText(/only to sign you in/)).toHaveCount(0);
+    await expect(page.getByText(/Your email identifies your account/)).toHaveCount(0);
     expect(new URL(page.url()).hash).toBe('');
     await page.getByRole('button', { name: 'Sign in with an email code' }).click();
     await page.fill('#email', email);

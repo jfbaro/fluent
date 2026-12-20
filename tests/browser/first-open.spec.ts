@@ -68,7 +68,9 @@ test.describe('someone new on Android who put off installation', () => {
     await page.waitForURL('**/welcome');
     await expect(page.getByRole('heading', { name: 'Advanced English, one expression at a time' })).toBeVisible();
     await expect(card(page)).toContainText('in the same breath');
-    await expect(page.getByText('Free. No ads. Save your progress to continue on another phone.')).toBeVisible();
+    await expect(
+      page.getByText('Free. No ads. Sign in on another phone to restore your saved progress.')
+    ).toBeVisible();
     await expect(
       page.getByRole('button', { name: 'Add to Home Screen' }),
       'an installation the learner put off stays out of the way'
@@ -196,9 +198,7 @@ test.describe('someone new in Safari on an iPhone', () => {
   }) => {
     await page.goto('/');
     await page.waitForURL('**/welcome');
-    await expect(
-      page.getByText('Recommended: it opens like an app and keeps your progress on this iPhone.')
-    ).toBeVisible();
+    await expect(page.getByText('Open Fluent like an app and study downloaded cards offline.')).toBeVisible();
     await page.getByRole('button', { name: 'Add to Home Screen' }).click();
     const sheet = page.locator('dialog[open]');
     await expect(sheet.getByText('Install Fluent')).toBeVisible();
@@ -307,4 +307,36 @@ test.describe('someone new in another browser on an iPhone', () => {
     await warning.getByRole('button', { name: 'Continue in the browser anyway' }).click();
     await page.waitForURL('**/sign-in');
   });
+});
+
+test.describe('a new account on an iPhone', () => {
+  test.use({ userAgent: IPHONE_SAFARI_26_UA });
+  test(
+    'installation and sign-in explain where a new account saves progress (R333)',
+    { tag: '@regression' },
+    async ({ page }) => {
+      await page.goto('/');
+      await page.waitForURL('**/welcome');
+      await expect
+        .soft(page.locator('.welcome .note').first())
+        .toHaveText('Open Fluent like an app and study downloaded cards offline.');
+      await page.getByRole('button', { name: 'Continue in Safari' }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Continue in Safari anyway' }).click();
+      await page.waitForURL('**/sign-in');
+      await expect
+        .soft(page.locator('p.privacy'))
+        .toHaveText(
+          'Your email identifies your account. When you’re online, Fluent saves your progress there by default.'
+        );
+      await signInWithCode(page, uniqueEmail('where'));
+      await page.getByRole('button', { name: 'Start studying' }).click();
+      await expect(page.locator('article.card .hero')).toBeVisible();
+      await page.goto('/settings/account');
+      await expect(page.getByRole('switch', { name: 'Save automatically' })).toBeChecked();
+      await page.getByRole('button', { name: 'Sign out' }).click();
+      await expect(page.getByRole('dialog')).toContainText(
+        'This phone keeps a copy of your progress. Sign in with the same email to continue.'
+      );
+    }
+  );
 });
