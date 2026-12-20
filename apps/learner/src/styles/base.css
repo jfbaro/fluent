@@ -492,7 +492,7 @@ p.caption:first-child {
   margin-right: -4px;
 }
 
-/* Settings and its Study preferences use the same list, from the heading to the last switch (0329). */
+/* Settings lists from the heading to the last switch or radio option (0329, 0338, 0340). */
 .preferences .group-title:not(:first-child) {
   margin: 20px 0 8px;
 }

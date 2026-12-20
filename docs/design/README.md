@@ -35,6 +35,9 @@ revealed, its list with the expressions played in this pass, its place kept with
 ([0099](../decisions/0099-listen-plays-missed-expressions-then-the-whole-catalog.md)), for a second learner whose misses are on the cards with test
 recordings (the Worker must run with `--audio-fixtures`).
 
+[Daily choices and language](reviews/0340) extend the shared Settings list
+([0340](../decisions/0340-daily-choices.md)).
+
 [Member invitations](reviews/0339) show the selected code
 ([0339](../decisions/0339-recognise-an-invitation.md)).
 

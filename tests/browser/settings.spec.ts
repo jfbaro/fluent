@@ -69,20 +69,30 @@ test(
   }
 );
 
-test('Appearance: Automatic never reads the clock, only the phone (decision 0126)', async ({ learner: { page } }) => {
-  const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  // 9 in the evening on a phone in light mode is still Day; noon on a phone in dark mode is already Night
-  await page.clock.install({ time: new Date('2026-12-18T21:00:00') });
-  await page.emulateMedia({ colorScheme: 'light' });
-  await page.goto('/settings');
-  expect(await background()).toBe('rgb(238, 240, 245)');
-  expect(await barColour(page)).toBe('#eef0f5');
-  await page.clock.setFixedTime(new Date('2026-12-18T12:00:00'));
-  await page.emulateMedia({ colorScheme: 'dark' });
-  await page.goto('/settings');
-  expect(await background()).toBe('rgb(11, 11, 16)');
-  expect(await barColour(page)).toBe('#0b0b10');
-});
+test(
+  'Appearance: Automatic never reads the clock, only the phone (decision 0126) (R377)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    // Page load can precede the catalog and Settings. Keep both the initial and the rendered colours.
+    const checkSettings = async (body: string, bar: string) => {
+      expect(await background()).toBe(body);
+      expect(await barColour(page)).toBe(bar);
+      await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+      expect(await background()).toBe(body);
+      expect(await barColour(page)).toBe(bar);
+    };
+    // 9 in the evening on a phone in light mode is still Day; noon on a phone in dark mode is already Night
+    await page.clock.install({ time: new Date('2026-12-18T21:00:00') });
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto('/settings');
+    await checkSettings('rgb(238, 240, 245)', '#eef0f5');
+    await page.clock.setFixedTime(new Date('2026-12-18T12:00:00'));
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto('/settings');
+    await checkSettings('rgb(11, 11, 16)', '#0b0b10');
+  }
+);
 
 test('Appearance: when the phone changes while Fluent is open, every screen looks as if it had been opened that way (decision 0126)', async ({
   learner: { page }
@@ -551,7 +561,7 @@ test.describe('Topics (decision 0082)', () => {
     for (const topic of [general, operations, legal]) await expect(topic).toHaveAttribute('aria-checked', 'true');
     await expect(
       page.getByText(
-        'New cards, and the rest of Listen’s list after your missed expressions, come from the topics turned on. Turning a topic off removes none of the cards you already study.'
+        'These topics shape your daily plan and what plays after missed expressions in Listen. Your reviews stay the same. Extra rounds can use other topics when these run out.'
       )
     ).toBeVisible();
     const lastOn = page.getByText('Turn on another topic before turning this one off.');
@@ -1020,3 +1030,24 @@ test('at 390 points Settings aligns the address, saving status and navigation ro
     expect.soft(issues, code).toEqual([]);
   }
 });
+
+test(
+  'daily preferences fit in the first view and explain when extra cards can use other topics (R372)',
+  { tag: '@regression' },
+  async ({ learner: { page }, context }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await offlineReady(page);
+    await context.setOffline(true);
+    await page.goto('/settings/topics');
+    await expect.soft(page.getByText(/Extra rounds can use other topics/)).toBeVisible({ timeout: 1800 });
+    await page.goto('/settings/new-cards');
+    await page.getByRole('radio', { name: '0 · Reviews only' }).click();
+    await settingsSaved(page, { newPerDay: 0 });
+    await expect.soft(page.getByText(/Even at zero, you can choose “Learn 10 more”/)).toBeVisible({ timeout: 1800 });
+    await page.goto('/settings/appearance');
+    await screenSettled(page);
+    await expect(page.getByRole('radio', { name: 'Français' })).toBeInViewport({ ratio: 1 });
+    const room = await page.locator('.screen .scroll').evaluate((el) => el.scrollHeight - el.clientHeight);
+    expect(room).toBeLessThanOrEqual(1);
+  }
+);

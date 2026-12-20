@@ -1,6 +1,7 @@
 <script lang="ts">
   /** Settings › Topics: the topics new catalog cards come from (decision 0082) */
   import { TOPICS, type Topic } from '@fluent/shared/catalog';
+  import { overflows } from '../lib/overflow.ts';
   import Icon from '../components/Icon.svelte';
   import ToggleRow from '../components/ToggleRow.svelte';
   import TopBar from '../components/TopBar.svelte';
@@ -26,7 +27,7 @@
       </button>{/snippet}
   </TopBar>
   <div class="surface">
-    <div class="scroll">
+    <div class="scroll preferences" use:overflows>
       <ul class="rows">
         {#each TOPICS as topic (topic)}
           {@const last = on.length === 1 && on.includes(topic)}

@@ -377,8 +377,9 @@ export const en = {
   topicGeneral: 'Business communication',
   topicOperations: 'Supply chain & operations',
   topicLegal: 'Contracts and legal matters',
+  extraStudy: 'Even at zero, you can choose “{action}” while new cards remain.',
   topicsNote:
-    'New cards, and the rest of Listen’s list after your missed expressions, come from the topics turned on. Turning a topic off removes none of the cards you already study.',
+    'These topics shape your daily plan and what plays after missed expressions in Listen. Your reviews stay the same. Extra rounds can use other topics when these run out.',
   topicLastOn: 'Turn on another topic before turning this one off.',
   confirmBeforeHiding: 'Confirm before hiding',
   confirmBeforeSharing: 'Confirm before sending to the editor',
@@ -393,7 +394,6 @@ export const en = {
   swipeSwapPreview: '“{swipe}” changes to “{action}”.',
   upDownNote: 'On long cards, swipe up or down to scroll. Use the buttons or keys to rate or hide.',
   resetLayout: 'Reset to the default layout',
-  yourData: 'Your data',
   supportLine: 'Made by {name}\u00a0· Support Fluent',
   openSourceOnGitHub: 'Open source on GitHub',
   supportTitle: 'Support Fluent',
@@ -547,7 +547,6 @@ export const en = {
   remindersAfterADayNote:
     'With “After a day without studying”, a reminder comes a day after you last studied. If you study every day, none comes.',
   remindersWeekly: 'Every week',
-  remindersOnToast: 'Reminders are on.',
   remindersDenied: 'Notifications are off for Fluent. Turn them on in your phone’s settings.',
   remindersFailed: 'Reminders couldn’t be turned on. Check your connection and try again.',
   remindersInstallFirst: 'Add Fluent to your Home Screen to get reminders.',
