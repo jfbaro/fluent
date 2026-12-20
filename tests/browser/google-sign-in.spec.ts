@@ -4,7 +4,16 @@
  * Google confirmed. Everything on Fluent's side (the attempt, the handoff, the session) is the production code.
  */
 import type { Page } from '@playwright/test';
-import { apiCaller, offlineReady, toFirstCard, uniqueEmail, type Call } from '../support/fluent.ts';
+import {
+  LANGUAGES,
+  speaks,
+  screenSettled,
+  apiCaller,
+  offlineReady,
+  toFirstCard,
+  uniqueEmail,
+  type Call
+} from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 const google = (page: Page) => page.getByRole('button', { name: 'Continue with Google' });
@@ -334,4 +343,44 @@ test('a busy Google returns to Fluent with a way to use an email code', async ({
   await expect(page.getByText('Google is busy. You can use an email code instead.')).toBeVisible();
   await page.locator('.actions .btn-text').click();
   await expect(page.locator('#email')).toBeVisible();
+});
+
+test('at 390 points both sign-in options and the saving notice read together in every language', async ({
+  browser
+}) => {
+  for (const [, locale] of LANGUAGES) {
+    const context = await browser.newContext({ locale, viewport: { width: 390, height: 844 } });
+    try {
+      await speaks(context, [locale]);
+      const page = await context.newPage();
+      await page.goto('/sign-in');
+      await expect(page.locator('html')).toHaveAttribute('lang', locale);
+      const email = page.locator('.to-email');
+      await expect(email).toBeInViewport({ ratio: 1 });
+      await page.evaluate(() => document.fonts.ready.then(() => {}));
+      await screenSettled(page);
+      const issues = await page.locator('.ways').evaluate((el) => {
+        const box = (sel: string) => el.querySelector(sel)!.getBoundingClientRect();
+        const title = box('h1');
+        const google = box('.google');
+        const email = box('.to-email');
+        const note = box('.privacy');
+        const messages: string[] = [];
+        if ([google, email, note].some((r) => Math.abs(r.left - title.left) > 1)) messages.push('leading edge');
+        if (Math.abs(google.right - email.right) > 1 || Math.min(google.height, email.height) < 44)
+          messages.push('targets');
+        const gap = email.top - google.bottom;
+        if (gap < 8 || gap > 16 || note.top - email.bottom > 32 || note.top < email.bottom || note.bottom > innerHeight)
+          messages.push('grouping');
+        if (getComputedStyle(el.querySelector('.privacy')!).textAlign === 'center') messages.push('notice alignment');
+        return messages;
+      });
+      expect.soft(issues, locale).toEqual([]);
+      await expect(email.locator('svg')).toHaveAttribute('aria-hidden', 'true');
+      await email.click();
+      await expect(page.locator('#email')).toHaveAttribute('autocomplete', 'email');
+    } finally {
+      await context.close();
+    }
+  }
 });

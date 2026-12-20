@@ -149,9 +149,27 @@ body {
   text-wrap: balance;
 }
 
-/* Screens that open with a screen title start it lower, as in the sign-in mockups */
+/* All the sign-in steps share the same starting edge. The keyboard still gets priority (0331). */
 .screen-intro {
-  padding-top: clamp(48px, 12vh, 120px);
+  padding-top: min(64px, 10vh);
+}
+
+.screen-intro .screen-title {
+  margin-bottom: 12px;
+}
+
+.screen-intro .submit,
+form.typing .btn-primary {
+  margin-top: var(--pad);
+}
+
+.screen-intro .privacy {
+  margin: 24px 0 0;
+  color: var(--ink-2);
+  font-size: var(--fs-footnote);
+  letter-spacing: var(--track-small);
+  line-height: 1.45;
+  text-wrap: pretty;
 }
 
 form.screen-intro {
@@ -168,9 +186,6 @@ form.typing .screen-title {
 }
 form.typing .screen-lead {
   margin-bottom: var(--text-gap);
-}
-form.typing .btn-primary {
-  margin-top: var(--pad);
 }
 
 /*

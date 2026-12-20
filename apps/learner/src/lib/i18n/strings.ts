@@ -55,7 +55,7 @@ export const en = {
   restoreContinues: 'Your progress is still coming in and will show up as soon as it arrives.',
   restoringSlow:
     'This is taking longer than usual. Fluent opens in a few seconds either way, and the rest of your progress follows.',
-  signInLead: 'We’ll email you a one-time code.',
+  signInLead: 'We’ll send a six-digit code.',
   emailLabel: 'Email address',
   emailPlaceholder: 'you@example.com',
   sendCode: 'Send code',
@@ -156,7 +156,6 @@ export const en = {
   startStudying: 'Start studying',
   skip: 'Skip',
   skipGestureDemo: 'Skip the gesture demonstration',
-  orDivider: 'or',
   googleFinishing: 'Finishing sign-in with Google…',
   googleReturnTitle: 'You’re signed in with Google',
   googleReturnBody: 'Go back to Fluent to start studying. If it’s still waiting, close this page.',
