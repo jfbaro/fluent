@@ -143,7 +143,8 @@ Derived from the Day screens with the token mapping in decision 0003 and `packag
 (480 cards, today's plan 6 of 20, 72 reviews in 7 days, 45 of 50 scheduled recalls) and captures every screen in
 Day and Night into `rendered/day/` and `rendered/night/`, with two overviews and `rendered/compare/NN-*.png`,
 which puts each mockup beside its Day and Night render. Look at the comparison sheets when reviewing a visual
-change. The renders use Inter; an iPhone shows the same layout in SF Pro.
+change. Render on a Mac: Chromium there uses SF Pro, as an iPhone does, while Chromium on Linux falls back to Inter,
+which sets wider and wraps lines elsewhere ([0421](../decisions/0421-render-on-a-mac.md)).
 
 `npm run render:link-preview` draws four versions of the shared image from Fluent’s mark, colours, type and
 localized copy ([0211](../decisions/0211-share-fluent.md)). The image names the level and who it is for,

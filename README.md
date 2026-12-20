@@ -64,6 +64,19 @@ What that buys, each with the rule or test that holds it:
   fixed bugs where each one has a test that keeps it fixed ([regressions](docs/quality/regressions.md)).
 - **Free to run.** Cloudflare's free tiers ([0026](docs/decisions/0026-free-tiers-only.md)).
 
+Every PWA technique Fluent uses (install steps per browser, caching by how a file changes, verified updates and
+rollback, library packs, HTTP/3 priorities) and every limit the platform sets is in one page:
+[Fluent as a progressive web app](docs/architecture/pwa.md).
+
+## Limits
+
+- On iPhone, Safari and the Home Screen app keep separate storage, and nothing runs while the app is closed. Progress
+  saved to the account carries over.
+- A new phone needs a connection for its first setup. After that, everything works offline.
+- Phones only: a wide window shows a notice.
+- Some optimisations are measured in emulated Chrome and Safari but not yet on every real phone. The
+  [PWA page](docs/architecture/pwa.md#not-yet-seen-on-a-real-phone) lists them.
+
 ## Run it
 
 ```bash

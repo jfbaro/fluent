@@ -6,6 +6,9 @@ How the code implements the specifications. Normative behaviour is in the
 
 See [system diagrams](system-diagrams.md) for the running system and proposed changes. Update both views with the code under [rule 58](../commandments.md#4-structure) and [0156](../decisions/0156-architecture-diagrams-stay-current.md).
 
+See [Fluent as a progressive web app](pwa.md) for every PWA optimisation and limit in one place, with the decision
+that owns each.
+
 See [invitations](invitations.md) for admission, offline sharing, reservations, daily awards and Admin seat controls.
 
 ## Components

@@ -329,3 +329,5 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0381](0381-cursor-behind-the-checkpoint.md) | Check a phone's cursor behind the checkpoint too | Accepted |
 | [0400](0400-health-from-day-totals.md) | Admin › Health reads one group a day, and the usage export comes in pages | Accepted |
 | [0401](0401-admin-lists-in-pages.md) | Admin lists come in pages: People searched on the server, Submissions (waiting oldest first), the audit log and the Usage learners by most recent report | Accepted |
+| [0420](0420-the-pwa-page.md) | One page says how Fluent works as an app, and where it stops | Accepted |
+| [0421](0421-render-on-a-mac.md) | Render the screens on a Mac | Accepted |

@@ -1,7 +1,7 @@
 # System diagrams
 
-Checked against the Worker, migrations 0001 to 0015 and the phone on
-19 December 2026. AS-IS describes the code on main. Release status is
+Checked against the Worker, migrations 0001 to 0017 and the phone on
+20 December 2026. AS-IS describes the code on main. Release status is
 separate. Dashed lines in TARGET show work still to build. See
 [0156](../decisions/0156-architecture-diagrams-stay-current.md).
 
@@ -288,9 +288,9 @@ sequenceDiagram
   end
   W-->>A: Exact totals, including sign-up weeks on Usage
   opt Larger list requested separately
-    A->>W: Show learners
-    W->>D: Read a page of up to 100 names
-    W-->>A: Learner details
+    A->>W: Show learners, People, Submissions or the audit log
+    W->>D: Read one page along an index from the last row's cursor (0401)
+    W-->>A: The page and the next cursor
   end
 ```
 
@@ -487,6 +487,7 @@ flowchart LR
 | Shared retry policy | [Scale, section 10](../operations/scale.md#103-recommended-rules) proposes a common pause after repeated failures. Each uploader has its own policy today. |
 | More detailed issue reports | Proposed in [Scale, section 11](../operations/scale.md#111-report-an-issue). Only the tap is recorded today under [0150](../decisions/0150-issue-attempts.md). |
 | Launch rehearsal on staging | Section 14.7 of [Scale](../operations/scale.md). The local test measures the Worker and its stores. Live edge, provider and quota behaviour remain unverified. |
+| Retire a recording already on phones | [0280](../decisions/0280-retire-a-recording-on-phones.md), Proposed: retirements listed in Git, carried in the audio index, removed sooner by the phone's cleanup. Nothing is built. |
 
 ## Keeping the diagrams current
 
