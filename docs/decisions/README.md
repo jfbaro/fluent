@@ -309,5 +309,6 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0330](0330-tab-names.md) | Keep all five tab names easy to read | Accepted |
 | [0331](0331-sign-in-choices.md) | Show both ways to sign in and explain saving beside them | Accepted |
 | [0332](0332-first-study-plan.md) | Keep the next choice in place on the first study plan | Accepted |
+| [0333](0333-after-the-last-card.md) | Show what is done and when the next review is due | Accepted |
 | [0350](0350-library-window.md) | Keep the library download moving on an iPhone | Proposed |
 | [0351](0351-library-packs.md) | Download the library in packs, keep each recording on its own | Proposed |

@@ -962,24 +962,34 @@
             </button>
           </div>
         </div>
-      {:else if study.status === 'done'}
+      {:else if study.status === 'done' || study.status === 'empty'}
+        {@const { done, total } = study.progress}
+        {@const finished = total > 0 && done === total}
         <div class="state">
-          <span class="state-mark" aria-hidden="true"><Icon name="check" size={34} stroke={2.4} /></span>
-          <h2 class="state-title">{t('allDoneTitle')}</h2>
+          {#if finished}
+            <div class="completion">
+              <span class="state-mark" aria-hidden="true"><Icon name="check" size={22} stroke={2.6} /></span>
+              <span>{done} {t(total === 1 ? 'ofOneCard' : 'ofCards', { n: total })}</span>
+            </div>
+          {/if}
+          <h2 class="state-title">
+            {t(finished ? 'allDoneTitle' : study.canKeepGoing ? 'todaysPlan' : 'nothingTitle')}
+          </h2>
           <p class="state-body">
             {study.nextDueAt
               ? t('allDoneNext', { when: when(study.nextDueAt) })
-              : study.canKeepGoing
-                ? t('allDoneTomorrow')
-                : t('nothingTitle')}
+              : t(study.canKeepGoing ? 'nextRound' : 'nothingBody')}
           </p>
           {#if study.canKeepGoing}
-            <!-- The daily limit is a goal (0057): another round is always available while new cards remain (0148) -->
+            <!-- The daily limit is a goal (0057). Another round stays available while new cards remain (0148). -->
             <button class="btn-secondary" onclick={() => void study.keepGoing()}>
-              <ButtonLabel text={t('keepGoing')} />
+              <Icon name="plus" size={20} /><ButtonLabel text={t('keepGoing')} />
             </button>
-          {:else if study.nextDueAt}
-            <p class="state-body">{t('nothingTitle')}</p>
+          {:else}
+            {#if finished}<p class="state-body">{t('nothingTitle')}</p>{/if}
+            {#if study.hiddenCount > 0}
+              <button class="btn-secondary" onclick={showHidden}><ButtonLabel text={t('seeHiddenCards')} /></button>
+            {/if}
           {/if}
           {#if earnedNote}<p class="state-body">{t('inviteEarned')}</p>{/if}
           {#if offer === 'sign-in' && !offerAnswered}
@@ -1019,14 +1029,6 @@
               onaction={shareFromInvitation}
               onnotnow={noShare}
             />
-          {/if}
-        </div>
-      {:else if study.status === 'empty'}
-        <div class="state">
-          <h2 class="state-title">{t('nothingTitle')}</h2>
-          <p class="state-body">{t('nothingBody')}</p>
-          {#if study.hiddenCount > 0}
-            <button class="btn-secondary" onclick={showHidden}><ButtonLabel text={t('seeHiddenCards')} /></button>
           {/if}
         </div>
       {/if}
@@ -1533,13 +1535,27 @@
     gap: 16px;
     justify-items: start;
   }
+  .completion {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+    color: var(--accent-text);
+    font-size: var(--fs-row);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .completion .state-mark {
+    width: 36px;
+    height: 36px;
+    flex: none;
+  }
   .state-body {
-    margin: 0 0 10px;
+    margin: 0 0 8px;
     font-size: var(--fs-row);
     line-height: 1.45;
     color: var(--ink-2);
   }
-  /* What Keep going does, under it */
   /* Today's plan: each answer with its swipe's arrow, in its colour, and its count at the end */
   .answers {
     margin: 4px 0 14px;

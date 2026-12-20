@@ -2,6 +2,7 @@
 import type { Page } from '@playwright/test';
 import {
   accountRecords,
+  coverCatalog,
   addExpression,
   codeCount,
   fadesAtEnd,
@@ -738,27 +739,7 @@ test(
   { tag: '@regression' },
   async ({ learner: { page }, context }) => {
     await offlineReady(page);
-    await page.evaluate(async () => {
-      const url = document.querySelector<HTMLMetaElement>('meta[name="fluent-release-manifest"]')!.content;
-      const manifest = await (await fetch(url)).json();
-      const catalog = await (await fetch(manifest.content.catalog)).json();
-      const name = (await indexedDB.databases()).find((d) => d.name?.startsWith('fluent-user-'))!.name!;
-      const db = await new Promise<IDBDatabase>((resolve, reject) => {
-        const r = indexedDB.open(name);
-        r.onsuccess = () => resolve(r.result);
-        r.onerror = () => reject(r.error);
-      });
-      const tx = db.transaction('cards', 'readwrite');
-      const cards = tx.objectStore('cards');
-      const now = Date.now();
-      for (const { i } of catalog.cards)
-        cards.put({ id: i, hidden: true, hiddenAt: now, memory: null, updatedAt: now });
-      await new Promise((resolve, reject) => {
-        tx.oncomplete = resolve;
-        tx.onabort = () => reject(tx.error);
-      });
-      db.close();
-    });
+    await coverCatalog(page, 'hidden');
     await context.setOffline(true);
     await page.goto('/library');
     await expect(page.locator('.list .empty')).toBeAttached();
