@@ -97,13 +97,6 @@
   },
   {
    "id": "en-0056e01fede89de5",
-   "slot": "meaning",
-   "sha256": "f1d23bc657f5b2ee09b4aa92cd2cea3178cc1e5386f1db3422b5dd02233e804c",
-   "bytes": 45312,
-   "text": "Outrank and take mandatory priority ahead of another competing requirement or project."
-  },
-  {
-   "id": "en-0056e01fede89de5",
    "slot": "term",
    "sha256": "877c83c3b18f618d4802658c798b0dfd0d84ac5ea3cc82ad389cee8f7111e7a3",
    "bytes": 14400,
@@ -930,13 +923,6 @@
   },
   {
    "id": "en-03f9d0d21f856e23",
-   "slot": "example",
-   "sha256": "812083f8be9387a4ab1f30c17e1913bbf024e01374d64b1fe52e76be072c32ee",
-   "bytes": 47424,
-   "text": "After a few months of writing six-pagers, structuring every pitch around data becomes second nature."
-  },
-  {
-   "id": "en-03f9d0d21f856e23",
    "slot": "meaning",
    "sha256": "bbcdc6d5c1ee369a3a6dba65529df5d45ff5923dc25406dceb631b24acd40783",
    "bytes": 40320,
@@ -1536,13 +1522,6 @@
    "sha256": "07e80d5b142efeda6ccaa88350d1d75afe48e8b012efd1aa71e71e4fa3882362",
    "bytes": 6144,
    "text": "chassis."
-  },
-  {
-   "id": "en-063a218a8fed43fa",
-   "slot": "example",
-   "sha256": "29318c39b3ff1f80c03344b189f74884d9412ca99926a015d03913262ee8df03",
-   "bytes": 39744,
-   "text": "Hiding bad metrics before a WBR is antithetical to our operating culture."
   },
   {
    "id": "en-063a218a8fed43fa",
@@ -4059,13 +4038,6 @@
   },
   {
    "id": "en-0f9797884b81e538",
-   "slot": "example",
-   "sha256": "202ecbb172985cd3b84ced35cff01b66baa6e0538f7a8d81368bf7527da8505b",
-   "bytes": 38976,
-   "text": "A two-hour wait at the dock can push a driver past hours of service."
-  },
-  {
-   "id": "en-0f9797884b81e538",
    "slot": "meaning",
    "sha256": "79dd6477ee3227bf159f802f616dcceee2164d77f01628a18eee9712fdb0c8f1",
    "bytes": 58368,
@@ -5109,13 +5081,6 @@
   },
   {
    "id": "en-144f9e86303a87ac",
-   "slot": "example",
-   "sha256": "d89bdad293730cb78583494a39acfd1c780e22fd59ba8850d50c4b2cd1d7d35a",
-   "bytes": 22080,
-   "text": "I got carried away and ordered too much food."
-  },
-  {
-   "id": "en-144f9e86303a87ac",
    "slot": "meaning",
    "sha256": "49e76ea2b286e2b20e6955d17a7c1f071cff39ab35f100f1ad410ff0c3b26b31",
    "bytes": 40128,
@@ -5757,13 +5722,6 @@
    "sha256": "35f1454a61dd8b115dc0f0347a1fb38122d1a468dab3c0280760c29a11c45d32",
    "bytes": 14016,
    "text": "long-winded."
-  },
-  {
-   "id": "en-162349c37ff673cd",
-   "slot": "example",
-   "sha256": "4cf29bfc543eef7b0501949bd657ad604f0c1b480ef304d542b88fc6a23b6b06",
-   "bytes": 56832,
-   "text": "Writing six-page memos without real data rigor is pure cargo cult management."
   },
   {
    "id": "en-162349c37ff673cd",
@@ -12298,13 +12256,6 @@
   },
   {
    "id": "en-2d4fa663d22463ac",
-   "slot": "meaning",
-   "sha256": "66f59aaf8280531489f71dfcaa55bd1f6de057b134b77d42e410146a21a40041",
-   "bytes": 60672,
-   "text": "Operational support hours (such as training, water spidering, cleaning, or problem solve) that do not touch customer units directly."
-  },
-  {
-   "id": "en-2d4fa663d22463ac",
    "slot": "term",
    "sha256": "b8aa0bba3a9b5171508a06f68dd59eb9088b8ce3ff24f331a1e5f6eb4f3aca00",
    "bytes": 14784,
@@ -13341,13 +13292,6 @@
   },
   {
    "id": "en-30c92f746ae1527e",
-   "slot": "example",
-   "sha256": "d438f1e2e08918ee4e189ce2ef2df41643fa1691f57c8f56e51480abfcfc954f",
-   "bytes": 36672,
-   "text": "Weekly store visits keep her finger on the pulse of what customers want."
-  },
-  {
-   "id": "en-30c92f746ae1527e",
    "slot": "meaning",
    "sha256": "aa630173cc96b66b150373db29318dcfbba2c5ce8d83c1b21d8cf053bec92473",
    "bytes": 46848,
@@ -13527,13 +13471,6 @@
    "sha256": "6ccc6838354b0c0a664e1bcfdae10e12e4baa2115e8543317e9745ebe2935a0f",
    "bytes": 14400,
    "text": "to play devil's advocate."
-  },
-  {
-   "id": "en-313012c6bf193938",
-   "slot": "example",
-   "sha256": "741b93315e589fd664df8a28bc937ae2d8e9f65ef4dd65c569d244acbc90c07c",
-   "bytes": 52800,
-   "text": "Her six-pager presented the most cogent business case for regionalizing inventory we had seen all year."
   },
   {
    "id": "en-313012c6bf193938",
@@ -15133,13 +15070,6 @@
   },
   {
    "id": "en-380d1d2dd59bc03a",
-   "slot": "meaning",
-   "sha256": "ff2ae5365b4c975b723de53f0c2dfe4c3ce7b9dd17f8485c284ac9a3377d642a",
-   "bytes": 42048,
-   "text": "Gradually divert funds, headcount, or capacity away from one priority toward another."
-  },
-  {
-   "id": "en-380d1d2dd59bc03a",
    "slot": "term",
    "sha256": "713afb48401c76062dd84ce1d76174cf56ac398034d98e388a3b1dc02682907c",
    "bytes": 12672,
@@ -15879,13 +15809,6 @@
    "sha256": "0274851455e446b4c1c6b1a731ef2048ce0661f08964aae7baf1e31a0dff60ee",
    "bytes": 17280,
    "text": "sign on the dotted line."
-  },
-  {
-   "id": "en-3b50572ed3ec48d9",
-   "slot": "example",
-   "sha256": "a3f5ebaf5ff1c4c5038328fdc454effcfede112194a585faee180c3f2279e2f6",
-   "bytes": 44928,
-   "text": "Faced with an intransigent incumbent landlord, we signed a greenfield lease twenty kilometers north."
   },
   {
    "id": "en-3b50572ed3ec48d9",
@@ -16635,13 +16558,6 @@
    "sha256": "dcc97271e2bfbd80f3bcce1cd52b2e18a8fb781db8ebb5429bdb7bdd6e10e509",
    "bytes": 11328,
    "text": "single sourcing."
-  },
-  {
-   "id": "en-3eb4491171cb8005",
-   "slot": "example",
-   "sha256": "b742e06607661cbb724d3f9cb9ebd7d76d650568040eac5b74fc0c755c40f10a",
-   "bytes": 42432,
-   "text": "The upfront audit feels tedious, but catching those fee leaks early will make it well worth your while."
   },
   {
    "id": "en-3eb4491171cb8005",
@@ -21069,13 +20985,6 @@
   },
   {
    "id": "en-51f0bf435e571c53",
-   "slot": "example",
-   "sha256": "fe92e129b8e4675081eb91f087924762980524cffc1e82c1cd4faed35de19afb",
-   "bytes": 52416,
-   "text": "Occam's razor favors the simpler explanation when it accounts for the evidence just as well; it does not replace testing."
-  },
-  {
-   "id": "en-51f0bf435e571c53",
    "slot": "meaning",
    "sha256": "6f470eca2647ccd47db809d23afe5865e141ddcc22f76bc0f71a37583837fe9d",
    "bytes": 73344,
@@ -23064,13 +22973,6 @@
   },
   {
    "id": "en-59a2fdb750a1b1dd",
-   "slot": "example",
-   "sha256": "45cc8b05f1778976c179a564b393e8e48f2673b229600090fe4dca678a41de55",
-   "bytes": 41472,
-   "text": "She showed bias for action by rerouting the trailers before the storm was confirmed."
-  },
-  {
-   "id": "en-59a2fdb750a1b1dd",
    "slot": "meaning",
    "sha256": "6b75ed8e4dc15bd54f6586051d92963367360609c07032044375c1fcec83ead7",
    "bytes": 62016,
@@ -24513,20 +24415,6 @@
   },
   {
    "id": "en-5e47d804662145f0",
-   "slot": "example",
-   "sha256": "ef3566dfefd32591a364522739327e8513e874a4e809ada4ce7423e223dfd1d8",
-   "bytes": 32832,
-   "text": "I've been dabbling in painting recently, though I only have time on weekends."
-  },
-  {
-   "id": "en-5e47d804662145f0",
-   "slot": "meaning",
-   "sha256": "ff81c20609db208d2fe1ce3799a5e1465089a627befc44b01b88ce7c99e4a9ef",
-   "bytes": 53568,
-   "text": "Engage casually in a creative hobby without taking it seriously; or at work, touch a domain lightly or modestly."
-  },
-  {
-   "id": "en-5e47d804662145f0",
    "slot": "term",
    "sha256": "fa02fea093cc13478756ada31401642cbd7f3827540e1e565bbcdf0026fdbffd",
    "bytes": 12672,
@@ -24706,13 +24594,6 @@
    "sha256": "166149511f191eb362d737e33726b4398751b208ca62d6696bf49e20a53291da",
    "bytes": 32064,
    "text": "The evening shift handled the spillover from the morning wave."
-  },
-  {
-   "id": "en-5eb46520772d1986",
-   "slot": "meaning",
-   "sha256": "24f3c3ccd65ffcc7aba2b1a0c1719a0144aef5b70a23665b38c5b66dc53856c6",
-   "bytes": 51264,
-   "text": "Overflow order volume that exceeds one shift's or facility's capacity and rolls over into the next."
   },
   {
    "id": "en-5eb46520772d1986",
@@ -26074,13 +25955,6 @@
   },
   {
    "id": "en-63e8fbae84f2664c",
-   "slot": "meaning",
-   "sha256": "529cb01c24e58538ff271673eac5c7cb80a38b9649fb4520490ccfe74016d343",
-   "bytes": 51456,
-   "text": "Resilience, spirit, and composure under intense pressure (spelled 'mettle', not 'metal')."
-  },
-  {
-   "id": "en-63e8fbae84f2664c",
    "slot": "term",
    "sha256": "c810d9a617e0f2dc9b9d699183e751922bd3df08a7e90897a14a93b9d6755576",
    "bytes": 10944,
@@ -26820,13 +26694,6 @@
    "sha256": "7294b9b9cf52436f41115fb41591bd0d93f81029f65ff5c16782e7970451e3a5",
    "bytes": 13440,
    "text": "importer of record."
-  },
-  {
-   "id": "en-66fbeb492b4fd2a7",
-   "slot": "example",
-   "sha256": "1961809b2e7aefd9e9d07876e631a5131c0b09ad16885792d7cd5c2fb4bcb313",
-   "bytes": 47232,
-   "text": "Principal leaders cannot shirk uncomfortable conversations when a key dependency slips."
   },
   {
    "id": "en-66fbeb492b4fd2a7",
@@ -27709,13 +27576,6 @@
    "sha256": "62b878f020640105645ccbb36a151be3c0278718b86982ed53282e0f199ae5fe",
    "bytes": 46080,
    "text": "Order volume hasn't let up since November, and the team is starting to feel the fatigue."
-  },
-  {
-   "id": "en-69db88dac68dda5f",
-   "slot": "meaning",
-   "sha256": "50da868ca0d014109250c859ef464fc1b6bad77fcb6b74c728f34cc844f2ccfb",
-   "bytes": 50304,
-   "text": "Slack off, ease in intensity, or offer a welcome pause from relentless volume or pressure."
   },
   {
    "id": "en-69db88dac68dda5f",
@@ -30621,13 +30481,6 @@
    "sha256": "7a6cd16f5c952ac5aa0930d007264da1b446ce7e9ff4eada44d6651db5c5f798",
    "bytes": 16512,
    "text": "not have a dog in this fight."
-  },
-  {
-   "id": "en-735c70ab316fa1b3",
-   "slot": "example",
-   "sha256": "e78f46b9e1881d31079bbab11c9c13d4cddcbf1bd69af3642491d61fa3d2b6a8",
-   "bytes": 46656,
-   "text": "Without regular mechanism audits, even a smart review process will gradually ossify into empty theater."
   },
   {
    "id": "en-735c70ab316fa1b3",
@@ -35122,13 +34975,6 @@
    "sha256": "56fa09643d251cb010e6893e0111928d4b5c3ca67f27f835e79fd97c22bd2d3e",
    "bytes": 45120,
    "text": "Legal rejected the draft warranty because its uptime wording was dangerously equivocal."
-  },
-  {
-   "id": "en-82aeebf9b1a366f7",
-   "slot": "meaning",
-   "sha256": "676791fb6bdcbab05308627e18efe651c05742506c2990f09f6ba98f3286cbb5",
-   "bytes": 47808,
-   "text": "Deliberately ambiguous, hedged, and open to two conflicting interpretations so the speaker avoids commitment."
   },
   {
    "id": "en-82aeebf9b1a366f7",
@@ -41247,13 +41093,6 @@
    "sha256": "13d89be86e807774be78f2cbadd2e07d90356cfb297aaa9f0508e59583f858b9",
    "bytes": 7296,
    "text": "safety stock."
-  },
-  {
-   "id": "en-9ad5dd279409b79d",
-   "slot": "example",
-   "sha256": "51060e161d2ed3f6c2f533196ae608178ce34a63ae4b2d9437fab50d27bcb01a",
-   "bytes": 52032,
-   "text": "Taking over a deeply unprofitable region weeks before peak looked suspiciously like a glass cliff."
   },
   {
    "id": "en-9ad5dd279409b79d",
@@ -49209,13 +49048,6 @@
   },
   {
    "id": "en-b9b73eaf5148c038",
-   "slot": "example",
-   "sha256": "04fda7fb426b60e5d58165378ea00b5647253ffafdb1a304dec463e7143e8b77",
-   "bytes": 42240,
-   "text": "The customs specialist reeled off six regulatory exceptions off the top of his head."
-  },
-  {
-   "id": "en-b9b73eaf5148c038",
    "slot": "meaning",
    "sha256": "56ad04ced365d18743021974a53546c49bc0673778a9b7f8998738656cdf03fc",
    "bytes": 52032,
@@ -51456,13 +51288,6 @@
   },
   {
    "id": "en-c3d391099bd8127e",
-   "slot": "example",
-   "sha256": "93c7d113ad8c6ae9f26dbcdccf38a7c3678e3dacddd591a4dd4cd41b8c64e08b",
-   "bytes": 49536,
-   "text": "By virtue of its central highway hub, the Campinas site cuts southern transit times by a full day."
-  },
-  {
-   "id": "en-c3d391099bd8127e",
    "slot": "meaning",
    "sha256": "23dd56b52a975e6f6e7dd77faf85308996e00c52b716ed593077bfec9175605b",
    "bytes": 52608,
@@ -52188,13 +52013,6 @@
    "sha256": "09a196ad0c64bcf89b4da7bac45b02bd7cb02bc086c1c6528db5a4a6bd013ed3",
    "bytes": 15360,
    "text": "in the nick of time."
-  },
-  {
-   "id": "en-c65b1b7c5f0d1ed6",
-   "slot": "example",
-   "sha256": "bad0411f3ab549176d879a13233b7d6eca3cc5643cef32751598bdc5a7f77aee",
-   "bytes": 37824,
-   "text": "After the audit, the team turned over a new leaf on documentation."
   },
   {
    "id": "en-c65b1b7c5f0d1ed6",
@@ -54036,13 +53854,6 @@
    "sha256": "08899de378183af74968a4020fbf1d6980799a454754cdb0a5bdc0fa02cfeed9",
    "bytes": 13248,
    "text": "Parkinson's law."
-  },
-  {
-   "id": "en-ccd4b2e3368fad4a",
-   "slot": "example",
-   "sha256": "bef89587492ea860ce7fd8fb9a6ca5d5d356e04345d8a4bf9ffddb4abd0ff08d",
-   "bytes": 54336,
-   "text": "Bolt-on dashboard macros are an ersatz replacement for a real event-driven reconciliation engine."
   },
   {
    "id": "en-ccd4b2e3368fad4a",
@@ -59982,13 +59793,6 @@
   },
   {
    "id": "en-e2c6db88841ade7d",
-   "slot": "example",
-   "sha256": "c36d6ba49c80691d6e52059515613bd1e70213da7a9b3f3a6bf04d1c585b8986",
-   "bytes": 45504,
-   "text": "Onboarding as a Principal TPM during Q4 peak feels like drinking from a firehose."
-  },
-  {
-   "id": "en-e2c6db88841ade7d",
    "slot": "meaning",
    "sha256": "8bf712f63bf1f634ddd96a6d09afb1130a127886f00cbb5b396ca8f465e93af0",
    "bytes": 64320,
@@ -62443,13 +62247,6 @@
    "sha256": "1c18007959f6b921122e72d57964cd6ac4b161a159c533d81fef92e204d261f5",
    "bytes": 44928,
    "text": "Three high-value pallets vanished into thin air between the cross-dock and the regional hub."
-  },
-  {
-   "id": "en-ec5de49cba997898",
-   "slot": "meaning",
-   "sha256": "b92dc18d2556420f98351b6754c3710af00864887c86770e3bb6ec719a8bd40e",
-   "bytes": 43776,
-   "text": "Disappear suddenly and completely without leaving the slightest trace or audit trail."
   },
   {
    "id": "en-ec5de49cba997898",
@@ -66898,13 +66695,6 @@
   },
   {
    "id": "en-fba2a244a10cafbb",
-   "slot": "meaning",
-   "sha256": "c69771a1968098be17770e990ffddb86825e8aac265de2edcd7f22407688800c",
-   "bytes": 52608,
-   "text": "In serious trouble facing regulatory penalties, executive anger, or formal consequences (informal)."
-  },
-  {
-   "id": "en-fba2a244a10cafbb",
    "slot": "term",
    "sha256": "cea4202f63fa35682a75153ff03cfa763eea1e0f04220949db58abcf8ce78184",
    "bytes": 12480,
@@ -66951,13 +66741,6 @@
    "sha256": "6a39aa138ec05a366cf430248653c7cd303ccb66e38761cddbe008dddf2b85cb",
    "bytes": 14016,
    "text": "give rise to."
-  },
-  {
-   "id": "en-fbd50bb55f0b8b1f",
-   "slot": "example",
-   "sha256": "33c4ce9fe276254609c73d2704f88cd471120b8c51db7349c73c8fad57359d85",
-   "bytes": 40128,
-   "text": "A credible bar raiser evaluates every executive candidate without fear or favor."
   },
   {
    "id": "en-fbd50bb55f0b8b1f",
@@ -67749,13 +67532,6 @@
    "sha256": "ff8166f2ba913c3f69342d5636031d107c27af275260e5bef8d498598186ff13",
    "bytes": 13440,
    "text": "cash conversion cycle."
-  },
-  {
-   "id": "en-ff96a54180d62119",
-   "slot": "example",
-   "sha256": "8622176690dc8a259d5ad9c5e2f51e3d116a0754bd7090587b3301e0ac0c7c26",
-   "bytes": 41664,
-   "text": "Do you have five minutes? I want to bounce a staffing proposal off you before the WBR."
   },
   {
    "id": "en-ff96a54180d62119",

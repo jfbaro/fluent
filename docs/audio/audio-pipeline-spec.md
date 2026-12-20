@@ -7,15 +7,16 @@
 
 ## Recordings in the repository manifests
 
-On 18 December 2026 both indexes name `google-charon`, mono MP3 at 64 kbps and 24 kHz.
-The 14,853 references have distinct digests. This inventory describes the files named
+On 20 December 2026 both indexes name `google-charon`, mono MP3 at 64 kbps and 24 kHz.
+The 14,745 references have distinct digests. Decision 0440 took out the 108 clips whose text it corrected, until
+they are recorded again, and left the clips of the 210 cards that left, which the build skips. This inventory describes the files named
 by Git. Check a particular site's release and storage separately.
 
 | Language | Expressions | Meanings | Examples | Listen prompts |
 | --- | ---: | ---: | ---: | ---: |
-| English | 3,232 | 3,232 | 3,232 | 71 |
-| Brazilian Portuguese | 0 | 2,472 | 0 | 71 |
-| Spanish | 0 | 2,472 | 0 | 71 |
+| English | 3,232 | 3,222 | 3,210 | 71 |
+| Brazilian Portuguese | 0 | 2,445 | 0 | 71 |
+| Spanish | 0 | 2,423 | 0 | 71 |
 | French | 0 | 0 | 0 | 0 |
 
 English covers every Study card. Listen reuses those clips. Portuguese and Spanish

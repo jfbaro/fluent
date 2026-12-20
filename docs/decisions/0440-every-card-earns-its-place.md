@@ -40,6 +40,13 @@ in the kept card's note. Synonyms stay as separate cards.
 - The audit list of common idioms (0042) loses the 37 idioms whose cards left, and three idioms now point to the card
   that kept their expression. It holds 326 idioms, each with a card.
 
+**Texts.** The same review read every meaning, example, translation and note. 406 corrections are applied: wrong
+equivalents ("juntar as escovas de dente" for "tie the knot", "poner los puntos sobre las íes" for "dot the i's and
+cross the t's"), word-for-word idioms, Spain-only Spanish, one company's jargon in examples, and wrong false-friend
+notes. 108 of them change a line that was recorded: 32 English meanings or examples and 76 Portuguese or Spanish
+meanings. Their old clips leave the manifests now, so no card plays words its text no longer says, and the line is
+silent until it is recorded again with the same voice and settings.
+
 **Consequences.** The catalog has 3,022 cards: 876 basic, 833 medium, 1,030 difficult and 283 very difficult. As in
 0085, learners keep the history of the 210 cards that leave, which no longer appear, and IDs never change. Their
 recordings stay in the audio manifests, and the build leaves them out of a release, so phones delete them in the
