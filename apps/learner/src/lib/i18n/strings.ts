@@ -535,6 +535,8 @@ export const en = {
   installTapSamsungMenu: 'Tap ☰ in the bar at the bottom.',
   installChromeItem: 'Install and create shortcut → Install',
   installChromeOlderItem: 'Add to Home screen → Install',
+  installShareName: 'Share',
+  installViewMoreName: 'View More',
   addToHomeScreenAndroid: 'Add to Home screen',
   installOpenInBrowser: 'Open this page in your browser, from this app’s menu.',
   copyLink: 'Copy link',

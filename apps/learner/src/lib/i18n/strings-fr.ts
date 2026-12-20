@@ -540,6 +540,8 @@ const dictionary: Dictionary = {
   installTapSamsungMenu: 'Touchez ☰ dans la barre du bas.',
   installChromeItem: 'Installer et créer un raccourci → Installer',
   installChromeOlderItem: 'Ajouter à l’écran d’accueil → Installer',
+  installShareName: 'Partager',
+  installViewMoreName: 'Afficher plus',
   addToHomeScreenAndroid: 'Ajouter à l’écran d’accueil',
   installOpenInBrowser: 'Ouvrez cette page dans votre navigateur, depuis le menu de cette appli.',
   copyLink: 'Copier le lien',

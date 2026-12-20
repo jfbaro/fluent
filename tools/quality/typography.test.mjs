@@ -87,6 +87,9 @@ function outsideScale(file, source) {
       if (!Object.hasOwn(allowed, property)) continue;
       // An invisible copy measures the selected width in Safari (0255).
       if (file.endsWith('/Segmented.svelte') && property === 'line-height' && value === '1px') continue;
+      // The install drawing's labels are part of the picture and scale with it; the steps beside it carry the words (0361).
+      if (file.endsWith('/InstallScene.svelte') && property === 'font-size' && /^\d+(?:\.\d+)?px$/.test(value))
+        continue;
       if (!allowed[property].test(value) || (property === 'font-size' && /\d(?:px|pt|rem)\b/.test(value)))
         errors.push(property + ' ' + value);
     }

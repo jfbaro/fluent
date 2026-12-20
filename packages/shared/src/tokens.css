@@ -215,6 +215,7 @@
   --dur-fly: 820ms; /* the same label flying into its count at the top (0111) */
   --dur-bump: 260ms; /* the count it lands in growing for a moment (0111) */
   --dur-nudge: 700ms; /* the arrow under the Home Screen steps, bobbing toward the browser's button (0074) */
+  --dur-guide-tap: 1200ms; /* a tap ring in the drawn install steps, growing and fading (0361) */
 }
 
 /* Narrow phones (iPhone SE, first generation) and larger text keep 4pt more for words on each side */

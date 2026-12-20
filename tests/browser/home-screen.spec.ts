@@ -193,7 +193,9 @@ test.describe('iPhone in a browser tab', () => {
     // Safari before 26 keeps Share in the middle of its toolbar, right under the page (decision 0074).
     await expect(steps(page)).toHaveText(['Tap Share.', 'Add to Home Screen → Add']);
     await expect(sheet.getByText('Then open Fluent from your Home Screen and sign in.')).toBeVisible();
-    // An app may show the page in its own view of Safari, which looks the same and has no Add to Home Screen
+    // An app may show the page in its own view of Safari, which looks the same and has no Add to Home Screen.
+    // Beside the drawing, that line waits under help (decision 0361).
+    await sheet.getByText('Can’t find the button?').click();
     await expect(sheet.getByText('Opened from another app? Open this page in Safari first.')).toBeVisible();
     const arrow = await arrowAt(page);
     expect(Math.abs(arrow.x - arrow.width / 2), 'the arrow points at the middle').toBeLessThan(4);
@@ -494,6 +496,57 @@ test.describe('Chrome on Android before its install prompt', () => {
       await expect(steps(page)).toHaveText(CHROME_STEPS);
     }
   );
+});
+
+// A drawing of the learner's own browser plays the steps where there is room and motion is welcome (decision 0361)
+test.describe('the drawn install steps', () => {
+  test.use({ userAgent: ANDROID_UA, viewport: { width: 390, height: 844 } });
+  const stage = (page: Page) => page.locator('dialog[open] .stage .scene');
+  const lit = (page: Page) => page.locator('dialog[open] .steps li.now');
+
+  test('Chrome’s menu and its item are drawn in turn, each step lit and said in words, offline too', async ({
+    learner: { page },
+    context
+  }) => {
+    await offlineReady(page);
+    await page.goto('/settings');
+    await context.setOffline(true);
+    await page.getByRole('button', { name: 'Add to Home screen', exact: true }).click();
+    await expect(stage(page)).toBeVisible();
+    // The full steps stay for screen readers; the drawing and the caption are hidden from them
+    await expect(steps(page)).toHaveText(CHROME_STEPS);
+    await expect(stage(page)).toHaveAttribute('aria-hidden', 'true');
+    await expect(lit(page)).toHaveCount(1);
+    await expect(page.locator('dialog[open] .said .now')).toHaveText(CHROME_STEPS[0]!);
+    await expect(page.locator('dialog[open] .scene .frame.now text.name')).toHaveCount(0);
+    // A tap moves on to the open menu, which names Chrome's item
+    await stage(page).click();
+    await expect(page.locator('dialog[open] .said .now')).toHaveText(CHROME_STEPS[1]!);
+    await expect(page.locator('dialog[open] .scene .frame.now text.name')).toHaveText('Install and create shortcut');
+    // On its own it goes on to Chrome's Install
+    await expect(page.locator('dialog[open] .scene .frame.now text.on-fill')).toHaveText('Install', {
+      timeout: 5000
+    });
+    const sheet = page.locator('dialog[open] .content');
+    expect(await sheet.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(0);
+  });
+
+  test('Reduce Motion keeps the plain list', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Add to Home screen', exact: true }).click();
+    await expect(steps(page).first()).toBeVisible();
+    await expect(steps(page).getByText(CHROME_STEPS[0]!)).toBeVisible();
+    await expect(page.locator('dialog[open] .stage')).toHaveCount(0);
+  });
+
+  test('a short screen keeps the plain list', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 600 });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Add to Home screen', exact: true }).click();
+    await expect(steps(page).getByText(CHROME_STEPS[1]!)).toBeVisible();
+    await expect(page.locator('dialog[open] .stage')).toHaveCount(0);
+  });
 });
 
 test.describe('Chrome on Android before version 150', () => {
