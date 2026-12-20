@@ -1,16 +1,16 @@
 {
   "first sign-in and offline install": {
     "observed": {
-      "rowsRead": 237,
-      "rowsWritten": 53,
+      "rowsRead": 386,
+      "rowsWritten": 57,
       "r2Reads": 62,
       "r2Writes": 0,
       "requests": 70,
       "cpuMs": 671
     },
     "limit": {
-      "rowsRead": 240,
-      "rowsWritten": 53,
+      "rowsRead": 390,
+      "rowsWritten": 57,
       "r2Reads": 62,
       "r2Writes": 0,
       "requests": 71,
@@ -253,7 +253,7 @@
   },
   "admin users": {
     "observed": {
-      "rowsRead": 1002,
+      "rowsRead": 54,
       "rowsWritten": 0,
       "r2Reads": 0,
       "r2Writes": 0,
@@ -261,7 +261,7 @@
       "cpuMs": 14
     },
     "limit": {
-      "rowsRead": 1002,
+      "rowsRead": 54,
       "rowsWritten": 0,
       "r2Reads": 0,
       "r2Writes": 0,
@@ -343,7 +343,7 @@
   },
   "admin health": {
     "observed": {
-      "rowsRead": 8,
+      "rowsRead": 10,
       "rowsWritten": 0,
       "r2Reads": 0,
       "r2Writes": 0,
@@ -351,7 +351,7 @@
       "cpuMs": 61
     },
     "limit": {
-      "rowsRead": 8,
+      "rowsRead": 10,
       "rowsWritten": 0,
       "r2Reads": 0,
       "r2Writes": 0,

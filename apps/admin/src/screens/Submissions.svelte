@@ -5,7 +5,7 @@
    * Submissions: expressions learners shared from their phones, to accept for the catalog or reject. The words only:
    * never who sent them (decision 0184).
    */
-  import type { SubmissionView } from '@fluent/shared/api';
+  import type { SubmissionView, SubmissionsPage } from '@fluent/shared/api';
   import Segmented from '@fluent/shared/components/Segmented.svelte';
   import { joinMeta } from '@fluent/shared/typeset';
   import PageHeader from '../components/PageHeader.svelte';
@@ -24,16 +24,51 @@
   };
 
   let submissions = $state<SubmissionView[]>([]);
+  let next = $state<string | null>(null);
+  let total = $state<number | null>(null);
+  let paging = $state(false);
   let filter = $state<Filter>('with_editor');
 
+  /** 50 at a time (decision 0401): waiting ones oldest first, so the queue is worked from its start */
+  const path = (status: Filter, before?: string) =>
+    `/api/v1/admin/submissions?status=${status}${before ? `&before=${encodeURIComponent(before)}` : ''}`;
+
+  /** A later answer never shows an older ask */
+  let asked = 0;
   async function load(status: Filter) {
+    const ask = ++asked;
     try {
-      submissions = (await api<{ submissions: SubmissionView[] }>(`/api/v1/admin/submissions?status=${status}`))
-        .submissions;
+      const page = await api<SubmissionsPage>(path(status));
+      if (ask !== asked) return;
+      ({ submissions, next, total } = page);
     } catch (err) {
       fail(err, () => load(filter));
     }
   }
+
+  async function more() {
+    if (!next || paging) return;
+    paging = true;
+    const ask = asked;
+    try {
+      const page = await api<SubmissionsPage>(path(filter, next));
+      if (ask !== asked) return;
+      submissions = [...submissions, ...page.submissions];
+      next = page.next;
+    } catch (err) {
+      fail(err, more);
+    } finally {
+      paging = false;
+    }
+  }
+
+  const note = $derived(
+    filter === 'with_editor'
+      ? `${plural(total ?? submissions.length, 'submission', 'submissions')}, the oldest first`
+      : next
+        ? `The newest ${submissions.length}`
+        : plural(submissions.length, 'submission', 'submissions')
+  );
 
   /** The questions before a decision, which cannot be taken back: accepting does not publish anything (0185) */
   const DECISIONS = {
@@ -66,7 +101,7 @@
   lead="Expressions learners shared from their phones, to accept for the catalog or reject."
 />
 
-<Panel title={TITLES[filter]} note={plural(submissions.length, 'submission', 'submissions')}>
+<Panel title={TITLES[filter]} {note}>
   {#snippet action()}
     <Segmented
       size="sm"
@@ -102,6 +137,11 @@
         </li>
       {/each}
     </ul>
+    {#if next}
+      <div class="more">
+        <button class="button" disabled={paging} aria-busy={paging} onclick={more}>Show more</button>
+      </div>
+    {/if}
   {/if}
 </Panel>
 
@@ -128,6 +168,9 @@
   }
   .meta {
     margin-top: 4px;
+  }
+  .more {
+    margin-top: 12px;
   }
   .decide {
     display: grid;

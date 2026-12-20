@@ -228,14 +228,14 @@
     {:else}
       <Panel
         title="Releases"
-        note="Newest first, problems first. A crash or a launch that never finished counts for the release it happened on; launch time is the median, with the time 9 in 10 launches stay under."
+        note="Newest first, problems first. A crash or a launch that never finished counts for the release it happened on; launch time is the median, with the time 9 in 10 launches stay under. Phones counts each phone once, on the release of its latest day."
       >
         {@render table('Releases', 'Release', report.releases, releaseLabel)}
       </Panel>
 
       <Panel
         title="Faults"
-        note="The most phones first. A place in the code is a file of that release, line and column."
+        note="The most phone-days first: a phone counts once for each day it met the fault. A place in the code is a file of that release, line and column."
       >
         {#if !report.faults.length}
           <p class="empty">No fault reported in this period.</p>
@@ -247,7 +247,7 @@
                 <th scope="col">Error</th>
                 <th scope="col">Where</th>
                 <th scope="col" class="num">Times</th>
-                <th scope="col" class="num">Phones</th>
+                <th scope="col" class="num">Phone-days</th>
                 <th scope="col">Releases</th>
                 <th scope="col">Browsers</th>
               </tr>
@@ -271,7 +271,7 @@
 
       <Panel
         title="Browsers and systems"
-        note="The most phones first. Phones from before decision 0116 name only their kind."
+        note="The most phones first, each counted once, by its latest day. Phones from before decision 0116 name only their kind."
       >
         {@render table('Browsers and systems', 'Browser', report.platforms, (key) => key)}
       </Panel>

@@ -8,13 +8,7 @@ import { invitationRules } from './sign-in/invitation-days.ts';
 /** Administrator API: people and sign-up, sign-in protection, submissions, publications and Publish to production, usage statistics, health on phones and support payments. Every handler requires the admin role. */
 import { googleEnabled } from './sign-in/google.ts';
 import { healthReport } from './usage/health.ts';
-import {
-  SECURITY_EVENTS,
-  type SecurityEvent,
-  type SecurityReport,
-  type SubmissionView,
-  type UserView
-} from '@fluent/shared/api';
+import { SECURITY_EVENTS, type SecurityEvent, type SecurityReport } from '@fluent/shared/api';
 import type { Env, User } from './env.ts';
 import { accountByEmail, normalizeEmail, requireAdmin } from './sign-in/auth.ts';
 import { recordEvent } from './operations/audit.ts';
@@ -26,6 +20,7 @@ import { promotionView, startPromotion } from './release/promotion.ts';
 import { listPublications, republish } from './release/publication.ts';
 import type { PageContext } from './release/learner-page.ts';
 import { supportReport } from './support.ts';
+import { listAudit, listPeople, listSubmissions } from './admin-lists.ts';
 import { usageExport, usageLearners, usageReport } from './usage/usage.ts';
 
 const audit = (env: Env, actor: User, action: string, detail: unknown) => recordEvent(env, actor.email, action, detail);
@@ -60,10 +55,7 @@ export async function handleAdmin(request: Request, env: Env, path: string, ctx?
 
   if (section === 'users') {
     if (method === 'GET' && !id) {
-      const { results } = await env.DB.prepare(
-        `SELECT id, email, role, status, country, created_at AS createdAt, last_seen_at AS lastSeenAt FROM users ORDER BY created_at DESC LIMIT 1000`
-      ).all<UserView>();
-      return json({ users: results });
+      return json(await listPeople(env, new URL(request.url).searchParams));
     }
     if (method === 'POST' && !id) {
       const body = await readJson(request);
@@ -251,20 +243,7 @@ export async function handleAdmin(request: Request, env: Env, path: string, ctx?
   }
 
   if (section === 'submissions') {
-    if (method === 'GET' && !id) {
-      const status = new URL(request.url).searchParams.get('status') ?? 'with_editor';
-      const { results } = await env.DB.prepare(
-        // Never who sent it: the editor judges the words, and the author is known only by id, to send the decision
-        // back to their phone (decision 0184)
-        `SELECT id, client_id AS clientId, term, meaning, explanation_language AS explanationLanguage, status,
-                created_at AS createdAt, resolved_at AS resolvedAt, resolution_note AS resolutionNote
-           FROM submissions
-          WHERE (?1 = 'all' OR status = ?1) ORDER BY created_at DESC LIMIT 200`
-      )
-        .bind(status)
-        .all<SubmissionView>();
-      return json({ submissions: results });
-    }
+    if (method === 'GET' && !id) return json(await listSubmissions(env, new URL(request.url).searchParams));
     if (method === 'POST' && id && action === 'resolve') {
       const body = await readJson(request);
       const status = body.status === 'accepted' || body.status === 'rejected' ? body.status : null;
@@ -307,10 +286,7 @@ export async function handleAdmin(request: Request, env: Env, path: string, ctx?
   }
 
   if (section === 'audit' && method === 'GET') {
-    const { results } = await env.DB.prepare(
-      `SELECT at, actor, action, detail FROM audit_events ORDER BY id DESC LIMIT 100`
-    ).all();
-    return json({ events: results });
+    return json(await listAudit(env, new URL(request.url).searchParams));
   }
 
   throw new HttpError(404, 'NOT_FOUND');

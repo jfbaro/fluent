@@ -1,6 +1,6 @@
 /** JSON contracts between the PWAs and the Worker under /api/v1. */
 
-import type { FaultKind, HistogramName, UsageContext, UsageFault } from './usage.ts';
+import type { FaultKind, HistogramName, UsageContext, UsageDay, UsageFault } from './usage.ts';
 
 export type Role = 'learner' | 'admin';
 
@@ -97,6 +97,25 @@ export interface SubmissionView {
   createdAt: number;
   resolvedAt: number | null;
   resolutionNote: string | null;
+}
+
+/**
+ * A page of an admin list (decision 0401): pass `next` back as `before` for the following page; null ends the list.
+ * `total` is the whole list's size when the counts kept for Overview know it, else null.
+ */
+export interface UsersPage {
+  users: UserView[];
+  next: string | null;
+  total: number | null;
+}
+export interface SubmissionsPage {
+  submissions: SubmissionView[];
+  next: string | null;
+  total: number | null;
+}
+export interface LearnersPage {
+  learners: UsageReport['learners'];
+  next: string | null;
 }
 
 export interface UserView {
@@ -266,6 +285,23 @@ export interface StoppedLearner {
   studyDays: number;
 }
 
+/** One stored daily summary in the admin's usage export */
+export interface UsageExportRow {
+  email: string;
+  installId: string;
+  day: string;
+  receivedAt: number;
+  data: UsageDay;
+}
+
+/** One page of GET /api/v1/admin/usage/export (decision 0400): pass `next` as `after` until it is null */
+export interface UsageExportPage {
+  from: string;
+  days: number;
+  rows: UsageExportRow[];
+  next: string | null;
+}
+
 export interface UsageReport {
   /** All recent accounts, including those outside the visible page. */
   activeLearners: number;
@@ -289,6 +325,8 @@ export interface UsageReport {
     release: string | null;
     lastUploadAt: number;
   }[];
+  /** Pass as `before` to GET /api/v1/admin/usage/learners for the next 100; null when the list is whole (0401) */
+  learnersNext: string | null;
   /** Latest value per install */
   releases: { value: string; installs: number }[];
   gestures: { value: string; installs: number }[];
@@ -312,6 +350,7 @@ export type HealthProblem = (typeof HEALTH_PROBLEMS)[number];
 export interface HealthRow {
   /** A release as phones report it ("12·a1b2c3d4"), or a browser and system ("safari 26 · ios 26") */
   key: string;
+  /** Phones whose latest day in the period ran this release or browser, each counted once (decision 0400) */
   phones: number;
   launches: number;
   /** Launch to the first screen */
@@ -327,10 +366,11 @@ export interface HealthFault {
   name: string;
   where: string;
   count: number;
+  /** Phone-days: a phone counts once for each day it met the fault (decision 0400) */
   phones: number;
   /** Release generations it happened on, newest first; 0 when the phone could not tell */
   generations: number[];
-  /** Browsers and systems it happened on, the most phones first */
+  /** Browsers and systems it happened on, the most phone-days first */
   platforms: string[];
 }
 

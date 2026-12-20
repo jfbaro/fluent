@@ -50,7 +50,12 @@ export function notModified(request: Request, etag: string): boolean {
 }
 
 export function json(data: unknown, status = 200, headers: Record<string, string> = {}): Response {
-  return new Response(JSON.stringify(data), {
+  return jsonText(JSON.stringify(data), status, headers);
+}
+
+/** A JSON body already written as text, for a large answer that copies stored JSON without parsing it */
+export function jsonText(text: string, status = 200, headers: Record<string, string> = {}): Response {
+  return new Response(text, {
     status,
     headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'private, ' + NO_STORE, ...headers }
   });
