@@ -268,7 +268,7 @@ The job runs separately from the repository scans and has no deployment permissi
 
 | Browser test file | Covers |
 | --- | --- |
-| `first-open.spec.ts` | Welcome, first sign-in, Your way and the guided study card |
+| `first-open.spec.ts` | Welcome, first sign-in, study plan and the guided study card |
 | `navigation.spec.ts` | Tab and screen navigation, history and return behaviour |
 | `phone-matrix.spec.ts` | The five tabs offline across languages, appearances and phone widths |
 | `sign-in.spec.ts` | Open sign-up, codes (wrong, expired, used, resent), the human check, new account pacing, two addresses per browser, sign-up modes, blocking, signing out |
@@ -315,16 +315,18 @@ flowchart LR
   Welcome -->|Tap elsewhere on card| Turn[Turn the sample to meaning and example]
 ```
 
-#### Sign-in (0221)
+#### Sign-in (0221, 0331, 0332)
 
 ```mermaid
 flowchart LR
   SignIn[Sign in] --> Google[Continue with Google] --> Account
-  SignIn --> Email[Email address] --> Mail[Paced delivery or relay]
+  SignIn --> CodeChoice[Email or invitation code] --> Email[Email address] --> Mail[Paced delivery or relay]
   Mail -->|Email| Resend[Resend]
   Resend --> Code[Code field in Fluent]
   Mail -->|Relay| Code
   Code -->|Verify| Account[Same account]
+  Account -->|First study on the phone| Plan[Study plan]
+  Plan -->|Skip or start| Study[First card]
 ```
 
 #### Verification email (0147)

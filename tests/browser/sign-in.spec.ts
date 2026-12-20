@@ -544,6 +544,7 @@ test.describe('codes relayed by an administrator', () => {
       await page.goto('/sign-in');
       await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
       await expect(page.locator('#email'), 'no email field that promises a code by email').toHaveCount(0);
+      await expect(page.locator('.to-email svg'), 'a relayed invitation never suggests checking email').toHaveCount(0);
       await page.getByRole('button', { name: 'I have an invitation code' }).click();
       await page.waitForURL('**/sign-in/email');
       await expect(page.getByRole('heading', { name: 'Invitation code' })).toBeVisible();

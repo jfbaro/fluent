@@ -182,7 +182,7 @@
       </button>
       <!-- Said once when a new code can be asked for, not every second of the countdown -->
       <span class="visually-hidden" aria-live="polite">{resendReady ? t('resendCode') : ''}</span>
-      <button type="button" class="btn-plain link" onclick={() => router.back()}>{t('changeEmail')}</button>
+      <button type="button" class="btn-text link" onclick={() => router.back()}>{t('changeEmail')}</button>
       {#if !paced && app.signInOptions?.google && (app.codeWait || app.signInOptions.highLoad)}
         <button
           type="button"
@@ -203,12 +203,9 @@
 </div>
 
 <style>
-  .screen-lead {
-    margin-bottom: 34px;
-  }
   .screen-lead strong {
     color: var(--ink);
-    font-weight: 700;
+    font-weight: 600;
   }
   .boxes {
     position: relative;
@@ -266,16 +263,14 @@
     font-size: var(--fs-subhead);
     letter-spacing: var(--track-small);
   }
-  .submit {
-    margin-top: 38px;
-  }
   .link {
     flex: none;
     max-width: 100%;
     overflow-wrap: anywhere;
     align-self: center;
-    margin-top: 18px;
-    font-size: var(--fs-row);
+    margin-top: 12px;
+    font-size: var(--fs-subhead);
+    letter-spacing: var(--track-small);
   }
   .note {
     margin: 28px 0 0;
