@@ -1,10 +1,12 @@
+/** Read only the five approved staging responses, then discard credentials and bodies (0246, 0432). */
+import { isGeneration } from '../../release/checked-publication.mjs';
 import { writeCachePolicies } from './nuclei.mjs';
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 // Only this step has credentials. No URL, path or header name comes from a workflow input.
-const ORIGIN = 'https://staging.fluent.barolab.dev';
+export const STAGING_ORIGIN = 'https://staging.fluent.barolab.dev';
 const SESSION = /^(?:[\w-]{1,80}\.[a-f0-9]{64}\.)?[a-f0-9]{64}$/;
 const HEADERS = [
   'content-type',
@@ -48,10 +50,6 @@ function entry(role, path, headers) {
   };
 }
 
-export function isGeneration(value) {
-  return typeof value === 'string' && /^[1-9]\d{0,14}$/.test(value);
-}
-
 export async function capture(env, get = fetch) {
   const marker = env.SCAN_HEADER_SECRET;
   if (!marker) return null;
@@ -61,7 +59,7 @@ export async function capture(env, get = fetch) {
   const entries = [];
   async function read(role, path) {
     try {
-      const reply = await get(ORIGIN + path, {
+      const reply = await get(STAGING_ORIGIN + path, {
         method: 'GET',
         redirect: 'error',
         signal: AbortSignal.timeout(10000),
@@ -105,11 +103,11 @@ export async function capture(env, get = fetch) {
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   const env = process.env;
   if (
-    env.GITHUB_EVENT_NAME !== 'workflow_dispatch' ||
+    !['workflow_dispatch', 'schedule'].includes(env.GITHUB_EVENT_NAME) ||
     env.GITHUB_REF !== 'refs/heads/main' ||
     env.GITHUB_REPOSITORY !== 'jfbaro/fluent'
   )
-    throw Error('Staging checks run only in Full on main.');
+    throw Error('Staging checks require a trusted review on main.');
   const archive = await capture(env);
   if (archive) {
     const dir = join(env.RUNNER_TEMP, 'fluent-staging');
@@ -122,9 +120,15 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
         archive.log.comment +
         '. This generation may predate the candidate.\n'
     );
-  } else {
+  } else if (env.GITHUB_EVENT_NAME === 'workflow_dispatch' && env.GITHUB_WORKFLOW === 'CI') {
+    // Preserve manual Full's existing result under 0246 until both staging accounts are ready.
     const note = 'Skipped staging security checks because SCAN_HEADER_SECRET is missing. No site was contacted.';
     console.log('::notice::' + note);
+    appendFileSync(env.GITHUB_STEP_SUMMARY, note + '\n');
+  } else {
+    const note = 'INCOMPLETE. The staging marker is missing. No authenticated read was made.';
+    console.error('::error::' + note);
+    process.exitCode = 1;
     appendFileSync(env.GITHUB_STEP_SUMMARY, note + '\n');
   }
   appendFileSync(env.GITHUB_OUTPUT, 'review=' + (archive?.log.comment ?? 'unconfigured') + '\n');

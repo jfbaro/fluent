@@ -10,6 +10,7 @@ import type { Page } from '@playwright/test';
 import { seedDemoHistory } from '../support/demo-history.ts';
 import {
   accountRecords,
+  addExpression,
   coverCatalog,
   askToHide,
   cardAtRest,
@@ -174,6 +175,59 @@ async function touchSwipe(page: Page, selector: string, dx: number, dy = 0, redu
 }
 
 test.describe('faces', () => {
+  test('Usage gives the tone of an expression offline and leaves the learner on the same answer', async ({
+    learner: { page },
+    context
+  }) => {
+    await turnOnTranslationAssistance(page);
+    await offlineReady(page);
+    await planOnly(page, 'en-d11e4750b6ffe034', 'en-6b9e4de636db3a98');
+    await context.setOffline(true);
+    await page.goto('/');
+    await expect(page.locator('article.card .hero')).toHaveText('with the greatest respect');
+    const usage = page.getByRole('button', { name: 'Usage', exact: true });
+    await expect(usage).toHaveCount(0);
+    await showMeaning(page);
+    await usage.focus();
+    await page.keyboard.press('Enter');
+    const sheet = page.getByRole('dialog', { name: 'Usage' });
+    await expect(sheet.getByText(/signals strong disagreement/)).toHaveAttribute('lang', 'en');
+    await page.keyboard.press('2');
+    await page.keyboard.press('h');
+    await page.keyboard.press('t');
+    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
+    await expect(usage).toBeFocused();
+    expect(await savedGrades(page)).toEqual([]);
+    await expect(page.getByRole('button', { name: 'Translate', exact: true })).toBeVisible();
+    await page.keyboard.press('t');
+    const translation = page.locator('.in-translation .tr-example');
+    await expect(translation).toBeVisible();
+    await usage.tap();
+    await sheet.getByRole('button', { name: 'Close' }).tap();
+    await expect(sheet).toHaveCount(0);
+    await expect(translation).toBeVisible();
+    await page.keyboard.press('2');
+    await expect(page.locator('article.card .hero')).toHaveText('be in the throes of');
+    await showMeaning(page);
+    await expect(usage).toHaveCount(0);
+    expect(await savedGrades(page)).toEqual([3]);
+  });
+
+  test('a private note never appears as usage on a study card', async ({ learner: { page } }) => {
+    await offlineReady(page);
+    await page.context().setOffline(true);
+    const note = 'Rehearse before the committee';
+    await addExpression(page, 'bring the team in early', 'Involve the team at the start', { note });
+    await expect(page.getByText(note)).toBeVisible();
+    await page.goto('/');
+    await expect(page.locator('article.card .hero')).toHaveText('bring the team in early');
+    await showMeaning(page);
+    await expect(page.getByRole('button', { name: 'Usage', exact: true })).toHaveCount(0);
+    await expect(page.getByText(note)).toHaveCount(0);
+    expect(await savedGrades(page)).toEqual([]);
+  });
+
   test('the four actions are aligned: names of up and down on the card’s middle line, two equal buttons, equal space above and below them (decision 0130)', async ({
     learner: { page }
   }) => {

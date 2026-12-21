@@ -18,7 +18,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0003](0003-mockups-are-the-visual-authority.md) | The mockups decide visuals and copy; Night is derived from the paired study screens | Accepted, amended by 0012, 0052, 0059, 0095, 0100, 0111, 0127 and 0130 |
 | [0004](0004-lookahead-and-update-discovery.md) | Background release discovery and audio lookahead | Discovery amended by 0055. Lookahead superseded by 0148 and 0226 |
 | [0005](0005-audio-scope-and-format.md) | US audio for expression, meaning and example; content-addressed 64 kbps MP3 | Amended by 0046, 0092 and 0105 |
-| [0006](0006-device-voice-until-recordings-exist.md) | The device voice plays until a recorded clip exists | Accepted, amended by 0092 |
+| [0006](0006-device-voice-until-recordings-exist.md) | The device voice plays until a recorded clip exists | Accepted, amended by 0092 and clarified by 0457 |
 | [0007](0007-catalog-v8-1-0-is-the-published-source.md) | `candidates-v8.1.0.csv` is the published catalog | Superseded by 0085 |
 | [0008](0008-sign-in-code-delivery.md) | Email codes in the learner's language, with admin relay until a sending domain exists | Accepted, amended by 0014, 0076 and 0107 |
 | [0009](0009-meaning-language-and-translation.md) | Meaning language and Translate language are separate settings | Accepted, amended by 0093 and 0118 |
@@ -183,7 +183,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0182](0182-progress-return.md) | Keep Progress in context | Accepted |
 | [0183](0183-admin-details.md) | Keep the active record and action clear | Accepted. See 0227 and 0231 |
 | [0184](0184-privacy-on-restore.md) | Keep sharing choices on this phone | Accepted |
-| [0185](0185-admin-decisions.md) | Confirm consequential admin changes | Accepted. See 0232 |
+| [0185](0185-admin-decisions.md) | Confirm consequential admin changes | Accepted. See 0232 and 0460 |
 | [0186](0186-intentional-taps.md) | Count a deliberate second tap | Accepted |
 | [0187](0187-listen-feedback.md) | Say what changed in Listen | Accepted |
 | [0188](0188-sign-in-recovery.md) | Separate sign-in choices from errors | Accepted |
@@ -227,7 +227,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0226](0226-smart-study-day.md) | Prepare up to 200 study cards in idle time within the available space | Accepted, amends 0148 |
 | [0227](0227-preserve-reading-position.md) | Keep Copy ID in reach while text refits | Accepted, amends 0183 and 0224 |
 | [0228](0228-respect-keyboard-focus.md) | Preserve keyboard focus already inside Settings | Accepted, amends 0166 |
-| [0229](0229-admin-workspace.md) | One workspace for Admin with a scrollable sidebar and consistent language | Accepted |
+| [0229](0229-admin-workspace.md) | One workspace for Admin with a scrollable sidebar and consistent language | Accepted. See 0460 |
 | [0230](0230-usage-labels.md) | Group installation counts by displayed release name | Accepted |
 | [0231](0231-admin-phone-controls.md) | Let Admin controls grow with text and keep the selected tab in reach | Accepted |
 | [0232](0232-admin-tables.md) | Keep actions with records and make every column reachable on a phone | Accepted |
@@ -338,6 +338,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0429](0429-observe-the-translation-switch.md) | Measure the translation when the lines switch | Accepted |
 | [0430](0430-old-phone-install.md) | Finish the old phone’s installation before leaving Study | Accepted |
 | [0431](0431-incomplete-audio-pack.md) | Treat a short library pack as an interrupted download | Accepted |
+| [0432](0432-weekly-security.md) | Review security every week and require authenticated evidence for a weekly pass | Accepted |
 | [0433](0433-wait-for-the-old-home-page.md) | Wait for the old home page before opening the phone | Accepted |
 | [0440](0440-every-card-earns-its-place.md) | Every catalog card earns its place for Fluent's learner: 876 basic, 46 joined, 164 removed | Accepted |
 | [0450](0450-advanced-executive-expressions.md) | 166 new advanced expressions from executive English, each passing the two tests of 0440 | Accepted |
@@ -347,4 +348,8 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0454](0454-independent-installed-audits.md) | Measure each installed launch in a fresh browser | Accepted |
 | [0455](0455-smaller-launch.md) | Load screens when the learner opens them | Accepted |
 | [0456](0456-staging-beacon.md) | Keep the analytics script out of staging | Accepted |
+| [0457](0457-local-pronunciation.md) | Keep unrecorded words on the phone | Accepted |
+| [0458](0458-usage-on-the-answer.md) | Read a usage note on the answer | Accepted |
+| [0459](0459-progress-local-days.md) | Count activity on the calendar of the phone showing Progress | Accepted |
+| [0460](0460-admin-session-checks.md) | Confirm leaving Admin and retry an unanswered session check | Accepted |
 | [0470](0470-the-card-moves-itself-and-comes-up-from-the-stack.md) | The card moves itself, and the next card comes up from the stack | Accepted |

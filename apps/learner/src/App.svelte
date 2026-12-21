@@ -8,7 +8,7 @@
   import Study from './screens/Study.svelte';
   import TabBar from './components/TabBar.svelte';
   import InstallSteps from './components/InstallSteps.svelte';
-  import { allowSoundOnTap } from './lib/audio.svelte.ts';
+  import { allowSoundOnTap, player } from './lib/audio.svelte.ts';
   import { app } from './lib/app.svelte.ts';
   import { prepareInterface, t, uiLanguage } from './lib/i18n/i18n.svelte.ts';
   import { edgeBack, edgeBackSupported } from './lib/platform/edge-back.ts';
@@ -145,12 +145,15 @@
     document.documentElement.lang = uiLanguage();
   });
 
-  // A toast, and the Home Screen steps, belong to the screen that raised them.
+  // Notices, Home Screen steps and pronunciation belong to the screen that started them.
   $effect(() => {
     void route.path;
     if (!route.path.startsWith('/settings')) document.title = 'Fluent';
     dismissToast();
     homeScreen.closeGuide();
+    return () => {
+      if (player.playing || player.problem) player.stop();
+    };
   });
   // The wait for a new phone's progress ran out: the first screen says it keeps coming (decision 0188). After the
   // effect above, which clears the toast of the screen before.

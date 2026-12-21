@@ -21,7 +21,7 @@ transparent cognates with the same meaning and register ("negligible"), idioms t
 Portuguese and common in Brazilian business speech ("hot potato", "elephant in the room"), and loans or acronyms used
 as they are ("EBITDA", "OTIF"). Where the Portuguese calque gives wrong English ("walk on eggs", "cherry on the cake",
 "at your disposition"), the card stays above basic. A false friend stays above basic only when advanced speakers still
-get it wrong ("eventually", "sensible"); "actually" and "comprehensive" are basic.
+get it wrong ("eventually", "sensible"); "comprehensive" is basic, and "actually" left later (see the amendment).
 
 A card leaves the catalog when it has no place for this learner: school proverbs and children's idioms, personal-life
 idioms with no use at work, one company's or one product's jargon, warehouse floor, equipment and system labels, deep
@@ -53,3 +53,7 @@ recordings stay in the audio manifests, and the build leaves them out of a relea
 normal cleanup after the next release. Operations keeps 124 of its 465 cards above basic. The browser test that used
 "strangler fig" uses "kludge", and the fixture recordings follow the catalog's last twelve cards. New rows follow the
 rule before they get a grade above basic.
+
+**Amendment (21 Dec 2026).** "actually" leaves the catalog. As a basic card it no longer came new to the owner, but it
+kept coming back as a review of a card studied before the regrade, and no advanced speaker needs it. As above, its
+history and recordings stay, and it no longer appears. The catalog has 3,188 cards.

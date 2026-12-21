@@ -1722,6 +1722,25 @@ test.describe('sheets on a short phone with triple text', () => {
   };
 
   test(
+    'reopening today’s plan starts at the title after reading the last line (R446)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await enlarge(page);
+      const plan = page.getByRole('button', { name: /^Today’s plan:/ });
+      const sheet = page.getByRole('dialog', { name: 'Today’s plan' });
+      const content = sheet.locator('.content');
+      await plan.tap();
+      await sheet.getByRole('button', { name: 'Got it' }).scrollIntoViewIfNeeded();
+      expect(await content.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+      await page.keyboard.press('Escape');
+      await expect(sheet).toHaveCount(0);
+      await plan.tap();
+      await settled(page);
+      expect(await content.evaluate((el) => el.scrollTop)).toBe(0);
+    }
+  );
+
+  test(
     'two wide initials stay inside the profile picture (R325)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
@@ -1880,6 +1899,35 @@ test.describe('a complete study round with large text', () => {
     await settled(page);
   }
   test(
+    'the daily count stays clear of Undo at triple text (R443)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await useInterface(page, 'Español', 'es');
+      await planOnly(page, 'en-d11e4750b6ffe034', 'en-2368a068696d5d3c');
+      await page.goto('/');
+      await cardAtRest(page);
+      await triple(page);
+      for (const text of ['1 de 2 tarjetas', '2 tarjetas hoy']) {
+        await cardAtRest(page);
+        await page.keyboard.press('2');
+        const count = page.locator('button.count .plan');
+        await expect(count).toHaveText(text);
+        await cardAtRest(page);
+        const notice = page.locator('.toast');
+        await expect(notice.getByRole('button', { name: es.undo })).toBeVisible();
+        await settled(page);
+        // The second line used to lose the bottom of the j in tarjetas behind the notice.
+        const bottom = await count.evaluate((el) => {
+          const letters = document.createRange();
+          letters.selectNodeContents(el);
+          return Math.max(el.getBoundingClientRect().bottom, letters.getBoundingClientRect().bottom);
+        });
+        expect.soft((await notice.boundingBox())!.y - bottom, text).toBeGreaterThanOrEqual(4);
+      }
+    }
+  );
+
+  test(
     'the answer and Undo both stay inside the phone without a flight (R334)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
@@ -1944,6 +1992,62 @@ test.describe('a complete study round with large text', () => {
       await expect(action).toHaveText('Translate');
     }
   );
+  test(
+    'the round total is readable while Undo is available (R445)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await planOnly(page, 'en-d11e4750b6ffe034');
+      await page.goto('/');
+      await cardAtRest(page);
+      await page.keyboard.press('2');
+      const total = page.locator('.state .completion');
+      await expect(total).toHaveText('1 of 1 card');
+      await settled(page);
+      const undo = page.locator('.toast');
+      await expect(undo.getByRole('button', { name: 'Undo' })).toBeVisible();
+      const box = (await undo.boundingBox())!;
+      expect((await total.boundingBox())!.y - box.y - box.height).toBeGreaterThanOrEqual(4);
+    }
+  );
+
+  async function nextRoundOnScreen(page: Page, label: string) {
+    await planOnly(page, 'en-d11e4750b6ffe034');
+    await page.goto('/');
+    await cardAtRest(page);
+    await page.keyboard.press('2');
+    const more = page.getByRole('button', { name: label });
+    await expect(more).toBeVisible();
+    await settled(page);
+    const action = (await more.boundingBox())!;
+    const area = (await page.locator('.state').boundingBox())!;
+    expect(action.y + action.height, label).toBeLessThanOrEqual(area.y + area.height);
+    return more;
+  }
+
+  test(
+    'the first action at the end of a short round fits below the totals (R448)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      const more = await nextRoundOnScreen(page, 'Learn 10 more');
+      await more.tap();
+      await expect(page.locator('article.card .head')).toBeVisible();
+    }
+  );
+
+  test(
+    'two lines about the next review still leave room for the whole button (R449)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      for (const [language, code] of LANGUAGES) {
+        if (code === 'en') continue;
+        await useInterface(page, language, code);
+        await nextRoundOnScreen(page, { 'pt-BR': pt, es, fr }[code].keepGoing!);
+        await page.keyboard.press('z');
+        await expect(page.locator('article.card .head')).toBeVisible();
+      }
+    }
+  );
+
   test(
     'the end of the plan and the next ten cards fit the phone in French (R336)',
     { tag: '@regression' },
