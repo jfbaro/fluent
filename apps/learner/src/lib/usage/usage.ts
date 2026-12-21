@@ -5,8 +5,8 @@
  * into the local store within two seconds. When the app goes to the background or the page unloads,
  * pending changes are written synchronously to localStorage instead, because an IndexedDB transaction
  * started during unload can be aborted; the next start or return to the foreground moves them into the
- * store. Days are uploaded once a day, at the install's own minute of the UTC day (decision 0460). Without a connection the app keeps collecting; the store holds the days until
- * an upload succeeds. Collection never stops: switching Share usage statistics off in Account & data only stops
+ * store. Days are uploaded about once every 24 hours, at a moment drawn in the session (decision 0460). Without a
+ * connection the app keeps collecting; the store holds the days until an upload succeeds. Collection never stops: switching Share usage statistics off in Account & data only stops
  * uploads, and what is recorded while it is off stays on the phone for good (usage-store.ts, localOnly).
  *
  * Faults (decision 0116) carry an error's name and where it happened in Fluent's own code, never its text. One met
