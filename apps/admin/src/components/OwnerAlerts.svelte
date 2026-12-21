@@ -1,14 +1,14 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { alertText, alertLanguage, type AlertReport } from '@fluent/shared/alerts';
+  import { alertText, type AlertReport } from '@fluent/shared/alerts';
+  import { ADMIN_LANGUAGE } from '../lib/language.ts';
   import { api, ApiFailure } from '../lib/api.ts';
   import { issues } from '../lib/strings.ts';
   import { wrappingDate, formatCount } from '../lib/format.ts';
   import Panel from './Panel.svelte';
 
   let { alerts }: { alerts: AlertReport } = $props();
-  const language = alertLanguage(document.documentElement.lang);
-  const text = alertText[language];
+  const text = alertText[ADMIN_LANGUAGE];
   const route = '/api/v1/admin/alerts';
   const supported = 'serviceWorker' in navigator && 'Notification' in window && 'PushManager' in window;
   const scope = new URL('/admin/', location.href).href;
@@ -65,7 +65,7 @@
           });
         const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: alerts.pushKey });
         const { endpoint, keys } = sub.toJSON();
-        await api(route, { method: 'PUT', body: { endpoint, ...keys, language } });
+        await api(route, { method: 'PUT', body: { endpoint, ...keys, language: ADMIN_LANGUAGE } });
         enabled = true;
       }
     } catch (err) {

@@ -29,12 +29,16 @@ function fixture(url, { headers }) {
   });
 }
 
-it('only the manual Full job on main can give the capture step staging sessions', () => {
-  const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
-  const job = workflow.split('\n  staging:\n')[1].split('\n  licences:\n')[0];
-  expect(job).toContain(
-    "if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'jfbaro/fluent'"
-  );
+it('only the protected staging job can give the capture step staging sessions', () => {
+  const workflow = readFileSync('.github/workflows/staging-security.yml', 'utf8');
+  const job = workflow.split('\n  staging:\n')[1];
+  const full = readFileSync('.github/workflows/ci.yml', 'utf8').split('\n  staging:\n')[1].split('\n  licences:\n')[0];
+  const main = "github.ref == 'refs/heads/main' && github.repository == 'jfbaro/fluent'";
+  expect(full).toContain("if: github.event_name == 'workflow_dispatch' && " + main);
+  expect(full).toContain('uses: $/.github/workflows/staging-security.yml');
+  expect(job).toContain("if: (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && " + main);
+  expect(workflow).toContain('workflow_call:');
+  expect(workflow).not.toMatch(/^  (pull_request|push|schedule|workflow_dispatch):/m);
   expect(job).toContain('name: staging-security');
   expect(job).toContain('deployment: false');
   for (const secret of Object.keys(env)) {
@@ -42,6 +46,10 @@ it('only the manual Full job on main can give the capture step staging sessions'
     expect(job.split('id: capture')[1].split('run:')[0]).toContain('secrets.' + secret);
   }
   expect(job).toContain('/reports/*/*.html');
+  for (const id of ['capture', 'zap', 'nuclei', 'reports']) {
+    expect(job.split('id: evidence')[1]).toContain('steps.' + id + ".outcome == 'success'");
+  }
+  expect(job).toContain('review: ${{ steps.evidence.outputs.review }}');
   const plan = readFileSync('tools/quality/staging/zap.yaml', 'utf8');
   expect(plan).toContain('sendRequests: false');
   expect(plan.match(/- type: \S+/g)).toEqual(['- type: import', '- type: passiveScan-wait', '- type: report']);
@@ -116,4 +124,19 @@ it('refuses redirects, expired or wrong roles, reflected secrets, malformed repl
         : fixture(url, options)
     )
   ).rejects.toThrow(/admin session/);
+});
+
+it('both callers pass only the three named staging secrets to the protected job (R429)', () => {
+  const policy = readFileSync('.github/workflows/staging-security.yml', 'utf8');
+  const required = policy.split('\n    secrets:\n')[1]?.split('\n    outputs:')[0];
+  const names = Object.keys(env).sort();
+  const mappings = names.map((name) => '      ' + name + ': ${{ secrets.' + name + ' }}');
+  for (const caller of ['ci', 'weekly-security']) {
+    const workflow = readFileSync('.github/workflows/' + caller + '.yml', 'utf8');
+    const job = workflow.split('\n  staging:\n')[1].split(/\n  [\w-]+:/)[0];
+    expect(job).not.toContain('inherit');
+    expect(job.split('\n    secrets:\n')[1]?.trimEnd().split('\n').sort()).toEqual(mappings);
+    for (const name of names) expect(workflow.split('secrets.' + name)).toHaveLength(2);
+  }
+  expect(required?.trimEnd().split('\n').sort()).toEqual(names.map((name) => '      ' + name + ': { required: true }'));
 });

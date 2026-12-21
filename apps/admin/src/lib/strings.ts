@@ -1,42 +1,45 @@
 /** Labels for Health and Usage, in the document language. */
-const labels = {
-  en: {
-    pace: 'New accounts',
-    paceNote: 'Set a limit for Google and email sign-ups. Enter 0 to leave it off.',
-    minute: 'Accounts per minute',
-    applyPace: 'Save limit',
-    paceSaved: 'Sign-up limit saved.',
+import { ADMIN_LANGUAGE } from './language.ts';
 
-    loadMode: 'High load mode',
-    off: 'Off',
-    on: 'On',
-    automatic: 'Automatic',
-    loadOn: 'High load mode is on.',
-    loadOff: 'High load mode is off.',
-    loadRule: 'Automatic turns on when a new sign-in code waits over a minute.',
-    loadNote: 'Codes can take longer. Library downloads pause and automatic saves run every 15 minutes.',
-    loadSaved: 'High load setting saved.',
-    usage: 'Usage',
-    showLearners: 'Show learners',
-    sessions: 'Sessions',
-    other: 'Other records',
-    cleanup: 'Last cleanup',
-    pending: 'No cleanup has finished yet.',
-    late: 'Over 48 hours since the last cleanup.',
-    removed: 'Rows removed',
-    recent: 'Account details, phone counts and exports cover the last 30 days.',
+const english = {
+  pace: 'New accounts',
+  paceNote: 'Set a limit for Google and email sign-ups. Enter 0 to leave it off.',
+  minute: 'Accounts per minute',
+  applyPace: 'Save limit',
+  paceSaved: 'Sign-up limit saved.',
 
-    title: 'Issue report attempts',
-    note: 'Taps on Report an issue, even if no GitHub issue was submitted. Latest 100 rows.',
-    user: 'Account',
-    device: 'Device and browser',
-    release: 'Release',
-    language: 'Language',
-    faults: 'Recent faults',
-    anonymous: 'Anonymous',
-    installed: 'Home Screen',
-    tab: 'Browser tab'
-  },
+  loadMode: 'High load mode',
+  off: 'Off',
+  on: 'On',
+  automatic: 'Automatic',
+  loadOn: 'High load mode is on.',
+  loadOff: 'High load mode is off.',
+  loadRule: 'Automatic turns on when a new sign-in code waits over a minute.',
+  loadNote: 'Codes can take longer. Library downloads pause and automatic saves run every 15 minutes.',
+  loadSaved: 'High load setting saved.',
+  usage: 'Usage',
+  showLearners: 'Show learners',
+  sessions: 'Sessions',
+  other: 'Other records',
+  cleanup: 'Last cleanup',
+  pending: 'No cleanup has finished yet.',
+  late: 'Over 48 hours since the last cleanup.',
+  removed: 'Rows removed',
+  recent: 'Account details, phone counts and exports cover the last 30 days.',
+
+  title: 'Issue report attempts',
+  note: 'Taps on Report an issue, even if no GitHub issue was submitted. Latest 100 rows.',
+  user: 'Account',
+  device: 'Device and browser',
+  release: 'Release',
+  language: 'Language',
+  faults: 'Recent faults',
+  anonymous: 'Anonymous',
+  installed: 'Home Screen',
+  tab: 'Browser tab'
+} as const;
+
+const translations = {
   'pt-BR': {
     pace: 'Novas contas',
     paceNote: 'Limite os cadastros pelo Google e por e-mail. Digite 0 para desativar o limite.',
@@ -151,5 +154,6 @@ const labels = {
     installed: 'Écran d’accueil',
     tab: 'Onglet du navigateur'
   }
-};
-export const issues = labels[document.documentElement.lang as keyof typeof labels] ?? labels.en;
+} as const;
+
+export const issues = ADMIN_LANGUAGE === 'en' ? english : translations[ADMIN_LANGUAGE];

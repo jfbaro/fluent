@@ -440,12 +440,16 @@ flowchart LR
   Stores --> Verify
 ```
 
-### Staging security checks (0246 and 0247)
+### Staging security checks (0246, 0247 and 0432)
 
 ```mermaid
 flowchart LR
   Full[Manual Full on main] --> Capture[Staging response check]
-  Capture -->|No marker| Skip[Record skip in Full summary]
+  Weekly[Monday review on main] --> Capture
+  Weekly --> Public[Public release and policies]
+  Weekly --> Local[Repository and isolated account checks]
+  Capture -->|Full, no marker| Skip[Record skip in Full summary]
+  Capture -->|Weekly, no marker| Stop[Incomplete review]
   Capture -->|Five labelled reads| WAF[Staging firewall]
   WAF --> Site[Staging Worker]
   Site --> Verify[Check roles and generation]
@@ -454,8 +458,14 @@ flowchart LR
   Archive -->|API cache directives| Nuclei[Nuclei file checks offline]
   ZAP --> Reports[HTML per tool and role]
   Nuclei --> Reports
-  Reports --> Gate[High or Critical stops Full]
-  Verify -->|Incomplete| Stop[Fail Full]
+  Reports --> Gate[Require complete evidence and no High or Critical]
+  Public --> Summary[Weekly summary and generation match]
+  Local --> Summary
+  Gate --> Summary
+  Gate --> FullResult[Full result for configured staging]
+  Verify -->|Incomplete| Stop
+  Stop --> Alert[Actions failure and optional Telegram]
+  Summary -->|Failure| Alert
 ```
 
 The staging check sees the deployed generation. The local tests above
@@ -490,7 +500,7 @@ flowchart LR
 | Staged rollout | [0018](../decisions/0018-staged-rollout.md) defers a second channel until weekly active installs pass 1,000. Separate from deployment to staging. |
 | Shared retry policy | [Scale, section 10](../operations/scale.md#103-recommended-rules) proposes a common pause after repeated failures. Each uploader has its own policy today. |
 | More detailed issue reports | Proposed in [Scale, section 11](../operations/scale.md#111-report-an-issue). Only the tap is recorded today under [0150](../decisions/0150-issue-attempts.md). |
-| Usage through a queue | [0460](../decisions/0460-spread-usage-uploads.md): past about 50,000 daily learners, or half of D1's time or space, uploads go through a Cloudflare Queue written in batches, and each person's raw days move to their own learner store. Today phones spread their uploads in the session and a busy site answers 503 with Retry-After. |
+| Usage through a queue | [0480](../decisions/0480-spread-usage-uploads.md): past about 50,000 daily learners, or half of D1's time or space, uploads go through a Cloudflare Queue written in batches, and each person's raw days move to their own learner store. Today phones spread their uploads in the session and a busy site answers 503 with Retry-After. |
 | Launch rehearsal on staging | Section 14.7 of [Scale](../operations/scale.md). The local test measures the Worker and its stores. Live edge, provider and quota behaviour remain unverified. |
 
 ## Keeping the diagrams current

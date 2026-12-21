@@ -25,4 +25,23 @@ describe('the hardest cards for Progress', () => {
     const rows = history({ a: [1, 3, 3], 'u-1': [1, 1] });
     expect(hardest(rows, (id) => id !== 'u-1', 5)).toEqual([{ cardId: 'a', misses: 1, days: 3, lastMiss: T0 }]);
   });
+
+  it('looks up each included card once, even after years of study', () => {
+    const rows = history({ a: Array(730).fill(1), b: [3, 1], c: [1, 1] });
+    const checked: string[] = [];
+    const list = hardest(
+      rows,
+      (id) => {
+        if (id === 'c') return false;
+        checked.push(id);
+        return true;
+      },
+      5
+    );
+    expect(checked).toEqual(['a', 'b']);
+    expect(list.map((d) => [d.cardId, d.misses, d.days])).toEqual([
+      ['a', 5, 5],
+      ['b', 1, 2]
+    ]);
+  });
 });

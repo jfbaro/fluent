@@ -108,6 +108,9 @@ An existing member signs in without taking one. The invitation includes no learn
    English, and back; every card starts in English, and nothing on the card moves
    ([0118](../decisions/0118-translation-assistance-in-english.md)). It does not repeat the expression as a heading, so the meaning and example
    have the room; a screen reader still hears the expression first.
+   When the catalog has a usage note, Usage opens it below the example in a sheet
+   ([0458](../decisions/0458-usage-on-the-answer.md)). Closing it keeps the same answer
+   and translation. It works offline and never shows a personal expression’s private note.
 3. **Rate, from either face.** Both faces end with the actions where their swipes go: the action of up as a line of text above,
    the actions of left and right as two buttons side by side, and the action of down as a line of text below, as the swipe layout places them (by default Missed it, Knew it, Mastered and Hide card), each with its arrow while the swipe works. When the face scrolls, up and down keep their buttons without arrows
    and the gesture demonstration shows only the sideways swipes ([0176](../decisions/0176-available-swipe-hints.md)). A button, a swipe or a key rates the card in one
@@ -210,7 +213,10 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
   Each row shows the whole expression and the whole meaning
   ([0103](../decisions/0103-library-rows-show-whole-names-and-meanings.md)). Search ranks exact terms, then prefixes, then terms containing the query, then meanings.
 - An expression's page shows its meaning, example, translation (when there is a Translate language), category and
-  review state, and can hide or restore it.
+  review state, and can hide or restore it. A catalog card also shows its English usage note when present.
+  Hiding or restoring another expression keeps Study on the same
+  card and face. The plan and answer totals update at once. Undo skips a hide already reversed and an
+  expression the learner deleted. Signing out clears Undo.
 - **Add an expression**: the English term is required; meaning and a private note are optional. Similar catalog
   cards are suggested. Only an exact match is labelled Already in Fluent. Edit a personal expression
   in Mine without changing its ID, history or a submission already received by the editor (0189).
@@ -225,11 +231,13 @@ All computed on the phone from local history. Before the first rating the page s
 Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
 
 - **Estimated recall**: the sum of current recall probabilities over studied, non-hidden cards, with its change
-  against the snapshot nearest to 30 days ago.
+  against the past estimate nearest to 30 calendar days ago. Show the actual number of days.
 - **Scheduled recall**: of the first rating per card per day given when a review card was due (not early, not a
   new card), the share rated Knew it (Recalled or Effortless before 0030).
 - **Activity** for Today, 7 days and 30 days: ratings, new cards, time studied, days studied (7 and 30 days) and a
-  bar chart per hour or day. Scheduled recall shows the retention target beside it.
+  bar chart per hour or day. Use this phone's local days for all activity. On return, keep the selected period
+  and update its figures for the new day or answers from another phone
+  ([0459](../decisions/0459-progress-local-days.md)). Scheduled recall shows the retention target beside it.
 - **New-cards suggestion** (decision 0065): when the learner profile suggests a different number of new cards per
   day, one sentence says why, with Try N a day (changes the setting and today's plan at once) and Not now (quiet for
   14 days).
@@ -245,8 +253,13 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
 
 - Three slots per card: the expression, its English meaning and its English example
   ([0005](../decisions/0005-audio-scope-and-format.md)). The audio index selects a recording.
-  If it is unavailable, the phone may need a connection to fetch it. For text with no indexed
-  recording, Study can use an English voice installed on the phone (0006). Listen uses recordings only.
+  If the recording is missing offline, tapping Play asks the learner to reconnect.
+  For text without a recording, only a US English voice the browser identifies as installed
+  may read the line. If the phone offers speech but has no such voice, Play asks the learner
+  to install one ([0457](../decisions/0457-local-pronunciation.md)). Listen uses recordings only.
+- Leaving the screen or bringing a different card back with Undo stops the old pronunciation.
+  A failed tap leaves Undo available for the full five seconds before showing the message.
+  A retry clears the message. Automatic play stays quiet on failure.
 - Speeds 1×, 0.75× and 0.5× with the pitch kept. US accent; UK is parked, and Pronunciation offers no accent choice
   until it is published ([0105](../decisions/0105-no-accent-choice-before-uk-recordings.md)).
 - **Play automatically** (Settings › Pronunciation, both off by default, [0059](../decisions/0059-card-turns-both-ways.md)):
@@ -379,7 +392,7 @@ Copy key button and QR code
 - **Usage statistics** ([0011](../decisions/0011-usage-statistics.md),
   [0064](../decisions/0064-more-usage-statistics-and-listen-counts.md)): daily counts of sessions, ratings,
   gestures, audio, screens, choices changed in Settings, how far the day's plan got, Listen use, speed, tap response
-  and error counts, stored on the phone while offline and uploaded about once a day, at a moment drawn in the session (decision 0460). Never which card, card text, notes or answers. Settings › Account & data switches them off.
+  and error counts, stored on the phone while offline and uploaded about once a day, at a moment drawn in the session (decision 0480). Never which card, card text, notes or answers. Settings › Account & data switches them off.
   The phone keeps 90 days for its local profile. Days marked local only stay private even
   after sharing resumes. The upload and named reporting window is 30 days. Scheduled cleanup
   closes days older than 31 days before removing the raw rows.
@@ -403,6 +416,11 @@ a long invitation scrolls ([0231](../decisions/0231-admin-phone-controls.md)).
 At 320 pt, actions and the reports they affect fit together. A wide comparison scrolls
 inside its panel with a finger or the keyboard. Every day in the chart can be read below
 it or in the table ([0232](../decisions/0232-admin-tables.md)).
+
+If Admin cannot check the session, Reload tries the same section again.
+Sign out hides the workspace and its messages immediately. If the server
+does not confirm, warn that the account may still be open and offer
+Sign out again ([0460](../decisions/0460-admin-session-checks.md)).
 
 Invitations (individual codes, groups, sharing and seat management), Health (release reports,
 issue attempts and fault details), Overview (sign-up mode, daily cap, optional pace, High load, sign-in activity and Ko-fi tips), Usage (with who comes back by

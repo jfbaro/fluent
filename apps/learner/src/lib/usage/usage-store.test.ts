@@ -107,7 +107,7 @@ describe('usage store', () => {
     expect(api.bodies[1]?.days[0]?.revision).toBe(2);
   });
 
-  it('waits for a moment drawn in the session before a returning phone sends its day (0460)', async () => {
+  it('waits for a moment drawn in the session before a returning phone sends its day (0480)', async () => {
     const now = Date.now();
     const api = server();
     await addDelta(ACCOUNT, delta(utcDay(now)));
@@ -130,7 +130,7 @@ describe('usage store', () => {
     expect(api.bodies).toHaveLength(2);
   });
 
-  it('draws a new moment in a later session rather than send as the app opens (0460)', async () => {
+  it('draws a new moment in a later session rather than send as the app opens (0480)', async () => {
     const now = Date.now();
     const api = server();
     await addDelta(ACCOUNT, delta(utcDay(now)));
@@ -145,7 +145,7 @@ describe('usage store', () => {
     expect(await uploadIfDue({ accountId: ACCOUNT, now: next, fetchFn: api.fetchFn, online: true })).toBe('sent');
   });
 
-  it('draws the waits so phones that failed together come back apart (0460)', () => {
+  it('draws the waits so phones that failed together come back apart (0480)', () => {
     expect(backoff(1, 0)).toBe(60_000);
     expect(backoff(1, 1)).toBe(120_000);
     expect(backoff(20, 0)).toBe(3 * 3_600_000);
@@ -154,7 +154,7 @@ describe('usage store', () => {
     expect(spreadDelay(1)).toBe(USAGE_UPLOAD_SPREAD_MS[1]);
   });
 
-  it('comes back when a busy Worker asks, never sooner than its own drawn wait (0460)', async () => {
+  it('comes back when a busy Worker asks, never sooner than its own drawn wait (0480)', async () => {
     const now = Date.now();
     await addDelta(ACCOUNT, delta(utcDay(now)));
     const busy = server(503, { 'Retry-After': '3600' });

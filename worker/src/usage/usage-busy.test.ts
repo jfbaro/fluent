@@ -1,4 +1,4 @@
-// A busy site asks phones to send their statistics later (decision 0460)
+// A busy site asks phones to send their statistics later (decision 0480)
 import { describe, expect, it, vi } from 'vitest';
 import { USAGE_BUSY_RETRY_S, emptyDay } from '@fluent/shared/usage';
 import { utcDay } from '@fluent/shared/time';

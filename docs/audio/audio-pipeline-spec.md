@@ -1,26 +1,25 @@
 # Recorded Audio Specification
 
 **Recording plan** v3, 13 December 2026. Replaces v2 (ElevenLabs `eleven_v4`, English only)
-**Catalog:** `content/catalog/catalog.csv` (3,022 cards since [0440](../decisions/0440-every-card-earns-its-place.md); the manifests still list clips of the 210 cards that left, which the build leaves out) · **Narration:** `content/audio/listen-prompts.csv`
+**Catalog:** `content/catalog/catalog.csv` (3,189 cards after [0450](../decisions/0450-advanced-executive-expressions.md)) · **Narration:** `content/audio/listen-prompts.csv`
 **Voice:** Google Cloud Text-to-Speech, Chirp 3 HD, one voice name in four languages ([0046](../decisions/0046-recorded-voice.md))
 **Tool:** `tools/audio/` (Python 3.9+ standard library; `ffmpeg` to master; Whisper to check)
 
 ## Recordings in the repository manifests
 
-On 20 December 2026 both indexes name `google-charon`, mono MP3 at 64 kbps and 24 kHz.
-The 14,745 references have distinct digests. Decision 0440 took out the 108 clips whose text it corrected, until
-they are recorded again, and left the clips of the 210 cards that left, which the build skips. This inventory describes the files named
-by Git. Check a particular site's release and storage separately.
+On 21 December 2026 both indexes name `google-charon`, mono MP3 at 64 kbps and 24 kHz.
+The 16,146 references have distinct digests and cover 543,457,728 bytes. All card IDs in the
+manifests belong to the current catalog. Check each site's release and storage separately.
 
 | Language | Expressions | Meanings | Examples | Listen prompts |
 | --- | ---: | ---: | ---: | ---: |
-| English | 3,232 | 3,222 | 3,210 | 71 |
-| Brazilian Portuguese | 0 | 2,445 | 0 | 71 |
-| Spanish | 0 | 2,423 | 0 | 71 |
+| English | 3,189 | 3,189 | 3,189 | 71 |
+| Brazilian Portuguese | 0 | 3,181 | 0 | 71 |
+| Spanish | 0 | 3,185 | 0 | 71 |
 | French | 0 | 0 | 0 | 0 |
 
-English covers every Study card. Listen reuses those clips. Portuguese and Spanish
-each lack 760 recorded meanings. French has written content and the option to
+English covers every Study card. Listen reuses those clips. Eight Portuguese
+and four Spanish meanings lack recordings. French has written content and the option to
 [listen in English for one visit](../decisions/0160-english-audio-for-a-visit.md).
 The plan below counts intended lines, including those still to record.
 
@@ -40,18 +39,19 @@ The plan below counts intended lines, including those still to record.
 
 ## 2. What is recorded
 
-`npm run audio:plan` on 13 December 2026, with the 3,232 cards of catalog v10 (decision 0085):
+`npm run audio:plan` on 21 December 2026 counts all 3,189 cards and 71 prompts per language.
+The character total includes lines already recorded.
 
 | Language | Kind | Lines | Characters | File name |
 | --- | --- | ---: | ---: | --- |
 | en | narration | 71 | 3,106 | `listen-{cue}-en.wav` |
-| en | expression | 3,232 | 49,972 | `{id}-term-us.wav` |
-| en | meaning | 3,232 | 282,918 | `{id}-meaning-us.wav` |
-| en | example | 3,232 | 214,481 | `{id}-example-us.wav` |
-| pt-BR | narration, meaning | 71 + 3,232 | 208,975 | `listen-{cue}-pt-BR.wav`, `{id}-meaning-pt-BR.wav` |
-| es | narration, meaning | 71 + 3,232 | 240,584 | `listen-{cue}-es.wav`, `{id}-meaning-es.wav` |
-| fr | narration, meaning | 71 + 3,232 | 249,883 | `listen-{cue}-fr.wav`, `{id}-meaning-fr.wav` |
-| **All** | | **19,676** | **1,249,919** | |
+| en | expression | 3,189 | 49,509 | `{id}-term-us.wav` |
+| en | meaning | 3,189 | 274,406 | `{id}-meaning-us.wav` |
+| en | example | 3,189 | 209,450 | `{id}-example-us.wav` |
+| pt-BR | narration, meaning | 71 + 3,189 | 204,231 | `listen-{cue}-pt-BR.wav`, `{id}-meaning-pt-BR.wav` |
+| es | narration, meaning | 71 + 3,189 | 233,501 | `listen-{cue}-es.wav`, `{id}-meaning-es.wav` |
+| fr | narration, meaning | 71 + 3,189 | 242,997 | `listen-{cue}-fr.wav`, `{id}-meaning-fr.wav` |
+| **All** | | **19,418** | **1,217,200** | |
 
 December's free tier held the first run (821,000 characters, catalog v8.1.0) and 96,000 characters of catalog v10. One
 paid run on 14 December completed English (79,000 characters, decision
@@ -142,9 +142,10 @@ the voice exists in every language. It records nothing.
    on iOS, mono MP3 at a constant 64 kbps at the seed's rate (so Listen can tell a clip's length from its size).
    Each file is named by the SHA-256 of its bytes in `audio/app/`. Study's English clips go to
    `content/audio/audio-manifest.json`; Listen's meanings in Portuguese, Spanish and French and its narration go to
-   `content/audio/listen-manifest.json`. Listen plays Study's English clips too, so they are stored once. Clips that
-   failed the check are left out, so the device voice reads them until a retake passes. So are clips that say words
-   the catalog has since changed, and those of cards that left it; their recordings stay in the seed (decision 0086).
+   `content/audio/listen-manifest.json`. Listen reuses Study's English recordings. Leave out failed takes, lines
+   that changed and cards that left the catalog. Their recordings stay in the seed (0086). Every catalog front
+   needs a recording before publication (0092). Study can read an unrecorded line with an installed US English
+   voice ([0457](../decisions/0457-local-pronunciation.md)). Listen always requires recordings.
    `--archive-flac` also writes FLAC copies to `audio/seed-flac/<voice>/`, again for a clip recorded again.
 
 `audio/` is git-ignored: the recordings are server data, never part of the repository (decision 0146). Published

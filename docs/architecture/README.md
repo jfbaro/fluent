@@ -286,7 +286,7 @@ Update rehearsal → base checkout’s local keys → same signed-in phone after
 Pull requests run the first five checks, security and smoke journeys in Chrome and Safari.
 Use [Light between batches and Full before publishing](../operations/deploy.md#testing-between-batches-and-before-release).
 See the [journey inventory](../operations/test-coverage.md) for remaining device checks.
-Full also records the [staging security check](../operations/deploy.md#security-scope-and-cloudflare-waf).
+Full records the [staging security check](../operations/deploy.md#security-scope-and-cloudflare-waf). [Weekly security](../decisions/0432-weekly-security.md) requires it to pass.
 The job runs separately from the repository scans and has no deployment permissions.
 
 | Command | What it proves |
@@ -330,7 +330,7 @@ The job runs separately from the repository scans and has no deployment permissi
 | `library.spec.ts` | Order, filters, search, an expression's page, hiding and restoring, personal expressions, sharing with the editor |
 | `progress.spec.ts` | Estimate and its change, scheduled recall, reviews and new cards for Today, 7 and 30 days |
 | `settings.spec.ts` | Appearance, interface language, explanations and Translate, pronunciation, study choices, the Settings list |
-| `audio.spec.ts` | The phone's voice at each speed, recorded clips offline by byte range, offline downloads |
+| `audio.spec.ts` | Installed voices, speed, playback through translation, Undo and navigation, range requests, offline downloads and recovery |
 | `listen.spec.ts` | Listen locked until five expressions were missed, the hands-free playlist hardest first, moving between expressions, passes that start again, Resume and Start from the beginning, new misses joining, the wait, languages without recordings, refused recordings, offline |
 | `data.spec.ts` | Offline study, library and progress; the offline sign-in message; backup across phones and its refusals |
 | `account-progress.spec.ts` | Progress saved in the account: a D1 copy and checkpoint without the old phone, a new phone gets the answers, hidden cards, expressions and notes; Undo across phones; Save automatically off sends nothing; offline; a session that ended; a slow account |
@@ -582,7 +582,7 @@ flowchart LR
   Queue --> Cache
 ```
 
-#### Pronunciation (0059, 0169, 0337)
+#### Pronunciation (0059, 0169, 0337, 0457)
 
 ```mermaid
 flowchart LR
@@ -590,7 +590,12 @@ flowchart LR
   Meaning[Study meaning] --> Shown{English?}
   Shown -->|Yes| Play
   Shown -->|No| Quiet[Keep preference for later]
-  Play --> Clip[Recording or device voice]
+  Play --> Clip{Indexed recording?}
+  Clip -->|Yes| Recording[Play recording]
+  Clip -->|No| Voice{Local US English voice?}
+  Voice -->|Yes| Speak[Read this line on the phone]
+  Voice -->|No| Install[On tap, suggest installing a voice]
+  Recording -->|Missing offline| Connect[On tap, suggest reconnecting]
 ```
 
 #### Audio checks between Listen passes (0258)

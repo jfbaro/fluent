@@ -218,7 +218,7 @@ export default {
       const url = new URL(request.url);
       return edgePolicy(url.pathname, attachRenewal(request, withSecurityHeaders(await route(request, env, url, ctx))));
     } catch (err) {
-      // A site asking phones to come back later (BUSY, decision 0460) is working as meant, not failing
+      // A site asking phones to come back later (BUSY, decision 0480) is working as meant, not failing
       if (!(err instanceof HttpError) || (err.status >= 500 && err.code !== 'BUSY')) {
         ctx?.waitUntil?.(countEvent(env, 'server.error').catch(() => undefined));
         if (err instanceof Error && /D1_ERROR|SQLITE_BUSY|SQLITE_FULL/.test(err.message))

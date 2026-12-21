@@ -47,11 +47,11 @@ interface UploadState {
   lastUploadAt: number;
   nextAttemptAt: number;
   attempts: number;
-  /** When a returning phone's due upload goes, a moment drawn in the session it became due in (decision 0460) */
+  /** When a returning phone's due upload goes, a moment drawn in the session it became due in (decision 0480) */
   spreadUntil?: number;
 }
 
-/** 'spread': due, and waiting for the moment drawn in this session (decision 0460) */
+/** 'spread': due, and waiting for the moment drawn in this session (decision 0480) */
 export type UploadOutcome =
   'sent' | 'nothing' | 'not-due' | 'spread' | 'disabled' | 'offline' | 'signed-out' | 'mismatch' | 'failed';
 
@@ -215,20 +215,20 @@ export async function prune(accountId: string, now = Date.now()): Promise<number
 
 /**
  * How long to wait after a failed attempt: doubling up to six hours, drawn between half and all of it, so phones that
- * failed together (an outage) come back apart (decision 0460)
+ * failed together (an outage) come back apart (decision 0480)
  */
 export function backoff(attempts: number, random = Math.random()): number {
   return Math.round((Math.min(6 * HOUR_MS, 2 ** Math.min(attempts, 12) * MINUTE_MS) * (1 + random)) / 2);
 }
 
-/** A moment drawn in USAGE_UPLOAD_SPREAD_MS (decision 0460) */
+/** A moment drawn in USAGE_UPLOAD_SPREAD_MS (decision 0480) */
 export function spreadDelay(random = Math.random()): number {
   const [least, most] = USAGE_UPLOAD_SPREAD_MS;
   return Math.round(least + (most - least) * random);
 }
 
 /**
- * When a due daily upload of a phone that uploaded before may go (decision 0460): the moment drawn in this session.
+ * When a due daily upload of a phone that uploaded before may go (decision 0480): the moment drawn in this session.
  * A moment drawn in an earlier session, long past, is drawn again, so a phone opened at the evening's peak still waits.
  */
 function spreadMoment(state: UploadState, now: number): number {
@@ -238,7 +238,7 @@ function spreadMoment(state: UploadState, now: number): number {
 
 /**
  * How long a returning phone's due daily upload waits for the moment drawn in this session; 0 when it may go now
- * (decision 0460). A first upload and a fault that may go early do not wait. Only the page asks: the service worker's
+ * (decision 0480). A first upload and a fault that may go early do not wait. Only the page asks: the service worker's
  * background sync and a page being put away send at once.
  */
 export async function holdUpload(accountId: string, now = Date.now()): Promise<number> {
@@ -353,7 +353,7 @@ export async function uploadIfDue(options: UploadOptions = {}): Promise<UploadOu
       return 'mismatch';
     }
     if (!res.ok) {
-      // A busy Worker says when to come back in seconds (Retry-After, decision 0460), at most six hours; the drawn
+      // A busy Worker says when to come back in seconds (Retry-After, decision 0480), at most six hours; the drawn
       // wait is a floor
       const asked = Math.min(6 * HOUR_MS, 1000 * Number(res.headers?.get('Retry-After')) || 0);
       await setKv(stateKey, {

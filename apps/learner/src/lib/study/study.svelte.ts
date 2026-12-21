@@ -58,7 +58,8 @@ type Action =
       /** Levels worked out from the history so far: after another one, Undo works the level out again too */
       relevels: number;
     }
-  | { kind: 'hide'; cardId: string; before: CardState | undefined; face: Face; checked: boolean; early: boolean };
+  // Hiding another expression in Library leaves the open card in place. There is no face to bring back.
+  | { kind: 'hide'; cardId: string; at: number | undefined; face: Face | null; checked: boolean; early: boolean };
 
 /** Tries at a read from disk that ratings saved meanwhile keep overtaking (adopt, relevel) */
 const READ_TRIES = 3;
@@ -112,7 +113,6 @@ class Study {
   private reviewing: string[] = [];
   private preview: string[] = [];
   private pausedDay = '';
-  canUndo = $state(false);
   /** Bumped on every state change so views can react to card-state edits */
   revision = $state(0);
   /** The learner's level, which the first answer to each graded catalog card moves (decision 0082) */
@@ -432,6 +432,14 @@ class Study {
     return answers;
   }
 
+  /** Update today's totals without choosing a different card or restarting its clock. */
+  private refreshCounts(): void {
+    const now = Date.now();
+    this.progress = countProgress(this.plan.ids, this.states, now, this.rated);
+    this.answers = this.countAnswers(now);
+    this.revision++;
+  }
+
   private advance(): void {
     const now = Date.now();
     const progress = countProgress(this.plan.ids, this.states, now, this.rated);
@@ -621,7 +629,6 @@ class Study {
     if (!this.db || !id || this.busy) return false;
     this.busy = true;
     try {
-      const before = this.states.get(id);
       const after = await saveVisibility(this.db, id, true, Date.now());
       this.writes++;
       queued();
@@ -630,13 +637,17 @@ class Study {
       this.push({
         kind: 'hide',
         cardId: id,
-        before,
-        face: this.face,
+        at: after?.hiddenAt,
+        face: onScreen ? this.face : null,
         checked: onScreen && this.checked,
         early: onScreen && this.early
       });
       usage.count('hide.count');
-      if (id === this.currentId) this.currentId = null;
+      if (!onScreen && this.status === 'card') {
+        this.refreshCounts();
+        return true;
+      }
+      this.currentId = null;
       if (this.planStale) await this.refreshPlan();
       await this.moreIfDone();
       this.advance();
@@ -656,15 +667,34 @@ class Study {
     queued();
     if (after) this.states.set(id, after);
     else this.states.delete(id);
+    this.afterRestore();
+  }
+
+  private afterRestore(): void {
     this.plan.ids = extendPlan(this.plan.ids, this.states, Date.now());
-    if (this.status !== 'card') this.advance();
-    else this.revision++;
+    if (this.status === 'card') this.refreshCounts();
+    else this.advance();
+    this.scheduleSnapshot();
   }
 
   private push(action: Action): void {
     this.undoStack.push(action);
     if (this.undoStack.length > UNDO_DEPTH) this.undoStack.shift();
-    this.canUndo = true;
+  }
+
+  /** A deleted expression or a hide already reversed in Library or on another phone no longer has an Undo. */
+  private get lastAction(): Action | undefined {
+    void this.revision;
+    return this.undoStack.findLast((action) => {
+      if (!contentCard(action.cardId)) return false;
+      if (action.kind === 'rate') return true;
+      const state = this.states.get(action.cardId);
+      return state?.hidden && state.hiddenAt === action.at;
+    });
+  }
+
+  get canUndo(): boolean {
+    return !!this.lastAction;
   }
 
   private undoing = false;
@@ -672,10 +702,11 @@ class Study {
   /**
    * Restores the preceding face, schedule and reporting state. The action leaves the Undo history only once its
    * restoration is on disk, so a failed Undo can be tried again; a second Undo while one runs is ignored.
-   * Returns what it took back: the rating, or 'hide'. Throws when the restoration could not be saved.
+   * Returns the rating or hide to slide back, or 'restore' when the open card stays put.
+   * Throws when the restoration could not be saved.
    */
-  async undo(): Promise<Outcome | 'hide' | null> {
-    const action = this.undoStack.at(-1);
+  async undo(): Promise<Outcome | 'hide' | 'restore' | null> {
+    const action = this.lastAction;
     if (!this.db || !action || this.undoing) return null;
     this.undoing = true;
     // The level before the rating, unless the level has been worked out from the history since (a merge)
@@ -691,8 +722,7 @@ class Study {
         usage.fault('save', err, 'undo');
         throw err;
       }
-      this.undoStack.pop();
-      this.canUndo = this.undoStack.length > 0;
+      this.undoStack = this.undoStack.filter((item) => item !== action);
     } finally {
       this.undoing = false;
     }
@@ -701,6 +731,10 @@ class Study {
     usage.count('undo.count');
     if (state && contentCard(action.cardId)) this.states.set(action.cardId, state);
     else this.states.delete(action.cardId);
+    if (action.face === null) {
+      this.afterRestore();
+      return 'restore';
+    }
     if (action.kind === 'rate') {
       const at = this.rated.lastIndexOf(action.cardId);
       if (at >= 0) {
@@ -711,8 +745,6 @@ class Study {
       else if (action.level) void this.relevel(this.db);
     }
     if (!this.plan.ids.includes(action.cardId)) this.plan.ids.push(action.cardId);
-    this.progress = countProgress(this.plan.ids, this.states, Date.now(), this.rated);
-    this.answers = this.countAnswers(Date.now());
     this.currentId = action.cardId;
     this.face = action.face;
     this.checked = action.checked;
@@ -720,7 +752,7 @@ class Study {
     // The card stays on screen until it is rated, and a rating given again counts as early when the first one did.
     this.early = action.early;
     this.shownAt = this.revealedAt = Date.now();
-    this.revision++;
+    this.refreshCounts();
     this.scheduleSnapshot();
     return action.kind === 'rate' ? action.outcome : 'hide';
   }
@@ -756,9 +788,7 @@ class Study {
     if (!this.db) return;
     if (this.status === 'card') {
       this.planStale = true;
-      this.progress = countProgress(this.plan.ids, this.states, Date.now(), this.rated);
-      this.answers = this.countAnswers(Date.now());
-      this.revision++;
+      this.refreshCounts();
       return;
     }
     void this.refreshPlan()
@@ -800,7 +830,7 @@ class Study {
    * simply restored. Throws when the change could not be saved.
    */
   async undoHide(id: string): Promise<void> {
-    const top = this.undoStack.at(-1);
+    const top = this.lastAction;
     if (top?.kind === 'hide' && top.cardId === id) {
       await this.undo();
       return;

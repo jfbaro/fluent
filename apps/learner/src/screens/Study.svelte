@@ -105,6 +105,8 @@
 
   let menuOpen = $state(false);
   let planOpen = $state(false);
+  // Mount the usage sheet on request. Keep its text while it slides away.
+  let usageOpen = $state<boolean>();
   let hideOpen = $state(false);
   let dontAsk = $state(false);
   let hideResolve: ((ok: boolean) => void) | null = null;
@@ -113,6 +115,8 @@
   let noteKind = $state<TwoRatingsNote>('none');
 
   const current = $derived(shownId ? cardById(shownId) : undefined);
+  // A personal expression stores its private note in the same field.
+  const usageCard = $derived(current?.n && !current.personal ? current : null);
   const meaning = $derived(current ? meaningOf(current, settings.prefs.explanations) : null);
   const parts = $derived(current ? highlight(current.x, current.t) : null);
   /** The language Translate shows; null when the learner has none, and then the card has no Translate (0093, 0118) */
@@ -247,6 +251,13 @@
     });
   });
 
+  // Each face starts with Usage closed. Resizing the reading area keeps it open.
+  $effect(() => {
+    void shownId;
+    void shownFace;
+    usageOpen = undefined;
+  });
+
   // A new card or face starts at the top of its reading area.
   $effect(() => {
     void shownId;
@@ -341,7 +352,7 @@
   }
 
   const active = () =>
-    study.status === 'card' && !!shownId && !hideOpen && !menuOpen && !noteOpen && !planOpen && !demoOn;
+    study.status === 'card' && !!shownId && !hideOpen && !menuOpen && !noteOpen && !planOpen && !usageOpen && !demoOn;
 
   /** How the card moves: it turns like a coin between its faces (decision 0127) and slides away when rated (0072) */
   const turn = new CardTurn();
@@ -562,11 +573,13 @@
     } finally {
       undoing = false;
     }
-    if (!restored) {
+    if (!restored || restored === 'restore') {
       leaving.remove();
+      if (restored) toast(t('restored'));
       return;
     }
-    // Whichever way Undo came (toast, Z, More actions), the toast for the action it took back goes with it.
+    // Undo replaces the visible card. Stop its sound along with the notice for the last answer.
+    player.stop();
     dismissToast();
     const cancelled = flights.findLast((f) => f.kind === restored);
     if (cancelled) releaseFlight(cancelled);
@@ -786,7 +799,7 @@
         aria-haspopup="dialog"
         onclick={() => (planOpen = true)}
       >
-        <span class="plan" use:fitText={{ min: 0.6, text: planLabel }}>
+        <span class="plan" use:fitText={{ min: 0.6, wrapMin: 0.4, text: planLabel }}>
           {#if reached}<Icon name="check" size={20} stroke={2.6} />{/if}
           <span class="tally" bind:this={tallyEl}>{shownDone}</span>
           {suffix}
@@ -883,18 +896,25 @@
                     {/if}
                   </div>
                 {/key}
-                {#if translatable}
-                  <button
-                    class="translate"
-                    aria-keyshortcuts={TRANSLATE_KEY}
-                    aria-expanded={inPlace ? undefined : translationOpen}
-                    onclick={toggleTranslation}
-                  >
-                    <Icon name="translate" size={22} /><span class="whole-words">
-                      {translationOpen ? t('hideTranslation') : t('translate')}
-                    </span>
-                  </button>
-                {/if}
+                <div class="hints">
+                  {#if translatable}
+                    <div>
+                      <button
+                        class="translate"
+                        aria-keyshortcuts={TRANSLATE_KEY}
+                        aria-expanded={inPlace ? undefined : translationOpen}
+                        onclick={toggleTranslation}
+                      >
+                        <Icon name="translate" size={22} /><span class="whole-words">
+                          {translationOpen ? t('hideTranslation') : t('translate')}
+                        </span>
+                      </button>
+                    </div>
+                  {/if}
+                  {#if usageCard}
+                    <button aria-haspopup="dialog" onclick={() => (usageOpen = true)}>{t('usage')}</button>
+                  {/if}
+                </div>
                 {#if translationOpen && translateTo && !inPlace}
                   <div class="translation" lang={translateTo} bind:this={translationEl}>
                     <p class="lang" lang={translateTo}>{LANGUAGE_NAMES[translateTo]}</p>
@@ -1081,6 +1101,13 @@
   </ul>
 {/snippet}
 
+{#if usageOpen !== undefined && usageCard}
+  <Sheet open={usageOpen} onclose={() => (usageOpen = false)} label={t('usage')} close textOnly>
+    <h2 class="sheet-title" lang="en">{usageCard.t}</h2>
+    <p class="sheet-body" lang="en">{usageCard.n}</p>
+  </Sheet>
+{/if}
+
 <Sheet open={planOpen} onclose={() => (planOpen = false)} label={t('todaysPlan')}>
   <h2 class="sheet-title">{t('todaysPlan')}</h2>
   <p class="sheet-body">{planLabel}.</p>
@@ -1158,7 +1185,10 @@
     color: var(--accent-text);
     margin-right: var(--grid);
   }
+  /* Two lines must still clear Undo at triple text, even when the plan has four digits. */
   .plan:global([data-overfull]) {
+    line-height: 1.1;
+    max-height: 2lh;
     white-space: normal;
     text-wrap: balance;
   }
@@ -1288,9 +1318,10 @@
     flex-direction: column;
     min-height: 100%;
   }
-  /* Let short faces breathe. Tall ones start at the top and keep the last line above the fade (R91, 0324). */
+  /* Leave room for Undo above both faces and the round total. Keep the last line above the fade (0324). */
   .head,
-  .body {
+  .body,
+  .state {
     flex: none;
     margin-block: auto;
     padding: var(--topbar) var(--pad) var(--section-gap);
@@ -1308,7 +1339,7 @@
     padding: var(--grid) calc(5 * var(--grid)) var(--grid) var(--grid);
   }
   .player :global(.audio),
-  .translate {
+  .hints button {
     border-radius: var(--radius-pill);
     background: var(--field);
   }
@@ -1345,6 +1376,10 @@
     transition:
       opacity var(--dur) var(--ease-out) var(--dur-fast),
       transform var(--dur) var(--ease-out) var(--dur-fast);
+  }
+  /* This grid cell keeps the line breaks stable. The English play buttons underneath it take the taps. */
+  .in-translation {
+    pointer-events: none;
   }
   .in-translation .line,
   .translated .original .line:not(.kept) {
@@ -1391,17 +1426,31 @@
     font-size: var(--fs-row);
     line-height: 1.45;
   }
+  .hints {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(2 * var(--grid));
+    font-size: var(--fs-subhead);
+  }
+  /* Choose one row or two before Translate changes its label (0118). */
+  .hints > div {
+    flex: 1 1 11em;
+    min-width: 0;
+  }
+  .slot,
+  .hints button {
+    min-height: var(--tap);
+    color: var(--accent-text);
+    padding: 0 var(--text-gap);
+    font-weight: 600;
+  }
   .translate {
     display: inline-grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     max-width: 100%;
     gap: calc(2 * var(--grid));
-    min-height: var(--tap);
-    color: var(--accent-text);
-    font-size: var(--fs-subhead);
-    padding: 0 calc(4 * var(--grid));
-    font-weight: 600;
   }
   /* Reserve both lines of the longer label so it stays above the fade (0301). */
   :global([data-large-text]) .translate {
@@ -1502,11 +1551,7 @@
     align-items: center;
     justify-content: center;
     gap: 10px;
-    min-height: var(--tap);
-    padding: 0 var(--text-gap);
-    color: var(--accent-text);
     font-size: max(var(--fs-action-min), calc(var(--fs-subhead) * var(--fit, 1)));
-    font-weight: 600;
     text-align: center;
   }
   .slot .swipe-name {
@@ -1536,19 +1581,6 @@
     box-shadow:
       0 0 0 var(--hairline) var(--line),
       var(--menu-shadow);
-  }
-
-  /* Short screens: tighter vertical rhythm first, so most cards fit without scrolling */
-  @media (max-height: 700px) {
-    .player {
-      margin-top: calc(5 * var(--grid));
-    }
-    .foot {
-      padding-block: var(--grid);
-    }
-    .rating {
-      min-height: 52px;
-    }
   }
 
   /*
@@ -1605,12 +1637,10 @@
 
   /* All done with an offer can be taller than a small phone's card: it scrolls, by finger too, rather than cut off */
   .state {
-    margin: auto 0;
     max-height: 100%;
     overflow-y: auto;
     overscroll-behavior: contain;
     touch-action: pan-y;
-    padding: 24px var(--pad);
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
@@ -1620,7 +1650,6 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    margin-bottom: 8px;
     color: var(--accent-text);
     font-size: var(--fs-row);
     font-weight: 600;
@@ -1632,7 +1661,7 @@
     flex: none;
   }
   .state-body {
-    margin: 0 0 8px;
+    margin: 0;
     font-size: var(--fs-row);
     line-height: 1.45;
     color: var(--ink-2);
@@ -1682,5 +1711,25 @@
   .skip-demo {
     position: relative;
     z-index: 32;
+  }
+
+  /* Leave room for the next action on short screens, even at the end of a round. */
+  @media (max-height: 700px) {
+    .player {
+      margin-top: calc(5 * var(--grid));
+    }
+    .foot {
+      padding-block: var(--grid);
+    }
+    .rating {
+      min-height: 52px;
+    }
+    .state {
+      gap: 8px;
+    }
+    .state .row {
+      min-height: var(--tap);
+      padding-block: 8px;
+    }
   }
 </style>

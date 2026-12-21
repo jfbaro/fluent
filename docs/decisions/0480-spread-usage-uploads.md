@@ -1,4 +1,4 @@
-# 0460 Spread the daily statistics uploads, and let a busy site ask phones to wait
+# 0480 Spread the daily statistics uploads, and let a busy site ask phones to wait
 
 Accepted on 21 December 2026. Amends [0011](0011-usage-statistics.md) (when a day is uploaded). Keeps
 [0116](0116-faults-reach-admin-health.md) (a fault still goes an hour after the last upload), R123 and the High load

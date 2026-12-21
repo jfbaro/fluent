@@ -44,7 +44,7 @@ export async function diagnosticsOn(env: Env): Promise<boolean> {
 }
 
 /**
- * Asks a phone to send its statistics later, after a time drawn in USAGE_BUSY_RETRY_S (decision 0460). Statistics are
+ * Asks a phone to send its statistics later, after a time drawn in USAGE_BUSY_RETRY_S (decision 0480). Statistics are
  * what can wait best, so they are the first to wait when Fluent is under high load or the database is overloaded.
  */
 export function comeBackLater(random = Math.random()): HttpError {
