@@ -354,6 +354,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0460](0460-admin-session-checks.md) | Confirm leaving Admin and retry an unanswered session check | Accepted |
 | [0462](0462-private-issue-reports.md) | Send a private message from Settings and read it in Health | Accepted |
 | [0463](0463-compact-labels.md) | Use translation positions for literal keys in built scripts | Accepted |
+| [0464](0464-drag-from-card-buttons.md) | Drag from any button on the study card | Accepted |
 | [0480](0480-spread-usage-uploads.md) | Spread the daily statistics uploads, and let a busy site ask phones to wait | Accepted |
 | [0481](0481-fault-reports.md) | Fault reports: the stack, a cleaned message and the last actions, kept 7 days, with Clean up now | Accepted |
 | [0482](0482-person-last-7-days.md) | One person's last 7 days (counts and fault reports) in Admin › People | Accepted |

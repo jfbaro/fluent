@@ -1008,47 +1008,54 @@ test('each side of a very long address can still wrap inside the account card', 
   expect(await address.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
 });
 
-test('at 390 points Settings aligns the address, saving status and navigation rows in every language', async ({
-  page
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  const email = uniqueEmail('ux');
-  await signIn(page, email);
-  await cardAtRest(page);
-  for (const [name, code] of LANGUAGES) {
-    if (code !== 'en') await useInterface(page, name, code);
-    await page.goto('/settings');
-    await expect(page.locator('.account .email')).toHaveText(email);
-    await page.evaluate(() => document.fonts.ready.then(() => {}));
-    await settled(page);
-    const issues = await page.locator('.account-card').evaluate((el) => {
-      const panel = el.closest('.scroll')!;
-      const box = (sel: string) => panel.querySelector(sel)!.getBoundingClientRect();
-      const avatar = box('.avatar');
-      const title = box('.email');
-      const state = box('.state');
-      const problems: string[] = [];
-      if (getComputedStyle(panel).maskImage === 'none') problems.push('text continues below the edge');
-      if (Math.abs(title.left - state.left) > 1 || state.top < title.bottom || title.left < avatar.right + 8)
-        problems.push('address and status');
-      if (avatar.width < 44 || avatar.height < 44 || box('.account').height < 44) problems.push('profile targets');
-      const link = box('[aria-describedby="report-public"] .grow');
-      const mark = box('[aria-describedby="report-public"] .mark svg');
-      if (mark.top < link.top - 1 || mark.bottom > box('#report-public').top) problems.push('link icon');
-      const start = box('.group-title').left;
-      const end = box('.account .chev').right;
-      for (const row of panel.querySelectorAll('.rows .row')) {
-        const name = row.querySelector('.grow')!.getBoundingClientRect();
-        if (Math.abs(name.left - start) > 1 || row.getBoundingClientRect().height < 44)
-          problems.push(row.innerHTML.slice(0, 60));
-        const chevron = row.querySelector('.chev');
-        if (chevron && Math.abs(chevron.getBoundingClientRect().right - end) > 1) problems.push('trailing edge');
-      }
-      return problems;
-    });
-    expect.soft(issues, code).toEqual([]);
+test(
+  'Settings aligns the account, report button and other navigation rows at 390 pt in every language (R468)',
+  { tag: '@regression' },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const email = uniqueEmail('ux');
+    await signIn(page, email);
+    await cardAtRest(page);
+    for (const [name, code] of LANGUAGES) {
+      if (code !== 'en') await useInterface(page, name, code);
+      await page.goto('/settings');
+      await expect(page.locator('.account .email')).toHaveText(email);
+      await page.evaluate(() => document.fonts.ready.then(() => {}));
+      await settled(page);
+      const issues = await page.locator('.account-card').evaluate((el) => {
+        const panel = el.closest('.scroll')!;
+        const box = (sel: string) => panel.querySelector(sel)!.getBoundingClientRect();
+        const avatar = box('.avatar');
+        const title = box('.email');
+        const state = box('.state');
+        const problems: string[] = [];
+        if (getComputedStyle(panel).maskImage === 'none') problems.push('text continues below the edge');
+        if (Math.abs(title.left - state.left) > 1 || state.top < title.bottom || title.left < avatar.right + 8)
+          problems.push('address and status');
+        if (avatar.width < 44 || avatar.height < 44 || box('.account').height < 44) problems.push('profile targets');
+        const report = 'button[data-destination="/settings/report-issue"][aria-describedby="report-private"]';
+        const label = box(report + ' .grow');
+        const note = box(report + ' #report-private');
+        const arrow = box(report + ' .chev svg');
+        if (note.top <= label.top || Math.abs(note.left - label.left) > 1 || note.bottom > label.bottom + 1)
+          problems.push('report caption');
+        if (arrow.left < label.right + 8 || Math.abs(arrow.top + arrow.height / 2 - label.top - label.height / 2) > 1)
+          problems.push('report chevron');
+        const start = box('.group-title').left;
+        const end = box('.account .chev').right;
+        for (const row of panel.querySelectorAll('.rows .row')) {
+          const name = row.querySelector('.grow')!.getBoundingClientRect();
+          if (Math.abs(name.left - start) > 1 || row.getBoundingClientRect().height < 44)
+            problems.push(row.innerHTML.slice(0, 60));
+          const chevron = row.querySelector('.chev');
+          if (chevron && Math.abs(chevron.getBoundingClientRect().right - end) > 1) problems.push('trailing edge');
+        }
+        return problems;
+      });
+      expect.soft(issues, code).toEqual([]);
+    }
   }
-});
+);
 
 test(
   'daily preferences fit in the first view and explain when extra cards can use other topics (R372)',
