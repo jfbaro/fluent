@@ -9,6 +9,7 @@ import { invitationRules } from './sign-in/invitation-days.ts';
 import { googleEnabled } from './sign-in/google.ts';
 import { healthReport } from './usage/health.ts';
 import { faultExamples } from './usage/fault-reports.ts';
+import { personActivity } from './usage/person-activity.ts';
 import { cleanUpNow } from './operations/cleanup.ts';
 import { SECURITY_EVENTS, type SecurityEvent, type SecurityReport } from '@fluent/shared/api';
 import type { Env, User } from './env.ts';
@@ -35,6 +36,7 @@ export async function handleAdmin(request: Request, env: Env, path: string, ctx?
 
   if (section === 'invitations') return handleInvitations(request, env, admin, true, id);
   if (section === 'users' && id && action === 'invitations' && method === 'GET') return memberHistory(env, id);
+  if (section === 'users' && id && action === 'activity' && method === 'GET') return personActivity(env, id);
   if (section === 'overview' && method === 'GET') {
     const [counts, pub] = await Promise.all([
       adminCounts(env, 'overview'),

@@ -80,6 +80,9 @@ account, the release, the system and the browser, and holds:
 
 The server keeps at most 20 reports of one fault a day, and every report sent with Report an issue (marked so).
 
+To see one person's reports and recent days, find them in People and open **Last 7 days**
+([0482](../decisions/0482-person-last-7-days.md)).
+
 ## Storage and updates
 
 From each phone's latest day:

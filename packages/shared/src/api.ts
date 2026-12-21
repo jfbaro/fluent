@@ -391,6 +391,27 @@ export interface FaultExample {
   context: Pick<UsageContext, 'release' | 'platform' | 'standalone' | 'interfaceLanguage' | 'browser' | 'os'>;
 }
 
+/** One phone's day in a person's last 7 days: counts only, never a card, rating or note (decisions 0011, 0482) */
+export interface PersonDay {
+  day: string;
+  sessions: number;
+  activeMinutes: number;
+  /** The screens opened most, with how often */
+  screens: [string, number][];
+  faults: number;
+  release?: string;
+  /** Browser and system, as the Worker read them from the upload */
+  device?: string;
+}
+
+/** GET /api/v1/admin/users/:id/activity: what one person did and met in the last 7 days (decision 0482) */
+export interface PersonActivity {
+  /** Newest first, one entry a phone and day */
+  days: PersonDay[];
+  /** Their fault reports, newest first, with the fault each one is */
+  reports: (FaultExample & { kind: FaultKind; name: string; where: string })[];
+}
+
 /** Report an issue (0150). No identifiers or diagnostics for anonymous counts. */
 export type IssueDetails = Pick<
   UsageContext,

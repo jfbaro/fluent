@@ -4,6 +4,7 @@ import { learnerStores } from './support/learner-store.mjs';
 import { DAY_MS as DAY } from '../../packages/shared/src/time.ts';
 import { faultExamples, receiveFaultReports } from '../../worker/src/usage/fault-reports.ts';
 import { openSession } from '../../worker/src/sign-in/sessions.ts';
+import { personActivity } from '../../worker/src/usage/person-activity.ts';
 
 // Decision 0481: what one fault looked like, kept seven days, at most 20 of one fault a day.
 const NOW = Date.parse('2026-12-21T12:00:00Z');
@@ -108,5 +109,62 @@ it('refuses another account’s reports and keeps nothing while fault details ar
   expect(await f.send('p0', [fault()])).toEqual({ accepted: 0 });
   expect(f.db.prepare('SELECT count(*) AS n FROM fault_reports').get().n).toBe(0);
   await expect(f.examples('kind=nonsense&name=&where=')).rejects.toMatchObject({ status: 400 });
+  f.close();
+});
+
+it('shows one person’s last 7 days as counts and their reports, and nobody else’s (0482)', async () => {
+  const f = fixture();
+  await f.send('p0', [fault()]);
+  await f.send('p1', [fault()]);
+  const day = (n, counters, more = {}) =>
+    JSON.stringify({
+      schema: 1,
+      day: n,
+      counters,
+      timings: {},
+      context: { release: '12·a1b2c3d4', browser: 'safari 18', os: 'ios 18' },
+      errors: [],
+      ...more
+    });
+  const insert = f.db.prepare('INSERT INTO usage_days VALUES (?,?,?,1,0,?)');
+  const today = '2026-12-21';
+  insert.run(
+    'p0',
+    'install-a',
+    today,
+    day(
+      today,
+      { 'session.count': 2, 'session.activeMs': 600_000, 'screen.study': 9, 'screen.library': 3 },
+      {
+        faults: [{ kind: 'script', name: 'TypeError', where: 'a.js:1:2', generation: 12, count: 4 }]
+      }
+    )
+  );
+  insert.run('p0', 'install-a', '2026-12-10', day('2026-12-10', { 'session.count': 1 }));
+  insert.run('p1', 'install-b', today, day(today, { 'session.count': 7 }));
+  const activity = await (await personActivity(f.env, 'p0')).json();
+  expect(activity.days).toEqual([
+    {
+      day: today,
+      sessions: 2,
+      activeMinutes: 10,
+      screens: [
+        ['study', 9],
+        ['library', 3]
+      ],
+      faults: 4,
+      release: '12·a1b2c3d4',
+      device: 'ios 18 · safari 18'
+    }
+  ]);
+  expect(activity.reports).toHaveLength(1);
+  expect(activity.reports[0]).toMatchObject({
+    email: 'p0@example.com',
+    kind: 'script',
+    name: 'TypeError',
+    where: 'index-a1.js:1:200',
+    message: 'Cannot read <text> at <link> #'
+  });
+  await expect(personActivity(f.env, 'nobody')).rejects.toMatchObject({ status: 404 });
   f.close();
 });
