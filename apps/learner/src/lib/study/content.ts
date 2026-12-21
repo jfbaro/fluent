@@ -80,6 +80,13 @@ export function catalogCards(): readonly Card[] {
   return ordered;
 }
 
+/** Published examples already carry the boundaries of the expression in the displayed sentence. */
+export function exampleParts(card: Card | null | undefined) {
+  if (!card?.h) return null;
+  const [start, end] = card.h;
+  return { before: card.x.slice(0, start), match: card.x.slice(start, end), after: card.x.slice(end) };
+}
+
 /** The catalog card with the same words as a learner's own expression, once the editor has added it (decision 0117) */
 export function officialCard(term: string): Card | undefined {
   const q = normalize(term);

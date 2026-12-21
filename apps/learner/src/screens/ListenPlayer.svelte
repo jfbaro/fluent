@@ -12,14 +12,14 @@
   import ProgressRing from '../components/ProgressRing.svelte';
   import Sheet from '../components/Sheet.svelte';
   import TopBar from '../components/TopBar.svelte';
-  import { card } from '../lib/study/content.ts';
+  import { card, exampleParts } from '../lib/study/content.ts';
   import { fitText } from '@fluent/shared/fit-text';
   import { formatNumber, formatSpeed, t } from '../lib/i18n/i18n.svelte.ts';
   import { listen, type OrderChange } from '../lib/listen/listen-player.svelte.ts';
   import { overflows } from '../lib/overflow.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
-  import { highlight, meaningOf } from '../lib/i18n/translations.svelte.ts';
+  import { meaningOf } from '../lib/i18n/translations.svelte.ts';
   import { joinMeta } from '@fluent/shared/typeset';
 
   let menu = $state<{ anchor: HTMLButtonElement; think: boolean; keyboard: boolean } | null>(null);
@@ -38,7 +38,7 @@
   const current = $derived(listen.track >= 0 ? card(listen.list[listen.track]!) : undefined);
   const revealed = $derived(['meaning', 'example', 'repeat', 'closing'].includes(listen.phase));
   const meaning = $derived(current ? meaningOf(current, settings.prefs.explanations) : null);
-  const parts = $derived(current ? highlight(current.x, current.t) : null);
+  const parts = $derived(exampleParts(current));
   const count = $derived(listen.list.length);
   const think = $derived(settings.prefs.listenThink);
   const speed = $derived(settings.prefs.listenSpeed);

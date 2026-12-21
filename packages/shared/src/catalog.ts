@@ -22,6 +22,8 @@ export interface CardRecord {
   m: string;
   /** English example */
   x: string;
+  /** Start and exclusive end of the emphasized text in x, in UTF-16 code units. */
+  h?: [number, number];
   /** Category index */
   c: number;
   /** Editorial priority, 1 is highest */

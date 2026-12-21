@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { LISTEN_LOCALES as SHARED_LOCALES, VOICE_ID as SHARED_VOICE } from '../../packages/shared/src/release.ts';
 import { allCues } from '../../apps/learner/src/lib/listen/listen-script.ts';
-import { highlight } from '../../apps/learner/src/lib/study/highlight.ts';
+import { exampleParts } from '../../apps/learner/src/lib/study/content.ts';
+import { highlight } from './highlight.mjs';
 import { TOPICS } from '../../packages/shared/src/catalog.ts';
 import { typeset } from '../../packages/shared/src/typeset.ts';
 import { buildContent, EDITORIAL_TRACKS, LISTEN_LOCALES, listenShards, VOICE_ID } from './build-content.mjs';
@@ -35,6 +36,7 @@ describe('content build', () => {
     const rows = new Map(catalogRows().map((row) => [row.id, row]));
     const display = (s) => typeset(s.replace(/\s+/g, ' ').trim());
     const { cards, order } = read('catalog');
+    expect(cards.map(exampleParts)).toEqual(cards.map((c) => highlight(c.x, c.t)));
     expect(order).toBe(
       createHash('sha256')
         .update(cards.map((c) => c.i).join('\n'))

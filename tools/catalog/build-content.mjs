@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { typeset } from '../../packages/shared/src/typeset.ts';
 import { audioFolders } from '../audio/audio-folders.mjs';
 import { parseCsv } from './csv.mjs';
+import { highlight } from './highlight.mjs';
 import { ROOT } from '../local-files.mjs';
 
 const CATALOG = join(ROOT, 'content/catalog/catalog.csv');
@@ -154,6 +155,10 @@ export function buildContent({
       p: Number(r.priority) || 9,
       r: EVERYDAY_TIERS.has(clean(r.anki_tier)) ? 2 : 1
     };
+    // Match the final text. Changing three dots to one ellipsis can move both ends.
+    const parts = highlight(card.x, card.t);
+    if (!parts) throw new Error(`No emphasis for ${card.i}: ${card.t}`);
+    card.h = [parts.before.length, parts.before.length + parts.match.length];
     const note = display(r.note);
     if (note) card.n = note;
     const ipa = clean(r.ipa_us);

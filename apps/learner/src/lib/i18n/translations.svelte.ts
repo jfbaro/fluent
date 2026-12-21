@@ -33,25 +33,3 @@ export function meaningOf(c: Card, lang: ContentLanguage): { text: string; lang:
   const translated = lang === 'en' || c.personal ? null : translations.get(lang, c.i);
   return translated && lang !== 'en' ? { text: translated[0], lang } : { text: c.m, lang: 'en' };
 }
-
-type Highlight = typeof import('../study/highlight.ts').highlight;
-/**
- * The emphasis of the expression in its example (highlight.ts) is a script of its own, out of the launch scripts:
- * only the back of a card shows it. It loads in the background after the first card (preloadHighlight), and a face
- * read before that shows the example plain for a moment.
- */
-let emphasize = $state.raw<Highlight | null>(null);
-let loading: Promise<void> | null = null;
-
-export function preloadHighlight(): Promise<void> {
-  loading ??= import('../study/highlight.ts').then(
-    (module) => void (emphasize = module.highlight),
-    () => void (loading = null)
-  );
-  return loading;
-}
-
-export function highlight(...args: Parameters<Highlight>): ReturnType<Highlight> {
-  if (!emphasize) void preloadHighlight();
-  return emphasize ? emphasize(...args) : null;
-}

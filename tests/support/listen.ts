@@ -5,7 +5,6 @@
  */
 import { expect, type Page } from '@playwright/test';
 import { wholeWords } from '../../packages/shared/src/fit-text.ts';
-import { typeset } from '../../packages/shared/src/typeset.ts';
 
 /** Stay on the player. The other button, Pause and go back, leaves it (0187). */
 export async function pauseOnPlayer(page: Page) {
@@ -33,7 +32,7 @@ export async function cardTerms(page: Page, ids: readonly string[]): Promise<str
     const terms = new Map((catalog.cards as { i: string; t: string }[]).map((c) => [c.i, c.t]));
     return ids.map((id) => terms.get(id)!);
   }, ids);
-  return raw.map((term) => wholeWords(typeset(term)));
+  return raw.map((term) => wholeWords(term));
 }
 
 /**

@@ -9,14 +9,14 @@
   import TopBar from '../components/TopBar.svelte';
   import { toast } from '../components/Toast.svelte';
   import { app } from '../lib/app.svelte.ts';
-  import { card as cardById, categoryName, officialCard } from '../lib/study/content.ts';
+  import { card as cardById, categoryName, officialCard, exampleParts } from '../lib/study/content.ts';
   import { LANGUAGE_NAMES, personalStatus, t, when } from '../lib/i18n/i18n.svelte.ts';
   import { overflows } from '../lib/overflow.ts';
   import { prefersReducedMotion } from '../lib/platform/platform.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings, translateLanguage } from '../lib/settings.svelte.ts';
   import { study } from '../lib/study/study.svelte.ts';
-  import { highlight, meaningOf, translations } from '../lib/i18n/translations.svelte.ts';
+  import { meaningOf, translations } from '../lib/i18n/translations.svelte.ts';
   import { joinMeta } from '@fluent/shared/typeset';
 
   let { id }: { id: string } = $props();
@@ -35,7 +35,7 @@
   const hidden = $derived(!!cardState?.hidden);
   /** A shared expression the editor has made part of the catalog: point to that card (decision 0117) */
   const official = $derived(record && !record.private ? officialCard(record.term) : undefined);
-  const parts = $derived(c ? highlight(c.x, c.t) : null);
+  const parts = $derived(exampleParts(c));
   /** The language Translate shows; with none, the page shows no translation (decision 0093) */
   const translateTo = $derived(translateLanguage());
   const tr = $derived(c && translateTo && !c.personal ? translations.get(translateTo, c.i) : null);
