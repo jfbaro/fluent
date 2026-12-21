@@ -28,22 +28,6 @@
       "text": "en-5e3cbdd877a1ab65 (pt-BR)"
     },
     {
-      "id": "en-6631b9d5b703fe4b",
-      "slot": "meaning",
-      "lang": "es",
-      "sha256": "374bb261ea6431e07d2ba67e43e0792bc3aa1f67deefda794d54209cd95c75a5",
-      "bytes": 6336,
-      "text": "en-6631b9d5b703fe4b (es)"
-    },
-    {
-      "id": "en-6631b9d5b703fe4b",
-      "slot": "meaning",
-      "lang": "pt-BR",
-      "sha256": "374bb261ea6431e07d2ba67e43e0792bc3aa1f67deefda794d54209cd95c75a5",
-      "bytes": 6336,
-      "text": "en-6631b9d5b703fe4b (pt-BR)"
-    },
-    {
       "id": "en-6ea7a3b1952d53b3",
       "slot": "meaning",
       "lang": "es",
@@ -138,6 +122,22 @@
       "sha256": "374bb261ea6431e07d2ba67e43e0792bc3aa1f67deefda794d54209cd95c75a5",
       "bytes": 6336,
       "text": "en-aadb20254d121e2f (pt-BR)"
+    },
+    {
+      "id": "en-b0754f11d918e444",
+      "slot": "meaning",
+      "lang": "es",
+      "sha256": "374bb261ea6431e07d2ba67e43e0792bc3aa1f67deefda794d54209cd95c75a5",
+      "bytes": 6336,
+      "text": "en-b0754f11d918e444 (es)"
+    },
+    {
+      "id": "en-b0754f11d918e444",
+      "slot": "meaning",
+      "lang": "pt-BR",
+      "sha256": "374bb261ea6431e07d2ba67e43e0792bc3aa1f67deefda794d54209cd95c75a5",
+      "bytes": 6336,
+      "text": "en-b0754f11d918e444 (pt-BR)"
     },
     {
       "id": "en-d43a62f481073984",

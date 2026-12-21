@@ -47,27 +47,6 @@
       "text": "stab someone in the back (example)"
     },
     {
-      "id": "en-6631b9d5b703fe4b",
-      "slot": "term",
-      "sha256": "5e29761ba936fcd87ffe68da4ca36015c17151f75d090146628ffc41b86e393a",
-      "bytes": 4608,
-      "text": "be out of someone's league (term)"
-    },
-    {
-      "id": "en-6631b9d5b703fe4b",
-      "slot": "meaning",
-      "sha256": "394719c705b5881b9c01f8c7a7260da457d9385e7bfbcedf8d4579858034256b",
-      "bytes": 7104,
-      "text": "be out of someone's league (meaning)"
-    },
-    {
-      "id": "en-6631b9d5b703fe4b",
-      "slot": "example",
-      "sha256": "98e2b8838fee3fe598b15aaff569baf04934af3d9c3315d2ba73e5302cf48c6f",
-      "bytes": 7872,
-      "text": "be out of someone's league (example)"
-    },
-    {
       "id": "en-6ea7a3b1952d53b3",
       "slot": "term",
       "sha256": "5e29761ba936fcd87ffe68da4ca36015c17151f75d090146628ffc41b86e393a",
@@ -192,6 +171,27 @@
       "sha256": "98e2b8838fee3fe598b15aaff569baf04934af3d9c3315d2ba73e5302cf48c6f",
       "bytes": 7872,
       "text": "the sky's the limit (example)"
+    },
+    {
+      "id": "en-b0754f11d918e444",
+      "slot": "term",
+      "sha256": "5e29761ba936fcd87ffe68da4ca36015c17151f75d090146628ffc41b86e393a",
+      "bytes": 4608,
+      "text": "cutting-edge (term)"
+    },
+    {
+      "id": "en-b0754f11d918e444",
+      "slot": "meaning",
+      "sha256": "394719c705b5881b9c01f8c7a7260da457d9385e7bfbcedf8d4579858034256b",
+      "bytes": 7104,
+      "text": "cutting-edge (meaning)"
+    },
+    {
+      "id": "en-b0754f11d918e444",
+      "slot": "example",
+      "sha256": "98e2b8838fee3fe598b15aaff569baf04934af3d9c3315d2ba73e5302cf48c6f",
+      "bytes": 7872,
+      "text": "cutting-edge (example)"
     },
     {
       "id": "en-d43a62f481073984",

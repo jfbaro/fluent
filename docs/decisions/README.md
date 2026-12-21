@@ -340,3 +340,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0431](0431-incomplete-audio-pack.md) | Treat a short library pack as an interrupted download | Accepted |
 | [0433](0433-wait-for-the-old-home-page.md) | Wait for the old home page before opening the phone | Accepted |
 | [0440](0440-every-card-earns-its-place.md) | Every catalog card earns its place for Fluent's learner: 876 basic, 46 joined, 164 removed | Accepted |
+| [0452](0452-listen-test-compound.md) | Keep a compound in the listening list test | Accepted |
