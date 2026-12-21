@@ -20,9 +20,16 @@ Keep the three secrets in the main-only environment. Both callers
 [pass only their names](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows#using-inputs-and-secrets-in-a-reusable-workflow).
 Only the capture step uses them. The workflow also checks for empty values.
 
-The weekly review cannot publish or approve a release. Keep the existing
-manual Full policy in [0246](0246-staging-response-checks.md) until two
-dedicated staging accounts are ready. A skipped sample in Full provides
-no evidence for the weekly result. The separate change in
-[PR 346](https://github.com/jfbaro/fluent/pull/346) requires that evidence
-for releases too.
+## Release checks
+
+The initial rollout enabled Weekly security first, leaving Full under
+[0246](0246-staging-response-checks.md). Full now requires both samples
+as well. A missing marker, an expired session or a failed check stops
+publication. Check the test accounts before requesting Full.
+
+Neither review deploys. Full still runs on the exact main commit before
+staging changes. At deploy, the existing outside check now verifies that
+the learner's save forbids storage. Before recording a staging pass, the
+deployer matches the served generation, release ID and manifest digest
+to the published build and rechecks the checkout. The earlier authenticated
+sample cannot stand in for this check. The production approval stays in place.

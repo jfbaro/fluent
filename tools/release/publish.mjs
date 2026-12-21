@@ -83,4 +83,10 @@ export async function publishBuild(root, target, note, { dryRun = false, allowMi
 
   const gen = await target.serves(result.generation, release.manifestKey);
   console.log(`verified ${target.base}/ serves generation ${gen}`);
+  return {
+    generation: result.generation,
+    releaseId: release.releaseId,
+    manifestKey: release.manifestKey,
+    manifestSha: release.manifestSha
+  };
 }

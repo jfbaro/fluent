@@ -140,3 +140,9 @@ jobs:
         env:
           RESULTS: ${{ toJSON(needs) }}
         run: node tools/quality/full-summary.mjs
+      - name: Notify the owner when security checks fail
+        if: always() && github.ref == 'refs/heads/main' && github.repository == 'jfbaro/fluent' && (needs.security.result != 'success' || needs.staging.result != 'success' || !needs.staging.outputs.review)
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: node tools/quality/security-alert.mjs
