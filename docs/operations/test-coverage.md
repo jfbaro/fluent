@@ -1,6 +1,6 @@
 # What Fluent tests
 
-On 21 December 2026 each project listed **669 cases in 26 files**.
+On 21 December 2026 each project listed **676 cases in 26 files**.
 Of those, 29 carry `@smoke`. Light runs those and R207, a file restored
 on a second phone, for 30 per browser. Full runs four parts per browser
 and a separate update rehearsal for each listed production generation.
@@ -150,7 +150,7 @@ R240 covers the narrowest phone at double type with long examples in every langu
 
 ## Admin
 
-The remaining files are `admin` (30), `admin-phone` (12), `invitations` (12)
+The remaining files are `admin` (36), `admin-phone` (13), `invitations` (12)
 and `phone-matrix` (10). Some also cover the learner. Count each file once.
 
 Admin is online and in English. Learner language and appearance settings do not translate it. The Admin, usage, invitation and accessibility cases cover these flows. R243 checks Sign out in a short desktop window. R244 checks English Health labels with a Brazilian browser. Test the real Admin layout in both browser colour schemes and at phone widths, as well as the existing desktop checks. Offline, check that stale figures are not presented as live confirmations.
@@ -159,6 +159,11 @@ They also check pending codes, accounts, release controls, the last Health colum
 search instructions and the last upload time (R250 to R255), anonymous and detailed issue attempts and empty release history.
 The phone matrix now checks all eight Admin sections at 100% and 200% in Day and Night at each width.
 The Admin accessibility scan includes Health.
+R457 to R463 check an offline or unconfirmed Sign out, an unanswered
+session check, retry by keyboard at triple text and replies and addresses
+left behind when a session ends. The Admin unit tests check that changing
+sections keeps pending changes and that invitation messages stay available
+in four languages regardless of the document language.
 
 | Section | Actions to keep covered |
 | --- | --- |

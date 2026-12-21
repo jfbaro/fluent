@@ -3,12 +3,12 @@ import { expect, test } from './fixtures.ts';
 
 const phone = { width: 320, height: 568 };
 
-async function largeText(page: Page) {
-  await page.evaluate(async () => {
-    document.documentElement.style.fontSize = '32px';
+async function largeText(page: Page, sizePx = 32) {
+  await page.evaluate(async (size) => {
+    document.documentElement.style.fontSize = `${size}px`;
     await document.fonts.ready;
     for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
-  });
+  }, sizePx);
 }
 
 async function checkWidth(page: Page, selector: string) {
@@ -34,6 +34,24 @@ test(
     await checkWidth(page, 'body, .panel, .brand, button');
     await google.scrollIntoViewIfNeeded();
     await expect(google).toBeInViewport({ ratio: 1 });
+  }
+);
+
+test(
+  'the focused Sign out retry stays visible at triple text (R461)',
+  { tag: '@regression' },
+  async ({ admin: { page } }) => {
+    await page.setViewportSize(phone);
+    await page.goto('/admin/?retry#overview');
+    const signOut = page.getByRole('button', { name: 'Sign out', exact: true });
+    await expect(signOut).toBeVisible();
+    await largeText(page, 48);
+    await page.context().setOffline(true);
+    await signOut.click();
+    await expect(page.getByRole('alert')).toContainText('You may still be signed in.');
+    await expect(signOut).toBeFocused();
+    await expect(signOut).toBeInViewport({ ratio: 1 });
+    await checkWidth(page, 'body, .panel, .note, button');
   }
 );
 

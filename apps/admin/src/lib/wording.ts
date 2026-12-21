@@ -31,6 +31,10 @@ const english = {
   noAccounts: 'No accounts match these filters.',
   noSubmissions: 'No submissions in this list.',
   reload: `Reload`,
+  signOut: 'Sign out',
+  signingOut: 'Signing out…',
+  checkFailed: 'We couldn’t check your session. Make sure you’re online and try again.',
+  signOutFailed: 'You may still be signed in. Check your connection and sign out again.',
   daily: `Reviews per day`,
   arrows: `Use the arrow keys to read each day`
 } as const;
@@ -63,6 +67,10 @@ const translations = {
     noAccounts: 'Nenhuma conta corresponde a esses filtros.',
     noSubmissions: 'Não há sugestões nesta lista.',
     reload: `Recarregar`,
+    signOut: 'Sair',
+    signingOut: 'Saindo…',
+    checkFailed: 'Não foi possível verificar sua sessão. Confira a conexão e tente de novo.',
+    signOutFailed: 'Sua sessão pode continuar aberta. Confira a conexão e tente sair de novo.',
     daily: `Revisões por dia`,
     arrows: `Use as setas para consultar cada dia.`
   },
@@ -95,6 +103,10 @@ const translations = {
     noAccounts: 'Ninguna cuenta coincide con estos filtros.',
     noSubmissions: 'No hay sugerencias en esta lista.',
     reload: `Recargar`,
+    signOut: 'Cerrar sesión',
+    signingOut: 'Cerrando sesión…',
+    checkFailed: 'No pudimos comprobar tu sesión. Revisa la conexión y vuelve a intentarlo.',
+    signOutFailed: 'Es posible que tu sesión siga abierta. Revisa la conexión e intenta cerrarla de nuevo.',
     daily: `Repasos por día`,
     arrows: `Usa las flechas para consultar cada día.`
   },
@@ -127,6 +139,11 @@ const translations = {
     noAccounts: 'Aucun compte ne correspond à ces filtres.',
     noSubmissions: 'Aucune suggestion dans cette liste.',
     reload: `Recharger`,
+    signOut: 'Se déconnecter',
+    signingOut: 'Déconnexion en cours…',
+    checkFailed: 'Impossible de vérifier votre session. Vérifiez votre connexion et réessayez.',
+    signOutFailed:
+      'Votre session est peut-être encore ouverte. Vérifiez votre connexion et réessayez de vous déconnecter.',
     daily: `Révisions par jour`,
     arrows: `Parcourez les jours avec les flèches.`
   }
