@@ -17,6 +17,15 @@ const HEADERS = [
   'access-control-allow-credentials'
 ];
 
+// Playwright joins multiple Set-Cookie values with a newline. Never parse them as one HTTP header.
+export function browserHeaders(fields) {
+  const selected = new Headers();
+  for (const name of [...HEADERS, 'x-fluent-publication']) {
+    if (Object.hasOwn(fields, name)) selected.set(name, fields[name]);
+  }
+  return selected;
+}
+
 // The archive contains only response policy. Separate offline hosts preserve the two views of /me.
 function entry(role, path, headers) {
   const host = role + '.invalid';

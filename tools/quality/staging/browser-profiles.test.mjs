@@ -31,7 +31,7 @@ function publicGet(generation = 35) {
   });
 }
 
-function profiles({ expired, refused, wrong, roleMismatch, access = true, generation = 35, reflected } = {}) {
+function profiles({ expired, refused, wrong, roleMismatch, access = true, generation = 35, reflected, renewals } = {}) {
   const reads = [],
     closed = [];
   let needsLogin = expired;
@@ -55,7 +55,7 @@ function profiles({ expired, refused, wrong, roleMismatch, access = true, genera
           headers: () => ({
             'content-type': api ? 'application/json' : 'text/html',
             'cache-control': reflected ?? 'private, no-store',
-            'set-cookie': 'private browser cookie',
+            'set-cookie': renewals ?? 'private browser cookie',
             'x-fluent-publication': '35',
             'x-unexpected': 'private header'
           }),
@@ -226,4 +226,14 @@ it('cannot reuse the same staging headers on a second dispatch of the same commi
   const get = vi.fn();
   await expect(capture({ ...first, GITHUB_RUN_NUMBER: '78' }, get)).rejects.toThrow(/evidence/);
   expect(get).not.toHaveBeenCalled();
+});
+
+it('accepts multiple browser renewals without copying any cookie into the sample (R488)', async () => {
+  const renewals = 'first=one; HttpOnly\nsecond=two; HttpOnly';
+  const { collect, login } = profiles({ renewals });
+  const sample = await collect();
+  expect(sample.generation).toBe('35');
+  expect(sample.rows).toHaveLength(5);
+  expect(login).not.toHaveBeenCalled();
+  expect(JSON.stringify(sample)).not.toMatch(/first=one|second=two|set-cookie|HttpOnly/);
 });
