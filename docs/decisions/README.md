@@ -347,3 +347,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0454](0454-independent-installed-audits.md) | Measure each installed launch in a fresh browser | Accepted |
 | [0455](0455-smaller-launch.md) | Load screens when the learner opens them | Accepted |
 | [0456](0456-staging-beacon.md) | Keep the analytics script out of staging | Accepted |
+| [0461](0461-compiled-catalog.md) | Prepare the catalog, translations and Library order at build time | Accepted |
