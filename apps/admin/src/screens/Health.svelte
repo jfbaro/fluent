@@ -11,7 +11,9 @@
     type HealthFault,
     type HealthProblem,
     type HealthReport,
-    type HealthRow
+    type HealthRow,
+    type IssueReport,
+    type IssueReportsPage
   } from '@fluent/shared/api';
   import Segmented from '@fluent/shared/components/Segmented.svelte';
   import type { FaultKind } from '@fluent/shared/usage';
@@ -62,6 +64,10 @@
   /** Each fault's reports, once asked for (decision 0481) */
   let examples = $state<Record<string, FaultExample[] | 'loading'>>({});
   let cleaning = $state(false);
+  /** The private reports read so far, a page at a time, and where the next page starts (decision 0491) */
+  let messages = $state<IssueReport[]>([]);
+  let nextMessages = $state<string | null>(null);
+  let moreMessages = $state(false);
 
   async function load(period: number) {
     loading = true;
@@ -69,7 +75,9 @@
     try {
       const answer = await api<HealthReport>(`/api/v1/admin/health?days=${period}`);
       // A slower answer for a period no longer chosen never replaces the chosen one (R496)
-      if (period === days) report = answer;
+      if (period !== days) return;
+      report = answer;
+      ({ reports: messages, next: nextMessages } = answer.reports);
     } catch (err) {
       if (period === days) fail(err, () => load(period));
     } finally {
@@ -80,6 +88,22 @@
   $effect(() => {
     void load(days);
   });
+
+  async function olderMessages() {
+    if (!nextMessages || moreMessages) return;
+    moreMessages = true;
+    try {
+      const page = await api<IssueReportsPage>(
+        `/api/v1/admin/issue-reports?before=${encodeURIComponent(nextMessages)}`
+      );
+      messages = [...messages, ...page.reports];
+      nextMessages = page.next;
+    } catch (err) {
+      fail(err, olderMessages);
+    } finally {
+      moreMessages = false;
+    }
+  }
 
   /** The switch for fault details, after a confirmation that says what changes */
   async function switchDetails(on: boolean) {
@@ -226,16 +250,21 @@
       </div>
     {/if}
     {#if report.days > 30}<div class="meta">{issues.recent}</div>{/if}
-    {#if report.reports}
-      <Panel title={issues.reports} note={report.reports.length ? issues.reportsNote : issues.empty}>
-        {#each report.reports as item (item)}
-          <details class="message">
-            <summary>{wrappingDate(item.at)} · <bdi>{item.email}</bdi></summary>
-            <p dir="auto">{item.message}</p>
-          </details>
-        {/each}
-      </Panel>
-    {/if}
+    <Panel title={issues.reports} note={messages.length ? issues.reportsNote : issues.empty}>
+      {#each messages as item (item)}
+        <details class="message">
+          <summary>{wrappingDate(item.at)} · <bdi>{item.email}</bdi></summary>
+          <p dir="auto">{item.message}</p>
+        </details>
+      {/each}
+      {#if nextMessages}
+        <div class="more">
+          <button class="button" disabled={moreMessages} aria-busy={moreMessages} onclick={olderMessages}>
+            {issues.olderReports}
+          </button>
+        </div>
+      {/if}
+    </Panel>
     {#if report.attempts?.length}
       <Panel title={issues.title} note={issues.note}>
         <ScrollTable label={issues.title} class="records">
