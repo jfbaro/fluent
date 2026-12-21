@@ -1,8 +1,25 @@
-import { constants, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  constants,
+  lstatSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  unlinkSync,
+  writeFileSync
+} from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 
 const readFlag = constants.O_RDONLY | constants.O_NOFOLLOW;
+
+/** Detach a temporary link without touching the target or replacing an ordinary file. */
+export function unlinkOnly(path) {
+  const entry = lstatSync(path, { throwIfNoEntry: false });
+  if (!entry) return;
+  if (!entry.isSymbolicLink()) throw new Error(`Expected a symbolic link at ${path}`);
+  unlinkSync(path);
+}
 
 /** Missing is the only reason to start fresh. Never follow a link to a different file. */
 export function optionalText(path) {

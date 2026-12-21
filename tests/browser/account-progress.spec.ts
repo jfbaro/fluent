@@ -229,6 +229,35 @@ test.describe('progress in your account', () => {
     await phone.close();
   });
 
+  test(
+    'Progress shows the other phone’s answer on return without a reload (R454)',
+    { tag: '@regression' },
+    async ({ learner: { page, email }, context, browser }) => {
+      await knewIt(page, 1);
+      await saveNow(page);
+      await page.goto('/progress');
+      const reviews = page.locator('.metric', { has: page.getByText('Reviews', { exact: true }) }).locator('.m-value');
+      await expect(reviews).toHaveText('1');
+      const { phone, page: other } = await newPhone(browser);
+      try {
+        await context.setOffline(true);
+        await signIn(other, email);
+        await knewIt(other, 1);
+        await saveNow(other);
+        const both = await answersOn(other);
+        expect(both).toHaveLength(2);
+        await context.setOffline(false);
+        await expect.poll(() => answersOn(page), { timeout: 20_000 }).toEqual(both);
+        await expect(reviews).toHaveText('2');
+        await expect(page.locator('.big .of')).toHaveText('of 2 cards');
+        await expect(page.getByRole('radio', { name: '7 days' })).toHaveAttribute('aria-checked', 'true');
+      } finally {
+        await context.setOffline(false);
+        await phone.close();
+      }
+    }
+  );
+
   test('an answer taken back on one phone is gone from the other, and both phones end with the same history', async ({
     learner: { page, email },
     browser

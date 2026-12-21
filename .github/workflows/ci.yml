@@ -5,6 +5,11 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
+    inputs:
+      staging_sample:
+        description: Digest supplied by the Mac after checking both accounts
+        type: string
+        required: false
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.sha }}
@@ -69,68 +74,12 @@ jobs:
   staging:
     name: Staging security
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'jfbaro/fluent'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    environment:
-      name: staging-security
-      deployment: false
-    outputs:
-      review: ${{ steps.capture.outputs.review }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-      - name: Read staging headers or record the missing marker
-        id: capture
-        env:
-          SCAN_HEADER_SECRET: ${{ secrets.SCAN_HEADER_SECRET }}
-          STAGING_LEARNER_SESSION: ${{ secrets.STAGING_LEARNER_SESSION }}
-          STAGING_ADMIN_SESSION: ${{ secrets.STAGING_ADMIN_SESSION }}
-        run: node tools/quality/staging/capture.mjs
-      - name: Check both roles with ZAP offline
-        if: steps.capture.outputs.review != 'unconfigured'
-        env:
-          VERSION: 2.17.1
-          SHA256: 422ef5424c291a6ed7154894e83df3f4e6fbad511465c0ceaf0fc47b0eb24a58
-        run: |
-          dir="$RUNNER_TEMP/fluent-staging"
-          cp tools/quality/staging/zap.yaml "$dir/"
-          cd "$dir"
-          curl -fsSL -o zap.tgz "https://github.com/zaproxy/zaproxy/releases/download/v$VERSION/ZAP_${VERSION}_Linux.tar.gz"
-          echo "$SHA256  zap.tgz" | sha256sum -c -
-          tar -xzf zap.tgz
-          cd "$GITHUB_WORKSPACE"
-          sh tools/quality/staging/offline.sh "$dir/ZAP_$VERSION/zap.sh" -cmd -silent \
-            -dir "$dir/state" -autorun "$dir/zap.yaml" > "$dir/zap.log" 2>&1
-          node tools/quality/staging/report.mjs ZAP
-      - name: Check both cache policies with Nuclei offline
-        if: ${{ !cancelled() && steps.capture.outcome == 'success' && steps.capture.outputs.review != 'unconfigured' }}
-        env:
-          VERSION: 3.11.1
-          SHA256: ea63d4ae232808cd7c6bc00d0142428e231fab59dae01042246097d195835ab6
-        run: |
-          dir="$RUNNER_TEMP/fluent-staging"
-          curl -fsSL -o "$dir/nuclei.zip" "https://github.com/projectdiscovery/nuclei/releases/download/v$VERSION/nuclei_${VERSION}_linux_amd64.zip"
-          echo "$SHA256  $dir/nuclei.zip" | sha256sum -c -
-          unzip -q "$dir/nuclei.zip" nuclei -d "$dir"
-          mkdir -p "$dir/config/nuclei"
-          echo '{}' > "$dir/config/nuclei/.nuclei-ignore"
-          sh tools/quality/staging/offline.sh env XDG_CONFIG_HOME="$dir/config" "$dir/nuclei" \
-            -duc -ni -file -pt file -t "$PWD/tools/quality/staging/rules" -target "$dir/policies" \
-            -jsonl -omit-raw -omit-template > "$dir/nuclei.jsonl" 2> "$dir/nuclei.log"
-          node tools/quality/staging/report.mjs Nuclei
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() && steps.capture.outcome == 'success' && steps.capture.outputs.review != 'unconfigured' }}
-        with:
-          name: staging-security
-          path: ${{ runner.temp }}/fluent-staging/reports/*/*.html
-          if-no-files-found: error
-          retention-days: 14
+    uses: $/.github/workflows/staging-security.yml
+    secrets:
+      STAGING_BROWSER_SAMPLE: ${{ secrets.STAGING_BROWSER_SAMPLE }}
+      SCAN_HEADER_SECRET: ${{ secrets.SCAN_HEADER_SECRET }}
+      STAGING_ADMIN_SESSION: ${{ secrets.STAGING_ADMIN_SESSION }}
+      STAGING_LEARNER_SESSION: ${{ secrets.STAGING_LEARNER_SESSION }}
 
   licences:
     name: Dependency licences

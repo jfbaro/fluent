@@ -9,8 +9,9 @@
  *
  * Performance: pointer moves never touch Svelte state. The card follows the finger through one requestAnimationFrame
  * write of `transform` (or `opacity` with Reduce Motion) and a CSS custom property that drives the rating label, so
- * the browser only composites. The card's size is read once, when a drag starts. Commit and return animations use
- * the Web Animations API (lib/study/card-turn.ts).
+ * the browser only composites. The card's size is read once, when a drag starts. Touch and mouse take the same path:
+ * the card is never moved by scrolling, so its position and its tilt always come from the same frame (decision 0470).
+ * Commit and return animations use the Web Animations API (lib/study/card-turn.ts).
  *
  * Semantics (docs/product/requirements.md, Gestures): follow the finger, show only the intended action, return an
  * ambiguous, reversed or interrupted drag to rest without recording it, and act once on release.
@@ -37,7 +38,9 @@ export interface SwipeOptions {
   turn: CardTurn;
   /** Saves what leaving through `exit` means. Resolve true to leave, false to return to rest. */
   commit: (exit: Exit) => Promise<boolean>;
-  /** The card left and the next one is about to enter; swap the card content here */
+  /** A save succeeded. Replace the live content beneath the departing face. */
+  arriving: () => void;
+  /** The card has left. Show its result and honour any queued Undo. */
   flown?: (exit: Exit) => void;
   /** Releases are not acted on until this performance.now() time (a turn never runs into a rating) */
   lockedUntil?: () => number;
@@ -99,11 +102,16 @@ export function releaseVelocity(samples: readonly PointerSample[], release: Poin
   return axis === 'x' ? (release.x - first.x) / dt : (release.y - first.y) / dt;
 }
 
+/** A diagonal can leave tap range before it has a direction (0464). */
+export function outsideTap(x: number, y: number): boolean {
+  return Math.hypot(x, y) >= AXIS_SLOP;
+}
+
 /** The axis a drag of (x, y) locks to, or null while it is still too short or too diagonal to say */
 export function axisOf(x: number, y: number): 'x' | 'y' | null {
   const ax = Math.abs(x);
   const ay = Math.abs(y);
-  if (Math.hypot(x, y) < AXIS_SLOP) return null;
+  if (!outsideTap(x, y)) return null;
   if (ax > ay * AXIS_LEAD) return 'x';
   if (ay > ax * AXIS_LEAD) return 'y';
   if (Math.hypot(x, y) < AXIS_FORCE) return null;
@@ -132,6 +140,7 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
   let opts = options;
   let pointerId: number | null = null;
   let onControl = false;
+  let cancelledTap = false;
   let startX = 0;
   let startY = 0;
   let downAt = 0;
@@ -217,12 +226,23 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
         await settle();
         return false;
       }
-      await flight.finished.catch(() => undefined);
-      opts.flown?.(exit);
+      // Only the scheduler knows which expression comes next, and only after the write (0423).
+      // Let the old face finish its original flight while the live one comes up from the stack.
+      // A round summary has its own actions. Offer them only once the last card has left (R35).
+      // Where the card beneath lies is read before anything on screen changes, so it costs no extra layout.
+      const from = opts.turn.stackPose();
+      const outgoing = opts.active() ? opts.turn.depart(node, flight, start.mode) : null;
+      if (!outgoing) await flight.finished.catch(() => undefined);
       reset();
-      // The next card starts hidden beneath in the same frame the outgoing one is released, so it never flashes
+      opts.arriving();
+      const arrival = opts.turn.arrive(node, start.mode, from);
+      if (outgoing) {
+        await flight.finished.catch(() => undefined);
+        outgoing.remove();
+      }
       flight.cancel();
-      await opts.turn.arrive(node, start.mode);
+      opts.flown?.(exit);
+      await arrival;
       result = 'committed';
       return true;
     } finally {
@@ -261,12 +281,14 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
   }
 
   function onDown(e: PointerEvent): void {
-    if (busy || pointerId !== null || !e.isPrimary || e.button !== 0 || !opts.active()) return;
+    if (!e.isPrimary) return onBlur();
+    if (pointerId !== null || e.button !== 0) return;
+    cancelledTap = false;
+    if (busy || !opts.active()) return;
     const target = e.target as HTMLElement;
-    // The recording spans the card. A tap plays it, a drag transfers capture to the card (0323).
-    const control = target.closest('button, a, input, textarea, select, [data-no-swipe]');
-    if (control && !control.hasAttribute('data-swipe')) return;
-    onControl = !!control;
+    if (target.closest('a, input, textarea, select, [data-no-swipe]')) return;
+    // Every card button keeps its native click until the finger moves (0464).
+    onControl = !!target.closest('button');
     pointerId = e.pointerId;
     startX = e.clientX;
     startY = e.clientY;
@@ -284,6 +306,7 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
     const y = e.clientY - startY;
     if (!dragging) {
       const locked = axisOf(x, y);
+      if (locked || outsideTap(x, y)) cancelledTap = true;
       if (!locked) return;
       if (locked === 'y' && !opts.verticalAllowed()) {
         // While the text scrolls, up and down are the text's.
@@ -319,20 +342,20 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
   async function onUp(e: PointerEvent): Promise<void> {
     if (e.pointerId !== pointerId) return;
     pointerId = null;
+    const t = e.timeStamp;
+    const lifted = e.type === 'pointerup';
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
     if (!dragging) {
-      const quick = e.timeStamp - downAt < TAP_MS;
-      if (!onControl && e.type === 'pointerup' && quick && !locked(e.timeStamp) && opts.active()) opts.tap?.();
+      if (!lifted || outsideTap(e.clientX - startX, e.clientY - startY)) cancelledTap = true;
+      if (!cancelledTap && !onControl && t - downAt < TAP_MS && !locked(t) && opts.active()) opts.tap?.();
       return;
     }
-    if (e.type === 'pointerup') {
-      // Where and when the finger actually lifted, not the last move it reported
-      travel = axis === 'x' ? e.clientX - startX : e.clientY - startY;
-    }
+    // Where and when the finger actually lifted, not the last move it reported
+    if (lifted) travel = axis === 'x' ? e.clientX - startX : e.clientY - startY;
     const way = wayOf(axis, travel);
-    const v = releaseVelocity(samples, { x: e.clientX, y: e.clientY, t: e.timeStamp }, axis);
-    const acts = e.type === 'pointerup' && releaseActs(travel, v, width) && !locked(e.timeStamp) && opts.active();
+    const v = releaseVelocity(samples, { x: e.clientX, y: e.clientY, t }, axis);
+    const acts = lifted && releaseActs(travel, v, width) && !locked(t) && opts.active();
     if (!acts) {
       dragging = false;
       await settle();
@@ -354,6 +377,7 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
 
   /** The window lost focus mid-drag (a call, the app switcher): the card goes back to rest */
   function onBlur(): void {
+    if (pointerId !== null) cancelledTap = true;
     if (!dragging) {
       pointerId = null;
       return;
@@ -361,6 +385,15 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
     abandon();
   }
 
+  // A browser may still click the starting button after a return or a cancelled touch.
+  // A new press starts fresh. Keyboard and assistive clicks have no click count.
+  function onClick(e: MouseEvent): void {
+    if (!cancelledTap || !e.detail) return;
+    e.preventDefault();
+    e.stopPropagation();
+  }
+
+  node.addEventListener('click', onClick, true);
   node.addEventListener('pointerdown', onDown);
   node.addEventListener('pointermove', onMove, { passive: false });
   node.addEventListener('pointerup', onUp);
@@ -375,6 +408,7 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
       opts = next;
     },
     destroy() {
+      node.removeEventListener('click', onClick, true);
       node.removeEventListener('pointerdown', onDown);
       node.removeEventListener('pointermove', onMove);
       node.removeEventListener('pointerup', onUp);

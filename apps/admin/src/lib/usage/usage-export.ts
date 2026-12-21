@@ -28,11 +28,3 @@ export async function exportUsage(
     name: `fluent-usage-${from}-${days}d.json`
   };
 }
-
-/** Saves a file the admin made, under `name` */
-export function saveFile(blob: Blob, name: string): void {
-  const url = URL.createObjectURL(blob);
-  const link = Object.assign(document.createElement('a'), { href: url, download: name });
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}

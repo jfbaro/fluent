@@ -19,13 +19,14 @@
  * the place in the pass, with when each expression was last heard, stays in the account's own database on the phone.
  * Nothing here becomes a rating, a review or a statistic.
  */
+import { pause } from '@fluent/shared/time';
 import type { ClipRef } from '@fluent/shared/catalog';
 import type { ListenLocale } from '@fluent/shared/release';
 import { app } from '../app.svelte.ts';
 import { keepPitch, player as studyPlayer } from '../audio.svelte.ts';
 import { card } from '../study/content.ts';
 import { uiLanguage, t } from '../i18n/i18n.svelte.ts';
-import { guidanceFor, type Guidance, type ListenSpeed, type ThinkSeconds } from './listen-choices.ts';
+import { DEFAULT_THINK, guidanceFor, type Guidance, type ListenSpeed, type ThinkSeconds } from './listen-choices.ts';
 import { addHeard, HeardSpans } from './listen-count.ts';
 import { whenListenEnds } from './listen-entry.ts';
 import { nowPlaying } from './listen-lock-screen.ts';
@@ -150,7 +151,7 @@ class ListenPlayer {
   /** Whole seconds before the meaning, during the wait */
   countdown = $state<number | null>(null);
   /** The wait of the expression playing, in seconds */
-  wait = $state<ThinkSeconds>(10);
+  wait = $state<ThinkSeconds>(DEFAULT_THINK);
   /** Playback stopped without the learner (a call, another app); Resume and Restart expression are offered */
   interrupted = $state(false);
   /** The phone refused to play without a fresh tap */
@@ -782,7 +783,7 @@ class ListenPlayer {
     this.loading = true;
     this.enter(next);
     for (let attempt = 0; attempt < LOAD_ATTEMPTS; attempt++) {
-      if (attempt) await new Promise((resolve) => setTimeout(resolve, LOAD_RETRY_MS * 2 ** (attempt - 1)));
+      if (attempt) await pause(LOAD_RETRY_MS * 2 ** (attempt - 1));
       if (generation !== this.loadGeneration) return;
       // WebKit can still be reading valid bytes of the previous WAV after src changes (0326).
       // Release it when the replacement is known, refused or the visit ends.

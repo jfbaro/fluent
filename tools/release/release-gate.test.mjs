@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   fullJobProblems,
@@ -8,6 +9,8 @@ import {
   stagingProblems,
   upgradeBases
 } from './release-gate.mjs';
+
+const workflow = (name) => readFileSync(new URL('../../.github/workflows/' + name + '.yml', import.meta.url), 'utf8');
 
 describe('staging before production', () => {
   const commit = 'a'.repeat(40);
@@ -99,9 +102,7 @@ it('requires a successful manual CI run on main for this very commit', () => {
   expect(fullRunPassed(undefined, 'a')).toBe(false);
 });
 
-it('runs smoke on PRs and all release jobs only by manual dispatch', async () => {
-  const { readFileSync } = await import('node:fs');
-  const workflow = (name) => readFileSync(new URL('../../.github/workflows/' + name + '.yml', import.meta.url), 'utf8');
+it('runs smoke on PRs and all release jobs only by manual dispatch', () => {
   const ci = workflow('ci');
   expect(ci).toContain('  workflow_dispatch:');
   expect(ci).not.toMatch(/  push:|inputs\.grep/);
@@ -113,6 +114,16 @@ it('runs smoke on PRs and all release jobs only by manual dispatch', async () =>
   for (const name of ['rehearsal', 'quality', 'browser']) {
     expect(workflow(name)).toContain('workflow_call:');
     expect(workflow(name)).not.toMatch(/^  (push|pull_request):/m);
+  }
+});
+
+it('keeps the first phone’s trace and Worker log inside the uploaded workspace (R418)', () => {
+  const run = readFileSync(new URL('./rehearse-upgrade.mjs', import.meta.url), 'utf8');
+  const upload = workflow('rehearsal').split('uses: actions/upload-artifact')[1];
+  expect(upload).not.toContain('runner.temp');
+  for (const path of ['build/rehearsal-base', 'build/rehearsal-base.log']) {
+    expect(upload.split('\n').map((line) => line.trim())).toContain(path);
+    expect(run).toContain(`join(ROOT, '${path}')`);
   }
 });
 
@@ -130,11 +141,11 @@ it('the local build command refuses remote publication before reading credential
   expect(result.stderr).toContain('local Worker only');
 });
 
-it('one Full attempt must contain every gate, both browsers and all bases', () => {
+function fullJobs() {
   const names = [
     'Format, types, unused code, unit tests, build',
     'Quality / Lighthouse, installability, security headers, bundle size',
-    'Staging security',
+    'Staging security / Authenticated headers',
     'Dependency licences',
     'Action cost budgets',
     'Full release summary',
@@ -151,6 +162,35 @@ it('one Full attempt must contain every gate, both browsers and all bases', () =
     ])
   ];
   const jobs = names.map((name, id) => ({ name, id, status: 'completed', conclusion: 'success' }));
+  const steps = workflow('staging-security').split(/^      - /m);
+  jobs.find((job) => job.name.startsWith('Staging security / ')).steps = steps
+    .filter((step) => /^        id: (capture|zap|nuclei|reports|evidence)$/m.test(step))
+    .map((step) => ({
+      name: step.match(/^name: (.+)$/m)?.[1],
+      status: 'completed',
+      conclusion: 'success'
+    }));
+  return jobs;
+}
+
+it('Full requires exactly one staging result under the name GitHub reports (R430)', () => {
+  const [caller, child] = ['ci', 'staging-security'].map((name) => {
+    return workflow(name)
+      .split('\n  staging:\n')[1]
+      .match(/^    name: (.+)$/m)[1];
+  });
+  const name = caller + ' / ' + child;
+  const jobs = fullJobs();
+  const staging = jobs.find((job) => job.name === name);
+  expect(staging).toBeDefined();
+  expect(fullJobProblems(jobs, [9])).toEqual([]);
+  expect(fullJobProblems([...jobs, staging], [9])).toContain(name + ' must pass once in Full');
+  staging.name = caller;
+  expect(fullJobProblems(jobs, [9])).toContain(name + ' must pass once in Full');
+});
+
+it('one Full attempt must contain every gate, both browsers and all bases', () => {
+  const jobs = fullJobs();
   expect(fullJobProblems(jobs, [9])).toEqual([]);
   for (const job of jobs) {
     const rest = jobs.filter((other) => other !== job);
@@ -158,4 +198,30 @@ it('one Full attempt must contain every gate, both browsers and all bases', () =
     for (const conclusion of ['skipped', 'neutral', 'cancelled', 'failure'])
       expect(fullJobProblems([...rest, { ...job, conclusion }], [9]), job.name).not.toEqual([]);
   }
+});
+
+it('a green staging job with skipped security steps cannot authorise publication (R484)', () => {
+  const jobs = fullJobs();
+  const staging = jobs.find((job) => job.name.startsWith('Staging security / '));
+  const { steps } = staging;
+  expect(fullJobProblems(jobs, [9])).toEqual([]);
+  expect(steps).toHaveLength(5);
+  // The Full job returned success when these three steps were skipped.
+  staging.steps = steps.map((step) =>
+    /ZAP|Nuclei|Upload/.test(step.name) ? { ...step, conclusion: 'skipped' } : step
+  );
+  expect(fullJobProblems(jobs, [9])).toHaveLength(3);
+  for (const step of steps) {
+    for (const replacement of [
+      [],
+      [step, step],
+      [{ ...step, status: 'in_progress' }],
+      ...['skipped', 'failure', 'cancelled', null].map((conclusion) => [{ ...step, conclusion }])
+    ]) {
+      staging.steps = steps.flatMap((original) => (original === step ? replacement : [original]));
+      expect(fullJobProblems(jobs, [9]), step.name).not.toEqual([]);
+    }
+  }
+  delete staging.steps;
+  expect(fullJobProblems(jobs, [9])).not.toEqual([]);
 });

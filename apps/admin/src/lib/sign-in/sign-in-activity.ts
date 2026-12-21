@@ -1,4 +1,5 @@
-import { alertText, alertLanguage } from '@fluent/shared/alerts';
+import { alertText } from '@fluent/shared/alerts';
+import { ADMIN_LANGUAGE } from '../language.ts';
 /**
  * Sign-in activity on Overview (decision 0014): the last 14 UTC days as a table with one row per event and one
  * column per day, oldest on the left, so a person reads each event across time. Events are grouped by what they
@@ -8,7 +9,7 @@ import { invitations as text } from '../invitation-copy.ts';
 import type { SecurityEvent, SecurityReport } from '@fluent/shared/api';
 import { formatMonth } from '../format.ts';
 
-const alerts = alertText[alertLanguage(typeof document === 'undefined' ? 'en' : document.documentElement.lang)];
+const alerts = alertText[ADMIN_LANGUAGE];
 const EVENT_LABELS: Record<SecurityEvent, string> = {
   'invitation.created': text.made,
   'invitation.used': text.joined,

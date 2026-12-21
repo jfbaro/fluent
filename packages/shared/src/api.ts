@@ -374,6 +374,44 @@ export interface HealthFault {
   platforms: string[];
 }
 
+/** GET /api/v1/admin/fault-reports: what one fault looked like on learners' phones, newest first (decision 0481) */
+export interface FaultExample {
+  /** When it happened */
+  at: number;
+  email: string;
+  generation: number;
+  /** Sent with Report an issue */
+  reported: boolean;
+  /** The error's message with anything that could be the learner's words taken out */
+  message: string;
+  /** Places in that release's own scripts, file:line:column, the innermost first */
+  frames: string[];
+  /** The learner's last actions before it: seconds before the fault and the counter, the latest last */
+  trail: [number, string][];
+  context: Pick<UsageContext, 'release' | 'platform' | 'standalone' | 'interfaceLanguage' | 'browser' | 'os'>;
+}
+
+/** One phone's day in a person's last 7 days: counts only, never a card, rating or note (decisions 0011, 0482) */
+export interface PersonDay {
+  day: string;
+  sessions: number;
+  activeMinutes: number;
+  /** The screens opened most, with how often */
+  screens: [string, number][];
+  faults: number;
+  release?: string;
+  /** Browser and system, as the Worker read them from the upload */
+  device?: string;
+}
+
+/** GET /api/v1/admin/users/:id/activity: what one person did and met in the last 7 days (decision 0482) */
+export interface PersonActivity {
+  /** Newest first, one entry a phone and day */
+  days: PersonDay[];
+  /** Their fault reports, newest first, with the fault each one is */
+  reports: (FaultExample & { kind: FaultKind; name: string; where: string })[];
+}
+
 /** Report an issue (0150). No identifiers or diagnostics for anonymous counts. */
 export type IssueDetails = Pick<
   UsageContext,
@@ -386,11 +424,20 @@ export interface IssueAttempt {
   total: number;
 }
 
+/** The message a learner explicitly sent, separate from usage and the tap that opened the form. */
+export const ISSUE_MESSAGE_LIMIT = 1600;
+export interface IssueReport {
+  at: number;
+  email: string;
+  message: string;
+}
+
 /** GET /api/v1/admin/health: how releases run on learners' phones (decision 0116) */
 export interface HealthReport {
   alerts?: import('./alerts.ts').AlertReport;
   cleanup?: { finishedAt: number | null; deleted: Record<string, number>; overdue: boolean };
   attempts: IssueAttempt[];
+  reports: IssueReport[];
   days: number;
   /** First day included, YYYY-MM-DD */
   from: string;

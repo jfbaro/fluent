@@ -8,7 +8,7 @@ export async function localNetwork() {
   if (worker.protocol !== 'http:' || worker.hostname !== '127.0.0.1') throw new Error('Needs a local Worker');
   const network = {
     origin: '',
-    /** A status to answer instead of the Worker, -1 to drop the connection, or 0 to pass the request on */
+    /** HTTP status, -1 for a broken stream, -2 for a short but readable body, or 0 to pass through. */
     interrupt: (_path: string, _library: boolean, _range?: string): number | Promise<number> => 0,
     close() {
       server.close();
@@ -26,7 +26,9 @@ export async function localNetwork() {
     const status = await network.interrupt(path, req.headers['x-fluent-download'] === 'library', req.headers.range);
     if (res.destroyed) return;
     if (status < 0) {
-      res.destroy();
+      // The same byte, either cut off midstream or delivered as a short response (0428, 0431).
+      res.writeHead(200, { 'cache-control': 'no-store', 'content-length': status === -1 ? 2 : 1, connection: 'close' });
+      res.end(Buffer.from([0]));
       return;
     }
     if (status) {

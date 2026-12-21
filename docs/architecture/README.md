@@ -53,7 +53,7 @@ the [platform register](../quality/platform-optimisations.md). A module's first 
 | `mail/` | The mail queue, its sealed envelopes, Resend and the email templates |
 | `learner-store/` | The per-account SQLite Durable Object, its client and its sessions |
 | `progress/` | Progress sync, the checkpoint and the move from D1 |
-| `usage/` | Usage statistics, daily totals, Admin counts, Health, issue attempts, return rates |
+| `usage/` | Usage statistics, issue reports, daily totals, Admin counts, Health, issue attempts, return rates |
 | `operations/` | Alerts, the daily cleanup, the ten-minute maintenance run, High load mode, the audit trail |
 | `reminders/` | Study reminders and Web Push |
 
@@ -72,7 +72,7 @@ not send private progress to Admin, the editor, usage reports or Analytics Engin
 | Store | Holds | Never holds |
 | --- | --- | --- |
 | Worker Static Assets `ASSETS` | Stable `/sw.js`, Admin including `/admin/alerts.js` and supporting static files | Private account data |
-| R2 `OBJECTS` (`fluent-objects`) | Immutable HTML templates, release manifests, code, text shards and clips with digest metadata | Personal data |
+| R2 `OBJECTS` (`fluent-objects`) | Immutable HTML templates, release manifests, code, text shards and clips with digest metadata; private source maps under `maps/` that only Admin reads (0484) | Personal data |
 | Workers Cache | Eligible public assets, content and release manifests; the learner page per variant until a publication purges it (0306) | API responses, recordings and `/sw.js` |
 | Cache API `fluent-audio-v1` | Whole recordings after authorisation. Every access first checks the pass or session. | Session cookies |
 | D1 `DB` (`fluent-core`) | Accounts, roles, legacy sessions, code challenges, encrypted pending mail, permits, limits, invitations, visits, settings, push endpoints, alerts, Ko-fi tips, submissions, publications and audit. Frozen progress stays at least 30 days after verified transfer. | Supporter emails or a copy of new private saves |
@@ -112,6 +112,11 @@ The Worker verifies that the HTML and manifest exist, that the HTML points at th
 manifest digest matches its key and that every required object is stored with the declared digest. Only
 then does it insert the next generation. A rollback republishes an older HTML object as a newer generation.
 
+The [catalog build](../decisions/0461-compiled-catalog.md) sets the punctuation in all four languages,
+finds the emphasized phrase in each English example and sorts the Library. It keeps the cards in
+editorial order and publishes the Library order as a list of positions. Personal expressions stay on
+the phone and use the same rules for search and ordering.
+
 ## On the phone
 
 1. **Launch.** The service worker answers the navigation with the committed HTML snapshot and the same security
@@ -121,7 +126,7 @@ then does it insert the next generation. A rollback republishes an older HTML ob
    becomes `personal` in one offline transaction ([0220](../decisions/0220-upgrade-personal-expressions.md)).
 3. **After the first card.** The page acknowledges a healthy boot (Sign in on screen counts too), asks for an update
    check, flushes the
-   submission outbox, requests persistent storage, records launch time, builds the Library order in idle time
+   submission outbox, requests persistent storage, records launch time, prepares search keys in idle time
    and, if due, uploads usage statistics.
 4. **Update.** A new publication is staged under its own snapshot key; only missing objects are downloaded
    and verified. The next launch commits it in one IndexedDB transaction. Two unacknowledged boots roll back
@@ -148,7 +153,7 @@ then does it insert the next generation. A rollback republishes an older HTML ob
 | Cache spec | Where |
 | --- | --- |
 | 3 Resource model and headers | `worker/src/index.ts`, `http.ts` (`edgePolicy`), `objects.ts`, `learner-page.ts` |
-| 3.2 Content addressing | `tools/catalog/build-content.mjs`, `tools/release/assemble-release.mjs`, Vite file names |
+| 3.2 Content addressing | `tools/catalog/build-content.mjs`, `tools/release/assemble-release.mjs`, Vite file names and the import check in `tools/release/learner-scripts.mjs` |
 | 4 Manifests | `packages/shared/src/release.ts` |
 | 5 Local storage | `apps/learner/src/lib/storage/db.ts`, `sw/service-worker.ts` |
 | 6 Startup and routing | `sw/service-worker.ts` (`navigate`, `immutable`) |
@@ -170,18 +175,19 @@ then does it insert the next generation. A rollback republishes an older HTML ob
   answer: placement from the top with large steps, smaller ones later, a five-card window a week after the last
   calibration, and the level worked out again from the saved ratings when none is saved.
 - `lib/study/new-card-choice.ts`: which catalog cards come new (decision 0082): a band drawn from a bell on the level
-  (Basic only at that level in the daily plan, decision 0189), then the next card of that band in the learner's own order (shuffled by a hash of the
+  (Basic only when the learner has switched it on, decision 0485), then the next card of that band in the learner's own order (shuffled by a hash of the
   account and card id, priority first, categories spread, decision 0070), the nearest band when one runs out, and
-  general cards only while placing. Voluntary rounds can use other topics and finally basic cards.
+  general cards only while placing. Voluntary rounds can use other topics, never Basic cards while Basic is off.
   Learn 10 more stays available when new cards remain. Only automatic rounds need room
   across the next seven days (0148). `lib/seeded.ts` holds the seeded hash both this and the scheduler use.
 - `lib/study/study.svelte.ts`: one rating writes the card state, the review event and, for a first answer, the level in a
   single transaction, and then chooses again the plan's new cards not yet shown.
   Undo restores the previous state, face and counts. Hiding never creates a review event. It keeps today's
   ratings in order for the scheduler.
-- `lib/study/swipe.ts`: pointer gesture with axis lock, velocity and distance thresholds, return to rest on an ambiguous
-  or reversed drag, act on release through the configured layout on either face.
-  Vertical motion scrolls when the card needs it. Drag frames change only compositor properties and CSS variables.
+- `lib/study/swipe.ts`: one pointer path for touch and mouse, with axis lock, velocity and distance thresholds, a
+  return to rest on an ambiguous or reversed drag, and an action on release through the swipe layout on either face.
+  Drag frames change only the card's transform, opacity and CSS variables; nothing scrolls it (0470). The reading
+  area takes vertical drags only when the text needs to scroll (0424).
 - `lib/study/card-turn.ts`: the coin turn between the faces (decisions 0021, 0059 and 0127, also used by the welcome's
   card through `turnInPlace`), the slide that takes a rated card away, the next card rising in and Undo sliding it
   back (decision 0072), and their Reduce Motion fades.
@@ -205,6 +211,22 @@ flowchart LR
   Selected -->|Yes| Here[Keep the chosen topics]
   Selected -->|No| Other[Look in other topics]
 ```
+
+#### Studying in layers (0423, 0424, 0470)
+
+```mermaid
+flowchart LR
+  Drag[Move the live card] --> Release{Valid release?}
+  Release -->|No| Rest[Same card]
+  Release -->|Yes| Leave[Start exit and save locally]
+  Button[Button or key] --> Leave
+  Leave -->|Failed or declined| Rest
+  Leave -->|Saved| Next[Show the scheduled card, rising from the stack]
+  Next --> Finish[Remove the inert face when its slide ends]
+```
+
+The next card comes up opaque from where the blank card beneath lies (0470). Reduce Motion uses a fade. A late save
+needs no copy of a card that already left.
 
 #### Swipe feedback (0111, 0149, 0342)
 
@@ -233,8 +255,11 @@ flowchart LR
 
 ```text
 Settings › Report an issue ──localStorage──> POST /api/v1/issue-attempts ──> D1 issue_attempts ──> Admin › Health (0150)
+                       Send report ──────> POST /api/v1/issue-reports ───> D1 issue_attempts ──> Admin › Health (0462)
+first of each fault a day ──fault-reports.ts, localStorage──> POST /api/v1/fault-reports ──> D1 fault_reports, 7 days
+                           (stack places, cleaned message, last 20 counters) ──> Admin › Health › Examples (0481)
 
-screens, study, audio, swipe, error categories ──count()──> usage.ts (no messages or stacks)
+screens, study, audio, swipe, error categories ──count()──> usage.ts (no messages or stacks in the day)
 crashes, failed launches, saves, audio, worker ──fault()──┘ (kind, one-word name, place in Fluent's own code, release)
                                              │ every 2 s, or localStorage when the page hides
                                              ▼
@@ -278,8 +303,8 @@ Update rehearsal → base checkout’s local keys → same signed-in phone after
 Pull requests run the first five checks, security and smoke journeys in Chrome and Safari.
 Use [Light between batches and Full before publishing](../operations/deploy.md#testing-between-batches-and-before-release).
 See the [journey inventory](../operations/test-coverage.md) for remaining device checks.
-Full also records the [staging security check](../operations/deploy.md#security-scope-and-cloudflare-waf).
-The job runs separately from the repository scans and has no deployment permissions.
+The [Mac command](../decisions/0488-staging-browser-checks.md) keeps both staging profiles local. Full records the [staging security check](../operations/deploy.md#security-scope-and-cloudflare-waf). [Weekly security](../decisions/0432-weekly-security.md) requires it to pass.
+The job runs separately from the repository scans and has no deployment permissions. The Monday review uses [separate staging sessions](../decisions/0489-weekly-staging-sessions.md) set up with `npm run setup:weekly -- learner` or `npm run setup:weekly -- admin`.
 
 | Command | What it proves |
 | --- | --- |
@@ -317,12 +342,12 @@ The job runs separately from the repository scans and has no deployment permissi
 | `phone-matrix.spec.ts` | The five tabs offline across languages, appearances and phone widths |
 | `sign-in.spec.ts` | Open sign-up, codes (wrong, expired, used, resent), the human check, new account pacing, two addresses per browser, sign-up modes, blocking, signing out |
 | `google-sign-in.spec.ts` | Sign in with Google for a new and an existing account, a busy provider, cancelling, finishing in another browser view, paused sign-up, blocked accounts, the admin, the privacy policy |
-| `study.spec.ts` | Both faces, turning the card, rating by button, swipe and key, touch swipes that start on text, hints, Undo, hiding, failed saves, missed cards returning, end-of-session states |
+| `study.spec.ts` | Both faces, turning the card, rating by button, swipe and key, swipes from text, a tap and reversed or completed drags from Translate, hints, Undo, hiding, failed saves, missed cards returning, end-of-session states |
 | `gestures.spec.ts` | Swipe assignments and reset, what each swipe did, edge swipe back on iPhone, haptics on iPhone and Android |
 | `library.spec.ts` | Order, filters, search, an expression's page, hiding and restoring, personal expressions, sharing with the editor |
 | `progress.spec.ts` | Estimate and its change, scheduled recall, reviews and new cards for Today, 7 and 30 days |
 | `settings.spec.ts` | Appearance, interface language, explanations and Translate, pronunciation, study choices, the Settings list |
-| `audio.spec.ts` | The phone's voice at each speed, recorded clips offline by byte range, offline downloads |
+| `audio.spec.ts` | Installed voices, speed, playback through translation, Undo and navigation, range requests, offline downloads and recovery |
 | `listen.spec.ts` | Listen locked until five expressions were missed, the hands-free playlist hardest first, moving between expressions, passes that start again, Resume and Start from the beginning, new misses joining, the wait, languages without recordings, refused recordings, offline |
 | `data.spec.ts` | Offline study, library and progress; the offline sign-in message; backup across phones and its refusals |
 | `account-progress.spec.ts` | Progress saved in the account: a D1 copy and checkpoint without the old phone, a new phone gets the answers, hidden cards, expressions and notes; Undo across phones; Save automatically off sends nothing; offline; a session that ended; a slow account |
@@ -333,9 +358,9 @@ The job runs separately from the repository scans and has no deployment permissi
 | `admin.spec.ts` | Console sign-in, owner alert switch and notification worker, sign-up controls, High load mode and daily cap, people (block, invite, roles), catalog, releases |
 | `support.spec.ts` | Ko-fi webhook checks and privacy, the Support card, the Support line and its note in Settings |
 | `invitations.spec.ts` | Join by link or code, show and share saved codes offline, manage grants and seats in Admin |
-| `share.spec.ts` | Settings › About: Share Fluent and its copy fallback, Report an issue on GitHub; the one-time invitation after a strong day |
+| `share.spec.ts` | Settings › About: Share Fluent and its copy fallback, a private issue report in Fluent and retry after losing its receipt; the one-time invitation after a strong day |
 | `accessibility.spec.ts` | axe-core WCAG 2.2 A and AA on every screen, sheet and guide, Day, Night and 320 pt, and the admin console |
-| `layout.spec.ts` | No sideways overflow on any screen at 320 pt, text growth and reflow at 200% and 300% |
+| `layout.spec.ts` | No sideways overflow on any screen at 320 pt, late translation above Restore, text growth and reflow at 200% and 300% |
 | `link-preview.spec.ts` | Preview languages, cache validation, absolute addresses, localized images, `robots.txt`, and phones never downloading the image |
 
 Not covered in a browser: waiting for Wi-Fi before a full download (the service worker reads the connection
@@ -476,17 +501,20 @@ The unit check reads learner components, including screens loaded on demand.
 R280 to R283 measure the result in both browsers. R319 to R321 cover live size changes, including
 when no fitted control is mounted (0312).
 
-#### Example emphasis (0223)
+#### Example emphasis (0223, 0461)
 
 ```mermaid
 flowchart LR
-  Catalog[English example] --> Match[Deferred expression matcher]
+  Catalog[English example with final punctuation] --> Match[Match at build time]
   Match -->|No direct match| Alternate[Alternate catalog wording]
-  Match --> Answer[Original text with emphasis]
-  Alternate --> Answer
+  Match -->|Match| Bounds[Save the start and end in the catalog]
+  Alternate -->|Match| Bounds
+  Alternate -->|No match| Stop[Stop the build]
+  Bounds --> Answer[Split the sentence on the phone]
   Answer --> Study
   Answer --> Listen
   Answer --> Library
+  Answer --> Pronunciation
 ```
 
 ### Library, downloads and Listen
@@ -574,7 +602,7 @@ flowchart LR
   Queue --> Cache
 ```
 
-#### Pronunciation (0059, 0169, 0337)
+#### Pronunciation (0059, 0169, 0337, 0457)
 
 ```mermaid
 flowchart LR
@@ -582,7 +610,12 @@ flowchart LR
   Meaning[Study meaning] --> Shown{English?}
   Shown -->|Yes| Play
   Shown -->|No| Quiet[Keep preference for later]
-  Play --> Clip[Recording or device voice]
+  Play --> Clip{Indexed recording?}
+  Clip -->|Yes| Recording[Play recording]
+  Clip -->|No| Voice{Local US English voice?}
+  Voice -->|Yes| Speak[Read this line on the phone]
+  Voice -->|No| Install[On tap, suggest installing a voice]
+  Recording -->|Missing offline| Connect[On tap, suggest reconnecting]
 ```
 
 #### Audio checks between Listen passes (0258)

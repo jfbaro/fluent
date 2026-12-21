@@ -30,6 +30,7 @@ import {
   recordedCards,
   saveMisses,
   traceMedia,
+  playingSelection,
   watchWavEnd
 } from '../support/listen.ts';
 import { expect, test } from './fixtures.ts';
@@ -95,6 +96,11 @@ async function openListen(page: Page, n = 5): Promise<string[]> {
   return ids;
 }
 
+// The player shows the current position, even after a jump or a restart.
+function positionOf(page: Page, number: number) {
+  return page.locator('.position', { hasText: `Expression ${number} of 12` });
+}
+
 /** Listen's first screen names the expression the pass stopped on and its place (decision 0187) */
 async function pausedOn(page: Page, place: string, term?: string): Promise<void> {
   await expect(page.locator('.paused')).toHaveText('Paused on');
@@ -108,8 +114,8 @@ async function pausedOn(page: Page, place: string, term?: string): Promise<void>
 
 /** Shortest wait, so a test hears a whole expression in a few seconds */
 async function shortWait(page: Page): Promise<void> {
-  await page.getByRole('radio', { name: '5 s', exact: true }).click();
-  await settingsSaved(page, { listenThink: 5 });
+  await page.getByRole('radio', { name: '2 s', exact: true }).click();
+  await settingsSaved(page, { listenThink: 2 });
 }
 
 test.describe('unlocking', () => {
@@ -152,6 +158,48 @@ test.describe('unlocking', () => {
 });
 
 test.describe('playing', () => {
+  test(
+    'jumping ahead shows a place in the list without claiming the skipped expressions were played (R415)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await openListen(page);
+      await page.getByRole('button', { name: 'Play my list' }).click();
+      await page.getByRole('button', { name: 'Skip intro' }).click();
+      await pauseOnPlayer(page);
+      const list = page.getByRole('button', { name: 'Listening list' });
+      await list.click();
+      const sheet = page.getByRole('dialog');
+      await sheet.getByRole('listitem').nth(8).getByRole('button').click();
+      await expect(page.locator('.position')).toHaveText('Expression 9 of 12');
+      await list.click();
+      await expect(sheet.getByRole('button', { name: /Played/ })).toHaveCount(0);
+      await expect(sheet.getByRole('listitem').nth(4).locator('svg')).toHaveCount(0);
+      await expect(sheet.locator('[aria-current="true"]')).toContainText('9');
+      await page.keyboard.press('Escape');
+      await page.getByRole('button', { name: /^(Back|Pause and go back)$/ }).click();
+      await pausedOn(page, 'Expression 9 of 12');
+    }
+  );
+
+  test('a new listener has a five-second pause and can keep a two-second pause after reopening', async ({
+    learner: { page }
+  }) => {
+    await openListen(page);
+    const choices = page.getByRole('radiogroup', { name: 'Time to think' });
+    await expect(choices.getByRole('radio')).toHaveCount(3);
+    for (const [index, name] of ['2 s', '5 s', '10 s'].entries())
+      await expect(choices.getByRole('radio').nth(index)).toHaveAccessibleName(name);
+    await expect(choices.getByRole('radio', { checked: true })).toHaveAccessibleName('5 s');
+    await choices.getByRole('radio', { name: '2 s', exact: true }).click();
+    await settingsSaved(page, { listenThink: 2 });
+    await page.reload();
+    await expect(choices.getByRole('radio', { checked: true })).toHaveAccessibleName('2 s');
+    await page.getByRole('button', { name: 'Play my list' }).click();
+    await page.getByRole('button', { name: 'Skip intro' }).click();
+    await expect(page.getByText(/^Meaning in [12]\u00a0s$/)).toBeVisible();
+    await expect(page.locator('.meaning')).toBeVisible();
+  });
+
   test('plays the list hands-free: expression, a wait, the meaning, then the next @smoke', async ({
     learner: { page }
   }) => {
@@ -162,7 +210,7 @@ test.describe('playing', () => {
     await expect(page.getByText('Introduction')).toBeVisible();
     await page.getByRole('button', { name: 'Skip intro' }).click();
 
-    await expect(page.getByText('1 of 12 expressions')).toBeVisible();
+    await expect(positionOf(page, 1)).toBeVisible();
     const first = (await page.locator('.hero').textContent())!.trim();
     // The answer is not on the page while the learner recalls it, not even for screen readers.
     await expect(page.getByText(/^Meaning in [1-5]\u00a0s$/)).toBeVisible({ timeout: 10_000 });
@@ -172,7 +220,7 @@ test.describe('playing', () => {
     await expect(page.locator('.example')).toBeVisible();
 
     // The next expression starts by itself once this one has played.
-    await expect(page.getByText('2 of 12 expressions')).toBeVisible({ timeout: 15_000 });
+    await expect(positionOf(page, 2)).toBeVisible({ timeout: 15_000 });
     await expect(page.locator('.hero')).not.toHaveText(first);
   });
 
@@ -207,7 +255,7 @@ test.describe('playing', () => {
       await expect(page.getByText('Introduction')).toBeVisible();
       await expect.poll(async () => (await nowPlaying())?.title).toBe('Listen');
       await page.getByRole('button', { name: 'Skip intro' }).click();
-      await expect(page.getByText('1 of 12 expressions')).toBeVisible();
+      await expect(positionOf(page, 1)).toBeVisible();
       const first = (await page.locator('.hero').textContent())!.trim();
       await expect.poll(async () => (await nowPlaying())?.title).toBe(first);
       expect(await nowPlaying()).toMatchObject({ artist: 'Fluent', album: 'Listen' });
@@ -236,7 +284,7 @@ test.describe('playing', () => {
 
       // Next names the next expression there too
       await page.getByRole('button', { name: 'Next expression' }).click();
-      await expect(page.getByText('2 of 12 expressions')).toBeVisible();
+      await expect(positionOf(page, 2)).toBeVisible();
       const second = (await page.locator('.hero').textContent())!.trim();
       await expect.poll(async () => (await nowPlaying())?.title).toBe(second);
     }
@@ -245,38 +293,48 @@ test.describe('playing', () => {
   test(
     'Previous, Next, the list sheet and Pause move between expressions (R223)',
     { tag: '@regression' },
-    async ({ learner: { page } }) => {
+    async ({ learner: { page }, browserName, consoleErrors }) => {
+      const checkEnd = watchWavEnd(page, browserName);
       await openListen(page);
       await page.getByRole('button', { name: 'Play my list' }).click();
       await page.getByRole('button', { name: 'Skip intro' }).click();
-      await expect(page.getByText('1 of 12 expressions')).toBeVisible();
+      await expect(positionOf(page, 1)).toBeVisible();
+      await page.waitForFunction(playingSelection);
+      await checkEnd(consoleErrors);
 
       await pauseOnPlayer(page);
       await expect(page).toHaveURL(/\/listen\/player$/);
       await page.getByRole('button', { name: 'Next expression' }).click();
-      await expect(page.getByText('2 of 12 expressions')).toBeVisible();
+      await expect(positionOf(page, 2)).toBeVisible();
       // Paused stays paused.
       await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
       await page.getByRole('button', { name: 'Previous expression' }).click();
-      await expect(page.getByText('1 of 12 expressions')).toBeVisible();
+      await expect(positionOf(page, 1)).toBeVisible();
+
+      // Previous keeps the selection paused. Prove that this exact recording plays (0258).
+      await page.getByRole('button', { name: 'Play', exact: true }).click();
+      await page.waitForFunction(playingSelection);
+      await expect(positionOf(page, 1)).toBeVisible();
+      await checkEnd(consoleErrors);
+      await pauseOnPlayer(page);
 
       await page.getByRole('button', { name: 'Listening list' }).click();
       const sheet = page.getByRole('dialog');
       await expect(sheet.getByRole('listitem')).toHaveCount(12);
       await expect(sheet.locator('[aria-current="true"]')).toContainText('1');
       await sheet.getByRole('listitem').nth(11).getByRole('button').click();
-      await expect(page.getByText('12 of 12 expressions')).toBeVisible();
+      await expect(positionOf(page, 12)).toBeVisible();
 
-      // The expressions before the one playing are marked as played in this pass.
+      // The expressions before the one playing are shown in secondary text.
       await page.getByRole('button', { name: 'Listening list' }).click();
-      await expect(sheet.locator('.played')).toHaveCount(11);
+      await expect(sheet.locator('.earlier')).toHaveCount(11);
       await page.keyboard.press('Escape');
 
       // Next on the last expression starts the next pass at once: the list never ends (decision 0071).
       await page.getByRole('button', { name: 'Next expression' }).click();
-      await expect(page.getByText(/^(Introduction|1 of 12 expressions)$/)).toBeVisible();
+      await expect(page.getByText(/^(Introduction|Expression 1 of\s12)$/)).toBeVisible();
       await page.getByRole('button', { name: 'Listening list' }).click();
-      await expect(sheet.locator('.played')).toHaveCount(0);
+      await expect(sheet.locator('.earlier')).toHaveCount(0);
       // Counted (decision 0064): one pass started by the learner and one played to its end.
       await expect.poll(() => localCount(page, 'listen.finished')).toBe(1);
       expect(await localCount(page, 'listen.started')).toBe(1);
@@ -293,43 +351,50 @@ test.describe('playing', () => {
     await shortWait(page);
     await page.getByRole('button', { name: 'Play my list' }).click();
     await page.getByRole('button', { name: 'Skip intro' }).click();
-    await expect(page.getByText('1 of 12 expressions')).toBeVisible();
+    await expect(positionOf(page, 1)).toBeVisible();
     await page.getByRole('button', { name: 'Listening list' }).click();
     await page.getByRole('dialog').getByRole('listitem').nth(11).getByRole('button').click();
-    await expect(page.getByText('12 of 12 expressions')).toBeVisible();
+    await expect(positionOf(page, 12)).toBeVisible();
     // The last expression, how many were heard and the finish sound play, then the next pass begins.
-    await expect(page.getByText('1 of 12 expressions')).toBeVisible({ timeout: 40_000 });
+    await expect(positionOf(page, 1)).toBeVisible({ timeout: 40_000 });
     await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
     expect(await localCount(page, 'listen.finished')).toBe(1);
     await checkEnd(consoleErrors);
     // The missed expressions were heard in the last pass: they now wait in the catalog like the rest, not first.
-    await page.getByRole('button', { name: 'Back' }).click();
+    await page.getByRole('button', { name: /^(Back|Pause and go back)$/ }).click();
     await expect(page.getByText('No missed expressions to review. Continue with your topics.')).toBeVisible();
     await expect(page.getByText(/^12 expressions\s· /)).toBeVisible();
   });
 
-  test('plays every expression missed lately, hardest first, more than ten of them', async ({ learner: { page } }) => {
-    const ids = await recordedCards(page);
-    expect(ids.length).toBe(12);
-    await saveMisses(page, ids);
-    // Missed on two days, the first card is the hardest; of the rest, the latest miss comes first.
-    await saveMisses(page, ids.slice(0, 1), 2);
-    await page.reload();
-    await page.waitForSelector('article.card');
-    await openTab(page, 'Listen');
-    await expect(page.getByText(/^12 expressions\s· /)).toBeVisible();
-    await expect(page.getByText('12 missed expressions play first.')).toBeVisible();
-    await page.getByRole('button', { name: 'Play my list' }).click();
-    await page.getByRole('button', { name: 'Skip intro' }).click();
-    await expect(page.getByText('1 of 12 expressions')).toBeVisible();
-    const terms = await cardTerms(page, [ids[0]!, ids[11]!, ids[10]!]);
-    await expect(page.locator('.hero')).toHaveText(terms[0]!);
-    await page.getByRole('button', { name: 'Listening list' }).click();
-    const rows = page.getByRole('dialog').getByRole('listitem');
-    await expect(rows).toHaveCount(12);
-    await expect(rows.nth(1)).toContainText(terms[1]!);
-    await expect(rows.nth(2)).toContainText(terms[2]!);
-  });
+  test(
+    'plays all twelve recent misses with the hardest compound first (R426)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      const ids = await recordedCards(page);
+      expect(ids.length).toBe(12);
+      const terms = await cardTerms(page, ids);
+      const hardest = terms.indexOf('cutting‑edge');
+      expect(hardest).toBeGreaterThanOrEqual(0);
+      await saveMisses(page, ids);
+      // Miss the compound twice, wherever it sits in the catalog. The other misses follow, newest first.
+      await saveMisses(page, [ids[hardest]!], 2);
+      await page.reload();
+      await page.waitForSelector('article.card');
+      await openTab(page, 'Listen');
+      await expect(page.getByText(/^12 expressions\s· /)).toBeVisible();
+      await expect(page.getByText('12 missed expressions play first.')).toBeVisible();
+      await page.getByRole('button', { name: 'Play my list' }).click();
+      await page.getByRole('button', { name: 'Skip intro' }).click();
+      await expect(positionOf(page, 1)).toBeVisible();
+      await expect(page.locator('.hero')).toHaveText(terms[hardest]!);
+      await page.getByRole('button', { name: 'Listening list' }).click();
+      const rows = page.getByRole('dialog').getByRole('listitem');
+      await expect(rows).toHaveCount(12);
+      const others = terms.filter((_, index) => index !== hardest).reverse();
+      await expect(rows.nth(1)).toContainText(others[0]!);
+      await expect(rows.nth(2)).toContainText(others[1]!);
+    }
+  );
 
   test(
     'the two Listen menus show only three values and one checkmark (R227)',
@@ -342,7 +407,7 @@ test.describe('playing', () => {
       await expect(page.locator('.hero')).toBeVisible();
       await pauseOnPlayer(page);
       for (const [name, choices, current] of [
-        ['10 s to think', ['5 s', '10 s', '15 s'], '10 s'],
+        ['5 s to think', ['2 s', '5 s', '10 s'], '5 s'],
         ['Speed 1×', ['0.5×', '0.75×', '1×'], '1×']
       ] as const) {
         const control = page.getByRole('button', { name, exact: true });
@@ -410,13 +475,13 @@ test.describe('playing', () => {
     await openListen(page);
     await page.getByRole('button', { name: 'Play my list' }).click();
     await page.getByRole('button', { name: 'Skip intro' }).click();
-    await expect(page.getByText('1 of 12 expressions')).toBeVisible();
-    await page.getByRole('button', { name: '10 s to think' }).click();
+    await expect(positionOf(page, 1)).toBeVisible();
+    await page.getByRole('button', { name: '5 s to think' }).click();
     const sheet = page.getByRole('menu');
-    await sheet.getByRole('menuitemradio', { name: '15 s' }).click();
-    await expect(page.getByText('From the next expression')).toBeVisible();
-    await page.getByRole('button', { name: '15 s to think' }).click();
     await sheet.getByRole('menuitemradio', { name: '10 s' }).click();
+    await expect(page.getByText('From the next expression')).toBeVisible();
+    await page.getByRole('button', { name: '10 s to think' }).click();
+    await sheet.getByRole('menuitemradio', { name: '5 s' }).click();
     await expect(page.getByText('From the next expression')).toHaveCount(0);
   });
 
@@ -429,7 +494,7 @@ test.describe('playing', () => {
       await openListen(page);
       await page.getByRole('button', { name: 'Play my list' }).click();
       await page.getByRole('button', { name: 'Skip intro' }).click();
-      await expect(page.getByText('1 of 12 expressions')).toBeVisible();
+      await expect(positionOf(page, 1)).toBeVisible();
 
       await page.getByRole('button', { name: 'Speed 1×' }).click();
       const sheet = page.getByRole('menu', { name: 'Playback speed' });
@@ -442,15 +507,15 @@ test.describe('playing', () => {
       await expect(page.getByRole('menu')).toHaveCount(0);
       await expect(page).toHaveURL(/\/listen\/player$/);
 
-      await page.getByRole('button', { name: '10 s to think' }).click();
+      await page.getByRole('button', { name: '5 s to think' }).click();
       const wait = page.getByRole('menu', { name: 'Time to think' });
-      await expect(wait.getByRole('menuitemradio', { name: '15 s', exact: true })).toBeVisible();
+      await expect(wait.getByRole('menuitemradio', { name: '10 s', exact: true })).toBeVisible();
       await expect(wait.getByText('Playback speed')).toHaveCount(0);
       await expect(wait.getByRole('menuitem')).toHaveCount(0);
       await wait.getByRole('menuitemradio', { checked: true }).tap();
-      await expect(page.getByRole('button', { name: '10 s to think' })).toBeFocused();
+      await expect(page.getByRole('button', { name: '5 s to think' })).toBeFocused();
       await expect(page.getByRole('menu')).toHaveCount(0);
-      await expect(page.getByText('1 of 12 expressions')).toBeVisible();
+      await expect(positionOf(page, 1)).toBeVisible();
     }
   );
 
@@ -461,7 +526,7 @@ test.describe('playing', () => {
       await openListen(page);
       await page.getByRole('button', { name: 'Play my list' }).click();
       await page.getByRole('button', { name: 'Skip intro' }).click();
-      await expect(page.getByText('1 of 12 expressions')).toBeVisible();
+      await expect(positionOf(page, 1)).toBeVisible();
       // In the ten-second wait of the first expression, well before the next one
       await expect(page.getByText(/^Meaning in ([5-9]|10)\u00a0s$/)).toBeVisible({ timeout: 10_000 });
       expect(await playbackRate(page)).toBe(1);
@@ -472,7 +537,7 @@ test.describe('playing', () => {
       await expect(page.getByText('From the next expression')).toHaveCount(0);
       await expect(sheet).toHaveCount(0);
       // Still the same expression, still in its wait, still playing
-      await expect(page.getByText('1 of 12 expressions')).toBeVisible();
+      await expect(positionOf(page, 1)).toBeVisible();
       await expect(page.getByText(/^Meaning in \d+\u00a0s$/)).toBeVisible();
       await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
       // Paused, a new speed applies too, and it stays paused.
@@ -482,7 +547,7 @@ test.describe('playing', () => {
       await expect.poll(() => playbackRate(page), { timeout: 2_000 }).toBe(1);
       await expect(sheet).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
-      await expect(page.getByText('1 of 12 expressions')).toBeVisible();
+      await expect(positionOf(page, 1)).toBeVisible();
     }
   );
 
@@ -497,7 +562,7 @@ test.describe('playing', () => {
     await shortWait(page);
     await page.getByRole('button', { name: 'Play my list' }).click();
     await page.getByRole('button', { name: 'Skip intro' }).click();
-    await expect(page.getByText('1 of 12 expressions')).toBeVisible();
+    await expect(positionOf(page, 1)).toBeVisible();
     const playing = (await page.locator('.hero').textContent())!.trim();
     const rows = page.getByRole('dialog').getByRole('listitem');
     const terms = async () => {
@@ -525,12 +590,12 @@ test.describe('playing', () => {
     expect([...shuffled].sort()).toEqual([...hardestFirst].sort());
     // The next expression is the first of the new order.
     await page.getByRole('button', { name: 'Hear meaning now' }).click({ timeout: 10_000 });
-    await expect(page.getByText('2 of 12 expressions')).toBeVisible({ timeout: 15_000 });
+    await expect(positionOf(page, 2)).toBeVisible({ timeout: 15_000 });
     await expect(page.locator('.hero')).toHaveText(shuffled[1]!);
     await expect(note).toHaveText('');
 
     // The choices have left Listen's screen (decision 0144); Settings › Listen shows the same one.
-    await page.getByRole('button', { name: 'Back' }).click();
+    await page.getByRole('button', { name: /^(Back|Pause and go back)$/ }).click();
     await expect(page.getByRole('radio', { name: 'Shuffle' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Listening settings' }).click();
     await expect(page).toHaveURL(/\/settings\/listen$/);
@@ -538,18 +603,26 @@ test.describe('playing', () => {
     await expect(page.getByRole('radio', { name: 'Shuffle' })).toBeChecked();
     await page.getByRole('radio', { name: 'Hardest first' }).click();
     await settingsSaved(page, { listenShuffle: false });
-    await page.getByRole('button', { name: 'Back' }).click();
+    await page.getByRole('button', { name: /^(Back|Pause and go back)$/ }).click();
     await page.getByRole('button', { name: 'Resume' }).click();
     await expect(shuffle).toHaveAttribute('aria-pressed', 'false');
   });
 
-  test('Shuffle on the last missed expression says there is nothing left to shuffle', async ({ learner: { page } }) => {
+  test('Shuffle on the last missed expression says there is nothing left to shuffle', async ({
+    learner: { page },
+    browserName,
+    consoleErrors
+  }) => {
+    const checkEnd = watchWavEnd(page, browserName);
     await openListen(page);
     await page.getByRole('button', { name: 'Play my list' }).click();
     await page.getByRole('button', { name: 'Skip intro' }).click();
     for (const n of [2, 3, 4, 5]) {
       await page.getByRole('button', { name: 'Next expression' }).click();
-      await expect(page.getByText(`${n} of 12 expressions`)).toBeVisible();
+      await expect(positionOf(page, n)).toBeVisible();
+      // The position can precede playback. Verify the same recording before leaving it (0258).
+      await page.waitForFunction(playingSelection);
+      await checkEnd(consoleErrors);
     }
     await page.getByRole('button', { name: 'Shuffle missed expressions' }).click();
     await settingsSaved(page, { listenShuffle: true });
@@ -563,14 +636,14 @@ test.describe('playing', () => {
     await page.getByRole('button', { name: 'Play my list' }).click();
     await page.getByRole('button', { name: 'Skip intro' }).click();
     await page.getByRole('button', { name: 'Next expression' }).click();
-    await expect(page.getByText('2 of 12 expressions')).toBeVisible();
+    await expect(positionOf(page, 2)).toBeVisible();
     const playing = (await page.locator('.hero').textContent())!.trim();
     // Back says that it pauses while the list plays
     await page.getByRole('button', { name: 'Pause and go back' }).click();
     await expect(page).toHaveURL(/\/listen$/);
     await pausedOn(page, 'Expression 2 of 12', playing);
     await page.getByRole('button', { name: 'Resume' }).click();
-    await expect(page.getByText('2 of 12 expressions')).toBeVisible();
+    await expect(positionOf(page, 2)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
   });
 
@@ -584,10 +657,10 @@ test.describe('playing', () => {
       await expect(page.getByText('Change these choices in Settings › Listen.')).toBeVisible();
       await page.getByRole('button', { name: 'Play my list' }).click();
       await page.getByRole('button', { name: 'Skip intro' }).click();
-      await page.getByRole('button', { name: 'Back' }).click();
+      await page.getByRole('button', { name: /^(Back|Pause and go back)$/ }).click();
       // Returning: where it stopped and Resume, no choices
       // The total stays with “of” on a narrow phone (0187). A regex sees the original no-break space.
-      await expect(page.getByText(/^Expression \d+ of\u00a012$/)).toBeVisible();
+      await expect(page.locator('.resume').getByText(/^Expression \d+ of\u00a012$/)).toBeVisible();
       await expect(page.getByRole('progressbar')).toBeVisible();
       await expect(page.getByRole('radiogroup')).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
@@ -595,9 +668,9 @@ test.describe('playing', () => {
       await page.getByRole('button', { name: 'Listening settings' }).click();
       await expect(page).toHaveURL(/\/settings\/listen$/);
       await expect(page.getByRole('heading', { name: 'Listening settings' })).toBeVisible();
-      await page.getByRole('radio', { name: '15 s', exact: true }).click();
-      await settingsSaved(page, { listenThink: 15 });
-      await page.getByRole('button', { name: 'Back' }).click();
+      await page.getByRole('radio', { name: '10 s', exact: true }).click();
+      await settingsSaved(page, { listenThink: 10 });
+      await page.getByRole('button', { name: /^(Back|Pause and go back)$/ }).click();
       await expect(page).toHaveURL(/\/listen$/);
       await page.getByRole('button', { name: 'Resume' }).click();
       await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
@@ -627,13 +700,13 @@ test.describe('playing', () => {
       await openListen(page);
       await page.getByRole('button', { name: 'Play my list' }).click();
       await page.getByRole('button', { name: 'Skip intro' }).click();
-      await expect(page.getByText('1 of 12 expressions')).toBeVisible();
+      await expect(positionOf(page, 1)).toBeVisible();
       for (let n = 2; n <= 5; n++) {
         await page.getByRole('button', { name: 'Next expression' }).click();
-        await expect(page.getByText(n + ' of 12 expressions')).toBeVisible();
+        await expect(positionOf(page, n)).toBeVisible();
       }
       await page.getByRole('button', { name: 'Pause and go back', exact: true }).click();
-      const position = page.getByText('Expression 5 of 12');
+      const position = page.locator('.resume .fact', { hasText: 'Expression 5 of 12' });
       await expect(position).toBeVisible();
       await page.evaluate(() => {
         HTMLMediaElement.prototype.play = async () => {
@@ -642,15 +715,15 @@ test.describe('playing', () => {
       });
       await page.getByRole('button', { name: 'Start from the beginning' }).click();
       await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
-      await page.getByRole('button', { name: 'Back', exact: true }).click();
+      await page.getByRole('button', { name: /^(Back|Pause and go back)$/ }).click();
       await expect(position).toBeVisible({ timeout: 3000 });
       await page.reload();
       await expect(position).toBeVisible();
       await page.getByRole('button', { name: 'Start from the beginning' }).click();
       await page.getByRole('button', { name: 'Skip intro' }).click();
-      await expect(page.getByText('1 of 12 expressions')).toBeVisible();
+      await expect(positionOf(page, 1)).toBeVisible();
       await page.goto('/listen');
-      await expect(page.getByText('Expression 1 of 12')).toBeVisible();
+      await pausedOn(page, 'Expression 1 of 12');
     }
   );
 
@@ -658,18 +731,18 @@ test.describe('playing', () => {
     await openListen(page);
     await page.getByRole('button', { name: 'Play my list' }).click();
     await page.getByRole('button', { name: 'Skip intro' }).click();
-    await expect(page.getByText('1 of 12 expressions')).toBeVisible();
+    await expect(positionOf(page, 1)).toBeVisible();
     const first = (await page.locator('.hero').textContent())!.trim();
     await page.getByRole('button', { name: 'Next expression' }).click();
     await page.getByRole('button', { name: 'Next expression' }).click();
-    await expect(page.getByText('3 of 12 expressions')).toBeVisible();
-    await page.getByRole('button', { name: 'Back' }).click();
+    await expect(positionOf(page, 3)).toBeVisible();
+    await page.getByRole('button', { name: /^(Back|Pause and go back)$/ }).click();
     await pausedOn(page, 'Expression 3 of 12');
 
     await page.getByRole('button', { name: 'Start from the beginning' }).click();
     await expect(page).toHaveURL(/\/listen\/player$/);
     await page.getByRole('button', { name: 'Skip intro' }).click();
-    await expect(page.getByText('1 of 12 expressions')).toBeVisible();
+    await expect(positionOf(page, 1)).toBeVisible();
     await expect(page.locator('.hero')).toHaveText(first);
     // Counted (decision 0064): two passes started by the learner.
     await expect.poll(() => localCount(page, 'listen.started')).toBe(2);
@@ -681,9 +754,9 @@ test.describe('playing', () => {
     const ids = await openListen(page);
     await page.getByRole('button', { name: 'Play my list' }).click();
     await page.getByRole('button', { name: 'Skip intro' }).click();
-    await expect(page.getByText('1 of 12 expressions')).toBeVisible();
+    await expect(positionOf(page, 1)).toBeVisible();
     await page.getByRole('button', { name: 'Next expression' }).click();
-    await expect(page.getByText('2 of 12 expressions')).toBeVisible();
+    await expect(positionOf(page, 2)).toBeVisible();
     const playing = (await page.locator('.hero').textContent())!.trim();
     await page.getByRole('button', { name: 'Pause', exact: true }).click();
 
@@ -698,7 +771,7 @@ test.describe('playing', () => {
     await expect(page.getByText('7 missed expressions play first.')).toBeVisible();
     await pausedOn(page, 'Expression 2 of 12', playing);
     await page.getByRole('button', { name: 'Resume' }).click();
-    await expect(page.getByText('2 of 12 expressions')).toBeVisible();
+    await expect(positionOf(page, 2)).toBeVisible();
     await expect(page.locator('.hero')).toHaveText(playing);
     await page.getByRole('button', { name: 'Listening list' }).click();
     const rows = page.getByRole('dialog').getByRole('listitem');
@@ -743,7 +816,7 @@ test.describe('languages and recordings', () => {
         await english.click();
         await page.getByRole('button', { name: 'Reprendre', exact: true }).click();
         await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
-        await expect(page.getByText('Expression 1 sur 12')).toBeVisible();
+        await expect(page.locator('.position', { hasText: 'Expression 1 sur 12' })).toBeVisible();
         await settingsSaved(page, { interface: 'fr', explanations: 'fr' });
       } finally {
         await context.setOffline(false);
@@ -983,7 +1056,7 @@ test.describe('a recording the phone refuses', () => {
         'still paused once it loaded'
       ).toBeVisible();
       await page.getByRole('button', { name: 'Next expression' }).click();
-      await expect(page.getByText('2 of 12 expressions')).toBeVisible();
+      await expect(positionOf(page, 2)).toBeVisible();
       await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
     }
   );
@@ -1014,10 +1087,10 @@ test.describe('a recording the phone ends at once', () => {
       await fail(1, 'end');
       await page.getByRole('button', { name: 'Play my list' }).click();
       await page.getByRole('button', { name: 'Skip intro' }).click();
-      await expect(page.getByText('1 of 12 expressions')).toBeVisible();
+      await expect(positionOf(page, 1)).toBeVisible();
       await expect(page.getByRole('button', { name: 'Hear meaning now' })).toBeVisible({ timeout: 10_000 });
       await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
-      await expect(page.getByText('1 of 12 expressions'), 'still on the expression it stopped in').toBeVisible();
+      await expect(positionOf(page, 1), 'still on the expression it stopped in').toBeVisible();
     }
   );
 
@@ -1069,7 +1142,7 @@ test.describe('offline', () => {
     await page.getByRole('button', { name: 'Play my list' }).click();
     await page.getByRole('button', { name: 'Skip intro' }).click();
     await page.getByRole('button', { name: 'Next expression' }).click();
-    await expect(page.getByText('2 of 12 expressions')).toBeVisible();
+    await expect(positionOf(page, 2)).toBeVisible();
     await page.getByRole('button', { name: 'Pause', exact: true }).click();
 
     // Opened again from the Home Screen, with no network.
@@ -1080,7 +1153,7 @@ test.describe('offline', () => {
     await pausedOn(page, 'Expression 2 of 12');
     await page.getByRole('button', { name: 'Resume' }).click();
     await expect(page).toHaveURL(/\/listen\/player$/);
-    await expect(page.getByText('2 of 12 expressions')).toBeVisible();
+    await expect(positionOf(page, 2)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
     await context.setOffline(false);
     // Counted (decision 0064): the list resumed from its saved place.
@@ -1110,7 +1183,7 @@ test.describe('privacy', () => {
     await page.getByRole('button', { name: 'Skip intro' }).click();
     await page.getByRole('button', { name: 'Hear meaning now' }).click({ timeout: 15_000 });
     await page.getByRole('button', { name: 'Next expression' }).click();
-    await page.getByRole('button', { name: 'Back' }).click();
+    await page.getByRole('button', { name: /^(Back|Pause and go back)$/ }).click();
     await expect(page).toHaveURL(/\/listen$/);
     await screenSettled(page);
     await openTab(page, 'Study');
@@ -1122,15 +1195,26 @@ test.describe('privacy', () => {
     expect(requests.filter((r) => ids.some((id) => r.line.includes(id) || r.body.includes(id)))).toEqual([]);
     const posts = requests.filter((r) => !r.line.startsWith('GET '));
     expect(posts.map((r) => r.line).filter((l) => l !== 'POST /api/v1/usage')).toEqual([]);
-    // listenStartMs is Listen's one timing, a single number a start (decision 0128)
-    const ownCounters = /"(listen\.[a-zA-Z]+|setting\.listen[a-zA-Z]+|listenStartMs)"/g;
+    // listenStartMs is Listen's one timing, a single number a start (decision 0128). Hot spots (decision 0483) name
+    // only the moves into and out of Listen and the tab that opened it, never anything inside it.
+    const hotSpot = String.raw`path\.[a-z-]+\.listen|path\.listen\.[a-z-]+|tap\.[a-z-]+\.tab-listen`;
+    const hotSpots = new RegExp(`^(${hotSpot})$`);
+    const ownCounters = new RegExp(
+      String.raw`"(listen\.[a-zA-Z]+|setting\.listen[a-zA-Z]+|listenStartMs|${hotSpot})"`,
+      'g'
+    );
     expect(posts.filter((r) => /listen/i.test(r.body.replace(ownCounters, '')))).toEqual([]);
     // Counts reach the phone's usage store within two seconds.
     await page.waitForTimeout(2_500);
     const days = await idbAll<{ data: { counters: Record<string, number> } }>(page, 'fluent-usage', 'days');
     const counted = [...new Set(days.flatMap((d) => Object.keys(d.data.counters)))];
     expect(counted).toContain('screen.study');
-    expect(counted.filter((k) => /listen/i.test(k)).sort()).toEqual([
+    expect(counted.filter((k) => hotSpots.test(k)).sort()).toEqual([
+      'path.listen.study',
+      'path.study.listen',
+      'tap.study.tab-listen'
+    ]);
+    expect(counted.filter((k) => /listen/i.test(k) && !hotSpots.test(k)).sort()).toEqual([
       'listen.opened',
       'listen.playMs',
       'listen.started',
@@ -1245,7 +1329,7 @@ test(
     await openListen(page);
     await page.getByRole('button', { name: 'Play my list' }).click();
     await page.getByRole('button', { name: 'Skip intro' }).click();
-    await expect(page.getByText('1 of 12 expressions')).toBeVisible();
+    await expect(positionOf(page, 1)).toBeVisible();
     const watch = async (leave = false) => {
       // The displayed position moves before the recording has started, especially after Skip intro.
       await page.waitForFunction(() => {
@@ -1284,7 +1368,7 @@ test(
     };
     const handoff = await watch();
     await page.getByRole('button', { name: 'Next expression' }).click();
-    await expect(page.getByText('2 of 12 expressions')).toBeVisible();
+    await expect(positionOf(page, 2)).toBeVisible();
     await expect.poll(() => handoff.jsonValue()).toEqual(expect.arrayContaining(['ready', 'released']));
     // Let go of only once the new recording has loaded or was refused
     expect(['ready', 'refused']).toContain((await handoff.jsonValue())[0]);

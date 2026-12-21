@@ -9,16 +9,15 @@ export function dayKey(ms: number): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-/** The first millisecond of the local day of a moment */
-export function startOfDay(ms: number): number {
+/** The first millisecond of a local day. Shift the date before finding midnight, which some days skip. */
+export function startOfDay(ms: number, offsetDays = 0): number {
   const d = new Date(ms);
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + offsetDays).getTime();
 }
 
 /** The last millisecond of the local day of a moment */
 export function endOfDay(ms: number): number {
-  const d = new Date(ms);
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() - 1;
+  return startOfDay(ms, 1) - 1;
 }
 
 /** Whether two moments fall on the same local day */
