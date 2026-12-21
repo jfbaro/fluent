@@ -18,6 +18,7 @@
   import { FAULT_NOTES } from '@fluent/shared/usage-notes';
   import OwnerAlerts from '../components/OwnerAlerts.svelte';
   import Facts from '../components/Facts.svelte';
+  import FaultReports from '../components/FaultReports.svelte';
   import PageHeader from '../components/PageHeader.svelte';
   import Panel from '../components/Panel.svelte';
   import ScrollTable from '../components/ScrollTable.svelte';
@@ -191,38 +192,7 @@
     <p class="empty">{issues.noExamples}</p>
   {:else}
     <p class="meta">{issues.examplesNote}</p>
-    <ol class="examples">
-      {#each list as e, i (i)}
-        <li>
-          <div>
-            <strong>{formatDateInUtc(e.at)}</strong> · {e.email} · {issues.release}
-            {e.context.release ?? e.generation} · {e.context.os ?? e.context.platform} · {e.context.browser}
-            {#if e.reported}· <strong>{issues.reported}</strong>{/if}
-          </div>
-          {#if e.message}<code>{e.message}</code>{/if}
-          {#if e.frames.length}
-            <details>
-              <summary class="link">{issues.stack} ({e.frames.length})</summary>
-              <ol>
-                {#each e.frames as frame, j (j)}<li><code>{frame}</code></li>{/each}
-              </ol>
-            </details>
-          {/if}
-          {#if e.trail.length}
-            <details>
-              <summary class="link">{issues.trail} ({e.trail.length})</summary>
-              <ol>
-                {#each e.trail as [seconds, name], j (j)}
-                  <li>
-                    <code>{name}</code> <span class="meta">{issues.secondsBefore.replace('{n}', String(seconds))}</span>
-                  </li>
-                {/each}
-              </ol>
-            </details>
-          {/if}
-        </li>
-      {/each}
-    </ol>
+    <FaultReports reports={list} />
   {/if}
 {/snippet}
 
@@ -437,15 +407,5 @@
 <style>
   code {
     font-size: var(--fs-footnote);
-  }
-  .examples {
-    display: grid;
-    gap: var(--pad);
-    margin: 0;
-    padding-inline-start: var(--gutter);
-    white-space: normal;
-  }
-  .examples code {
-    overflow-wrap: break-word;
   }
 </style>

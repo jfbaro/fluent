@@ -502,7 +502,7 @@ test.describe('faults (decision 0116)', () => {
     await untilFound(page, (faults) => faults.some((f) => f.kind === 'offline' && f.where === 'page'));
   });
 
-  test('the first of a fault reaches Health › Examples with its stack and last actions, without the learner’s words (0481)', async ({
+  test('the first of a fault reaches Health › Examples and the person’s last 7 days, without the learner’s words (0481, 0482)', async ({
     learner: { page, email },
     admin
   }) => {
@@ -554,6 +554,14 @@ test.describe('faults (decision 0116)', () => {
     await expect(
       admin.page.getByText(/^(Cleanup finished\.|Part of it is clean\.|The daily cleanup is running\.)/)
     ).toBeVisible();
+    // The person's last 7 days show the same report (0482)
+    await admin.page.goto('/admin/#users');
+    await admin.page.reload();
+    await admin.page.getByLabel('Search people by email').fill(email);
+    const person = admin.page.getByRole('row').filter({ hasText: email });
+    await person.getByText('Last 7 days').first().click();
+    await expect(person.getByText('Cannot read <text> from <email>').first()).toBeVisible();
+    await expect(person.getByText(/Sessions \d+/).first()).toBeVisible();
   });
 
   test(

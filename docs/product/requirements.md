@@ -428,7 +428,7 @@ Sign out again ([0460](../decisions/0460-admin-session-checks.md)).
 
 Invitations (individual codes, groups, sharing and seat management), Health (release reports,
 issue attempts, fault details with examples, and Clean up now), Overview (sign-up mode, daily cap, optional pace, High load, sign-in activity and Ko-fi tips), Usage (with who comes back by
-sign-up week and who stopped, decision 0066), People (search, joined this week,
+sign-up week and who stopped, decision 0066), People (search, joined this week, each person's last 7 days as counts and fault reports,
 block and unblock, invite, roles, sign-in codes in relay mode), Submissions (accept or reject),
 Catalog (read-only, with audio coverage) and Releases (history and rollback).
 
