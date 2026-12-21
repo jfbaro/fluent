@@ -4,7 +4,7 @@
    * to the largest bar, with the same numbers in a table for screen readers. Only the peak has a number
    * on a dense chart. When labels need more space, give each bar and count its own row (0311).
    */
-  import { formatDate, formatHour } from '../lib/i18n/i18n.svelte.ts';
+  import { dateFormatter } from '../lib/i18n/i18n.svelte.ts';
   import { chartPeak, type Bar } from '../lib/progress/progress.ts';
 
   let {
@@ -23,8 +23,8 @@
     /** Index of today's bar, whose label stands out */
     today?: number;
   } = $props();
-  /** In the interface language, not the browser's (decision 0191) */
-  const name = (ms: number) => (hourly ? formatHour(ms) : formatDate(ms));
+  /** One formatter for all the rows in the interface language (0191). */
+  const dates = $derived(dateFormatter(hourly));
 
   const peak = $derived(chartPeak(bars.map((b) => b.value)));
   const dense = $derived(bars.length > 7);
@@ -47,7 +47,7 @@
 <table class="visually-hidden">
   <caption>{caption}</caption>
   <tbody>
-    {#each bars as b (b.date)}<tr><th>{name(b.date)}</th><td>{b.value}</td></tr>{/each}
+    {#each bars as b (b.date)}<tr><th>{dates.format(b.date)}</th><td>{b.value}</td></tr>{/each}
   </tbody>
 </table>
 

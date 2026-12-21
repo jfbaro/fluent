@@ -51,6 +51,37 @@ describe('progress', () => {
     for (let k = 1; k < labelled.length; k++) expect(labelled[k]! - labelled[k - 1]!).toBe(7);
   });
 
+  it('compares with the nearest study day even after a long break (R450)', () => {
+    const old = { day: '2026-09-20', estimate: 100, studied: 150 };
+    const recent = { day: '2026-11-13', estimate: 409.4, studied: 470 };
+    const today = { ...recent, day: dayKey(NOW) };
+    const future = { ...recent, day: '2026-12-13' };
+    const history = [today, old, future, recent];
+    expect(estimateChange(history, 427.2, NOW)).toEqual({ delta: 18, days: 29 });
+    expect(estimateChange([today, future], 427.2, NOW)).toBeNull();
+    const tied = { ...old, day: '2026-11-11' };
+    for (const pair of [
+      [recent, tied],
+      [tied, recent]
+    ]) {
+      expect(estimateChange(pair, 427.2, NOW)).toEqual({ delta: 327, days: 31 });
+    }
+  });
+
+  it('counts a rating from another time zone on this phone’s calendar in every period (R451)', () => {
+    // The other phone had already reached the next day when the learner missed this card.
+    const first = { ...rev('a', 1, NOW - 3_600_000, mem(2, NOW)), day: '2026-12-13' };
+    const later = rev('a', 3, NOW, mem(2, NOW));
+    const reviews = [later, first];
+    for (const period of ['7', '30', 'today'] as const) {
+      const stats = periodStats(reviews, period, NOW, () => '');
+      expect(stats.bars.reduce((n, b) => n + b.value, 0)).toBe(2);
+      expect(stats).toMatchObject({ reviews: 2, studyDays: 1, recallTotal: 1, recallSuccess: 0 });
+    }
+    expect(reviews[0]).toBe(later);
+    expect(first.day).toBe('2026-12-13');
+  });
+
   it('compares the estimate with the snapshot nearest to 30 days ago', () => {
     const snaps = [
       { day: dayKey(NOW - 40 * 86_400_000), estimate: 100, studied: 120 },

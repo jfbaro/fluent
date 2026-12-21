@@ -231,11 +231,13 @@ All computed on the phone from local history. Before the first rating the page s
 Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
 
 - **Estimated recall**: the sum of current recall probabilities over studied, non-hidden cards, with its change
-  against the snapshot nearest to 30 days ago.
+  against the past estimate nearest to 30 calendar days ago. Show the actual number of days.
 - **Scheduled recall**: of the first rating per card per day given when a review card was due (not early, not a
   new card), the share rated Knew it (Recalled or Effortless before 0030).
 - **Activity** for Today, 7 days and 30 days: ratings, new cards, time studied, days studied (7 and 30 days) and a
-  bar chart per hour or day. Scheduled recall shows the retention target beside it.
+  bar chart per hour or day. Use this phone's local days for all activity. On return, keep the selected period
+  and update its figures for the new day or answers from another phone
+  ([0459](../decisions/0459-progress-local-days.md)). Scheduled recall shows the retention target beside it.
 - **New-cards suggestion** (decision 0065): when the learner profile suggests a different number of new cards per
   day, one sentence says why, with Try N a day (changes the setting and today's plan at once) and Not now (quiet for
   14 days).

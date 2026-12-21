@@ -3,8 +3,10 @@ import type { Page } from '@playwright/test';
 import { expandProgress, seedDemoHistory, seedUsageDays, setEstimateGain } from '../support/demo-history.ts';
 import {
   LANGUAGES,
+  comeBackAfter,
   fadesAtEnd,
   localCount,
+  offlineReady,
   settingsSaved,
   settled,
   showMeaning,
@@ -79,6 +81,59 @@ test(
     expect(month).toBeGreaterThan(72);
     // The period changes the activity, never today's estimate
     await expect(num).toHaveText(String(estimate));
+  }
+);
+
+/** Make a real rating offline and keep its time independent of the test runner's clock. */
+async function rateAt(page: Page, at: string) {
+  await offlineReady(page);
+  await page.context().setOffline(true);
+  await page.clock.setSystemTime(new Date(at));
+  await page.goto('/');
+  await showMeaning(page);
+  await page.keyboard.press('2');
+  await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeVisible();
+  await page.goto('/progress');
+  await page.getByRole('radio', { name: 'Today' }).click();
+  await expect(metric(page, 'Reviews').locator('.m-value')).toHaveText('1');
+}
+
+test.describe('Today when the clocks change', () => {
+  test.use({ timezoneId: 'America/Los_Angeles' });
+
+  for (const [at, hour] of [
+    ['2026-03-08T03:24:00-07:00', 3],
+    ['2026-11-01T02:36:00-08:00', 2]
+  ] as const) {
+    test(
+      `the table and chart both show the rating at ${hour} AM local time (R452)`,
+      { tag: '@regression' },
+      async ({ learner: { page } }) => {
+        await rateAt(page, at);
+        const table = page.locator('table.visually-hidden').first();
+        await expect(table.locator('td').nth(hour)).toHaveText('1');
+        // A day with 24 ordinary hours supplies each label once, in clock order.
+        const names = await page.evaluate(() => {
+          const clock = new Intl.DateTimeFormat('en', { hour: 'numeric' });
+          return Array.from({ length: 24 }, (_, h) => clock.format(new Date(2026, 0, 1, h)));
+        });
+        await expect(table.locator('th')).toHaveText(names);
+      }
+    );
+  }
+});
+
+test(
+  'coming back offline after midnight moves yesterday’s rating out of Today (R453)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await rateAt(page, '2026-12-19T23:57:00-03:00');
+    await comeBackAfter(page, 10 * 60_000);
+    await expect(metric(page, 'Reviews').locator('.m-value')).toHaveText('0');
+    await expect(page.getByRole('radio', { name: 'Today' })).toHaveAttribute('aria-checked', 'true');
+    await page.getByRole('radio', { name: '7 days' }).click();
+    const days = page.locator('table.visually-hidden').first().locator('td');
+    await expect(days).toHaveText(['0', '0', '0', '0', '0', '1', '0']);
   }
 );
 

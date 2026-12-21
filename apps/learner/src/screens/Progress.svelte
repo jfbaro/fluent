@@ -1,5 +1,6 @@
 <script lang="ts">
   /** The learner’s own recall estimate and activity, read from this phone. */
+  import { untrack } from 'svelte';
   import { card, catalogCards } from '../lib/study/content.ts';
   import BarChart from '../components/BarChart.svelte';
   import Icon from '../components/Icon.svelte';
@@ -13,7 +14,9 @@
   import { catalogGraded } from '../lib/study/new-card-choice.ts';
   import type { StringKey } from '../lib/i18n/strings.ts';
   import { formatDayRange, formatDuration, t, weekdayShort } from '../lib/i18n/i18n.svelte.ts';
+  import { startOfDay } from '../lib/local-day.ts';
   import { offeredSuggestion, type DismissedSuggestion } from '../lib/progress/profile.ts';
+  import { syncStatus } from '../lib/progress/sync-status.svelte.ts';
   import { dueForecast, estimateChange, periodStats, type Period } from '../lib/progress/progress.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
@@ -56,22 +59,40 @@
   let estimate = $state<{ estimate: number; studied: number } | null>(null);
   let dismissed = $state<DismissedSuggestion | null>(null);
   let loaded = $state(false);
+  let today = $state(startOfDay(Date.now()));
+  let revision = $state(untrack(() => study.revision));
+
+  function resume() {
+    if (document.visibilityState === 'visible') today = startOfDay(Date.now());
+  }
+
+  // Open from local history immediately. After that, read once for a whole sync, not once per batch.
+  $effect(() => {
+    if (!syncStatus.running) revision = study.revision;
+  });
 
   $effect(() => {
     const db = app.db;
     if (!db) return;
+    void revision;
+    void today;
+    let current = true;
     void Promise.all([
       db.allReviews(),
       db.all<Snapshot>('snapshots'),
       study.estimate(),
       db.meta<DismissedSuggestion>(DISMISSED_KEY)
     ]).then(([r, s, e, d]) => {
+      if (!current) return;
       reviews = r;
       snapshots = s;
       estimate = e;
       dismissed = d ?? null;
       loaded = true;
     });
+    return () => {
+      current = false;
+    };
   });
 
   const stats = $derived(periodStats(reviews, period, Date.now(), weekdayShort));
@@ -113,12 +134,12 @@
     loaded ? offeredSuggestion(app.profile?.suggestion, settings.prefs.newPerDay, dismissed, Date.now()) : null
   );
   const coming = $derived.by(() => {
-    void study.revision;
-    return loaded ? dueForecast(study.states.values(), Date.now(), weekdayShort) : [];
+    void revision;
+    return loaded ? dueForecast(study.states.values(), today, weekdayShort) : [];
   });
   const due = $derived(coming.reduce((n, b) => n + b.value, 0));
   const hard = $derived.by((): Difficulty[] => {
-    void study.revision;
+    void revision;
     const visible = (id: string) => !!card(id) && !study.states.get(id)?.hidden;
     return hardest(reviews, visible, HARDEST_SHOWN);
   });
@@ -146,6 +167,8 @@
     await app.db?.setMeta(DISMISSED_KEY, record);
   }
 </script>
+
+<svelte:document onvisibilitychange={resume} />
 
 <div class="screen">
   <!-- No shortcut to Settings here: it is a tab already, and sliders read as a filter for the numbers (0189) -->
