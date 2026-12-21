@@ -788,7 +788,7 @@
         aria-haspopup="dialog"
         onclick={() => (planOpen = true)}
       >
-        <span class="plan" use:fitText={{ min: 0.6, text: planLabel }}>
+        <span class="plan" use:fitText={{ min: 0.6, wrapMin: 0.4, text: planLabel }}>
           {#if reached}<Icon name="check" size={20} stroke={2.6} />{/if}
           <span class="tally" bind:this={tallyEl}>{shownDone}</span>
           {suffix}
@@ -1160,7 +1160,10 @@
     color: var(--accent-text);
     margin-right: var(--grid);
   }
+  /* Two lines must still clear Undo at triple text, even when the plan has four digits. */
   .plan:global([data-overfull]) {
+    line-height: 1.1;
+    max-height: 2lh;
     white-space: normal;
     text-wrap: balance;
   }
@@ -1290,9 +1293,10 @@
     flex-direction: column;
     min-height: 100%;
   }
-  /* Let short faces breathe. Tall ones start at the top and keep the last line above the fade (R91, 0324). */
+  /* Leave room for Undo above both faces and the round total. Keep the last line above the fade (0324). */
   .head,
-  .body {
+  .body,
+  .state {
     flex: none;
     margin-block: auto;
     padding: var(--topbar) var(--pad) var(--section-gap);
@@ -1611,12 +1615,10 @@
 
   /* All done with an offer can be taller than a small phone's card: it scrolls, by finger too, rather than cut off */
   .state {
-    margin: auto 0;
     max-height: 100%;
     overflow-y: auto;
     overscroll-behavior: contain;
     touch-action: pan-y;
-    padding: 24px var(--pad);
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
