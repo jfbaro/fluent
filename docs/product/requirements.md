@@ -403,6 +403,10 @@ Copy key button and QR code
   after sharing resumes. The upload and named reporting window is 30 days. Scheduled cleanup
   closes days older than 31 days before removing the raw rows.
   Anonymous totals last 13 months. Issue reports and attempts expire after three calendar months (0236).
+- **Fault reports** ([0481](../decisions/0481-fault-reports.md)): while sharing and the owner's fault details are on,
+  the first of each fault of a day goes at once with the places in Fluent's own scripts its stack names, its message
+  with anything that could be the learner's words taken out, and the last 20 counters added before it. Admin › Health
+  shows the newest 20 of a fault with the account; cleanup deletes them after 7 days, and Clean up now runs it at once.
 
 ## Link previews ([0211](../decisions/0211-share-fluent.md))
 
@@ -429,7 +433,7 @@ does not confirm, warn that the account may still be open and offer
 Sign out again ([0460](../decisions/0460-admin-session-checks.md)).
 
 Invitations (individual codes, groups, sharing and seat management), Health (release reports,
-private reports, issue attempts and fault details), Overview (sign-up mode, daily cap, optional pace, High load, sign-in activity and Ko-fi tips), Usage (with who comes back by
+private reports, issue attempts, fault details with examples, and Clean up now), Overview (sign-up mode, daily cap, optional pace, High load, sign-in activity and Ko-fi tips), Usage (with who comes back by
 sign-up week and who stopped, decision 0066), People (search, joined this week,
 block and unblock, invite, roles, sign-in codes in relay mode), Submissions (accept or reject),
 Catalog (read-only, with audio coverage) and Releases (history and rollback).

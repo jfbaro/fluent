@@ -374,6 +374,23 @@ export interface HealthFault {
   platforms: string[];
 }
 
+/** GET /api/v1/admin/fault-reports: what one fault looked like on learners' phones, newest first (decision 0481) */
+export interface FaultExample {
+  /** When it happened */
+  at: number;
+  email: string;
+  generation: number;
+  /** Sent with Report an issue */
+  reported: boolean;
+  /** The error's message with anything that could be the learner's words taken out */
+  message: string;
+  /** Places in that release's own scripts, file:line:column, the innermost first */
+  frames: string[];
+  /** The learner's last actions before it: seconds before the fault and the counter, the latest last */
+  trail: [number, string][];
+  context: Pick<UsageContext, 'release' | 'platform' | 'standalone' | 'interfaceLanguage' | 'browser' | 'os'>;
+}
+
 /** Report an issue (0150). No identifiers or diagnostics for anonymous counts. */
 export type IssueDetails = Pick<
   UsageContext,

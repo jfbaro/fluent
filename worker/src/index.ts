@@ -63,6 +63,7 @@ import { handleSubmissions } from './submissions.ts';
 import { receiveKofi } from './support.ts';
 import { receiveAttempt } from './usage/issue-attempts.ts';
 import { receiveReport } from './usage/issue-reports.ts';
+import { receiveFaultReports } from './usage/fault-reports.ts';
 import { receiveUsage } from './usage/usage.ts';
 import { maintenance } from './operations/maintenance.ts';
 import { handleReminders } from './reminders/reminders.ts';
@@ -151,6 +152,7 @@ async function handleApi(request: Request, env: Env, url: URL, ctx?: ExecutionCo
   if (path === '/api/v1/issue-attempts' && method === 'POST') return receiveAttempt(request, env);
   if (path === '/api/v1/issue-reports' && method === 'POST') return receiveReport(request, env);
   if (path === '/api/v1/usage' && method === 'POST') return receiveUsage(request, env, ctx);
+  if (path === '/api/v1/fault-reports' && method === 'POST') return receiveFaultReports(request, env, ctx);
   if (path === '/api/v1/progress/sync' && method === 'POST')
     return syncProgress(request, env, Date.now(), ctx ? backgroundLoad(env, ctx) : false);
   if (path === '/api/v1/push-key' || path === '/api/v1/push-subscriptions') return handleReminders(request, env, path);

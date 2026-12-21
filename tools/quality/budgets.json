@@ -23,7 +23,7 @@
     },
     "learner scripts": {
       "files": "build/learner/assets/*.js",
-      "gzipKb": 211.75
+      "gzipKb": 213.25
     },
     "learner styles": {
       "files": "build/learner/assets/*.css",
@@ -35,7 +35,7 @@
     },
     "service worker": {
       "files": "build/worker-assets/sw.js",
-      "gzipKb": 12.1
+      "gzipKb": 12.15
     },
     "admin scripts": {
       "files": "build/admin/assets/*.js",
@@ -43,7 +43,7 @@
     },
     "admin styles": {
       "files": "build/admin/assets/*.css",
-      "gzipKb": 8.75
+      "gzipKb": 8.8
     },
     "offline release": {
       "release": "build/release/release.json",

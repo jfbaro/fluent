@@ -138,12 +138,17 @@ flowchart TB
   Tap -->|Anonymous if sharing is off| Attempts[(D1 issue_attempts)]
   Attempts -->|Latest 100 of each kind| Health
   Clean -->|Expire after three calendar months| Attempts
+  Fault[First of each fault a day] -->|Cleaned on the phone| Reports[(D1 fault_reports)]
+  Reports -->|Newest 20 of a fault| Health
+  Clean -->|Expire after 7 days| Reports
+  Button[Clean up now in Health] --> Clean
 ```
 
 The maintenance order is in [maintenance.ts](../../worker/src/operations/maintenance.ts).
 Snapshots and alerts also run outside the daily cleanup window. Health warns
 after 48 hours without completion. An [issue attempt](../decisions/0150-issue-attempts.md)
 measures opening the form. The [private message](../decisions/0462-private-issue-reports.md) requires a separate tap on Send report.
+A [fault report](../decisions/0481-fault-reports.md) keeps a fault's stack places, cleaned message and last actions.
 
 ### Release checks and publication
 

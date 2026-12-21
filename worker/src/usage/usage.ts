@@ -54,7 +54,7 @@ export function comeBackLater(random = Math.random()): HttpError {
 }
 
 /** D1 refuses work it has no room to queue with an error that says it is overloaded */
-const overloaded = (error: unknown) => /overloaded/i.test(String((error as Error | null)?.message ?? error));
+export const overloaded = (error: unknown) => /overloaded/i.test(String((error as Error | null)?.message ?? error));
 
 export async function receiveUsage(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
   // Before the session and the database are read, so a busy site spends nothing on statistics
