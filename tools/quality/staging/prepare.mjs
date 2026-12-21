@@ -8,7 +8,7 @@ import { browserPolicies, signIn } from './browser-profiles.mjs';
 import { STAGING_ORIGIN } from './policies.mjs';
 import { encodeSample } from './sample.mjs';
 
-const ENVIRONMENT = 'staging-security';
+export const ENVIRONMENT = 'staging-security';
 
 function configuration(path) {
   return JSON.parse(

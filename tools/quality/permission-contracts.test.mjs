@@ -67,6 +67,33 @@ it('signing out here or everywhere revokes just the intended sessions', async ()
   expect(await getUser(third, env)).toBeNull();
   expect(await getUser(other, env)).toMatchObject({ id: 'ben' });
 });
+it('keeps a separate weekly session for a year of reads and respects revocation and inactivity', async () => {
+  const start = Date.now();
+  const day = 86_400_000;
+  vi.useFakeTimers({ toFake: ['Date'] });
+  const local = await phone('ana');
+  const learner = await phone('ana');
+  const admin = await phone('owner');
+  await signOut(local, env, false);
+  async function check(account) {
+    const cookie = account.headers.get('cookie');
+    const request = new Request('https://fixture.invalid/api/v1/me', { headers: { cookie } });
+    const result = await worker.fetch(request, env, {});
+    if (result.ok) expect(result.headers.get('set-cookie').split(';')[0]).toBe(cookie);
+    return result.status;
+  }
+  for (let week = 1; week <= 53; week++) {
+    vi.setSystemTime(start + week * 7 * day);
+    expect(await check(learner)).toBe(200);
+    expect(await check(admin)).toBe(200);
+  }
+  await signOut(learner, env, true);
+  expect(await check(learner)).toBe(401);
+  expect(await check(admin)).toBe(200);
+  vi.setSystemTime(Date.now() + 181 * day);
+  expect(await check(admin)).toBe(401);
+});
+
 it('a revoked role takes effect while the same session is open', async () => {
   const owner = await phone('owner');
   db.exec("UPDATE users SET role='learner' WHERE id='owner'");

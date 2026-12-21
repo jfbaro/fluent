@@ -10,7 +10,7 @@ import { STAGING_ORIGIN, browserHeaders, readAccounts } from './policies.mjs';
 const ACCOUNT_FILE = '.fluent/staging-check-accounts.json';
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
-function accountsOnMac() {
+export function accountsOnMac() {
   if (process.env.CI || process.platform !== 'darwin') throw Error('Run this check on the trusted Mac.');
   try {
     const { learner, admin } = JSON.parse(readFileSync(ACCOUNT_FILE, 'utf8'));
