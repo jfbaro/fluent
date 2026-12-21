@@ -36,6 +36,9 @@ The typography unit test checks new learner components for local changes to shar
 
 ## Account security
 
+R484 checks the individual staging steps on a successful job. Missing, repeated,
+incomplete or skipped evidence blocks publication. See [0486](../decisions/0486-check-staging-steps.md).
+
 [0245](../decisions/0245-account-security-tests.md) extends the unit job on pull requests and Full.
 Run `npm test -- tools/quality/permission-contracts.test.mjs tools/quality/progress-sync-server.test.mjs`.
 Two learners can use the same submission ID and sync cursor without sharing data.

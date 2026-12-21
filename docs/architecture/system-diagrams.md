@@ -168,7 +168,8 @@ flowchart TD
   Save --> Gate
   Parts --> Updates[Local learner updates leave the running Worker in place, 0299]
   Updates --> Gate[One successful first attempt and matching commit]
-  Jobs --> Gate
+  Jobs --> Steps[Check each staging security step on that attempt]
+  Steps --> Gate
   Gate --> Stage[Check parity and deploy to staging]
   Stage --> Verify[Outside check with fixed test learner]
   Verify --> Pass[Record staging commit and release]

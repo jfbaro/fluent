@@ -165,8 +165,10 @@ Use actual run times for scheduling. A Mac runs the browsers in sequence. After 
 
 Full starts the manual CI workflow on GitHub and follows the returned run ID. Use a clean checkout at the current tip of main. If the CLI cannot return the URL or stops watching, open Actions and check the run and commit before starting another. The [release gate](../../tools/release/release-gate.mjs) checks the latest manual
 CI run for that main commit, its first attempt, the required jobs and the commit's
-checks. The **Full release summary** must pass. A pull request or Light cannot
-supply that evidence. Full includes these checks.
+checks. The **Full release summary** must pass. Before publication, the gate also
+checks the [five staging security steps](../decisions/0486-check-staging-steps.md)
+on that same attempt. A skipped step blocks both sites even on an older green run.
+A pull request or Light cannot supply that evidence. Full includes these checks.
 
 - Formatting, types, unused code, unit tests and build. Four parts in each of Chrome and Safari. One update rehearsal for every listed generation in each browser.
 - Lighthouse and size limits in `tools/quality/budgets.json`, headers, installability and the local outside check. Frame pacing and long sync are diagnostic reports.
