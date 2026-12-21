@@ -443,6 +443,13 @@ it('keeps the documented access matrix in step with the router and Admin section
   expect(new Set(operations.map((op) => op.method + ' ' + fixturePath(op))).size).toBe(operations.length);
 });
 
+/** Admin routes whose documented access is narrower than every administrator (0081, 0261, 0402) */
+const ADMIN_POLICIES = {
+  'admin/alerts': 'Google owner',
+  'admin/promotion': 'Admin, staging only',
+  'admin/users/:id/start-as-new': 'Admin, staging and local only'
+};
+
 it('enforces the declared account, publisher, origin and Admin boundaries in memory', async () => {
   const learner = await phone('ana');
   for (const op of permissions()) {
@@ -467,9 +474,7 @@ it('enforces the declared account, publisher, origin and Admin boundaries in mem
       expect((await wrongOrigin.json()).error, label).toBe('BAD_ORIGIN');
     }
     if (path.startsWith('admin/')) {
-      expect(policy, label).toBe(
-        path === 'admin/alerts' ? 'Google owner' : path === 'admin/promotion' ? 'Admin, staging only' : 'Admin'
-      );
+      expect(policy, label).toBe(ADMIN_POLICIES[path.replace(/^admin\/users\/[^/]+\//, 'admin/users/:id/')] ?? 'Admin');
       expect((await api(path, { phone: learner, method })).status, label).toBe(403);
     } else if (path.startsWith('auth/') || ['health', 'issue-attempts', 'push-key'].includes(path)) {
       expect(policy, label).toMatch(/^(Public|Google return|Original handoff|Local stand-in|Same origin|Session)/);
