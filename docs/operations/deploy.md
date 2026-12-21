@@ -220,6 +220,12 @@ account, the owner's session, a Google credential or a publish token.
   Treat these as account access. Revoke both sessions after use, then rotate
   the values before the next check. Never paste them into logs or issues.
 
+Use separate browser profiles so both accounts stay signed in through the
+check. Signing out revokes that session. If `/api/v1/me` returns 401, sign
+in again and replace only the affected role's secret. For 403, check access
+and firewall events. For 429 or a server error, check service health before
+retrying. A missing or invalid response does not establish that a session expired.
+
 **Cloudflare WAF skip rule.** Leave it disabled. A
 [Skip action](https://developers.cloudflare.com/waf/custom-rules/skip/) can remove
 protections from matching traffic. The marker identifies test traffic only.
