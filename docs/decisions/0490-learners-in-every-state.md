@@ -21,7 +21,7 @@ appeared only in the few tests about that history.
 - **Days nobody planned.** `tests/browser/random-days.spec.ts` draws what a learner does with fast-check, and the real app
   does it: answers by key and by swipe, Undo, hides, other tabs, Fluent closed and opened again, no network, another app
   in front. After each step the phone must hold exactly what the learner did. At the end a new phone must get the same
-  from the account. Full runs three days from a fixed seed in each browser. `FLUENT_WALK_MINUTES=120` plays new days for
+  from the account. Full runs four days from a fixed seed in each browser. `FLUENT_WALK_MINUTES=120` plays new days for
   two hours on a Mac, and a failure prints the seed and path that replay it.
 
 **Cost.** About three minutes more for each browser in Full, spread over its four parts, and about 20 seconds in the

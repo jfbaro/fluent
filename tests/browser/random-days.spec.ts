@@ -26,7 +26,7 @@ import { hideCard, savedStudy } from '../support/learners.ts';
 
 const env = process.env;
 const MINUTES = Number(env.FLUENT_WALK_MINUTES ?? 0);
-const DAYS = 3;
+const DAYS = 4;
 /** Fluent undoes the last 20 things (UNDO_DEPTH), while it stays open */
 const UNDO_DEPTH = 20;
 
@@ -143,7 +143,9 @@ async function doStep(page: Page, day: Day, s: Step): Promise<void> {
     day.hidden.add(card);
     day.undo.push({ hid: card });
   } else {
-    if (s.turned) await showMeaning(page);
+    // Undo brings a card back on the side it was rated from, so it may show its meaning already
+    if (s.turned && (await page.locator('article.card').getAttribute('data-face')) === 'question')
+      await showMeaning(page);
     const [dx, dy] = SWIPES[s.key];
     if (s.how === 'swipe') await swipeCard(page, dx, dy);
     else await page.keyboard.press(s.key);
@@ -170,22 +172,28 @@ test('whatever a learner does, in any order, the phone keeps exactly that and a 
     fc.asyncProperty(fc.array(step, { minLength: 8, maxLength: MINUTES ? 40 : 16 }), async (steps) => {
       const email = uniqueEmail(`random day ${++days}`);
       const { page, close } = await phone(browser, email);
-      const day: Day = { answers: [], hidden: new Set(), undo: [], offline: false };
-      await offlineReady(page);
-      for (const s of steps) {
-        await doStep(page, day, s);
-        await agrees(page, day, JSON.stringify(s));
-      }
+      try {
+        const day: Day = { answers: [], hidden: new Set(), undo: [], offline: false };
+        await offlineReady(page);
+        for (const s of steps) {
+          await doStep(page, day, s);
+          await agrees(page, day, JSON.stringify(s));
+        }
 
-      await page.context().setOffline(false);
-      await page.goto('/settings/account');
-      await page.getByRole('button', { name: 'Save now' }).click();
-      await expect(page.locator('.toast')).toContainText('Your progress is saved in your account.');
-      const saved = await savedStudy(page);
-      const other = await phone(browser, email);
-      expect(await savedStudy(other.page), 'a new phone').toEqual(saved);
-      await other.close();
-      await close();
+        await page.context().setOffline(false);
+        await page.goto('/settings/account');
+        await page.getByRole('button', { name: 'Save now' }).click();
+        await expect(page.locator('.toast')).toContainText('Your progress is saved in your account.');
+        const saved = await savedStudy(page);
+        const other = await phone(browser, email);
+        try {
+          expect(await savedStudy(other.page), 'a new phone').toEqual(saved);
+        } finally {
+          await other.close();
+        }
+      } finally {
+        await close();
+      }
     }),
     {
       seed: Number(env.FLUENT_PROPERTY_SEED ?? (MINUTES ? Date.now() % 0x7fff_ffff : 490)),
