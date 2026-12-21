@@ -192,10 +192,11 @@ checks run even when credentials are missing. The weekly summary requires
 the public and authenticated checks to agree on the generation. Match that
 release to staging, not to the SHA of the workflow.
 
-The **Staging security** job reads the deployed generation. The weekly
-review requires authenticated evidence ([0432](../decisions/0432-weekly-security.md)).
+The **Staging security** job in both Weekly security and manual Full
+requires authenticated evidence ([0432](../decisions/0432-weekly-security.md)).
 The Mac command requires a fresh check before dispatch ([0488](../decisions/0488-staging-browser-checks.md)).
-Only a direct hosted Full without a marker can report a skip. This cannot authorise publication.
+At staging deploy the outside check verifies the save policy and matches the served
+generation, release ID and manifest to the build before recording the pass.
 
 **On the trusted Mac.** Use Chrome and the GitHub CLI signed in with permission to
 set secrets in the main-only `staging-security` environment. In the ignored
@@ -250,9 +251,8 @@ three direct-check secrets in that environment only. Do not use a Worker binding
 account, the owner's session, a Google credential or a publish token.
 
 - `SCAN_HEADER_SECRET` is a dedicated random marker in printable ASCII without spaces.
-  All five requests carry it as `x-fluent-scan`. Add it after the two sessions.
-  Without it Weekly security fails as **INCOMPLETE** and Full reports
-  **Skipped**. The authenticated job makes no request or tool download.
+  All five requests carry it as `x-fluent-scan`. Without it the authenticated job
+  fails as **INCOMPLETE** before contacting staging or downloading tools.
 - `STAGING_LEARNER_SESSION` and `STAGING_ADMIN_SESSION` are the session values
   for two dedicated test accounts. Each grants account access. Keep the test
   administrator separate from the owner. Revoke access if exposed or retired.

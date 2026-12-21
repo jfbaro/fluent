@@ -62,11 +62,6 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
         result.log.comment +
         '. This generation may predate the candidate.\n'
     );
-  } else if (env.GITHUB_EVENT_NAME === 'workflow_dispatch' && env.GITHUB_WORKFLOW === 'CI') {
-    // Preserve manual Full's existing result under 0246 until both staging accounts are ready.
-    const note = 'Skipped staging security checks because SCAN_HEADER_SECRET is missing. No site was contacted.';
-    console.log('::notice::' + note);
-    appendFileSync(env.GITHUB_STEP_SUMMARY, note + '\n');
   } else {
     const note = 'INCOMPLETE. The staging marker is missing. No authenticated read was made.';
     console.error('::error::' + note);
