@@ -111,8 +111,9 @@
     white-space: nowrap;
   }
   .sound {
-    padding: calc(1.5 * var(--grid)) calc(3 * var(--grid));
+    padding: var(--grid) calc(3 * var(--grid));
     text-align: center;
+    text-wrap: balance;
   }
   .toast > * {
     max-width: 100%;
