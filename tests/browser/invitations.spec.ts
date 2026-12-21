@@ -189,7 +189,8 @@ test('phone Admin opens on Invitations, changes the three positions both ways an
     await page.getByRole('button', { name: 'People', exact: true }).click();
     await page.getByLabel('Search people').fill(email);
     const row = page.getByRole('row').filter({ hasText: email });
-    await row.locator('summary').click();
+    // A row also holds the person's last 7 days (0482)
+    await row.locator('summary', { hasText: 'Invitations' }).click();
     await expect(row.getByText('Added by an administrator')).toBeVisible();
   } finally {
     await call('PATCH', settings, { signUp: before.signUp, invitationRules: before.invitationRules });

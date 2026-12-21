@@ -700,6 +700,10 @@ test(
       const store = tx.objectStore('meta');
       const plan = store.get('plan');
       plan.onsuccess = () => store.put({ ...plan.result, ids: ids.slice(0, 1) }, 'plan');
+      // The test recordings are mostly of basic cards, which a round leaves out unless Basic is on (0485)
+      const settings = store.get('settings');
+      settings.onsuccess = () =>
+        store.put({ ...settings.result, topics: ['general', 'operations', 'legal', 'basic'] }, 'settings');
       for (const { i } of catalog.cards)
         if (!ids.includes(i)) tx.objectStore('cards').put({ id: i, hidden: true, memory: null, updatedAt: Date.now() });
       await new Promise((resolve) => (tx.oncomplete = resolve));
