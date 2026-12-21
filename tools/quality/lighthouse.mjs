@@ -20,6 +20,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
 import lighthouse, { desktopConfig } from 'lighthouse';
+import { measureInstalled } from './lighthouse-samples.mjs';
 import { BASE, PHONE, ROOT, fakeHumanCheck, signIn, uniqueEmail } from '../../tests/support/fluent.ts';
 
 const PORT = 9333;
@@ -46,13 +47,18 @@ const PAGES = [
 ];
 
 mkdirSync(OUT, { recursive: true });
-const context = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), 'fluent-lh-')), {
-  // Signing in happens on a phone, as a learner would (a computer gets the "made for phones" note first)
-  ...PHONE,
-  args: [`--remote-debugging-port=${PORT}`],
-  ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {})
-});
-await fakeHumanCheck(context);
+const profile = mkdtempSync(join(tmpdir(), 'fluent-lh-'));
+async function open(dir) {
+  const browser = await chromium.launchPersistentContext(dir, {
+    // Signing in happens on a phone, as a learner would (a computer gets the "made for phones" note first)
+    ...PHONE,
+    args: [`--remote-debugging-port=${PORT}`],
+    ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {})
+  });
+  await fakeHumanCheck(browser);
+  return browser;
+}
+const context = await open(profile);
 
 const failures = [];
 const rows = [];
@@ -93,7 +99,9 @@ async function audit({ name, path, signedIn, desktop }) {
   // Blocking time swings with the machine's load, so each page runs RUNS times and the median run counts
   const results = [];
   for (let i = 0; i < RUNS; i++) {
-    const r = await lighthouse(`${BASE}${path}`, flags, desktop ? desktopConfig : undefined);
+    const url = `${BASE}${path}`;
+    const measure = () => lighthouse(url, flags, desktop ? desktopConfig : undefined);
+    const r = signedIn ? await measureInstalled(url, profile, open, measure) : await measure();
     if (!r) throw new Error(`Lighthouse returned nothing for ${path}`);
     results.push(r);
   }
@@ -126,9 +134,10 @@ async function audit({ name, path, signedIn, desktop }) {
   rows.push(row);
 }
 
+let learnerInstall, adminInstall;
 try {
-  const learnerInstall = await installability('/sign-in');
-  const adminInstall = await installability('/admin/');
+  learnerInstall = await installability('/sign-in');
+  adminInstall = await installability('/admin/');
   for (const p of PAGES.filter((p) => !p.signedIn)) await audit(p);
 
   const page = await context.newPage();
@@ -143,34 +152,33 @@ try {
   await signIn(page, uniqueEmail('lighthouse'));
   // The service worker has the release cached before the signed-in screens are measured
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 30_000 });
-  await page.close();
-  for (const p of PAGES.filter((p) => p.signedIn)) await audit(p);
-
-  console.log(`Installability: learner ${learnerInstall}; admin ${adminInstall}`);
-  console.table(rows);
-
-  if (process.env.GITHUB_STEP_SUMMARY) {
-    const cols = Object.keys(rows[0]);
-    const md = [
-      '### Lighthouse (mobile emulation, simulated slow 4G; admin on desktop)',
-      '',
-      `Installability: learner ${learnerInstall}; admin ${adminInstall}`,
-      '',
-      `| ${cols.join(' | ')} |`,
-      `| ${cols.map(() => '---').join(' | ')} |`,
-      ...rows.map((r) => `| ${cols.map((c) => r[c] ?? '').join(' | ')} |`),
-      '',
-      failures.length
-        ? `**Over budget:**\n\n${failures.map((f) => `- ${f}`).join('\n')}`
-        : 'Every page is within budget.',
-      ''
-    ].join('\n');
-    appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
-  }
-  writeFileSync(join(OUT, 'summary.json'), JSON.stringify({ rows, failures }, null, 2));
 } finally {
   await context.close();
 }
+for (const p of PAGES.filter((p) => p.signedIn)) await audit(p);
+
+console.log(`Installability: learner ${learnerInstall}; admin ${adminInstall}`);
+console.table(rows);
+
+if (process.env.GITHUB_STEP_SUMMARY) {
+  const cols = Object.keys(rows[0]);
+  const md = [
+    '### Lighthouse (mobile emulation, simulated slow 4G; admin on desktop)',
+    '',
+    `Installability: learner ${learnerInstall}; admin ${adminInstall}`,
+    '',
+    `| ${cols.join(' | ')} |`,
+    `| ${cols.map(() => '---').join(' | ')} |`,
+    ...rows.map((r) => `| ${cols.map((c) => r[c] ?? '').join(' | ')} |`),
+    '',
+    failures.length
+      ? `**Over budget:**\n\n${failures.map((f) => `- ${f}`).join('\n')}`
+      : 'Every page is within budget.',
+    ''
+  ].join('\n');
+  appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
+}
+writeFileSync(join(OUT, 'summary.json'), JSON.stringify({ rows, failures }, null, 2));
 
 if (failures.length) {
   console.error(`\nOver budget (tools/quality/budgets.json):\n${failures.map((f) => `  ${f}`).join('\n')}`);
