@@ -1,3 +1,5 @@
+/// <reference types="vite/client" />
+
 /** Admin speaks the language of its document. Each invitation can use its own language (0229). */
 import type { InterfaceLanguage } from '@fluent/shared/api';
 
