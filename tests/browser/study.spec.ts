@@ -161,7 +161,7 @@ async function touchSwipe(page: Page, selector: string, dx: number, dy = 0, redu
     await touch('touchMove', i);
     await wait(16);
   }
-  // The card itself follows the finger, by its own transform. Nothing around it scrolls (R474).
+  // The card itself follows the finger, by its own transform. Nothing around it scrolls (R480).
   const held = () =>
     page.locator('article.card').evaluate((el) => {
       const m = new DOMMatrixReadOnly(getComputedStyle(el).transform);
@@ -1141,7 +1141,7 @@ test.describe('rating', () => {
   });
 
   test(
-    'a touch drag carries the card itself under the finger, and it leaves from where the finger let go (R474)',
+    'a touch drag carries the card itself under the finger, and it leaves from where the finger let go (R480)',
     { tag: '@regression' },
     async ({ learner: { page }, browserName }) => {
       test.skip(browserName !== 'chromium', 'real touch input needs the Chrome DevTools protocol');

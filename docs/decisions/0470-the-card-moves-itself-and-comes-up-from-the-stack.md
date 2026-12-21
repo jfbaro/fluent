@@ -30,7 +30,7 @@ The same films showed one more flash outside Study: a section whose code loads o
 screen for a frame on its first visit. A tab now starts loading its section's code as the finger lands and switches
 once it is there, or after a sheet's opening time at most, so a slow first download never makes the tap look ignored.
 
-R474 checks that a touch drag moves the card itself and that no scroll container carries it. R475 checks that the
-next card comes up opaque from the stack's pose. R476 checks that the leaving face keeps its label and shadow. R477 checks every frame of a first visit to Library and
+R480 checks that a touch drag moves the card itself and that no scroll container carries it. R481 checks that the
+next card comes up opaque from the stack's pose. R482 checks that the leaving face keeps its label and shadow. R483 checks every frame of a first visit to Library and
 Settings for an empty screen.
 Clips of the same swipes before and after are in the pull request. A real iPhone still has to confirm the feel.

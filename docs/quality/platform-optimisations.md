@@ -74,7 +74,7 @@ gesture unnatural and saw flicker on an iPhone. Filmed frame by frame in Chromiu
 side for several frames after each release, then jumped into place.
 [0470](../decisions/0470-the-card-moves-itself-and-comes-up-from-the-stack.md) retires the pan:
 `canPanCard`, the scroll rail and the passive touch tracking are gone. Touch and mouse share the pointer path again.
-R474 checks that no scroll container carries the card. Do not bring the pan back without a physical-phone trace
+R480 checks that no scroll container carries the card. Do not bring the pan back without a physical-phone trace
 that shows the card and its tilt in the same frame, before and after a release.
 
 ## Existing input adaptations

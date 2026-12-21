@@ -68,7 +68,7 @@ test('five tabs at the bottom name the sections, and the one on show is marked @
 });
 
 test(
-  'opening a tab for the first time never shows an empty screen while its code loads (R477)',
+  'opening a tab for the first time never shows an empty screen while its code loads (R483)',
   { tag: '@regression' },
   async ({ learner: { page } }) => {
     for (const [name, heading] of [
