@@ -17,6 +17,7 @@ import {
   catalogTopics,
   chooseNewCards,
   drawBand,
+  keptTopics,
   withTopic,
   type Choosable
 } from './new-card-choice.ts';
@@ -294,11 +295,23 @@ describe('choosing new cards (decision 0082)', () => {
     expect(twoTopics.slice(0, 10).every((t) => t.topic === 'general')).toBe(true);
   });
 
-  it('turns topics on and off in the catalog order, and keeps the last one on', () => {
+  it('turns topics on and off in the catalog order, and General always stays on (0451)', () => {
     expect(withTopic(['general', 'operations', 'legal'], 'operations', false)).toEqual(['general', 'legal']);
-    expect(withTopic(['legal'], 'general', true)).toEqual(['general', 'legal']);
-    expect(withTopic(['legal'], 'legal', false)).toEqual(['legal']);
-    expect(withTopic(['general', 'legal'], 'legal', true)).toEqual(['general', 'legal']);
+    expect(withTopic(['general', 'legal'], 'general', false)).toEqual(['general', 'legal']);
+    expect(withTopic(['general', 'legal'], 'legal', false)).toEqual(['general']);
+    expect(withTopic(['general'], 'operations', true)).toEqual(['general', 'operations']);
+  });
+
+  it('keeps the known topics a phone saved, and puts General back on where an older version turned it off (0451)', () => {
+    expect(keptTopics(['legal', 'operations', 'legal'])).toEqual(['general', 'operations', 'legal']);
+    expect(keptTopics(['legal', 'retired-topic'])).toEqual(['general', 'legal']);
+    expect(keptTopics(undefined), 'a version from before topics had every topic').toEqual([
+      'general',
+      'operations',
+      'legal'
+    ]);
+    expect(keptTopics([])).toEqual(['general']);
+    expect(keptTopics(['general', 'operations', 'legal'])).toEqual(['general', 'operations', 'legal']);
   });
 
   it('is fast: a day of new cards from a 20,000-card catalog, half of it studied, in well under a frame', () => {

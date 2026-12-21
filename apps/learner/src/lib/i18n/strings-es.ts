@@ -382,7 +382,7 @@ const dictionary: Dictionary = {
   extraStudy: 'Si quedan tarjetas nuevas, puedes elegir «{action}» aunque la meta sea cero.',
   topicsNote:
     'Estos temas determinan las tarjetas nuevas del día. En Escuchar, se usan después de las expresiones que fallaste. Tus repasos no cambian. Si se acaban las tarjetas, las rondas extra pueden incluir otros temas.',
-  topicLastOn: 'Activa otro tema antes de desactivar este.',
+  topicAlwaysOn: 'Siempre activo: útil para todo ejecutivo.',
   confirmBeforeHiding: 'Confirmar antes de ocultar',
   confirmBeforeSharing: 'Confirmar antes de enviar al editor',
   swipeFeedback: 'Mostrar lo que hizo cada gesto',

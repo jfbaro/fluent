@@ -385,7 +385,7 @@ export const en = {
   extraStudy: 'Even at zero, you can choose “{action}” while new cards remain.',
   topicsNote:
     'These topics shape your daily plan and what plays after missed expressions in Listen. Your reviews stay the same. Extra rounds can use other topics when these run out.',
-  topicLastOn: 'Turn on another topic before turning this one off.',
+  topicAlwaysOn: 'Always on: useful to every executive.',
   confirmBeforeHiding: 'Confirm before hiding',
   confirmBeforeSharing: 'Confirm before sending to the editor',
   swipeFeedback: 'Show what each swipe did',

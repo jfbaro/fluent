@@ -543,7 +543,7 @@ test.describe('Topics (decision 0082)', () => {
   // The catalog is graded on its way to the page, which Safari allows only without the service worker
   test.use({ serviceWorkers: 'block' });
 
-  test('turning topics off keeps their cards out of new cards, and the last topic left stays on', async ({
+  test('turning topics off keeps their cards out of new cards, and General always stays on (0451)', async ({
     page,
     context
   }) => {
@@ -564,23 +564,23 @@ test.describe('Topics (decision 0082)', () => {
         'These topics shape your daily plan and what plays after missed expressions in Listen. Your reviews stay the same. Extra rounds can use other topics when these run out.'
       )
     ).toBeVisible();
-    const lastOn = page.getByText('Turn on another topic before turning this one off.');
-    await expect(lastOn).toHaveCount(0);
-    await general.click();
-    await operations.click();
-    await expect(legal).toHaveAttribute('aria-checked', 'true');
-    await expect(legal, 'the last topic on stays on').toBeDisabled();
-    // It says why, beside it, instead of looking stuck (decision 0191)
+    // General cannot go off, and says why beside it instead of looking stuck (decision 0191)
+    await expect(general, 'General always stays on').toBeDisabled();
     await expect(
-      page.locator('li.row', { has: legal }).getByText('Turn on another topic before turning this one off.')
+      page.locator('li.row', { has: general }).getByText('Always on: useful to every executive.')
     ).toBeVisible();
-    await expect(lastOn).toHaveCount(1);
-    await settingsSaved(page, { topics: ['legal'] });
+    await expect(page.getByText('Always on: useful to every executive.')).toHaveCount(1);
+    await operations.click();
+    await legal.click();
+    await expect(operations).toHaveAttribute('aria-checked', 'false');
+    await expect(legal).toHaveAttribute('aria-checked', 'false');
+    await expect(general).toHaveAttribute('aria-checked', 'true');
+    await settingsSaved(page, { topics: ['general'] });
 
-    // Without General, the placement uses the topics the learner chose
+    // Only General's cards are new now
     await expect
       .poll(async () => (await todaysPlan(page)).map((id) => graded.get(id)?.k ?? 0))
-      .toEqual(Array(10).fill(2));
+      .toEqual(Array(10).fill(0));
 
     await page.goto('/settings/study');
     await expect(row).toContainText('1 of 3');
