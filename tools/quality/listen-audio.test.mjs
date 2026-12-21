@@ -76,3 +76,30 @@ it('checking each expression in Shuffle can account for the WebKit end probe onl
   await check(errors);
   expect(errors).toEqual([failure]);
 });
+
+it('a probe of a recording that played earlier in the journey counts once, and one never heard does not (R491)', async () => {
+  // Full 50858225577. A 3,470,876 byte WAV played, then the visit left Listen and reloaded before the check.
+  const other = wav + '-other';
+  const probed = (url, played) => {
+    const page = new EventEmitter();
+    page.evaluate = async () => '';
+    const check = watchWavEnd(page, 'webkit', played);
+    page.emit('response', {
+      url: () => url,
+      status: () => 200,
+      headers: () => ({ 'content-type': 'audio/wav', 'content-length': '3470876' })
+    });
+    page.emit('requestfailed', { url: () => url, headers: () => ({ range: 'bytes=3470876-' }) });
+    return check;
+  };
+  const heard = [failure, failure];
+  const check = probed(wav, new Set([other, wav]));
+  await check(heard);
+  await check(heard);
+  expect(heard).toEqual([failure]);
+  for (const played of [new Set(), new Set([other])]) {
+    const silent = [failure];
+    await probed(wav, played)(silent);
+    expect(silent).toEqual([failure]);
+  }
+});
