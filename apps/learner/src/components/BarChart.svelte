@@ -23,8 +23,11 @@
     /** Index of today's bar, whose label stands out */
     today?: number;
   } = $props();
-  /** One formatter for all the rows in the interface language (0191). */
-  const dates = $derived(dateFormatter(hourly));
+  /** Share one formatter across the rows. The phone may have changed time zone since the last report. */
+  const dates = $derived.by(() => {
+    void bars;
+    return dateFormatter(hourly);
+  });
 
   const peak = $derived(chartPeak(bars.map((b) => b.value)));
   const dense = $derived(bars.length > 7);

@@ -137,6 +137,29 @@ test(
   }
 );
 
+test.describe('a flight with Progress open', () => {
+  // Let the same DevTools session set both zones.
+  test.use({ timezoneId: '' });
+  test.beforeEach(({ browserName }) => test.skip(browserName !== 'chromium', 'only Chrome can switch zones mid-page'));
+
+  test(
+    'the last date in the table follows the phone to a new time zone (R455)',
+    { tag: '@regression' },
+    async ({ learner: { page }, context }) => {
+      const flight = await context.newCDPSession(page);
+      await flight.send('Emulation.setTimezoneOverride', { timezoneId: 'America/Sao_Paulo' });
+      await rateAt(page, '2026-12-20T20:45:00-03:00');
+      await page.getByRole('radio', { name: '7 days' }).click();
+      const last = page.locator('table.visually-hidden').first().locator('th').last();
+      await expect(last).toHaveText('Dec 20, 2026');
+      await flight.send('Emulation.setTimezoneOverride', { timezoneId: 'Asia/Tokyo' });
+      await comeBackAfter(page, 10 * 60_000);
+      await expect(page.locator('.range')).toContainText('21');
+      await expect(last).toHaveText('Dec 21, 2026');
+    }
+  );
+});
+
 test('after a month away, the estimate and hardest expressions remain even with no recent ratings', async ({
   learner: { page }
 }) => {

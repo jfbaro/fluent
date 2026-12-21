@@ -1,6 +1,6 @@
 # What Fluent tests
 
-On 21 December 2026 each project listed **668 cases in 26 files**.
+On 21 December 2026 each project listed **669 cases in 26 files**.
 Of those, 29 carry `@smoke`. Light runs those and R207, a file restored
 on a second phone, for 30 per browser. Full runs four parts per browser
 and a separate update rehearsal for each listed production generation.
@@ -106,7 +106,7 @@ The provider shortcuts and staging link experiment have been retired. R135 in `s
 In `data.spec.ts`, R236 opens an installed library with the old `mine` store offline. It checks
 the first card, the saved rating, the private expression and note, and the empty submission outbox.
 
-Eight cases formerly limited to Chrome also run in WebKit. Six still depend
+Eight cases formerly limited to Chrome also run in WebKit. Seven depend
 on Chrome capabilities. Investigate any further skips, including missing
 recordings or Media Session support.
 
@@ -129,7 +129,7 @@ R428 opens Account offline with the Settings code absent from Study’s first lo
 | Navigation | navigation (12), gestures (42). Tabs, history, deep links, back, edge swipe, swipe assignments, scroll, thresholds, motion, dots, keyboard and undo | Android vibration and genuine touch input have platform limits |
 | Study | study (85). Front and back, meaning, usage and translation, ratings, hide, restore, schedule, topics, plan, counts, extra rounds, review order, rollover and undo | Long histories also covered by scheduler and progress tests. Real touch needs a phone |
 | Library | library (36), share (8). Search and filters, Mine, details, hidden cards, Undo across tabs and accounts, add, edit, draft, notes, matching, sharing, editor consent and submissions | Check private fields separately at the Worker boundary |
-| Progress | progress (20). Counts, periods, charts, clock changes, return after midnight or a month away, estimates, difficult cards, drill down, return, large text with history and the whole report in both themes | Offline navigation in both themes and all three widths also runs in phone-matrix |
+| Progress | progress (21). Counts, periods, charts, clock changes, return after midnight or a month away, estimates, difficult cards, drill down, return, large text with history and the whole report in both themes | Switching zones with the report open needs Chrome (R455). Both engines cover the spring and autumn clock changes and offline navigation in both themes at all three widths |
 | Listening | listen (46), audio (29). Check pause, reopen, resume with just the missing files and the completion announcement (R364). One buffer snapshot per trace entry. Locked and ready lists, French fallback, playback, thinking time, speed, pause, queue, navigation, shuffle, restart, resume, media controls, audio ranges, cache, downloads and reconnect | R54 holds two requests on a local server in both browsers. Check actual lock screen and headphones by hand |
 | Settings | settings (40), support (3), link-preview (7). Language, appearance, explanations, voice, downloads, plan, topics, swipes, reminders, listening, account, avatar, privacy, About and its update result (R373, R374), issue link, Pix, support and sharing metadata | External links and payment destinations are not real transactions |
 | Progress and backup | account-progress (14), data (13). Save now, automatic save, sharing off, reconnect, two devices, live updates to Progress, restore, merge, invalid file, privacy, sign out and first offline setup | Light adds the file round trip (R207) to the account sync smoke check |
@@ -172,10 +172,10 @@ The Admin accessibility scan includes Health.
 | Catalog | Search, detail, full ID, recording coverage, keyboard and back |
 | Releases | History, republish locally, simulated promotion, missing conditions, confirmation and status. Never click a live promotion during a test |
 
-## Why Safari skipped 14
+## Which cases need Chrome
 
-The first three rows now run in both engines. The final four rows account for
-the six Chrome-specific cases.
+Of 14 earlier skips, the first three rows now run in both engines. Six remain.
+One more case needs a change of time zone while the report stays open.
 
 | Cases | Original dependency | Coverage decision |
 | --- | --- | --- |
@@ -186,6 +186,7 @@ the six Chrome-specific cases.
 | 3 in study | Drive real low-level touch sequences | Chrome DevTools only. Synthetic DOM gestures cannot prove native scrolling |
 | 1 in usage | Force page termination | Chrome DevTools only. Closing a tab does not simulate termination |
 | 1 in gestures | Android vibration and system back | Keep the Android case on Chrome. iOS edge back has its own journey |
+| 1 in progress | Fly between time zones with the same report open (R455) | Chrome DevTools can change the zone of an open page. Check a flight on iPhone |
 
 See [Playwright service worker routing](https://playwright.dev/docs/service-workers). All new fault fixtures must be loopback-only. Never substitute a pass for an unavailable capability.
 
