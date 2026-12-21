@@ -40,16 +40,6 @@ describe('the pose of a card turning between its faces (decision 0127)', () => {
 describe('a card sliding with the finger (decision 0072)', () => {
   const tilt = (pose: string) => Number(/rotate\((-?[\d.]+)deg\)/.exec(pose)![1]);
 
-  it('keeps the tilt during a native pan without applying the horizontal distance twice', () => {
-    for (const way of ['left', 'right'] as const) {
-      const dx = signOf(way) * 112;
-      const pan = slid(way, dx, 180, true);
-      expect(pan).toContain('translate3d(0px, 0, 0)');
-      expect(tilt(pan)).toBe(tilt(slid(way, dx, 180)));
-    }
-    expect(slid('down', 90, 210, true)).toBe(slid('down', 90, 210));
-  });
-
   it('moves exactly as far as the finger, never turning like a coin', () => {
     for (const way of ['left', 'right', 'up', 'down'] as const) {
       const offset = signOf(way) * 120;

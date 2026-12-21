@@ -155,7 +155,9 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
   up, it slows near the top of the screen, so its label stays in sight).
   Spare space below Play gives way before a long front scrolls ([0424](../decisions/0424-give-space-back-to-the-swipe.md)).
   On a valid release the card slides away at the finger's speed. The next card rises beneath it as soon as
-  the rating is saved on the phone ([0423](../decisions/0423-study-in-layers.md)). A failed save brings back
+  the rating is saved on the phone ([0423](../decisions/0423-study-in-layers.md)), opaque, from the blank card whose
+  edge shows under the card at rest; the leaving card keeps its label until it is gone
+  ([0470](../decisions/0470-the-card-moves-itself-and-comes-up-from-the-stack.md)). A failed save brings back
   the same face. A button or key sends it the way its swipe goes. Undo slides the card back in
   from where it left. Only a turn between the faces (a tap, Space or Enter) turns like a coin, and the welcome's card
   to try turns the same way (decision 0127). A short, reversed or
