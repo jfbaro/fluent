@@ -326,7 +326,7 @@ The job runs separately from the repository scans and has no deployment permissi
 | `phone-matrix.spec.ts` | The five tabs offline across languages, appearances and phone widths |
 | `sign-in.spec.ts` | Open sign-up, codes (wrong, expired, used, resent), the human check, new account pacing, two addresses per browser, sign-up modes, blocking, signing out |
 | `google-sign-in.spec.ts` | Sign in with Google for a new and an existing account, a busy provider, cancelling, finishing in another browser view, paused sign-up, blocked accounts, the admin, the privacy policy |
-| `study.spec.ts` | Both faces, turning the card, rating by button, swipe and key, touch swipes that start on text, hints, Undo, hiding, failed saves, missed cards returning, end-of-session states |
+| `study.spec.ts` | Both faces, turning the card, rating by button, swipe and key, swipes from text, a tap and reversed or completed drags from Translate, hints, Undo, hiding, failed saves, missed cards returning, end-of-session states |
 | `gestures.spec.ts` | Swipe assignments and reset, what each swipe did, edge swipe back on iPhone, haptics on iPhone and Android |
 | `library.spec.ts` | Order, filters, search, an expression's page, hiding and restoring, personal expressions, sharing with the editor |
 | `progress.spec.ts` | Estimate and its change, scheduled recall, reviews and new cards for Today, 7 and 30 days |

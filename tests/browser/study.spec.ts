@@ -577,35 +577,70 @@ test.describe('Translation assistance in English (decision 0118)', () => {
     await expect(translate(page)).toBeVisible();
   });
 
-  test('a tap on Translate never turns, rates or hides the card, a drag that starts on it moves nothing, and T does what a tap does', async ({
-    learner: { page }
-  }) => {
-    await toBack(page);
-    const button = page.locator('article.card button.translate');
-    await button.tap();
-    await settled(page);
-    await expect(button).toHaveText('Hide translation');
-    await expect(page.locator('article.card')).toHaveAttribute('data-face', 'answer');
-    // A finger that lands on Translate and slides off drags nothing and lets go of nothing
-    const box = (await button.boundingBox())!;
-    const y = box.y + box.height / 2;
-    await page.mouse.move(box.x + 12, y);
-    await page.mouse.down();
-    for (let i = 1; i <= 12; i++) await page.mouse.move(box.x + 12 + i * 22, y);
-    await page.mouse.up();
-    await wait(700);
-    await expect(page.locator('article.card')).toHaveAttribute('data-face', 'answer');
-    await expect(toast(page)).toHaveCount(0);
-    await expect(plan(page)).toHaveAttribute('aria-label', /\b0 of \d+ cards/);
-    expect(await savedGrades(page)).toEqual([]);
-    await expect(button).toHaveText('Hide translation');
-    // The keyboard
-    await expect(button).toHaveAttribute('aria-keyshortcuts', 'T');
-    await page.keyboard.press('t');
-    await expect(button).toHaveText('Translate');
-    await page.keyboard.press('T');
-    await expect(button).toHaveText('Hide translation');
-  });
+  test(
+    'Translate responds to a tap or T and dragging from it rates only on release (R472)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await toBack(page);
+      const card = page.locator('article.card');
+      const term = await heroText(page);
+      const button = card.locator('button.translate');
+      await button.tap();
+      await settled(page);
+      await expect(button).toHaveText('Hide translation');
+      await expect(card).toHaveAttribute('data-face', 'answer');
+      expect(await savedGrades(page)).toEqual([]);
+
+      // Both drags cross the threshold while the finger is still down (0464).
+      async function dragFromTranslate() {
+        const box = (await button.boundingBox())!;
+        const x = box.x + 12;
+        const y = box.y + box.height / 2;
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x + 160, y, { steps: 12 });
+        await expect(card).toHaveAttribute('data-swipe', 'right');
+        await expect(card).toHaveAttribute('data-armed', 'true');
+        await expect(button).toHaveText('Hide translation');
+        await expect(card).toHaveAttribute('data-face', 'answer');
+        expect(await savedGrades(page)).toEqual([]);
+        return { x, y };
+      }
+
+      // Returning to Translate before release cancels both the swipe and the tap.
+      const { x, y } = await dragFromTranslate();
+      await page.mouse.move(x, y, { steps: 12 });
+      await page.mouse.up();
+      await cardAtRest(page);
+      expect(await heroText(page)).toBe(term);
+      await expect(card).toHaveAttribute('data-face', 'answer');
+      await expect(toast(page)).toHaveCount(0);
+      await expect(plan(page)).toHaveAttribute('aria-label', /\b0 of \d+ cards/);
+      expect(await savedGrades(page)).toEqual([]);
+      await expect(button).toHaveText('Hide translation');
+      // The keyboard
+      await expect(button).toHaveAttribute('aria-keyshortcuts', 'T');
+      await page.keyboard.press('t');
+      await expect(button).toHaveText('Translate');
+      await page.keyboard.press('T');
+      await expect(button).toHaveText('Hide translation');
+      await settled(page);
+
+      // Releasing beyond the threshold rates once. Undo restores the same expression in English.
+      await dragFromTranslate();
+      await page.mouse.up();
+      await expect(toast(page)).toContainText('Knew it');
+      await expect.poll(() => savedGrades(page)).toEqual([3]);
+      await cardAtRest(page);
+      expect(await heroText(page)).not.toBe(term);
+      await page.keyboard.press('z');
+      await expect(card.locator('.hero')).toHaveText(term);
+      await cardAtRest(page);
+      await expect(card).toHaveAttribute('data-face', 'answer');
+      await expect(button).toHaveText('Translate');
+      await expect.poll(() => savedGrades(page)).toEqual([]);
+    }
+  );
 
   test('a meaning already in the Translate language stays, and only the example changes', async ({
     learner: { page }
