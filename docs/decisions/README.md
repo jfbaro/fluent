@@ -205,7 +205,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0204](0204-permission-contracts.md) | Prove account boundaries in an isolated database | Accepted. See 0245 |
 | [0205](0205-full-repository-security.md) | Keep repository security results with Full | Accepted. See 0246 |
 | [0206](0206-full-command.md) | Dispatch one Full run and report every required job | Accepted |
-| [0207](0207-full-before-publish.md) | One complete Full run before either site changes | Accepted. See 0246 |
+| [0207](0207-full-before-publish.md) | One complete Full run before either site changes | Accepted. See 0246 and 0486 |
 | [0208](0208-list-journeys.md) | List journeys without a running Worker | Accepted |
 | [0209](0209-listen-values-only.md) | Only values in the Listen menus | Accepted |
 | [0210](0210-sign-in-keyboard.md) | Keep sign-in fields above the keyboard | Accepted |
@@ -362,3 +362,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0483](0483-hot-spots.md) | Hot spots: moves between screens, taps on named controls and where the app is put away, as daily counters shown in Admin › Usage | Accepted |
 | [0484](0484-private-source-maps.md) | Private source maps: each learner script's map kept in R2 under maps/, read only by Admin to show a stack as source code | Accepted |
 | [0485](0485-basic-is-a-topic-that-starts-off.md) | Add Basic to Topics, off to start | Accepted |
+| [0486](0486-check-staging-steps.md) | Require each staging security step to pass before publication | Accepted |

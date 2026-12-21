@@ -75,7 +75,8 @@ jobs:
             -duc -ni -file -pt file -t "$PWD/tools/quality/staging/rules" -target "$dir/policies" \
             -jsonl -omit-raw -omit-template > "$dir/nuclei.jsonl" 2> "$dir/nuclei.log"
           node tools/quality/staging/report.mjs Nuclei
-      - uses: actions/upload-artifact@v7
+      - name: Upload staging security reports
+        uses: actions/upload-artifact@v7
         id: reports
         if: ${{ !cancelled() && steps.capture.outcome == 'success' && steps.capture.outputs.review != 'unconfigured' }}
         with:

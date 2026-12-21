@@ -161,7 +161,16 @@ function fullJobs() {
       'Update rehearsal / ' + b + ' from generation 9'
     ])
   ];
-  return names.map((name, id) => ({ name, id, status: 'completed', conclusion: 'success' }));
+  const jobs = names.map((name, id) => ({ name, id, status: 'completed', conclusion: 'success' }));
+  const steps = workflow('staging-security').split(/^      - /m);
+  jobs.find((job) => job.name.startsWith('Staging security / ')).steps = steps
+    .filter((step) => /^        id: (capture|zap|nuclei|reports|evidence)$/m.test(step))
+    .map((step) => ({
+      name: step.match(/^name: (.+)$/m)?.[1],
+      status: 'completed',
+      conclusion: 'success'
+    }));
+  return jobs;
 }
 
 it('Full requires exactly one staging result under the name GitHub reports (R430)', () => {
@@ -189,4 +198,30 @@ it('one Full attempt must contain every gate, both browsers and all bases', () =
     for (const conclusion of ['skipped', 'neutral', 'cancelled', 'failure'])
       expect(fullJobProblems([...rest, { ...job, conclusion }], [9]), job.name).not.toEqual([]);
   }
+});
+
+it('a green staging job with skipped security steps cannot authorise publication (R484)', () => {
+  const jobs = fullJobs();
+  const staging = jobs.find((job) => job.name.startsWith('Staging security / '));
+  const { steps } = staging;
+  expect(fullJobProblems(jobs, [9])).toEqual([]);
+  expect(steps).toHaveLength(5);
+  // The Full job returned success when these three steps were skipped.
+  staging.steps = steps.map((step) =>
+    /ZAP|Nuclei|Upload/.test(step.name) ? { ...step, conclusion: 'skipped' } : step
+  );
+  expect(fullJobProblems(jobs, [9])).toHaveLength(3);
+  for (const step of steps) {
+    for (const replacement of [
+      [],
+      [step, step],
+      [{ ...step, status: 'in_progress' }],
+      ...['skipped', 'failure', 'cancelled', null].map((conclusion) => [{ ...step, conclusion }])
+    ]) {
+      staging.steps = steps.flatMap((original) => (original === step ? replacement : [original]));
+      expect(fullJobProblems(jobs, [9]), step.name).not.toEqual([]);
+    }
+  }
+  delete staging.steps;
+  expect(fullJobProblems(jobs, [9])).not.toEqual([]);
 });
