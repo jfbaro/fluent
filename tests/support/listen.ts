@@ -36,6 +36,24 @@ export async function cardTerms(page: Page, ids: readonly string[]): Promise<str
 }
 
 /**
+ * Cards missed once each, given oldest miss first, in the order Listen plays them (decision 0410): the harder catalog
+ * card first, and between cards of one difficulty the latest miss first.
+ */
+export async function inListenOrder(page: Page, missed: readonly string[]): Promise<string[]> {
+  const bands = await page.evaluate(async (ids) => {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="fluent-release-manifest"]')!.content;
+    const manifest = await (await fetch(meta)).json();
+    const catalog = await (await fetch(manifest.content.catalog)).json();
+    const band = new Map((catalog.cards as { i: string; d?: number }[]).map((c) => [c.i, c.d ?? 0]));
+    return ids.map((id) => band.get(id) ?? 0);
+  }, missed);
+  return missed
+    .map((id, at) => ({ id, at, band: bands[at]! }))
+    .sort((a, b) => b.band - a.band || b.at - a.at)
+    .map(({ id }) => id);
+}
+
+/**
  * Saves one missed rating (Missed it, grade 1) for each card, `daysAgo` days back (one per card, oldest first
  * so the first card is the least recent miss), and turns Basic on. Reload the page afterwards.
  */
