@@ -560,15 +560,12 @@ asked again the minute it comes back.
 
 ### 11.1 Report an issue
 
-Settings opens the public GitHub form. The phone separately queues
-`POST /api/v1/issue-attempts`. With usage sharing off it sends a one-use
-retry key. Otherwise the account and limited technical context may accompany
-the tap, with up to five fault groups when diagnostics allow. Health shows
-attempts. Fluent cannot tell whether an issue was submitted. See
-[0150](../decisions/0150-issue-attempts.md).
+Settings records the tap as described in [0150](../decisions/0150-issue-attempts.md).
+With sharing on it also asks for an immediate upload. Send report sends a
+separate private message to Health ([0462](../decisions/0462-private-issue-reports.md)).
 
-**Unbuilt proposal, backlog 9a.** The report endpoint, history of actions
-and extra controls below remain design ideas. No such report is collected.
+**Earlier proposal, backlog 9a.** The GitHub handoff below was replaced by 0462.
+The proposed history of actions and extra controls are separate from the message.
 
 - **On the tap**, before GitHub opens: the phone stores and sends its waiting usage statistics and faults at once,
   then sends one report, `POST /api/v1/reports`. The Worker stores it under the account and answers a short random
@@ -631,7 +628,7 @@ and [0236](../decisions/0236-daily-cleanup.md).
 | Usage statistics and faults | Accept uploads up to 30 UTC days old. One extra day protects late uploads. Close and delete days older than 31 days. The phone keeps local profile summaries for 90 days. |
 | Anonymous daily totals | 13 calendar months, without install ids, accounts, messages or fault locations. |
 | Coming back | The first return date after one, seven and 30 days, the last reported study day and the count of study days stay with the account. |
-| Issue attempts | Three calendar months in Fluent, with the cutoff clamped to the last day of the month. The report a learner submits on GitHub belongs to GitHub. |
+| Issue attempts and reports | Three calendar months in Fluent, with the cutoff clamped to the last day of the month. Deleting an account also removes its messages. |
 | Ended sessions | 30 days after revocation or expiry. An alarm works even if the account never returns. |
 | Other records | Rate limits three days, expired challenges one day, sign-in counts, unused invitations and cleanup history 90 days. Clear the invitation network fingerprint after an hour. |
 
