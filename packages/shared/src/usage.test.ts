@@ -13,6 +13,7 @@ import {
   sanitizeDay,
   COUNTED_CHOICES,
   FAULT_KINDS,
+  HOT_SPOTS_PER_DAY,
   MAX_ERRORS,
   MAX_FAULTS,
   USAGE_SCHEMA
@@ -280,5 +281,49 @@ describe('faults (decision 0116)', () => {
 
   it('explains every kind of fault', () => {
     expect(Object.keys(FAULT_NOTES).sort()).toEqual([...FAULT_KINDS].sort());
+  });
+});
+
+describe('hot spots (decision 0483)', () => {
+  const roundTrip = (day: unknown) => sanitizeDay(JSON.parse(JSON.stringify(day)));
+
+  it('keeps moves between screens, taps on named controls and where the app was put away', () => {
+    const day = emptyDay('2026-12-21');
+    for (const name of ['path.study.library', 'tap.library.expression', 'exit.sign-in-code', 'tap.study.rate-knew'])
+      addCount(day, name);
+    addCount(day, 'path.study.library');
+    for (const bad of ['path.study', 'tap.Library.x', 'exit.study.more', 'path.study.u-12ab.x', 'tap.study.Note 1'])
+      addCount(day, bad);
+    expect(roundTrip(day)?.counters).toEqual({
+      'path.study.library': 2,
+      'tap.library.expression': 1,
+      'exit.sign-in-code': 1,
+      'tap.study.rate-knew': 1
+    });
+  });
+
+  it('keeps at most 64 different hot spots a day, on the phone and on the server, and adds to those it has', () => {
+    const day = emptyDay('2026-12-21');
+    const name = (i: number) => `tap.study.c${String.fromCharCode(97 + Math.floor(i / 26), 97 + (i % 26))}`;
+    for (let i = 0; i < 100; i++) addCount(day, name(i));
+    addCount(day, name(0), 4);
+    addCount(day, 'rate.knew');
+    expect(Object.keys(day.counters)).toHaveLength(HOT_SPOTS_PER_DAY + 1);
+    expect(day.counters[name(0)]).toBe(5);
+    const more = emptyDay('2026-12-21');
+    for (let i = 50; i < 100; i++) addCount(more, name(i));
+    expect(Object.keys(mergeDay(day, more).counters)).toHaveLength(HOT_SPOTS_PER_DAY + 1);
+
+    const sent = emptyDay('2026-12-21');
+    for (let i = 0; i < 100; i++) sent.counters[name(i)] = 1;
+    for (let i = 0; i < 150; i++) sent.counters[`screen.s${name(i).slice(-2)}`] = 1;
+    const kept = Object.keys(roundTrip(sent)?.counters ?? {});
+    expect(kept.filter((k) => k.startsWith('tap.'))).toHaveLength(HOT_SPOTS_PER_DAY);
+    expect(kept.filter((k) => k.startsWith('screen.'))).toHaveLength(150);
+  });
+
+  it('explains each family of hot spots', () => {
+    for (const family of ['path.<from>.<to>', 'tap.<screen>.<control>', 'exit.<screen>'])
+      expect(COUNTER_NOTES[family]).toBeTruthy();
   });
 });

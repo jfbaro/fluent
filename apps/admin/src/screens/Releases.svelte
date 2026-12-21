@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { wording } from '../lib/wording.ts';
-
   /**
    * Releases: on staging, Publish to production, which gives production exactly the release staging serves once it
    * has passed every check (decision 0081); then every publication of the learner app, newest first, and putting an
    * earlier one back as a new generation, so installed apps never move backwards (decision 0039).
    */
+  import { wording } from '../lib/wording.ts';
+
   import { isUnderWay, type PromotionView, type PublicationView } from '@fluent/shared/api';
   import PageHeader from '../components/PageHeader.svelte';
   import Panel from '../components/Panel.svelte';

@@ -29,19 +29,29 @@ function fixture(url, { headers }) {
   });
 }
 
-it('only the manual Full job on main can give the capture step staging sessions', () => {
-  const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
-  const job = workflow.split('\n  staging:\n')[1].split('\n  licences:\n')[0];
-  expect(job).toContain(
-    "if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'jfbaro/fluent'"
-  );
+const protectedSecrets = [...Object.keys(env), 'STAGING_BROWSER_SAMPLE'].sort();
+
+it('only the protected staging job can give the capture step staging sessions', () => {
+  const workflow = readFileSync('.github/workflows/staging-security.yml', 'utf8');
+  const job = workflow.split('\n  staging:\n')[1];
+  const full = readFileSync('.github/workflows/ci.yml', 'utf8').split('\n  staging:\n')[1].split('\n  licences:\n')[0];
+  const main = "github.ref == 'refs/heads/main' && github.repository == 'jfbaro/fluent'";
+  expect(full).toContain("if: github.event_name == 'workflow_dispatch' && " + main);
+  expect(full).toContain('uses: $/.github/workflows/staging-security.yml');
+  expect(job).toContain("if: (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && " + main);
+  expect(workflow).toContain('workflow_call:');
+  expect(workflow).not.toMatch(/^  (pull_request|push|schedule|workflow_dispatch):/m);
   expect(job).toContain('name: staging-security');
   expect(job).toContain('deployment: false');
-  for (const secret of Object.keys(env)) {
+  for (const secret of protectedSecrets) {
     expect(workflow.split('secrets.' + secret)).toHaveLength(2);
     expect(job.split('id: capture')[1].split('run:')[0]).toContain('secrets.' + secret);
   }
   expect(job).toContain('/reports/*/*.html');
+  for (const id of ['capture', 'zap', 'nuclei', 'reports']) {
+    expect(job.split('id: evidence')[1]).toContain('steps.' + id + ".outcome == 'success'");
+  }
+  expect(job).toContain('review: ${{ steps.evidence.outputs.review }}');
   const plan = readFileSync('tools/quality/staging/zap.yaml', 'utf8');
   expect(plan).toContain('sendRequests: false');
   expect(plan.match(/- type: \S+/g)).toEqual(['- type: import', '- type: passiveScan-wait', '- type: report']);
@@ -116,4 +126,62 @@ it('refuses redirects, expired or wrong roles, reflected secrets, malformed repl
         : fixture(url, options)
     )
   ).rejects.toThrow(/admin session/);
+});
+
+it('both callers pass only the named staging secrets to the protected job (R429)', () => {
+  const policy = readFileSync('.github/workflows/staging-security.yml', 'utf8');
+  const required = policy.split('\n    secrets:\n')[1]?.split('\n    outputs:')[0];
+  const names = protectedSecrets;
+  const mappings = names.map((name) => '      ' + name + ': ${{ secrets.' + name + ' }}');
+  for (const caller of ['ci', 'weekly-security']) {
+    const workflow = readFileSync('.github/workflows/' + caller + '.yml', 'utf8');
+    const job = workflow.split('\n  staging:\n')[1].split(/\n  [\w-]+:/)[0];
+    expect(job).not.toContain('inherit');
+    expect(workflow).toContain('workflow_dispatch:\n    inputs:\n      staging_sample:');
+    expect(job.split('\n    secrets:\n')[1]?.trimEnd().split('\n').sort()).toEqual(mappings);
+    for (const name of names) expect(workflow.split('secrets.' + name)).toHaveLength(2);
+  }
+  expect(required?.trimEnd().split('\n').sort()).toEqual(names.map((name) => '      ' + name + ': { required: true }'));
+});
+
+it('recommends a new hosted sign-in only for the rejected profile', async () => {
+  for (const role of ['learner', 'admin']) {
+    for (const status of [401, 403, 429, 500]) {
+      const read = vi.fn((url, options) =>
+        options.headers.cookie.endsWith(env['STAGING_' + role.toUpperCase() + '_SESSION'])
+          ? new Response('private', { status })
+          : fixture(url, options)
+      );
+      const problem = await capture(env, read).catch((error) => error);
+      expect(problem).toBeInstanceOf(Error);
+      expect(problem.loginRole).toBe(status === 401 ? role : undefined);
+      expect(read).toHaveBeenCalledTimes(role === 'admin' ? 2 : 1);
+    }
+  }
+});
+
+it('a failed staging read reports the role and HTTP status without private data (R485)', async () => {
+  const privateText = env.STAGING_ADMIN_SESSION;
+  for (const [reply, reason] of [
+    ...[401, 403, 429, 503].map((status) => [
+      () => new Response(privateText, { status, statusText: privateText }),
+      'HTTP ' + status
+    ]),
+    [
+      () => {
+        throw Error(privateText);
+      },
+      'no response'
+    ],
+    [() => ({ status: privateText }), 'invalid response'],
+    [() => new Response(privateText), 'unexpected content type'],
+    [() => new Response(privateText, { headers: { 'content-type': 'application/json' } }), 'invalid response'],
+    [() => Response.json({}, { headers: { 'cache-control': privateText } }), 'invalid response']
+  ]) {
+    const get = vi.fn().mockImplementationOnce(fixture).mockImplementationOnce(reply);
+    const failure = await capture(env, get).catch((error) => error);
+    expect(failure).toBeInstanceOf(Error);
+    expect(failure.message).toBe('Could not verify staging response for admin at /api/v1/me (' + reason + ').');
+    expect(get).toHaveBeenCalledTimes(2);
+  }
 });

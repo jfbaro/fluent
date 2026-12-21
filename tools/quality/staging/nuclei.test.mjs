@@ -45,7 +45,7 @@ it('blocks High and Critical and keeps the affected account in the correct repor
   }
 });
 it('limits Nuclei to local files and one cache directive per response', () => {
-  const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
+  const workflow = readFileSync('.github/workflows/staging-security.yml', 'utf8');
   expect(workflow).toContain('-file -pt file -t "$PWD/tools/quality/staging/rules" -target "$dir/policies"');
   expect(workflow).toContain('sh tools/quality/staging/offline.sh env');
   const rules = 'tools/quality/staging/rules/';

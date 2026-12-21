@@ -48,7 +48,9 @@ npm run test:browser                     # every scenario in Chrome and Safari (
 npm run test:browser -- tests/browser/study.spec.ts   # one area; add --project=chrome for one browser
 npm run test:smoke                       # the journeys tagged @smoke, as a pull request runs them (about 2 minutes)
 npm run test:light                       # between batches, core Chrome and Safari journeys with file restore
-npm run test:full                        # on clean main, dispatch and follow all release checks before either publish
+npm run check:staging                    # on the trusted Mac, verify both Chrome profiles without starting CI
+npm run test:weekly                      # from clean main on the Mac, check staging and run the security review only
+npm run test:full                        # from clean main on the Mac, check staging and follow all release checks
 npm run test:regressions                 # only the tests that keep fixed bugs fixed
 npm run test:properties                  # the property tests alone, fixed seed (decision 0380); npm test runs them too
 npm run test:soak -- --hours 48         # the property tests for hours with new seeds, locally; see build/soak/summary.md

@@ -61,6 +61,7 @@ jobs:
             build/rehearsal-report
             build/rehearsal-results
             build/dev-server.log
-            ${{ runner.temp }}/rehearsal/base/build/dev-server.log
-            ${{ runner.temp }}/rehearsal/base/build/test-results
+            build/rehearsal-base.log
+            build/rehearsal-base
+          if-no-files-found: error
           retention-days: 14

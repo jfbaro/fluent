@@ -98,7 +98,10 @@ of the email screen, now titled "Sign in with email" and reached from Sign in. R
 with the sign-in options changed to relayed codes on their way to the page.
 
 [The current study card](reviews/0324) updates mockups 03 and 05 ([0324](../decisions/0324-reading-the-card.md)).
-Keep the two faces clear of Undo, with the definition first on the back.
+Keep the two faces and the round total clear of Undo, with the definition first on the back.
+Place Usage below the example when the catalog has a note
+([0458](../decisions/0458-usage-on-the-answer.md)). Let it share the row with Translate
+when both labels fit, including the longer label for hiding a translation.
 
 [The current Welcome](reviews/0323) updates mockups 27 and 28 ([0323](../decisions/0323-first-expression.md)).
 The title and introduction lead to the sample, the only raised surface here. Its aligned layers

@@ -172,13 +172,33 @@ async function github(repo, path) {
   if (!res.ok) throw new Error('GitHub could not verify the release checks (HTTP ' + res.status + ').');
   return res.json();
 }
+
+// The job used to pass with both tools and the upload skipped. Verify the steps on the same attempt (0486).
+const STAGING_STEPS = [
+  'Require both staging sessions and one generation',
+  'Check both roles with ZAP offline',
+  'Check both cache policies with Nuclei offline',
+  'Upload staging security reports',
+  'Require the capture, both offline checks and the reports'
+];
+
+function stagingStepProblems(steps) {
+  const problems = [];
+  for (const name of STAGING_STEPS) {
+    const found = Array.isArray(steps) ? steps.filter((step) => step?.name === name) : [];
+    if (found.length !== 1 || found[0].status !== 'completed' || found[0].conclusion !== 'success')
+      problems.push(`Staging step "${name}" must pass once in Full`);
+  }
+  return problems;
+}
+
 // In addition to the mandatory browser parts, rehearsals and summary in checkProblems.
 export function fullJobProblems(jobs, generations) {
   const problems = checkProblems(jobs, generations);
   for (const name of [
     'Format, types, unused code, unit tests, build',
     'Quality / Lighthouse, installability, security headers, bundle size',
-    'Staging security',
+    'Staging security / Authenticated headers',
     'Dependency licences',
     'Action cost budgets',
     'Full security / Dependency advisories and signatures',
@@ -189,6 +209,7 @@ export function fullJobProblems(jobs, generations) {
   ]) {
     const found = jobs.filter((job) => job.name === name);
     if (found.length !== 1 || found[0].conclusion !== 'success') problems.push(name + ' must pass once in Full');
+    else if (name.startsWith('Staging security / ')) problems.push(...stagingStepProblems(found[0].steps));
   }
   return problems;
 }

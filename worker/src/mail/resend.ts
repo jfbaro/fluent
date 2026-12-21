@@ -2,6 +2,7 @@
  * Resend transport (0107, 0240). A Worker permit covers exactly one HTTP attempt. A redirect is refused, not followed:
  * `manual` hands it back as an answer that is not ok. Cloudflare throws on `error` at the sites' compatibility date (0262).
  */
+import { pause } from '@fluent/shared/time';
 import type { Env } from '../env.ts';
 
 const RESEND_EMAILS_URL = 'https://api.resend.com/emails';
@@ -56,7 +57,7 @@ export async function sendEmail(
   email: OutgoingEmail,
   key: string,
   fetcher: typeof fetch = fetch,
-  pause: (ms: number) => Promise<void> = (ms) => new Promise((done) => setTimeout(done, ms))
+  wait: (ms: number) => Promise<void> = pause
 ): Promise<void> {
   if (!env.RESEND_API_KEY || !env.SENDER_EMAIL) throw new Error('email delivery is not configured');
   let current = email;
@@ -64,7 +65,7 @@ export async function sendEmail(
   let withHeaders = Boolean(email.headers);
   let failure = 'no answer';
   for (let attempt = 0; attempt < 2; attempt++) {
-    if (attempt) await pause(RETRY_AFTER_MS);
+    if (attempt) await wait(RETRY_AFTER_MS);
     let response: Response;
     try {
       response = await postMail(env, [current], sendKey, fetcher);

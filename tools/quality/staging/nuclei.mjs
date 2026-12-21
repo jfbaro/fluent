@@ -1,3 +1,7 @@
+/**
+ * Feeds Nuclei the cache policies captured from staging and reads its findings back for the Full report
+ * (decision 0205).
+ */
 import { basename, join } from 'node:path';
 import { mkdirSync, writeFileSync } from 'node:fs';
 

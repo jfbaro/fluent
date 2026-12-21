@@ -67,3 +67,18 @@ it('keeps rule labels as plain text in the staging HTML report (R257)', () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+it('checks the five responses and the final control on one passive ZAP thread (R489)', () => {
+  const report = fixture();
+  // An unrelated alert on the control was present even when the missing policy went unnoticed.
+  report.site[2].alerts = [{ pluginid: '10035' }];
+  expect(() => zapFindings(report)).toThrow('ZAP missed the control response.');
+
+  const workflow = readFileSync('.github/workflows/staging-security.yml', 'utf8');
+  const step = workflow.split('id: zap')[1].split('id: nuclei')[0];
+  const command = step
+    .replace(/\\\n\s*/g, ' ')
+    .split('\n')
+    .find((line) => line.includes('offline.sh'));
+  expect(command?.match(/-config\s+pscans\.threads=\S+/g)).toEqual(['-config pscans.threads=1']);
+});

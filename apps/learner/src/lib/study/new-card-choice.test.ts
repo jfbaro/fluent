@@ -1,4 +1,4 @@
-import { topicOf, type Topic } from '@fluent/shared/catalog';
+import { topicOf, type Topic, type TopicChoice } from '@fluent/shared/catalog';
 import { describe, expect, it } from 'vitest';
 import type { CardState, MemoryState } from '../storage/db.ts';
 import {
@@ -17,12 +17,18 @@ import {
   catalogTopics,
   chooseNewCards,
   drawBand,
+  inTopics,
+  keptTopics,
+  NEW_CARD_RULES,
   withTopic,
   type Choosable
 } from './new-card-choice.ts';
 import { seededUnit } from '../seeded.ts';
 
 const ALL_TOPICS: Topic[] = ['general', 'operations', 'legal'];
+/** What a new learner has: every topic, Basic off (decision 0485) */
+const DEFAULT_TOPICS: TopicChoice[] = ALL_TOPICS;
+const WITH_BASIC: TopicChoice[] = [...ALL_TOPICS, 'basic'];
 const NOW = new Date('2026-12-14T10:00:00Z').getTime();
 
 /**
@@ -59,7 +65,13 @@ const bandOf = (cards: Choosable[]) => {
  * A learner of true `ability` studying one new card at a time: each card is chosen at their current level and
  * answered as the chance at that ability says, with seeded draws so the run is the same every time
  */
-function study(cards: Choosable[], ability: number, answers: number, seed = 'learner-a', topics = ALL_TOPICS) {
+function study(
+  cards: Choosable[],
+  ability: number,
+  answers: number,
+  seed = 'learner-a',
+  topics: TopicChoice[] = DEFAULT_TOPICS
+) {
   const states = new Map<string, CardState>();
   const card = bandOf(cards);
   let level: Level = START_LEVEL;
@@ -78,18 +90,18 @@ function study(cards: Choosable[], ability: number, answers: number, seed = 'lea
 
 describe('the bands new cards come from (decision 0082)', () => {
   it('centres a bell of width 180 on the level and adds up to 1', () => {
-    const at1500 = bandWeights(1500);
+    const at1500 = bandWeights(1500, false);
     expect(Object.values(at1500).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 12);
     expect(at1500[3]).toBeGreaterThan(0.5);
     expect(at1500[2]).toBeCloseTo(at1500[4], 12);
     const raw = (b: number) => Math.exp(-0.5 * ((b - 1250) / 180) ** 2);
-    // A medium learner draws no basic card (decision 0189), so the bell is shared by the three bands above it
+    // With Basic off no basic card is drawn (decision 0485), so the bell is shared by the three bands above it
     const total = raw(1250) + raw(1500) + raw(1750);
-    expect(bandWeights(1250)[2]).toBeCloseTo(raw(1250) / total, 12);
+    expect(bandWeights(1250, false)[2]).toBeCloseTo(raw(1250) / total, 12);
   });
 
-  it('(e) draws basic only for a learner whose level is basic (decision 0189)', () => {
-    const top = bandWeights(1950);
+  it('(e) draws basic only with Basic on, and then at least one card in ten (decision 0485)', () => {
+    const top = bandWeights(1950, false);
     expect(top[1]).toBe(0);
     expect(Object.values(top).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 12);
     const raw = (b: number) => Math.exp(-0.5 * ((b - 1950) / 180) ** 2);
@@ -98,38 +110,39 @@ describe('the bands new cards come from (decision 0082)', () => {
     let basic = 0;
     for (let n = 0; n < draws; n++) if (drawBand(top, seededUnit(`floor:${n}`)) === 1) basic++;
     expect(basic).toBe(0);
-    // Where the shown level turns medium, basic stops
-    expect(bandWeights(1125)[1]).toBe(0);
-    expect(bandWeights(1124)[1]).toBeGreaterThan(0.3);
-    expect(bandWeights(1000)[1], 'a basic learner gets mostly basic').toBeGreaterThan(0.6);
+    // Basic off gives none at any level, a basic learner included
+    expect(bandWeights(1000, false)[1]).toBe(0);
+    // Basic on gives a basic learner mostly basic, and an advanced one the floor
+    expect(bandWeights(1000, true)[1], 'a basic learner gets mostly basic').toBeGreaterThan(0.6);
+    const on = bandWeights(1950, true);
+    expect(on[1]).toBeCloseTo(NEW_CARD_RULES.basicFloor, 12);
+    expect(Object.values(on).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 12);
+    expect(on[4] / on[3]).toBeCloseTo(raw(1750) / raw(1500), 10);
   });
 
-  it('(e) brings no basic card to a C2 executive in real choices either', () => {
+  it('(e) brings no basic card to a C2 executive until Basic is on, and then about one in ten', () => {
     const cards = catalog();
     const level: Level = { rating: 1950, cardsRated: 200, recalibrationRemaining: 0, lastCalibratedAt: NOW };
     const card = bandOf(cards);
-    let basic = 0;
-    const days = 300;
-    for (let day = 0; day < days; day++) {
-      const ids = chooseNewCards({
-        cards,
-        seed: `exec-${day}`,
-        level,
-        topics: ALL_TOPICS,
-        states: new Map(),
-        count: 10
-      });
-      basic += ids.filter((id) => card(id).d === 1).length;
-    }
-    expect(basic).toBe(0);
+    const basicIn = (topics: TopicChoice[]) => {
+      let basic = 0;
+      for (let day = 0; day < 300; day++) {
+        const ids = chooseNewCards({ cards, seed: `exec-${day}`, level, topics, states: new Map(), count: 10 });
+        basic += ids.filter((id) => card(id).d === 1).length;
+      }
+      return basic / 3000;
+    };
+    expect(basicIn(DEFAULT_TOPICS)).toBe(0);
+    expect(basicIn(WITH_BASIC)).toBeGreaterThan(0.07);
+    expect(basicIn(WITH_BASIC)).toBeLessThan(0.14);
   });
 
   it('(f) falls back to the nearest band that has cards, the more likely first, then to ungraded cards', () => {
-    const weights = bandWeights(1300);
-    // Basic is never looked in for a medium learner, even as a fallback (decision 0189)
+    const weights = bandWeights(1300, false);
+    // Basic is never looked in with Basic off, even as a fallback (decision 0485)
     expect(bandsToTry(2, weights)).toEqual([2, 3, 4, 0]);
     expect(bandsToTry(4, weights)).toEqual([4, 3, 2, 0]);
-    expect(bandsToTry(1, bandWeights(1000))).toEqual([1, 2, 3, 4, 0]);
+    expect(bandsToTry(1, bandWeights(1000, true))).toEqual([1, 2, 3, 4, 0]);
     const noMedium = catalog({ 1: [40, 0, 0], 2: [0, 0, 0], 3: [40, 0, 0], 4: [40, 0, 0] });
     const medium: Level = { rating: 1250, cardsRated: 50, recalibrationRemaining: 0, lastCalibratedAt: NOW };
     const ids = chooseNewCards({
@@ -152,7 +165,7 @@ describe('the bands new cards come from (decision 0082)', () => {
       cards: onlyVeryDifficult,
       seed: 'learner-a',
       level: basicLearner,
-      topics: ALL_TOPICS,
+      topics: WITH_BASIC,
       states: new Map(),
       count: 10
     });
@@ -205,7 +218,8 @@ describe('choosing new cards (decision 0082)', () => {
       [1500, 3],
       [1800, 4]
     ] as const) {
-      const trace = study(catalog(), ability, 150, `settle-${ability}`);
+      // A learner at basic only meets basic cards with Basic on (decision 0485)
+      const trace = study(catalog(), ability, 150, `settle-${ability}`, band === 1 ? WITH_BASIC : DEFAULT_TOPICS);
       const settled = trace.slice(50);
       const shown = settled.filter((t) => shownBand(t.level.rating) === band).length;
       expect(shown / settled.length, `level ${band}`).toBeGreaterThan(0.85);
@@ -294,11 +308,48 @@ describe('choosing new cards (decision 0082)', () => {
     expect(twoTopics.slice(0, 10).every((t) => t.topic === 'general')).toBe(true);
   });
 
-  it('turns topics on and off in the catalog order, and keeps the last one on', () => {
+  it('turns topics on and off in the order of Settings, and General always stays on (0451)', () => {
     expect(withTopic(['general', 'operations', 'legal'], 'operations', false)).toEqual(['general', 'legal']);
-    expect(withTopic(['legal'], 'general', true)).toEqual(['general', 'legal']);
-    expect(withTopic(['legal'], 'legal', false)).toEqual(['legal']);
-    expect(withTopic(['general', 'legal'], 'legal', true)).toEqual(['general', 'legal']);
+    expect(withTopic(['general', 'legal'], 'general', false)).toEqual(['general', 'legal']);
+    expect(withTopic(['general', 'legal'], 'legal', false)).toEqual(['general']);
+    expect(withTopic(['general'], 'operations', true)).toEqual(['general', 'operations']);
+  });
+
+  it('turns Basic on after the topics, without touching them, and off again (0485)', () => {
+    expect(withTopic(['general', 'operations', 'legal'], 'basic', true)).toEqual([
+      'general',
+      'operations',
+      'legal',
+      'basic'
+    ]);
+    expect(withTopic(['general', 'legal', 'basic'], 'legal', false)).toEqual(['general', 'basic']);
+    expect(withTopic(['general', 'legal', 'basic'], 'basic', false)).toEqual(['general', 'legal']);
+  });
+
+  it('keeps the known topics a phone saved, and puts General back on where an older version turned it off (0451)', () => {
+    expect(keptTopics(['legal', 'operations', 'legal'])).toEqual(['general', 'operations', 'legal']);
+    expect(keptTopics(['legal', 'retired-topic'])).toEqual(['general', 'legal']);
+    expect(keptTopics(undefined), 'a version from before topics had every topic, and Basic off').toEqual([
+      'general',
+      'operations',
+      'legal'
+    ]);
+    expect(keptTopics([])).toEqual(['general']);
+    expect(keptTopics(['general', 'operations', 'legal']), 'a phone from before Basic keeps it off (0485)').toEqual([
+      'general',
+      'operations',
+      'legal'
+    ]);
+    expect(keptTopics(['basic', 'legal'])).toEqual(['general', 'legal', 'basic']);
+  });
+
+  it('puts a basic card in a topic only when its own topic and Basic are both on (0485)', () => {
+    expect(inTopics({ d: 1 }, DEFAULT_TOPICS)).toBe(false);
+    expect(inTopics({ d: 2 }, DEFAULT_TOPICS)).toBe(true);
+    expect(inTopics({ d: 1 }, WITH_BASIC)).toBe(true);
+    expect(inTopics({ d: 1, k: 1 }, ['general', 'basic'])).toBe(false);
+    expect(inTopics({ k: 1 }, ['general', 'operations'])).toBe(true);
+    expect(inTopics({ d: 1 }, ['general', 'basic'])).toBe(true);
   });
 
   it('is fast: a day of new cards from a 20,000-card catalog, half of it studied, in well under a frame', () => {
@@ -319,7 +370,14 @@ it('extra rounds can reach 1,000 cards and the last partial round across topics,
   const cards = catalog().slice(0, 1004);
   const states = new Map<string, CardState>();
   states.set(cards[0]!.i, { id: cards[0]!.i, memory: null, hidden: true, updatedAt: NOW });
-  const choice = { cards, states, topics: ['legal'] as const, level: START_LEVEL, seed: 'rounds', count: 10 };
+  const choice = {
+    cards,
+    states,
+    topics: ['legal', 'basic'] as TopicChoice[],
+    level: START_LEVEL,
+    seed: 'rounds',
+    count: 10
+  };
   for (let i = 0; i < 101; i++) {
     const ids = chooseNewCards({ ...choice, extra: true });
     expect(ids).toHaveLength(i === 100 ? 3 : 10);
@@ -331,7 +389,7 @@ it('extra rounds can reach 1,000 cards and the last partial round across topics,
   expect(chooseNewCards({ ...choice, extra: true })).toEqual([]);
 });
 
-it('an advanced learner can still ask for the last basic card', () => {
+it('an advanced learner gets no basic card, even in an extra round, until Basic is on (0485)', () => {
   const cards = catalog()
     .filter((c) => c.d === 1)
     .slice(0, 1);
@@ -339,11 +397,12 @@ it('an advanced learner can still ask for the last basic card', () => {
   const input = {
     cards,
     level: { ...START_LEVEL, rating: 1900 },
-    topics: ALL_TOPICS,
+    topics: DEFAULT_TOPICS,
     states: new Map<string, CardState>(),
     count: 1,
     seed: 'last'
   };
   expect(chooseNewCards(input)).toEqual([]);
-  expect(chooseNewCards({ ...input, extra: true })).toEqual([cards[0]!.i]);
+  expect(chooseNewCards({ ...input, extra: true })).toEqual([]);
+  expect(chooseNewCards({ ...input, topics: WITH_BASIC })).toEqual([cards[0]!.i]);
 });

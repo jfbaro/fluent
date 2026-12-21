@@ -1,3 +1,7 @@
+/**
+ * Sessions (decision 0235): a 180-day cookie routed to the account's own store, signed so only the Worker can make
+ * one, and renewed as it is used.
+ */
 import { clipCookie } from '../release/clip-pass.ts';
 import { DAY_MS, HOUR_MS } from '@fluent/shared/time';
 import type { Env, User } from '../env.ts';

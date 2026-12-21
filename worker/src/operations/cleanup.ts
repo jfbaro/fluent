@@ -2,6 +2,7 @@
  * The daily cleanup (decisions 0140 and 0236): closes usage days, then deletes what has outlived its retention, in
  * small slices under a lease, and reports how the last run went.
  */
+import { FAULT_REPORT_DAYS } from '@fluent/shared/fault-reports';
 import { DAY_MS, monthsBefore, utcDay } from '@fluent/shared/time';
 import type { Env } from '../env.ts';
 import { closeDay } from '../usage/usage-totals.ts';
@@ -10,20 +11,24 @@ const MAX_DAYS = 4;
 const LEASE_MS = 60_000;
 const STOP_MS = 5_000;
 
-/** One transaction per slice. The separate lease can be lost without losing any work. */
-export async function cleanup(env: Env, now = Date.now()) {
+/**
+ * One transaction per slice. The separate lease can be lost without losing any work. `force` (Clean up now in Admin ›
+ * Health, decision 0481) runs before 06:00 UTC too, and reopens a day whose run has finished.
+ */
+export async function cleanup(env: Env, now = Date.now(), force = false) {
   const start = Date.now(),
     db = env.DB,
     day = utcDay(now);
-  if (new Date(now).getUTCHours() < 6) return;
+  if (!force && new Date(now).getUTCHours() < 6) return;
   const until = now + LEASE_MS;
   const lease = await db
     .prepare(
       `INSERT INTO cleanup_runs(day,started_at,lease_until) VALUES(?1,?2,?3)
- ON CONFLICT(day) DO UPDATE SET lease_until=?3 WHERE finished_at IS NULL AND lease_until<=?2
+ ON CONFLICT(day) DO UPDATE SET lease_until=?3,finished_at=CASE WHEN ?4 THEN NULL ELSE finished_at END
+ WHERE (finished_at IS NULL OR ?4) AND lease_until<=?2
  RETURNING day`
     )
-    .bind(day, now, until)
+    .bind(day, now, until, force ? 1 : 0)
     .first();
   if (!lease) return;
   try {
@@ -66,6 +71,14 @@ export async function cleanup(env: Env, now = Date.now()) {
  (SELECT d.rowid FROM usage_days d JOIN usage_totals t ON d.day=t.day WHERE d.day<? ORDER BY d.day LIMIT 500)`
         )
         .bind(cutoff)
+    );
+    remove(
+      'fault_reports',
+      db
+        .prepare(
+          'DELETE FROM fault_reports WHERE rowid IN (SELECT rowid FROM fault_reports WHERE received_at<? LIMIT 500)'
+        )
+        .bind(now - FAULT_REPORT_DAYS * DAY_MS)
     );
     remove(
       'issue_attempts',
@@ -154,6 +167,24 @@ export async function cleanup(env: Env, now = Date.now()) {
       .bind(day, until)
       .run();
   }
+}
+
+/** Slices Clean up now runs in one request; the daily run finishes the rest */
+const NOW_SLICES = 5;
+
+/**
+ * Clean up now (decision 0481): the owner's button in Admin › Health runs the cleanup at once, a few slices of 500
+ * rows each, the same work the daily run does. When the daily run holds the lease, it waits for that one.
+ */
+export async function cleanUpNow(env: Env): Promise<{ slices: number; finished: boolean; busy: boolean }> {
+  let slices = 0;
+  while (slices < NOW_SLICES) {
+    const result = (await cleanup(env, Date.now(), true)) as { finished_at?: number | null } | undefined;
+    if (!result) return { slices, finished: false, busy: slices === 0 };
+    slices++;
+    if (result.finished_at) return { slices, finished: true, busy: false };
+  }
+  return { slices, finished: false, busy: false };
 }
 
 export async function cleanupStatus(env: Env, now = Date.now()) {

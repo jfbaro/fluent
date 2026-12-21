@@ -1,11 +1,12 @@
 <script lang="ts">
-  import { wording } from '../lib/wording.ts';
   /**
    * People: invite someone, pass on sign-in codes while the admin relays them (decision 0008), and find, block,
    * unblock or change the role of anyone with an account (decision 0014).
    */
+  import { wording } from '../lib/wording.ts';
   import { invitations as text } from '../lib/invitation-copy.ts';
   import InvitationHistory from '../components/InvitationHistory.svelte';
+  import PersonActivity from '../components/PersonActivity.svelte';
   import type { UserView, UsersPage } from '@fluent/shared/api';
   import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
   import Segmented from '@fluent/shared/components/Segmented.svelte';
@@ -138,7 +139,7 @@
 
 <PageHeader
   title="People"
-  lead="Everyone with an account. Admins can’t see learners’ study history or private notes."
+  lead="Everyone with an account. Admins see each person’s last 7 days as counts and fault reports, never their study history or private notes."
 />
 
 <div class="stack">
@@ -246,6 +247,7 @@
                   ])}
                 </div>
                 <InvitationHistory id={u.id} />
+                <PersonActivity id={u.id} />
                 <div class="when-narrow">{@render actions(u)}</div>
               </td>
               <td class="when-wide">{@render status(u)}</td>

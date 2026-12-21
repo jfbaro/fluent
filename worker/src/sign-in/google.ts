@@ -1,5 +1,3 @@
-import { signal } from '../operations/alerts.ts';
-import { inspectInvitation } from './invitation-access.ts';
 /**
  * Sign in with Google (decision 0022), next to email codes.
  *
@@ -12,11 +10,13 @@ import { inspectInvitation } from './invitation-access.ts';
  * The ID token comes straight from Google's token endpoint over TLS, so its signature need not be checked
  * (OpenID Connect Core 3.1.3.7); its issuer, audience, expiry and nonce are.
  */
+import { signal } from '../operations/alerts.ts';
+import { inspectInvitation } from './invitation-access.ts';
 import type { GoogleStart } from '@fluent/shared/api';
 import type { Env, User } from '../env.ts';
 import { accountFor, normalizeEmail, signedIn } from './auth.ts';
 import { hmac, randomToken } from '../crypto.ts';
-import { HttpError, OUTSIDE_CALL_MS, json, readJson, NO_STORE } from '../http.ts';
+import { HttpError, OUTSIDE_CALL_MS, json, readJson, NO_STORE, afterAnswer } from '../http.ts';
 import { countEvent, exceededLimit, limitsApply, signInNetwork } from './protection.ts';
 import { MINUTE_MS, HOUR_MS } from '@fluent/shared/time';
 import { fromBase64Url, toBase64Url } from '@fluent/shared/bytes';
@@ -223,8 +223,6 @@ export async function googleCallback(request: Request, env: Env, url: URL, ctx?:
   const state = url.searchParams.get('state') ?? '';
   if (!/^[0-9a-f]{64}$/.test(state)) return backTo(url, undefined);
   const now = Date.now();
-  const later = (work: Promise<unknown>) =>
-    ctx ? ctx.waitUntil(work.catch(() => undefined)) : void work.catch(() => undefined);
   // Only the first answer for an attempt is used; a repeat finds it answered and is only sent back.
   const attempt = await env.DB.prepare(
     `UPDATE google_sign_ins SET answered_at = ? WHERE id = ? AND answered_at IS NULL AND expires_at > ?
@@ -243,7 +241,7 @@ export async function googleCallback(request: Request, env: Env, url: URL, ctx?:
   const code = devEmail ? `dev:${devEmail.trim().toLowerCase()}` : url.searchParams.get('code');
   let result: { outcome: Outcome; userId?: string };
   if (url.searchParams.get('error') === 'rate_limit_exceeded') {
-    later(signal(env, { google: 1 }, now));
+    afterAnswer(ctx, signal(env, { google: 1 }, now));
     result = { outcome: 'limited' };
   } else if (url.searchParams.get('error') || !code) result = { outcome: 'cancelled' };
   else {
@@ -261,7 +259,7 @@ export async function googleCallback(request: Request, env: Env, url: URL, ctx?:
   await env.DB.prepare(`UPDATE google_sign_ins SET outcome = ?, user_id = ? WHERE id = ?`)
     .bind(result.outcome, result.userId ?? null, state)
     .run();
-  if (result.outcome !== 'paced') later(countEvent(env, `google.${result.outcome}`, now));
+  if (result.outcome !== 'paced') afterAnswer(ctx, countEvent(env, `google.${result.outcome}`, now));
   return backTo(url, attempt.return_to);
 }
 

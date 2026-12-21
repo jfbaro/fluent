@@ -14,6 +14,13 @@ describe('catalog', () => {
     expect(searchCards(cards, 'en-')).toEqual([]);
   });
 
+  it('finds published punctuation with either kind of apostrophe', () => {
+    const entry = card('en-3', 'one’s own', 'it’s yours');
+    expect(searchCards([entry], "one's")).toEqual([entry]);
+    expect(searchCards([entry], "it's")).toEqual([entry]);
+    expect(searchCards([entry], 'it’s')).toEqual([entry]);
+  });
+
   it('finds every card for an empty search; the list shows them a page at a time', () => {
     expect(searchCards(cards, '  ')).toHaveLength(2);
   });

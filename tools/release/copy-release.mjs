@@ -4,7 +4,7 @@
  * each checked against its digest on the way. Nothing is rebuilt, because two computers can build different bytes from one commit (the Mac
  * and GitHub's Linux did on 13 December 2026). Only what production lacks is downloaded and uploaded.
  */
-import { validateManifest } from '../../packages/shared/src/release.ts';
+import { sourceMapKey, validateManifest } from '../../packages/shared/src/release.ts';
 import { createHash } from 'node:crypto';
 import { packsOf } from './clips.mjs';
 
@@ -115,6 +115,23 @@ export async function copyRelease({ from, to, clips, expect, note, log = console
   }
   if (packs.length)
     log(`library packs: ${packs.length}, ${packsCopied} copied, ${lacking.size - packsCopied} not on staging`);
+
+  // Private source maps of the release's scripts (decision 0484), asked for by name like the packs: production keeps
+  // a map it has, and one staging lacks stays out (Health then shows those places in the minified script).
+  const maps = manifest.assets
+    .filter((a) => a.url.endsWith('.js'))
+    .map((a) => sourceMapKey(a.url.slice(a.url.lastIndexOf('/') + 1)));
+  let mapsCopied = 0;
+  for (const key of await to.missing(maps.map((key) => ({ key, sha256: null })))) {
+    const stored = await from.object(key).catch((error) => {
+      if (error.status === 404) return null;
+      throw error;
+    });
+    if (!stored) continue;
+    await to.upload([{ key, sha256: stored.sha256 }], () => stored.bytes);
+    mapsCopied++;
+  }
+  if (maps.length) log(`source maps: ${maps.length}, ${mapsCopied} copied`);
 
   const status = await to.status();
   const result = await to.commit({

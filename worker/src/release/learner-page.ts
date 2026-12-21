@@ -13,11 +13,12 @@
  * The cache key is the entrypoint, its path and query, and the Worker version. Host and request headers are not in
  * it, so the language, the address the page names and the moved notice travel in the query, never in a header.
  */
+import { pause } from '@fluent/shared/time';
 import { selectPreview } from '@fluent/shared/link-preview';
 import type { InterfaceLanguage } from '@fluent/shared/api';
 import type { Env } from '../env.ts';
 import { sha256Hex } from '../crypto.ts';
-import { REVALIDATE, fail, json, notModified, NO_STORE } from '../http.ts';
+import { REVALIDATE, fail, json, notModified, NO_STORE, afterAnswer } from '../http.ts';
 import { requestLanguage } from '../sign-in/request-language.ts';
 
 /** Written into the release's HTML template by the builder; the Worker swaps in the generation */
@@ -221,7 +222,7 @@ export async function forgetLearnerPage(ctx?: PageContext): Promise<'purged' | '
     return ((await reply.json()) as { result: 'purged' | 'failed' | 'not-cached' }).result;
   };
   const result = await purge().catch(() => 'failed' as const);
-  ctx.waitUntil?.(new Promise((resolve) => setTimeout(resolve, PURGE_AGAIN_MS)).then(purge).catch(() => undefined));
+  afterAnswer(ctx, pause(PURGE_AGAIN_MS).then(purge));
   return result;
 }
 

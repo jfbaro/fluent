@@ -45,7 +45,7 @@ import { smartBatches, smartRoom } from './smart-download.ts';
 import { needsConnectionPage } from './offline-page.ts';
 import { sha256Hex } from '@fluent/shared/digest';
 import { documentHeaders } from '@fluent/shared/security';
-import { HOUR_MS, DAY_MS } from '@fluent/shared/time';
+import { HOUR_MS, DAY_MS, pause } from '@fluent/shared/time';
 import { byteRange, contentRange, contentTypeFor } from '@fluent/shared/served-files';
 
 declare const self: ServiceWorkerGlobalScope;
@@ -180,6 +180,13 @@ class IntegrityError extends Error {}
 /** The phone has no room left for Fluent: Cache Storage or IndexedDB refused a write */
 const isStorageFull = (err: unknown) => err instanceof DOMException && err.name === 'QuotaExceededError';
 
+/** A pause or an expired session stops the whole download, including individual clips. */
+function usableResponse(res: Response, library: boolean, status: number): boolean {
+  if (library && res.status === 503 && res.headers.get('Retry-After') === '3600') throw new LibraryPause();
+  if (res.status === 401) throw new AuthRequired();
+  return res.status === status && !res.redirected && res.type === 'basic';
+}
+
 /**
  * Fetches a complete object, verifies its digest and stores it. Never stores unverified bytes.
  *
@@ -200,9 +207,7 @@ async function fetchAndStore(
     priority,
     ...(library ? { headers: { 'X-Fluent-Download': 'library' } } : {})
   });
-  if (library && res.status === 503 && res.headers.get('Retry-After') === '3600') throw new LibraryPause();
-  if (res.status === 401) throw new AuthRequired(url);
-  if (res.status !== 200 || res.redirected || res.type !== 'basic') throw new Error(`${url}: HTTP ${res.status}`);
+  if (!usableResponse(res, library, 200)) throw new Error(`${url}: HTTP ${res.status}`);
   const bytes = await res.arrayBuffer();
   const actual = await sha256Hex(bytes);
   if (actual !== expectedSha) {
@@ -247,11 +252,12 @@ async function fetchPack(pack: LibraryPack, urlOf: Map<string, string>): Promise
       priority: 'low',
       headers: { 'X-Fluent-Download': 'library', ...(whole ? {} : { Range: `bytes=${first.offset}-${end - 1}` }) }
     });
-    if (res.status === 503 && res.headers.get('Retry-After') === '3600') throw new LibraryPause();
-    if (res.status === 401) throw new AuthRequired(pack.url);
-    if (res.status !== (whole ? 200 : 206) || res.redirected || res.type !== 'basic') return false;
+    if (!usableResponse(res, true, whole ? 200 : 206)) return false;
     const bytes = await res.arrayBuffer();
-    if (bytes.byteLength !== end - first.offset) return false;
+    // A broken stream can also resolve with just the first bytes. Use the same recovery as a rejected read.
+    const expected = end - first.offset;
+    if (bytes.byteLength < expected) throw new Error();
+    if (bytes.byteLength > expected) return false;
     for (const clip of run) {
       const part = bytes.slice(clip.offset - first.offset, clip.offset - first.offset + clip.bytes);
       if ((await sha256Hex(part)) !== clip.sha256) return false;
@@ -409,8 +415,7 @@ function stopsDownload(err: unknown, library: boolean, url: string): boolean {
   return false;
 }
 
-const retryDelay = (attempt: number) =>
-  new Promise((r) => setTimeout(r, Math.min(30_000, 1000 * 2 ** attempt) * (0.8 + Math.random() * 0.4)));
+const retryDelay = (attempt: number) => pause(Math.min(30_000, 1000 * 2 ** attempt) * (0.8 + Math.random() * 0.4));
 
 /** A pack still under way when the download resumes is awaited, never fetched a second time. */
 const packsInFlight = new Map<string, Promise<boolean>>();
@@ -1016,7 +1021,8 @@ async function startBulk(): Promise<void> {
   // Study's recordings come in packs when the release has them (0351); the rest, and any pack that fails, one by one
   const urlOf = new Map(inv.optional.map((a) => [a.sha256, a.url]));
   const packs = inv.packs ? await libraryPacks(inv.optional) : [];
-  const packed = new Set(packs.flatMap((p) => p.clips.map((c) => urlOf.get(c.sha256))));
+  // libraryPacks groups every distinct digest in the optional index (0351).
+  const packed = new Set(packs.length ? urlOf.values() : []);
   const wanted = packs.filter((p) => missingRuns(p, (sha) => verified.get(urlOf.get(sha)!)?.sha256 === sha).length);
   const keepGoing = () => run === bulkRun && bulkMayRun();
   const complete =

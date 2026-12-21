@@ -38,7 +38,7 @@ beforeEach(() => {
   requests = [];
   vi.stubGlobal('fetch', async (url, init) => {
     requests.push({ url, init });
-    return new Response('{}');
+    return Response.json({ ok: true });
   });
 });
 afterEach(() => {

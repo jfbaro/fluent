@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { CardState, MemoryState, ReviewRecord } from '../storage/db.ts';
-import { dueForecast, estimateChange, periodStats, studyTime } from './progress.ts';
+import { dueForecast, estimateChange, periodStats, reportHistory, studyTime } from './progress.ts';
 import { dayKey } from '../local-day.ts';
 
 const NOW = new Date('2026-12-12T18:00:00').getTime();
@@ -26,6 +26,18 @@ const rev = (
 ): ReviewRecord => ({ cardId, grade, at, day: dayKey(at), before, early, durationMs: 1000 });
 
 describe('progress', () => {
+  it('keeps the hardest expressions from the full history and only the last 30 days for Activity', () => {
+    const start = new Date('2026-11-13T00:00:00').getTime();
+    const recent = rev('recent', 3, start, null);
+    const older = rev('older', 1, start - 1, null);
+    const hidden = rev('hidden', 1, start - 1, null);
+    const report = reportHistory([recent, older, hidden], NOW, (id) => id !== 'hidden');
+    expect(report.recent).toEqual([recent]);
+    expect(report.hard.map((r) => r.cardId)).toEqual(['older']);
+    expect(reportHistory([older], NOW, () => true)).toMatchObject({ hasReviews: true, recent: [] });
+    expect(reportHistory([], NOW, () => true)).toEqual({ hasReviews: false, recent: [], hard: [] });
+  });
+
   it('counts the first due review per card per day for scheduled recall', () => {
     const at = NOW - 3_600_000;
     const reviews = [
@@ -51,6 +63,37 @@ describe('progress', () => {
     for (let k = 1; k < labelled.length; k++) expect(labelled[k]! - labelled[k - 1]!).toBe(7);
   });
 
+  it('compares with the nearest study day even after a long break (R450)', () => {
+    const old = { day: '2026-09-20', estimate: 100, studied: 150 };
+    const recent = { day: '2026-11-13', estimate: 409.4, studied: 470 };
+    const today = { ...recent, day: dayKey(NOW) };
+    const future = { ...recent, day: '2026-12-13' };
+    const history = [today, old, future, recent];
+    expect(estimateChange(history, 427.2, NOW)).toEqual({ delta: 18, days: 29 });
+    expect(estimateChange([today, future], 427.2, NOW)).toBeNull();
+    const tied = { ...old, day: '2026-11-11' };
+    for (const pair of [
+      [recent, tied],
+      [tied, recent]
+    ]) {
+      expect(estimateChange(pair, 427.2, NOW)).toEqual({ delta: 327, days: 31 });
+    }
+  });
+
+  it('counts a rating from another time zone on this phone’s calendar in every period (R451)', () => {
+    // The other phone had already reached the next day when the learner missed this card.
+    const first = { ...rev('a', 1, NOW - 3_600_000, mem(2, NOW)), day: '2026-12-13' };
+    const later = rev('a', 3, NOW, mem(2, NOW));
+    const reviews = [later, first];
+    for (const period of ['7', '30', 'today'] as const) {
+      const stats = periodStats(reviews, period, NOW, () => '');
+      expect(stats.bars.reduce((n, b) => n + b.value, 0)).toBe(2);
+      expect(stats).toMatchObject({ reviews: 2, studyDays: 1, recallTotal: 1, recallSuccess: 0 });
+    }
+    expect(reviews[0]).toBe(later);
+    expect(first.day).toBe('2026-12-13');
+  });
+
   it('compares the estimate with the snapshot nearest to 30 days ago', () => {
     const snaps = [
       { day: dayKey(NOW - 40 * 86_400_000), estimate: 100, studied: 120 },
@@ -59,6 +102,24 @@ describe('progress', () => {
     ];
     expect(estimateChange(snaps, 427.2, NOW)).toEqual({ delta: 18, days: 30 });
     expect(estimateChange([], 10, NOW)).toBeNull();
+  });
+
+  it('keeps the first hour of the week and month when today starts at 1 am (R456)', () => {
+    vi.stubEnv('TZ', 'America/Santiago');
+    try {
+      // The clock skips midnight on 6 September, but both earlier days began at midnight.
+      const now = new Date(2026, 8, 6, 12).getTime();
+      const week = rev('a', 3, new Date(2026, 7, 31, 0, 15).getTime(), null);
+      const month = rev('b', 3, new Date(2026, 7, 8, 0, 15).getTime(), null);
+      const { recent } = reportHistory([month, week], now, () => true);
+      for (const period of ['7', '30'] as const) {
+        const stats = periodStats(recent, period, now, () => '');
+        expect(stats.bars[0]!.value).toBe(1);
+        expect(stats.reviews).toBe(period === '7' ? 1 : 2);
+      }
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
 

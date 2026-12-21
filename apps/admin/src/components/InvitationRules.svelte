@@ -1,4 +1,7 @@
 <script lang="ts">
+  /**
+   * The invitation rules form (decision 0212): first seats, days, window, award and cap, checked before they are saved.
+   */
   import { untrack } from 'svelte';
   import { validRules, type InvitationRules } from '@fluent/shared/invitations';
   import { invitations as text } from '../lib/invitation-copy.ts';

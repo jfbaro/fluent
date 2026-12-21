@@ -11,6 +11,7 @@ import {
   cardAtRest,
   heroText,
   openTab,
+  planOnly,
   screenSettled,
   settingsSaved,
   showGestureDemo,
@@ -650,7 +651,7 @@ test.describe('what each swipe did (decision 0020)', () => {
     expect(await result.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
     expect(await result.evaluate((el) => el.getAnimations().length)).toBe(1);
     await expect(result, 'gone after about a second').toHaveCount(0, { timeout: 3000 });
-    await expect(page.locator('.count .tally[data-kind="knew"]')).toHaveText('1');
+    await expect(page.locator('.count .tally')).toHaveText('1');
 
     await wait(500);
     await showMeaning(page);
@@ -975,6 +976,9 @@ test(
     await page.locator('button.row', { hasText: 'Swipe down' }).click();
     await page.locator('dialog[open] button[role=radio]', { hasText: 'Missed it' }).click();
     await settingsSaved(page, { gestures: { left: 'hide', right: 'knew', up: 'known', down: 'missed' } });
+    // A personal answer leaves the next expression in the plan (0082). Both faces must really need to scroll.
+    await addExpression(page, 'in plain terms', 'Use simple words to explain something that is hard to understand.');
+    await planOnly(page, new URL(page.url()).pathname.split('/').at(-1)!, 'en-c2adb87967270496');
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto('/');
     const card = page.locator('article.card');
@@ -985,7 +989,10 @@ test(
     await expect.soft(card.locator('.slot-down svg')).toBeHidden();
     await expect(card.locator('.rating-right svg')).toBeVisible();
     await card.locator('.rating-right').click();
+    await expect(card.locator('.hero')).toHaveText('the law of diminishing returns');
     await expect(card).toHaveClass(/text-scrolls/);
+    await expect(card.locator('.slot-up svg')).toBeHidden();
+    await expect(card.locator('.slot-down svg')).toBeHidden();
     await page.setViewportSize(WHOLE_IPHONE_15);
     await page.evaluate(() => document.documentElement.style.removeProperty('font-size'));
     await expect(card).not.toHaveClass(/text-scrolls/);
@@ -1002,7 +1009,7 @@ test(
     const label = card.locator('.label-left .label-armed');
     await cardAtRest(page);
     const stable = async () => {
-      for (const el of [card, label])
+      for (const el of [card, label, page.locator('.under-card')])
         expect(await el.evaluate((node) => getComputedStyle(node).isolation)).toBe('isolate');
     };
     await stable();
@@ -1023,6 +1030,93 @@ test(
   }
 );
 
+/**
+ * Records how each next card comes up (any live card motion that starts scaled) and how each copy of the card looks
+ * as it is laid down
+ */
+async function watchArrival(page: Page): Promise<() => Promise<{ arrivals: string[]; copies: string[] }>> {
+  await page.evaluate(() => {
+    const w = window as unknown as { arrivals: string[]; copies: string[] };
+    w.arrivals = [];
+    w.copies = [];
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (this: Element, ...args: Parameters<Element['animate']>) {
+      const frames = Array.isArray(args[0]) ? (args[0] as Keyframe[]) : [];
+      if (this.matches('article.card') && String(frames[0]?.transform ?? '').includes('scale')) {
+        const stack = document.querySelector('.under-card');
+        const plate = stack ? getComputedStyle(stack).transform : 'none';
+        const from = new DOMMatrixReadOnly(String(frames[0]!.transform));
+        const lay = plate === 'none' ? null : new DOMMatrixReadOnly(plate);
+        const opaque = !frames.some((f) => 'opacity' in f);
+        w.arrivals.push(
+          JSON.stringify({
+            opaque,
+            stacked: plate !== 'none',
+            fromStack:
+              !!lay &&
+              Math.abs(from.a - lay.a) < 1e-3 &&
+              Math.abs(from.d - lay.d) < 1e-3 &&
+              Math.abs(from.f - lay.f) < 0.05
+          })
+        );
+      }
+      return animate.apply(this, args);
+    };
+    new MutationObserver((changes) => {
+      for (const change of changes)
+        for (const node of change.addedNodes)
+          if (node instanceof HTMLElement && node.classList.contains('card-copy')) {
+            const card = document.querySelector('article.card') as HTMLElement;
+            w.copies.push(
+              JSON.stringify({
+                swipe: node.dataset.swipe ?? '',
+                armed: node.dataset.armed ?? '',
+                shadow: getComputedStyle(node).boxShadow === getComputedStyle(card).boxShadow
+              })
+            );
+          }
+    }).observe(document.querySelector('.stage')!, { childList: true, subtree: true });
+  });
+  return () =>
+    page.evaluate(() => {
+      const { arrivals, copies } = window as unknown as { arrivals: string[]; copies: string[] };
+      return { arrivals, copies };
+    });
+}
+
+test(
+  'the next card comes up from the stack fully opaque, from exactly where the card beneath it lay (R481)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await cardAtRest(page);
+    const read = await watchArrival(page);
+    await swipeCard(page, 200, 0);
+    await expect(page.locator('.toast')).toContainText('Knew it');
+    await cardAtRest(page);
+    await page.keyboard.press('1');
+    await expect(page.locator('.toast')).toContainText('Missed it');
+    await cardAtRest(page);
+    const { arrivals } = await read();
+    expect(arrivals).toHaveLength(2);
+    // Opaque: nothing shows through it. Stacked: the card beneath lies smaller and lower. From the stack: it starts there.
+    for (const arrival of arrivals)
+      expect(JSON.parse(arrival)).toEqual({ opaque: true, stacked: true, fromStack: true });
+  }
+);
+
+test(
+  'a card let go past the threshold flies off still showing its label and its shadow (R482)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await cardAtRest(page);
+    const read = await watchArrival(page);
+    await swipeCard(page, -200, 0);
+    await expect(page.locator('.toast')).toContainText('Missed it');
+    const { copies } = await read();
+    expect(copies.map((c) => JSON.parse(c))).toEqual([{ swipe: 'left', armed: 'true', shadow: true }]);
+  }
+);
+
 test(
   'Show the gestures starts from the answer and leaves the same card unrated, even offline (R366)',
   { tag: '@regression' },
@@ -1038,7 +1132,7 @@ test(
     await cardAtRest(page);
     expect(await heroText(page)).toBe(term);
     await expect(page.locator('article.card')).toHaveAttribute('data-face', 'question');
-    await expect(page.locator('.count .plan')).toHaveAttribute('aria-label', /^0 of 10 cards done today/);
+    await expect(page.locator('button.count')).toHaveAttribute('aria-label', /^Today’s plan: 0 of 10 cards/);
     await page.goto('/settings/swipe-guide');
     await screenSettled(page);
     await expect(page.getByRole('button', { name: 'Show the gestures' })).toBeInViewport({ ratio: 1 });
@@ -1106,19 +1200,19 @@ test(
   async ({ learner: { page } }) => {
     await cardAtRest(page);
     const counters = page.locator('.count .tally');
-    await expect(counters).toHaveCount(4);
+    await expect(counters).toHaveCount(1);
     // A stable context avoids rebuilding layout at the end of the bump (0295, 0342).
     // Check both ends without depending on how many frames the runner delivers.
     const contexts = () => counters.evaluateAll((els) => els.map((el) => getComputedStyle(el).isolation));
     const before = await contexts();
     await settle();
     await swipeCard(page, 260, 0, { settle: 0 });
-    const counted = page.locator('.tally[data-kind="knew"]');
+    const counted = page.locator('.tally');
     await expect(counted).toHaveText('1');
     await counted.evaluate(async (el) => {
       await Promise.all(el.getAnimations().map((a) => a.finished));
     });
     expect(await contexts()).toEqual(before);
-    expect(before).toEqual(Array(4).fill('isolate'));
+    expect(before).toEqual(['isolate']);
   }
 );

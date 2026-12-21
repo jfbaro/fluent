@@ -3,7 +3,7 @@
  * number, date and language-name formats in that language.
  */
 import { languageNameIn } from '@fluent/shared/languages';
-import { en, readDictionary, type Dictionary, type StringKey } from './strings.ts';
+import { en, readDictionary, stringKey, type Dictionary, type StringKey } from './strings.ts';
 import type { PersonalStatus } from '../storage/db.ts';
 import { interfaceOf, type InterfaceLanguage } from './interface-language.ts';
 import { settings } from '../settings.svelte.ts';
@@ -77,7 +77,8 @@ export function uiLanguage(): InterfaceLanguage {
 }
 
 /** Translate a key with {placeholders}. Reactive: reads settings.prefs.interface. */
-export function t(key: StringKey, params?: Record<string, string | number>): string {
+export function t(label: StringKey, params?: Record<string, string | number>): string {
+  const key = stringKey(label);
   let text = (loaded[uiLanguage()] ?? loaded[shown])?.[key] ?? en[key];
   if (params) for (const [k, v] of Object.entries(params)) text = text.replaceAll(`{${k}}`, String(v));
   return text;
@@ -111,8 +112,16 @@ export function formatDuration(ms: number): string {
   return m ? t('hoursMinutes', { h, m }) : t('hours', { n: h });
 }
 
+/** Today labels the clock from 0 to 23. A fixed offset keeps a clock change from shifting the labels. */
+export function dateFormatter(hourly = false): Intl.DateTimeFormat {
+  return new Intl.DateTimeFormat(
+    uiLanguage(),
+    hourly ? { hour: 'numeric', timeZone: 'UTC' } : { month: 'short', day: 'numeric', year: 'numeric' }
+  );
+}
+
 export function formatDate(ms: number): string {
-  return new Intl.DateTimeFormat(uiLanguage(), { month: 'short', day: 'numeric', year: 'numeric' }).format(ms);
+  return dateFormatter().format(ms);
 }
 
 /** A moment the learner may look back on (Last synced): the time alone today, the day before it on other days */
@@ -128,11 +137,6 @@ export function formatMoment(ms: number, now = Date.now()): string {
 /** The days a chart covers, in the interface language: "Nov 16 – Dec 15", "16 de nov. – 15 de dez." (decision 0191) */
 export function formatDayRange(from: number, to: number): string {
   return new Intl.DateTimeFormat(uiLanguage(), { month: 'short', day: 'numeric' }).formatRange(from, to);
-}
-
-/** An hour of today in the interface language, for the table under the hourly chart */
-export function formatHour(ms: number): string {
-  return new Intl.DateTimeFormat(uiLanguage(), { hour: 'numeric' }).format(ms);
 }
 
 export function weekdayShort(date: Date): string {

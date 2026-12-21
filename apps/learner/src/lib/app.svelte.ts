@@ -31,7 +31,6 @@ import {
   type Card
 } from './study/content.ts';
 import { whenIdle } from './platform/idle.ts';
-import { preloadHighlight } from './i18n/translations.svelte.ts';
 import { watchForReleases } from './release/release-watch.ts';
 import { googleCancelled, signUpPaused } from './sign-in/sign-in-outcome.ts';
 import { SIGN_IN_CHECKED_KEY, confirmSignIn, signInCheckDue } from './sign-in/sign-in-check.ts';
@@ -48,12 +47,14 @@ import { sw } from './release/sw-client.svelte.ts';
 import { usage } from './usage/usage.ts';
 import { records as usageRecords } from './usage/usage-store.ts';
 import { buildProfile, type LearnerProfile } from './progress/profile.ts';
-import { HOUR_MS } from '@fluent/shared/time';
+import { HOUR_MS, pause } from '@fluent/shared/time';
 
 /** How long a new phone waits after sign-in for its progress from the server before the first card (decision 0114) */
 const RESTORE_WAIT_MS = 15_000;
 /** After this long the splash says the wait is longer than usual and that Fluent opens anyway (decision 0188) */
 const RESTORE_SLOW_MS = 4_000;
+/** How long Sign out waits for unsent progress to reach the account before it signs out anyway */
+const SIGN_OUT_SAVE_MS = 3_000;
 
 /** Nothing studied on this phone yet and Your way never answered: the first sign-in here (decision 0079) */
 function firstRun(): boolean {
@@ -277,8 +278,7 @@ class AppState {
         void this.flushOutbox();
         void this.refreshSubmissions();
         void sw.persist();
-        whenIdle(() => void alphabeticalCatalog(), 4000);
-        whenIdle(() => void preloadHighlight(), 2000);
+        whenIdle(alphabeticalCatalog, 4000);
         whenIdle(() => void this.refreshProfile(), 8000);
         setTimeout(() => {
           void usage.upload();
@@ -443,8 +443,7 @@ class AppState {
     // Reminders belong to the account that turned them on; the next one on this phone chooses again.
     if (reminders.choice !== 'off') await reminders.turnOff();
     // What waits for the server goes now if it can, while the session still lets it; else at the next sign-in
-    if (settings.prefs.autoSync && navigator.onLine)
-      await Promise.race([syncNow(), new Promise((resolve) => setTimeout(resolve, 3000))]);
+    if (settings.prefs.autoSync && navigator.onLine) await Promise.race([syncNow(), pause(SIGN_OUT_SAVE_MS)]);
     stopSync();
     await api('/api/v1/auth/logout', { method: 'POST' }).catch(() => undefined);
     if (this.account) await writeLocalAccount({ ...this.account, locked: true });

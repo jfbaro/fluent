@@ -7,19 +7,18 @@
   import Segmented from '@fluent/shared/components/Segmented.svelte';
   import ToggleRow from '../components/ToggleRow.svelte';
   import TopBar from '../components/TopBar.svelte';
-  import { catalogCards } from '../lib/study/content.ts';
+  import { catalogCards, exampleParts } from '../lib/study/content.ts';
   import { overflows } from '../lib/overflow.ts';
   import ExpressionTitle from '../components/ExpressionTitle.svelte';
   import { formatSpeed, t } from '../lib/i18n/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
-  import { highlight } from '../lib/i18n/translations.svelte.ts';
   import { usage } from '../lib/usage/usage.ts';
 
   const inEnglish = $derived(settings.prefs.explanations === 'en');
   const automatic = $derived(settings.prefs.autoPlayExpression || (inEnglish && settings.prefs.autoPlayMeaning));
   const sample = catalogCards().find((c) => c.t.toLowerCase() === 'on the dot') ?? catalogCards()[0];
-  const parts = $derived(sample ? highlight(sample.x, sample.t) : null);
+  const parts = $derived(exampleParts(sample));
 </script>
 
 <div class="screen">

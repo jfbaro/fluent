@@ -4,7 +4,7 @@ What Fluent does to feel like an app on a phone, and where the web platform stop
 decision or rule that owns it; numbers live there and in [`budgets.json`](../../tools/quality/budgets.json), not here
 ([rule 65](../commandments.md#12-sustained-performance)). How each piece is built is in the
 [architecture](README.md) and the [cache, offline-first and release specification](cache-offline-release-spec.md).
-Checked against main on 20 December 2026 ([0420](../decisions/0420-the-pwa-page.md)).
+Checked against main on 21 December 2026 ([0420](../decisions/0420-the-pwa-page.md)).
 
 ## The life of an install
 
@@ -66,6 +66,8 @@ reuses a file downloads nothing for it ([0039](../decisions/0039-immutable-relea
 | A signed-out phone still updates | Code, manifests and catalog text need no session | [0113](../decisions/0113-releases-need-no-session.md) |
 | A way out of a bad release | Two launches that never say they started roll back; a bad service worker is replaced by deploying a fixed one | [0109](../decisions/0109-the-way-out-of-a-bad-release.md) |
 | Every release is rehearsed | Before either site takes it, Chrome and Safari update each production generation still on phones: offline, cut off halfway, signed in, with history | [0108](../decisions/0108-every-release-is-rehearsed-on-old-phones.md), [rule 57](../commandments.md#6-offline-first) |
+| A small launch | Only Study's code loads at launch. The other sections load when first opened and are kept for offline | [0455](../decisions/0455-smaller-launch.md), [0470](../decisions/0470-the-card-moves-itself-and-comes-up-from-the-stack.md) |
+| The catalog arrives prepared | The build prepares the catalog, its translations and the Library order, so the phone parses less | [0461](../decisions/0461-compiled-catalog.md) |
 | Small releases | Translations ship as values only, class names are short, and each part has a size limit the build enforces | [0192](../decisions/0192-compact-release.md), [`budgets.json`](../../tools/quality/budgets.json) |
 
 ## Library downloads
@@ -84,6 +86,7 @@ reuses a file downloads nothing for it ([0039](../decisions/0039-immutable-relea
 | --- | --- | --- |
 | One origin | Code, fonts, catalog, recordings and API share one connection; HTTP/3 where Cloudflare offers it | [0073](../decisions/0073-getting-the-most-from-http3.md) |
 | 304 really happens | The Worker accepts the weak ETag Cloudflare makes when it compresses | [0073](../decisions/0073-getting-the-most-from-http3.md) (R71) |
+| Uploads never arrive together | Phones spread their daily statistics, and a busy site asks them to come back later | [0480](../decisions/0480-spread-usage-uploads.md) |
 | One R2 read per file | Whole files are read once and kept at the edge | [0019](../decisions/0019-cost-ceiling.md), [0238](../decisions/0238-immutable-edge.md) |
 | Measured, not guessed | `npm run test:network` puts a stand-in Cloudflare edge in front of the local Worker | [0073](../decisions/0073-getting-the-most-from-http3.md) |
 
@@ -91,7 +94,9 @@ reuses a file downloads nothing for it ([0039](../decisions/0039-immutable-relea
 
 | What | How | Owner |
 | --- | --- | --- |
-| Swipes on the compositor | Motion writes only `transform`, `opacity` and CSS variables, at the screen's own rate up to 120 Hz | [Rules 27 and 60](../commandments.md#7-performance), [0295](../decisions/0295-motion-on-both-phones.md) |
+| Swipes on the compositor | The card itself follows the finger, and motion writes only `transform`, `opacity` and CSS variables, at the screen's own rate up to 120 Hz | [Rules 27 and 60](../commandments.md#7-performance), [0295](../decisions/0295-motion-on-both-phones.md), [0470](../decisions/0470-the-card-moves-itself-and-comes-up-from-the-stack.md) |
+| Drag from anywhere on the card | A drag that starts on Play or any other button moves the card. The button acts only on a release without a drag | [0464](../decisions/0464-drag-from-card-buttons.md) |
+| Words with no recording | The phone's own voice reads them, never an online one | [0457](../decisions/0457-local-pronunciation.md) |
 | Back from the edge on iPhone | The installed iOS app has no back gesture, so Fluent draws one | [Platform register](../quality/platform-optimisations.md#existing-input-adaptations) |
 | Haptics, sound, lock screen | A haptic tick on iPhone, sound unlocked by the first tap, Listen as one file per block so it plays with the screen locked, with Media Session controls | [0129](../decisions/0129-the-first-tap-anywhere-lets-the-phone-play-by-itself.md), [0051](../decisions/0051-listen-plays-one-recording.md), [0071](../decisions/0071-listen-plays-one-long-playlist.md) |
 | Only the language in use | Each interface language loads on its own | [0083](../decisions/0083-only-the-interface-language-at-launch.md) |
@@ -125,4 +130,4 @@ The [performance protocol](../quality/performance-protocol.md#motion-on-phones) 
 - Library packs and the 128-file window on Android (Jean's iPhone measured the window on 20 December).
 - The drawn install steps on each browser, and the final launcher confirmation.
 - Frame pacing of swipes at 90 and 120 Hz on Android.
-- The round summary and the UX round of 20 December.
+- The round summary, the card that moves itself (0470) and drags that start on a button (0464).
