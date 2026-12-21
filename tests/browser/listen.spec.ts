@@ -25,6 +25,7 @@ import {
   cardTerms,
   failingRecordings,
   mediaTrace,
+  notePlayed,
   pauseOnPlayer,
   playbackRate,
   recordedCards,
@@ -33,7 +34,19 @@ import {
   playingSelection,
   watchWavEnd
 } from '../support/listen.ts';
-import { expect, test } from './fixtures.ts';
+import { expect, test as base } from './fixtures.ts';
+
+const test = base.extend<{ checkEnd: () => Promise<void> }>({
+  // Any journey that plays a recording can meet WebKit's read past its end, so every one checks for it (0258, R491)
+  checkEnd: [
+    async ({ page, browserName, consoleErrors }, use) => {
+      const check = watchWavEnd(page, browserName, await notePlayed(page));
+      await use(() => check(consoleErrors));
+      await check(consoleErrors);
+    },
+    { auto: true }
+  ]
+});
 
 test.beforeEach(async ({ learner: { page } }) => traceMedia(page));
 
@@ -293,14 +306,13 @@ test.describe('playing', () => {
   test(
     'Previous, Next, the list sheet and Pause move between expressions (R223)',
     { tag: '@regression' },
-    async ({ learner: { page }, browserName, consoleErrors }) => {
-      const checkEnd = watchWavEnd(page, browserName);
+    async ({ learner: { page }, checkEnd }) => {
       await openListen(page);
       await page.getByRole('button', { name: 'Play my list' }).click();
       await page.getByRole('button', { name: 'Skip intro' }).click();
       await expect(positionOf(page, 1)).toBeVisible();
       await page.waitForFunction(playingSelection);
-      await checkEnd(consoleErrors);
+      await checkEnd();
 
       await pauseOnPlayer(page);
       await expect(page).toHaveURL(/\/listen\/player$/);
@@ -315,7 +327,7 @@ test.describe('playing', () => {
       await page.getByRole('button', { name: 'Play', exact: true }).click();
       await page.waitForFunction(playingSelection);
       await expect(positionOf(page, 1)).toBeVisible();
-      await checkEnd(consoleErrors);
+      await checkEnd();
       await pauseOnPlayer(page);
 
       await page.getByRole('button', { name: 'Listening list' }).click();
@@ -343,10 +355,8 @@ test.describe('playing', () => {
 
   test('a pass played to its end starts the next one by itself, with the missed expressions heard by then', async ({
     learner: { page },
-    browserName,
-    consoleErrors
+    checkEnd
   }) => {
-    const checkEnd = watchWavEnd(page, browserName);
     await openListen(page);
     await shortWait(page);
     await page.getByRole('button', { name: 'Play my list' }).click();
@@ -359,7 +369,7 @@ test.describe('playing', () => {
     await expect(positionOf(page, 1)).toBeVisible({ timeout: 40_000 });
     await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
     expect(await localCount(page, 'listen.finished')).toBe(1);
-    await checkEnd(consoleErrors);
+    await checkEnd();
     // The missed expressions were heard in the last pass: they now wait in the catalog like the rest, not first.
     await page.getByRole('button', { name: /^(Back|Pause and go back)$/ }).click();
     await expect(page.getByText('No missed expressions to review. Continue with your topics.')).toBeVisible();
@@ -610,10 +620,8 @@ test.describe('playing', () => {
 
   test('Shuffle on the last missed expression says there is nothing left to shuffle', async ({
     learner: { page },
-    browserName,
-    consoleErrors
+    checkEnd
   }) => {
-    const checkEnd = watchWavEnd(page, browserName);
     await openListen(page);
     await page.getByRole('button', { name: 'Play my list' }).click();
     await page.getByRole('button', { name: 'Skip intro' }).click();
@@ -622,7 +630,7 @@ test.describe('playing', () => {
       await expect(positionOf(page, n)).toBeVisible();
       // The position can precede playback. Verify the same recording before leaving it (0258).
       await page.waitForFunction(playingSelection);
-      await checkEnd(consoleErrors);
+      await checkEnd();
     }
     await page.getByRole('button', { name: 'Shuffle missed expressions' }).click();
     await settingsSaved(page, { listenShuffle: true });
@@ -705,6 +713,8 @@ test.describe('playing', () => {
         await page.getByRole('button', { name: 'Next expression' }).click();
         await expect(positionOf(page, n)).toBeVisible();
       }
+      // The position can come before the sound: the place to keep is one that was heard (0258)
+      await page.waitForFunction(playingSelection);
       await page.getByRole('button', { name: 'Pause and go back', exact: true }).click();
       const position = page.locator('.resume .fact', { hasText: 'Expression 5 of 12' });
       await expect(position).toBeVisible();

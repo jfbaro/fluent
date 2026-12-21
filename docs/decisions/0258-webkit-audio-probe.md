@@ -28,3 +28,13 @@ one-message rule to this journey too. For all three journeys the address
 actually playing must still be the selected address. A previous file can
 remain current while the selection loads (R474). A paused file, a media
 error or a clock still at zero cannot account for a failed request.
+
+Amended a third time on 21 December 2026. The refused restart journey
+(R179) failed Full 50858225577 the same way. WebKit asked for byte
+3,470,876 of a 3,470,876 byte WAV after serving its last 32 bytes. Any
+journey that plays a recording can meet this, so checking a few by name
+only moves the failure to the next one. Apply the same exact checks to
+every Listen journey, still once in each. Note the recordings while they
+play, because a journey can leave or reload before the check (R491). A
+recording that never played still cannot account for a failed request.
+R179 now hears the fifth expression before it goes back.
