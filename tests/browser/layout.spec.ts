@@ -2035,6 +2035,24 @@ test.describe('a complete study round with large text', () => {
   );
 
   test(
+    'the next round stays in view when the title and review date both wrap (R465)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      // Use the WCAG text spacing settings to exercise wider font metrics on every host.
+      await page.addInitScript(() => {
+        document.addEventListener('DOMContentLoaded', () => {
+          const style = document.createElement('style');
+          style.textContent = '.state-title, .state-body { letter-spacing: 0.12em; word-spacing: 0.16em; }';
+          document.head.append(style);
+        });
+      });
+      const more = await nextRoundOnScreen(page, 'Learn 10 more');
+      await more.tap();
+      await expect(page.locator('article.card .head')).toBeVisible();
+    }
+  );
+
+  test(
     'two lines about the next review still leave room for the whole button (R449)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
