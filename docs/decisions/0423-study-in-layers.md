@@ -1,6 +1,8 @@
 # 0423 Reveal the next card as soon as the answer is saved
 
 Accepted on 20 December 2026. Extends 0072 and 0295. Keeps 0082, 0130 and 0149.
+[0470](0470-the-card-moves-itself-and-comes-up-from-the-stack.md) retires the native pan below and the fade of
+the next card. The early reveal stays.
 
 The prototype could paint ten fixed expressions on a canvas. A real rating
 can change the next expression. Show a quiet edge under the moving card.

@@ -22,14 +22,11 @@
   import { reminders } from './lib/reminders.svelte.ts';
   import { homeScreen } from './lib/platform/home-screen.svelte.ts';
   import { endListen } from './lib/listen/listen-entry.ts';
-  import { loadOnce } from './lib/load-once.ts';
   import { study } from './lib/study/study.svelte.ts';
+  import { libraryPages, listenScreens, settingsPages } from './screens/section-code.ts';
 
   // Study is ready at launch. Other sections share a download by destination, kept offline too (0455).
-  const libraryPages = loadOnce(() => import('./screens/library-pages.ts'));
-  const listenScreens = loadOnce(() => import('./screens/listen-screens.ts'));
   const ListenPlayer = () => import('./screens/ListenPlayer.svelte');
-  const settingsPages = loadOnce(() => import('./screens/settings-pages.ts'));
 
   /** How long the note that a new phone's progress keeps coming stays: longer than a toast, as it is read once */
   const RESTORE_NOTE_MS = 6000;

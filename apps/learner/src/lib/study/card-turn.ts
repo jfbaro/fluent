@@ -7,7 +7,8 @@
  *   welcome card turns the same way (`turnFaces`, from the same numbers).
  * - A rating or a hide slides the card away the way its swipe goes. Under the finger the card follows it, tilting a
  *   little sideways as a card held in the hand does; let go, it carries on off the screen at the finger's speed while
- *   the rating is saved, and the next card rises in from beneath. Undo slides the card back in from where it left.
+ *   the rating is saved. The next card comes up, opaque, from the card lying beneath (the stack, decision 0470). Undo
+ *   slides the card back in from where it left while the one it replaces sinks back onto the stack.
  * - Reduce Motion fades every motion where the card is: opacity only.
  *
  * Only transform and opacity move, so the study state never waits for the motion, and the motions run on the
@@ -54,7 +55,7 @@ const TILT_DEG = 7;
 const MIN_FLIGHT_SPEED = 1.8;
 /** How far past the screen's size a leaving card goes, so its tilted corners are gone too */
 const BEYOND = 1.15;
-/** The scale the next card rises from, as if it was lying under the one that left */
+/** The scale the next card rises from when no card lies beneath to start from */
 const UNDER_SCALE = 0.95;
 
 /** Up and down move along the level axis */
@@ -139,10 +140,10 @@ export async function turnInPlace(card: HTMLElement, way: Way, change: () => Pro
  * The card moved `offset` px along `way`'s axis, by the finger or on its way off the screen. Sideways it tilts toward
  * the finger, a little more the further it goes; up and down it stays level.
  */
-export function slid(way: Way, offset: number, reach: number, panning = false): string {
+export function slid(way: Way, offset: number, reach: number): string {
   if (level(way)) return `translate3d(0, ${offset}px, 0) rotate(0deg)`;
   const tilt = TILT_DEG * Math.max(-1, Math.min(1, offset / (2 * reach)));
-  return `translate3d(${panning ? 0 : offset}px, 0, 0) rotate(${tilt}deg)`;
+  return `translate3d(${offset}px, 0, 0) rotate(${tilt}deg)`;
 }
 
 /** How far a card goes along `way` to be off the screen, in px, from where it rests */
@@ -179,6 +180,19 @@ export function fly(node: HTMLElement, { way, mode, offset, speed, reach }: Flig
 
 export class CardTurn {
   private running: Animation[] = [];
+  /** The card lying beneath the live one (decision 0470): the next card comes up from where it lies */
+  stack: HTMLElement | null = null;
+
+  /**
+   * Where the card beneath lies now, as one transform the live card can start from: smaller and a little lower, or
+   * lifted toward the top while a drag is on. Read once per motion, before the face changes.
+   */
+  stackPose(): string {
+    const pose = this.stack ? getComputedStyle(this.stack).transform : 'none';
+    if (pose === 'none') return `scale(${UNDER_SCALE})`;
+    const m = new DOMMatrixReadOnly(pose);
+    return `translate3d(0, ${m.f}px, 0) scale(${m.a})`;
+  }
 
   /** How the next turn between the faces moves, read once as it starts */
   mode(): CardMotion {
@@ -238,24 +252,30 @@ export class CardTurn {
     return copy;
   }
 
-  /** Keep the speed and elapsed time of the slide. Only the old face moves out (0423). */
+  /**
+   * Keeps the speed and elapsed time of the slide on a copy of the face that leaves, so the live card can take the
+   * next face beneath it (0423). The copy looks exactly as the card did when the finger let go: its swipe label and
+   * its shadow go with it, so nothing changes on screen at the release (decision 0470).
+   */
   depart(card: HTMLElement, flight: Animation, mode: SlideMotion): HTMLElement | null {
     if (mode === 'fade' || flight.playState === 'finished' || !(flight.effect instanceof KeyframeEffect)) return null;
     const leaving = this.cover(card);
-    leaving.classList.add('departing');
+    const { swipe, armed } = card.dataset;
+    if (swipe) leaving.dataset.swipe = swipe;
+    if (armed) leaving.dataset.armed = armed;
+    const shown = card.style.getPropertyValue('--swipe');
+    if (shown) leaving.style.setProperty('--swipe', shown);
     flight.effect.target = leaving;
     return leaving;
   }
 
-  /** The next card rises in from beneath the one that left, or fades in with Reduce Motion */
-  async arrive(card: HTMLElement, mode: SlideMotion): Promise<void> {
+  /**
+   * The next card comes up from the card beneath, opaque all the way so nothing shows through it, from `from` (where
+   * that card lay, read before the face changed) to rest. With Reduce Motion it fades in where it is.
+   */
+  async arrive(card: HTMLElement, mode: SlideMotion, from = this.stackPose()): Promise<void> {
     const frames =
-      mode === 'fade'
-        ? [{ opacity: 0 }, { opacity: 1 }]
-        : [
-            { transform: `scale(${UNDER_SCALE})`, opacity: 0 },
-            { transform: 'scale(1)', opacity: 1 }
-          ];
+      mode === 'fade' ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: from }, { transform: 'scale(1)' }];
     await this.track([
       card.animate(frames, { duration: mode === 'fade' ? DUR_FAST_MS : DUR_MS, easing: EASE_OUT, fill: 'backwards' })
     ]);
@@ -263,19 +283,14 @@ export class CardTurn {
 
   /**
    * Undo: the card slides back in from where it left (`flight.way`) over a still copy of the card it replaces, which
-   * sinks back beneath; the copy is removed at the end
+   * sinks back onto the stack, opaque, so the copy is removed where the card beneath already lies
    */
   async comeBack(card: HTMLElement, copy: HTMLElement, flight: Flight): Promise<void> {
     const { way, mode, reach } = flight;
     const fades = mode === 'fade';
     const sinking = copy.animate(
-      fades
-        ? [{ opacity: 1 }, { opacity: 0 }]
-        : [
-            { transform: 'scale(1)', opacity: 1 },
-            { transform: `scale(${UNDER_SCALE})`, opacity: 0 }
-          ],
-      { duration: DUR_FAST_MS, easing: EASE_IN, fill: 'forwards' }
+      fades ? [{ opacity: 1 }, { opacity: 0 }] : [{ transform: 'scale(1)' }, { transform: this.stackPose() }],
+      { duration: fades ? DUR_FAST_MS : DUR_SLOW_MS, easing: fades ? EASE_IN : EASE_OUT, fill: 'forwards' }
     );
     const back = card.animate(
       fades
