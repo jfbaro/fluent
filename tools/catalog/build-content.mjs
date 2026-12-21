@@ -177,13 +177,14 @@ export function buildContent({
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });
 
-  emit('catalog', 'text', { schema: 1, categories, cards });
+  // The same ordered IDs give every language the same positions, even when only one text changes.
+  const order = sha256(ordered.map((r) => r.id).join('\n'));
+  emit('catalog', 'text', { schema: 1, order, categories, cards });
 
   const localeColumns = { 'pt-BR': 'pt', es: 'es', fr: 'fr' };
   for (const [locale, suffix] of Object.entries(localeColumns)) {
-    const entries = {};
-    for (const r of ordered) entries[r.id] = [display(r[`meaning_${suffix}`]), display(r[`example_${suffix}`])];
-    emit(locale, 'text', { schema: 1, locale, entries });
+    const entries = ordered.map((r) => [display(r[`meaning_${suffix}`]), display(r[`example_${suffix}`])]);
+    emit(locale, 'text', { schema: 2, locale, order, entries });
   }
 
   // Audio index: optional clips produced by tools/audio. Missing audio never blocks a release.

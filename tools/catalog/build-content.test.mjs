@@ -34,7 +34,12 @@ describe('content build', () => {
       JSON.parse(readFileSync(join(outDir, index.shards.find((s) => s.name === name).file), 'utf8'));
     const rows = new Map(catalogRows().map((row) => [row.id, row]));
     const display = (s) => typeset(s.replace(/\s+/g, ' ').trim());
-    const { cards } = read('catalog');
+    const { cards, order } = read('catalog');
+    expect(order).toBe(
+      createHash('sha256')
+        .update(cards.map((c) => c.i).join('\n'))
+        .digest('hex')
+    );
     expect(cards.map(({ i, t, m, x, n }) => [i, t, m, x, n])).toEqual(
       cards.map(({ i }) => {
         const row = rows.get(i);
@@ -46,9 +51,9 @@ describe('content build', () => {
       ['es', 'es'],
       ['fr', 'fr']
     ]) {
-      const { entries } = read(code);
-      expect(Object.keys(entries)).toHaveLength(cards.length);
-      expect(cards.map(({ i }) => entries[i])).toEqual(
+      const shard = read(code);
+      expect(shard).toMatchObject({ schema: 2, locale: code, order });
+      expect(shard.entries).toEqual(
         cards.map(({ i }) => {
           const row = rows.get(i);
           return [display(row[`meaning_${suffix}`]), display(row[`example_${suffix}`])];

@@ -6,6 +6,8 @@ import type { ListenLocale, LocaleCode } from './release.ts';
 
 export interface CatalogShard {
   schema: 1;
+  /** Digest of the ordered IDs, shared with each translation. */
+  order: string;
   categories: string[];
   /** Sorted in editorial priority order; new cards are introduced in this order */
   cards: CardRecord[];
@@ -53,10 +55,11 @@ export function topicOf(card: Pick<CardRecord, 'k'>): Topic {
 }
 
 export interface LocaleShard {
-  schema: 1;
+  schema: 2;
   locale: LocaleCode;
-  /** id -> [meaning, example] */
-  entries: Record<string, [string, string]>;
+  order: string;
+  /** [meaning, example] at each position in the same release's editorial order. */
+  entries: [string, string][];
 }
 
 export type ClipSlot = 'term' | 'meaning' | 'example';

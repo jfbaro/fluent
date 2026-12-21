@@ -21,11 +21,12 @@ export interface Release {
 
 export class SignedOutError extends Error {}
 
-const byId = new Map<string, Card>();
+const positions = new Map<string, number>();
+const personal = new Map<string, Card>();
+let order = '';
 let ordered: Card[] = [];
 let categories: string[] = [];
 let audio: AudioIndexShard['clips'] = {};
-const locales = new Map<LocaleCode, Promise<LocaleShard>>();
 let release: Release | null = null;
 
 function readReleaseMeta(): { generation: number; manifestUrl: string } | null {
@@ -58,9 +59,9 @@ export async function loadContent(): Promise<Release> {
   ]);
   categories = catalog.categories;
   ordered = catalog.cards;
+  order = catalog.order;
   alphabetical = null;
-  byId.clear();
-  for (const c of ordered) byId.set(c.i, c);
+  ordered.forEach((c, index) => positions.set(c.i, index));
   audio = audioIndex.clips;
   release = { ...meta, manifest };
   return release;
@@ -86,15 +87,16 @@ export function officialCard(term: string): Card | undefined {
 }
 
 export function card(id: string): Card | undefined {
-  return byId.get(id);
+  const index = positions.get(id);
+  return index === undefined ? personal.get(id) : ordered[index];
 }
 
 export function registerPersonal(cards: Card[]): void {
-  for (const c of cards) byId.set(c.i, c);
+  for (const c of cards) personal.set(c.i, c);
 }
 
 export function unregisterPersonal(id: string): void {
-  if (id.startsWith('u-')) byId.delete(id);
+  personal.delete(id);
 }
 
 export function categoryName(index: number): string {
@@ -105,16 +107,19 @@ export function clip(id: string, slot: ClipSlot): ClipRef | null {
   return audio[id]?.[SLOT_KEY[slot]] ?? null;
 }
 
-export function locale(code: LocaleCode): Promise<LocaleShard> {
-  let p = locales.get(code);
-  if (!p) {
-    const url = release?.manifest.content.locales[code];
-    if (!url) return Promise.reject(new Error(`no ${code} content`));
-    p = getJson<LocaleShard>(url);
-    p.catch(() => locales.delete(code));
-    locales.set(code, p);
-  }
-  return p;
+/** Reject a mismatched language or card order before showing another card's meaning. */
+export async function locale(code: LocaleCode): Promise<LocaleShard['entries']> {
+  const url = release?.manifest.content.locales[code];
+  if (!url) throw new Error(`no ${code} content`);
+  const shard = await getJson<LocaleShard>(url);
+  if (shard.schema !== 2 || shard.locale !== code || shard.order !== order || shard.entries.length !== ordered.length)
+    throw new Error('Translation does not match the catalog');
+  return shard.entries;
+}
+
+export function translation(entries: LocaleShard['entries'] | undefined, id: string): [string, string] | null {
+  const index = positions.get(id);
+  return index === undefined ? null : (entries?.[index] ?? null);
 }
 
 // Library order and search ----------------------------------------------------------------------
