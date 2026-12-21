@@ -74,7 +74,9 @@ account, the release, the system and the browser, and holds:
 
 - the message, with quoted text, addresses, links, long codes and numbers replaced by `<text>`, `<email>`, `<link>`,
   `<id>` and `#`: only the browser's own words are left;
-- **Stack**: every place in Fluent's own scripts the stack named, innermost first, read like **Where** above;
+- **Stack**: every place in Fluent's own scripts the stack named, innermost first, read like **Where** above. Under
+  each one, Admin shows the source file, line and column and the function's name from the script's private source
+  map ([0484](../decisions/0484-private-source-maps.md)); releases from before it, and `sw.js`, have none;
 - **Last actions**: the last 20 counters the learner added before it, with how many seconds before, such as
   `screen.study` or `rating.knew`. Their meanings are in `packages/shared/src/usage-notes.ts`.
 

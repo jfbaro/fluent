@@ -41,8 +41,8 @@ a 7-day limit that a daily cleanup enforces bit by bit, a button to clean at onc
 
 **Cost.** At most 20 reports of one fault a day, so a fault met by a million phones still writes 20 rows a day,
 about 4 KB each with indexes. A thousand daily learners with one fault each write about 1,000 rows a day, well
-inside the free 100,000. The stack is file:line:column of minified code; making it read as source code is a later
-change (private source maps).
+inside the free 100,000. The stack is file:line:column of minified code; Admin shows it as source code since
+[0484](0484-private-source-maps.md) (private source maps).
 
 **Budgets.** The module that builds and sends reports is its own download of about 1.2 KB, loaded at the first
 fault; launch scripts grow by about 0.2 KB (the last actions and the calls) and stay within their budget. All learner

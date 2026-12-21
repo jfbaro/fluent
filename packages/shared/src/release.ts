@@ -71,6 +71,13 @@ export const LIMITS = {
   maxObjectsPerCheck: 100
 } as const;
 
+/**
+ * Where the private source map of a learner script is kept (decision 0484): `maps/<script>.map` beside the release's
+ * objects. The Worker never serves it to phones; only Admin reads it, to show a fault's stack as source code.
+ */
+export const SOURCE_MAP_SCRIPT = /^[A-Za-z0-9][\w.-]{0,80}\.js$/;
+export const sourceMapKey = (script: string) => `maps/${script}.map`;
+
 export function isHex64(value: unknown): value is string {
   return typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
 }

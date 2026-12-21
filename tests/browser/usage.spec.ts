@@ -349,6 +349,24 @@ test('moves between screens, taps on named controls and where the app was put aw
   await expect(group('Put away on').getByText('Expression', { exact: true })).toBeVisible();
 });
 
+test('each published script has a private source map that Admin reads and the learner site never serves (0484)', async ({
+  learner: { page },
+  admin
+}) => {
+  const script = await page.evaluate(
+    () =>
+      [...document.scripts].map((s) => s.src.split('/').pop() ?? '').find((name) => /^index-[\w-]+\.js$/.test(name)) ??
+      ''
+  );
+  expect(script).not.toBe('');
+  const map = await admin.call('GET', `/api/v1/admin/source-maps/${script}`);
+  expect(map.status).toBe(200);
+  expect(map.json().sources.some((source: string) => source.includes('apps/learner/src/'))).toBe(true);
+  const open = await page.request.get(`/maps/${script}.map`);
+  expect(await open.text()).not.toContain('"mappings"');
+  expect((await page.request.get(`/assets/${script}.map`)).status()).toBe(404);
+});
+
 /** Every fault stored on the phone, from every day (decision 0116) */
 const localFaults = async (page: Page) => (await localUsageDays(page)).flatMap((d) => d.data.faults ?? []);
 
@@ -585,8 +603,20 @@ test.describe('faults (decision 0116)', () => {
     const row = admin.page.getByRole('row').filter({ hasText: `${file}:1:2345` });
     await row.getByRole('button', { name: 'Examples' }).click();
     await expect(admin.page.getByText('Cannot read <text> from <email>')).toBeVisible();
+    // A script's private map (decision 0484) names each place in the source code; this made-up script gets one here
+    await admin.page.route(`**/api/v1/admin/source-maps/${file}`, (route) =>
+      route.fulfill({
+        json: {
+          version: 3,
+          sources: ['../../../apps/learner/src/lib/study/study.svelte.ts'],
+          names: ['rate'],
+          mappings: 'AAyCEA'
+        }
+      })
+    );
     await admin.page.getByText('Stack (2)').click();
     await expect(admin.page.getByText(`${file}:1:99`)).toBeVisible();
+    await expect(admin.page.getByText('apps/learner/src/lib/study/study.svelte.ts:42:3').first()).toBeVisible();
 
     // Clean up now runs the cleanup at once, whatever the hour
     await admin.page.getByRole('button', { name: 'Clean up now' }).click();

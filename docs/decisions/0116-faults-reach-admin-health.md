@@ -101,8 +101,9 @@ Turning usage statistics off in Settings › Advanced still stops every upload; 
   off never reports.
 - A day's browser and system are those of the upload that carries it: a browser updated between a fault and its
   upload counts the fault on the new version.
-- file:line:column points into minified code. Old releases stay published, so the live `/assets/` file still has it;
-  no source maps are published. The runbook shows how to read the code around it.
+- file:line:column points into minified code. Old releases stay published, so the live `/assets/` file still has it.
+  Since [0484](0484-private-source-maps.md) Admin shows the source place from a private source map; the runbook
+  shows how to read the code around it for older releases.
 - Real phones were not tested (cloud container): Safari behaviour comes from CI's WebKit. Chrome's quota override
   (`Storage.overrideQuotaForOrigin`) limits Cache Storage but not IndexedDB, so the full-phone test makes IndexedDB
   refuse writes itself.

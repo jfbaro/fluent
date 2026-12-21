@@ -3,6 +3,7 @@
  *
  *   POST /api/v1/fault-reports            a phone sends the first of each fault of a day, at most 5 a request
  *   GET  /api/v1/admin/fault-reports      the newest reports of one fault, with who met it
+ *   GET  /api/v1/admin/source-maps/<file> the private source map of one learner script (decision 0484)
  *
  * Every field is checked again here with the phone's own code (shared/fault-reports.ts), and the message is cleaned
  * again. The server keeps at most FAULT_REPORT_SAMPLES of one fault a day, and every report sent with Report an issue.
@@ -18,11 +19,12 @@ import {
   type FaultReport
 } from '@fluent/shared/fault-reports';
 import type { FaultExample } from '@fluent/shared/api';
+import { SOURCE_MAP_SCRIPT, sourceMapKey } from '@fluent/shared/release';
 import { DAY_MS, utcDay } from '@fluent/shared/time';
 import { FAULT_KINDS, FAULT_NAME_RE, FAULT_WHERE_RE } from '@fluent/shared/usage';
 import { browserAndSystem } from '@fluent/shared/user-agent';
 import type { Env } from '../env.ts';
-import { HttpError, json, readJson } from '../http.ts';
+import { HttpError, IMMUTABLE_PRIVATE, json, notFound, readJson } from '../http.ts';
 import { backgroundLoad } from '../operations/high-load.ts';
 import { signal } from '../operations/alerts.ts';
 import { requireUser } from '../sign-in/auth.ts';
@@ -124,4 +126,21 @@ export async function faultExamples(env: Env, url: URL): Promise<Response> {
     ...(JSON.parse(report) as Pick<FaultExample, 'message' | 'frames' | 'trail' | 'context'>)
   }));
   return json({ examples });
+}
+
+/**
+ * The source map of a learner script, for Admin to show a stack as source code (decision 0484). One R2 read. The first
+ * map published for a script is kept, so it never changes and the admin's browser may keep it.
+ */
+export async function sourceMap(env: Env, script: string): Promise<Response> {
+  if (!SOURCE_MAP_SCRIPT.test(script)) throw new HttpError(400, 'INVALID_SCRIPT');
+  const map = await env.OBJECTS.get(sourceMapKey(script));
+  if (!map) return notFound();
+  return new Response(map.body, {
+    headers: {
+      'Content-Type': 'application/json',
+      'Cache-Control': IMMUTABLE_PRIVATE,
+      'X-Content-Type-Options': 'nosniff'
+    }
+  });
 }

@@ -2,7 +2,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { migratedDatabase, d1 } from './support/d1-sqlite.mjs';
 import { learnerStores } from './support/learner-store.mjs';
 import { DAY_MS as DAY } from '../../packages/shared/src/time.ts';
-import { faultExamples, receiveFaultReports } from '../../worker/src/usage/fault-reports.ts';
+import { faultExamples, receiveFaultReports, sourceMap } from '../../worker/src/usage/fault-reports.ts';
+import { isObjectPath } from '../../worker/src/release/objects.ts';
+import { OBJECT_KEY } from '../../worker/src/release/publication.ts';
 import { openSession } from '../../worker/src/sign-in/sessions.ts';
 import { personActivity } from '../../worker/src/usage/person-activity.ts';
 
@@ -167,4 +169,17 @@ it('shows one person’s last 7 days as counts and their reports, and nobody els
   });
   await expect(personActivity(f.env, 'nobody')).rejects.toMatchObject({ status: 404 });
   f.close();
+});
+
+it('hands Admin a script’s private source map, which no learner route serves (decision 0484)', async () => {
+  const stored = new Map([['maps/index-a1.js.map', '{"version":3,"sources":[],"names":[],"mappings":""}']]);
+  const env = { OBJECTS: { get: async (key) => (stored.has(key) ? { body: stored.get(key) } : null) } };
+  const found = await sourceMap(env, 'index-a1.js');
+  expect(found.status).toBe(200);
+  expect(found.headers.get('Cache-Control')).toMatch(/^private/);
+  expect(await found.json()).toMatchObject({ version: 3 });
+  expect((await sourceMap(env, 'other-b2.js')).status).toBe(404);
+  await expect(sourceMap(env, '../index-a1.js')).rejects.toMatchObject({ status: 400 });
+  expect(OBJECT_KEY.test('maps/index-a1.js.map')).toBe(true);
+  expect(isObjectPath('/maps/index-a1.js.map')).toBe(false);
 });

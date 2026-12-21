@@ -139,6 +139,7 @@ flowchart TB
   Clean -->|Expire after three calendar months| Attempts
   Fault[First of each fault a day] -->|Cleaned on the phone| Reports[(D1 fault_reports)]
   Reports -->|Newest 20 of a fault| Health
+  Maps[(R2 maps/, private source maps)] -->|One script's map, decoded in Admin| Health
   Reports -->|One person's last 7 days| People[Admin People]
   Clean -->|Expire after 7 days| Reports
   Button[Clean up now in Health] --> Clean

@@ -6,6 +6,7 @@
   import type { FaultExample } from '@fluent/shared/api';
   import { joinMeta, META_SEPARATOR } from '@fluent/shared/typeset';
   import { formatDateInUtc } from '../lib/format.ts';
+  import { sourcePlace } from '../lib/source-maps.ts';
   import { issues } from '../lib/strings.ts';
 
   let {
@@ -15,6 +16,10 @@
     reports: T[];
     /** What names a report after its time: by default the account */ lead?: (r: T) => string;
   } = $props();
+
+  /** Which reports' stacks are open: a stack's source places are looked up only once it is (decision 0484) */
+  let stacksOpen = $state<boolean[]>([]);
+  const placeOf = (frame: string) => sourcePlace(frame).catch(() => null);
 </script>
 
 <ol class="reports">
@@ -31,11 +36,25 @@
       </div>
       {#if r.message}<code>{r.message}</code>{/if}
       {#if r.frames.length}
-        <details>
+        <details bind:open={stacksOpen[i]}>
           <summary class="link">{issues.stack} ({r.frames.length})</summary>
-          <ol>
-            {#each r.frames as frame, j (j)}<li><code>{frame}</code></li>{/each}
-          </ol>
+          {#if stacksOpen[i]}
+            <ol>
+              {#each r.frames as frame, j (j)}
+                <li>
+                  <code>{frame}</code>
+                  {#await placeOf(frame) then place}
+                    {#if place}
+                      {@const at = `${place.source}:${place.line}:${place.column}`}
+                      <br /><code class="source">{at}</code>{#if place.name}{META_SEPARATOR}<span class="meta">
+                          {place.name}
+                        </span>{/if}
+                    {/if}
+                  {/await}
+                </li>
+              {/each}
+            </ol>
+          {/if}
         </details>
       {/if}
       {#if r.trail.length}
