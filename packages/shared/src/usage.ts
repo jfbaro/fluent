@@ -15,6 +15,13 @@ export const USAGE_SCHEMA = 1;
 export const USAGE_SYNC_TAG = 'fluent-usage';
 
 export const USAGE_UPLOAD_INTERVAL_MS = DAY_MS;
+/**
+ * A returning phone's daily upload waits a moment drawn in this range after the app opens, or goes as the app is put
+ * away if that comes first, so the evening's opens do not all upload at once (decision 0460)
+ */
+export const USAGE_UPLOAD_SPREAD_MS = [30_000, 600_000] as const;
+/** When the Worker is busy it asks for the upload again after a time drawn in this range, in seconds (0460) */
+export const USAGE_BUSY_RETRY_S = [30 * 60, 2 * 60 * 60] as const;
 /** A day not uploaded within this many days is no longer sent (it stays on the phone) */
 export const USAGE_KEEP_UNSENT_DAYS = 30;
 /** Every day, sent or not, stays on the phone this long for the learner profile */

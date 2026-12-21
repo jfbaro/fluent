@@ -7,7 +7,7 @@ Review [Worker errors](#errors-of-the-worker) separately.
 
 ## Where the numbers come from
 
-Each phone keeps a summary of its day and uploads it about once a day; a day with a fault goes within the hour, as
+Each phone keeps a summary of its day and uploads it about once a day, at a moment drawn in the session (0460); a day with a fault goes within the hour, as
 soon as the app is open with a connection. So a new release shows its first numbers the same day, and a phone that
 stays offline shows them when it is back. Switching off usage sharing stops those uploads. Deliberate issue taps still
 produce an anonymous count.

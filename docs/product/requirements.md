@@ -379,7 +379,7 @@ Copy key button and QR code
 - **Usage statistics** ([0011](../decisions/0011-usage-statistics.md),
   [0064](../decisions/0064-more-usage-statistics-and-listen-counts.md)): daily counts of sessions, ratings,
   gestures, audio, screens, choices changed in Settings, how far the day's plan got, Listen use, speed, tap response
-  and error counts, stored on the phone while offline and uploaded about once every 24 hours. Never which card, card text, notes or answers. Settings › Account & data switches them off.
+  and error counts, stored on the phone while offline and uploaded about once a day, at a moment drawn in the session (decision 0460). Never which card, card text, notes or answers. Settings › Account & data switches them off.
   The phone keeps 90 days for its local profile. Days marked local only stay private even
   after sharing resumes. The upload and named reporting window is 30 days. Scheduled cleanup
   closes days older than 31 days before removing the raw rows.

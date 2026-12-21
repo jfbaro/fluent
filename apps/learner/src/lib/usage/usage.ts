@@ -5,7 +5,7 @@
  * into the local store within two seconds. When the app goes to the background or the page unloads,
  * pending changes are written synchronously to localStorage instead, because an IndexedDB transaction
  * started during unload can be aborted; the next start or return to the foreground moves them into the
- * store. Days are uploaded about once every 24 hours. Without a connection the app keeps collecting; the store holds the days until
+ * store. Days are uploaded once a day, at the install's own minute of the UTC day (decision 0460). Without a connection the app keeps collecting; the store holds the days until
  * an upload succeeds. Collection never stops: switching Share usage statistics off in Account & data only stops
  * uploads, and what is recorded while it is off stays on the phone for good (usage-store.ts, localOnly).
  *
@@ -54,6 +54,7 @@ import {
   getKv,
   keepLocal,
   setActiveAccount,
+  holdUpload,
   setKv,
   takeUnclaimed,
   uploadIfDue,
@@ -138,6 +139,8 @@ class UsageCollector {
   private kept = new Set<string>();
   /** An upload asked for soon after a fault */
   private faultTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The day's upload, waiting for the moment drawn in this session (decision 0460) */
+  private spreadTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     settings.onChange((key) => this.choiceChanged(key));
@@ -282,6 +285,8 @@ class UsageCollector {
     this.interactions = new Interactions();
     if (this.faultTimer) clearTimeout(this.faultTimer);
     this.faultTimer = null;
+    if (this.spreadTimer) clearTimeout(this.spreadTimer);
+    this.spreadTimer = null;
     this.accountId = null;
     this.sharing = false;
     this.delta = null;
@@ -494,6 +499,8 @@ class UsageCollector {
       this.saveSessionSpan(this.hiddenAt);
       this.lastInput = 0;
       this.stash();
+      // A short session sends the day's waiting upload as it is put away (decision 0460)
+      if (this.spreadTimer) void this.upload(false, false);
       return;
     }
     if (this.hiddenAt && !this.quietSince && startsNewSession(Date.now() - this.hiddenAt)) this.newSession();
@@ -649,22 +656,44 @@ class UsageCollector {
     }
   }
 
-  /** Stores pending changes, then uploads if 24 hours have passed since the last upload. */
-  upload(force = false): Promise<UploadOutcome> {
+  /**
+   * Stores pending changes, then uploads once a day (usage-store.ts). A returning phone's daily upload waits for a
+   * moment drawn in this session, or goes as the app is put away, so the evening's opens do not all upload at once
+   * (decision 0460); `spread` false sends without that wait.
+   */
+  upload(force = false, spread = true): Promise<UploadOutcome> {
     this.retryAttempts();
     if (!this.accountId || !this.sharing) return Promise.resolve('disabled');
     if (this.uploading) return this.uploading;
     const accountId = this.accountId;
+    if (this.spreadTimer) {
+      clearTimeout(this.spreadTimer);
+      this.spreadTimer = null;
+    }
     this.uploading = (async () => {
       this.refreshContext();
       await this.recover();
       await this.flush();
+      const hold = spread && !force ? await holdUpload(accountId).catch(() => 0) : 0;
+      if (hold) {
+        this.comeBackIn(accountId, hold);
+        return 'spread' as const;
+      }
       const outcome = await uploadIfDue({ accountId, force }).catch(() => 'failed' as const);
       if (outcome === 'offline' || outcome === 'failed') void this.registerBackgroundSync();
       await this.readSwitch();
       return outcome;
     })().finally(() => (this.uploading = null));
     return this.uploading;
+  }
+
+  /** Asks for the upload again at its drawn moment, while this page stays open (decision 0460) */
+  private comeBackIn(accountId: string, wait: number): void {
+    if (this.accountId !== accountId || this.spreadTimer) return;
+    this.spreadTimer = setTimeout(() => {
+      this.spreadTimer = null;
+      void this.upload();
+    }, wait);
   }
 
   /**

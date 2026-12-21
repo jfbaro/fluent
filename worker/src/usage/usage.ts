@@ -11,6 +11,7 @@
  * browser and system each day names are read here from the upload's User-Agent header.
  */
 import {
+  USAGE_BUSY_RETRY_S,
   USAGE_KEEP_UNSENT_DAYS,
   USAGE_MAX_BODY_BYTES,
   USAGE_MAX_DAYS_PER_UPLOAD,
@@ -28,6 +29,8 @@ import { adminCounts } from './admin-analytics.ts';
 import { usageCounts, stoppedLearners, learnerPage, LEARNER_PAGE } from './usage-counts.ts';
 import { DAY_MS, utcDay } from '@fluent/shared/time';
 import { browserAndSystem } from '@fluent/shared/user-agent';
+import { backgroundLoad } from '../operations/high-load.ts';
+import { signal } from '../operations/alerts.ts';
 
 const INSTALL_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const REPORT_DAYS = [7, 30, 90];
@@ -40,7 +43,22 @@ export async function diagnosticsOn(env: Env): Promise<boolean> {
   return row?.value !== 'off';
 }
 
-export async function receiveUsage(request: Request, env: Env): Promise<Response> {
+/**
+ * Asks a phone to send its statistics later, after a time drawn in USAGE_BUSY_RETRY_S (decision 0460). Statistics are
+ * what can wait best, so they are the first to wait when Fluent is under high load or the database is overloaded.
+ */
+export function comeBackLater(random = Math.random()): HttpError {
+  const [least, most] = USAGE_BUSY_RETRY_S;
+  const seconds = Math.round(least + (most - least) * random);
+  return new HttpError(503, 'BUSY', 'Statistics wait while Fluent is busy.', seconds);
+}
+
+/** D1 refuses work it has no room to queue with an error that says it is overloaded */
+const overloaded = (error: unknown) => /overloaded/i.test(String((error as Error | null)?.message ?? error));
+
+export async function receiveUsage(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
+  // Before the session and the database are read, so a busy site spends nothing on statistics
+  if (ctx && backgroundLoad(env, ctx)) throw comeBackLater();
   const user = await requireUser(request, env);
   const limited = await exceededLimit(env, [{ bucket: `usage:${user.id}`, max: 48, windowMs: DAY_MS }]);
   if (limited) throw new HttpError(429, 'RATE_LIMITED', 'Too many uploads today.', limited.retryAfter);
@@ -87,7 +105,13 @@ export async function receiveUsage(request: Request, env: Env): Promise<Response
     );
     accepted.push({ day: data.day, revision });
   }
-  if (statements.length) await env.DB.batch(statements);
+  if (statements.length)
+    await env.DB.batch(statements).catch((error: unknown) => {
+      if (!overloaded(error)) throw error;
+      // The owner still hears that the database was overloaded (decision 0155)
+      ctx?.waitUntil?.(signal(env, { database: 1 }, Date.now()).catch(() => undefined));
+      throw comeBackLater();
+    });
   return json({ accepted, diagnostics } satisfies UsageUploadResult);
 }
 
