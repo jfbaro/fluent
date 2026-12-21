@@ -39758,6 +39758,27 @@
    "text": "off the books."
   },
   {
+   "id": "en-988cd2fb7e326bfe",
+   "slot": "example",
+   "sha256": "43042f8d09d4c9ed33b5ffe6a044a4072c590e2333f83fc3f0e416994ba2a6c5",
+   "bytes": 26112,
+   "text": "We're cutting back on travel until the new budget is approved."
+  },
+  {
+   "id": "en-988cd2fb7e326bfe",
+   "slot": "meaning",
+   "sha256": "f298e06c487b564709312783e8afecf265cef26e84e125eba8de34e872212e8b",
+   "bytes": 48192,
+   "text": "Reduce how much you spend on, use, or do something, usually to save money or effort."
+  },
+  {
+   "id": "en-988cd2fb7e326bfe",
+   "slot": "term",
+   "sha256": "372a3b847d6bfad3de678bc2b4277fa264fb4fc63c7d4e90b05b04a949060d5b",
+   "bytes": 11904,
+   "text": "cut back on."
+  },
+  {
    "id": "en-98c4d3783bf24b92",
    "slot": "example",
    "sha256": "c011a6c06bf6cdacb0e0a76818cc28a87cab9073c5f78f132a471d8eb7d482ca",
