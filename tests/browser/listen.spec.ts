@@ -1195,15 +1195,26 @@ test.describe('privacy', () => {
     expect(requests.filter((r) => ids.some((id) => r.line.includes(id) || r.body.includes(id)))).toEqual([]);
     const posts = requests.filter((r) => !r.line.startsWith('GET '));
     expect(posts.map((r) => r.line).filter((l) => l !== 'POST /api/v1/usage')).toEqual([]);
-    // listenStartMs is Listen's one timing, a single number a start (decision 0128)
-    const ownCounters = /"(listen\.[a-zA-Z]+|setting\.listen[a-zA-Z]+|listenStartMs)"/g;
+    // listenStartMs is Listen's one timing, a single number a start (decision 0128). Hot spots (decision 0483) name
+    // only the moves into and out of Listen and the tab that opened it, never anything inside it.
+    const hotSpot = String.raw`path\.[a-z-]+\.listen|path\.listen\.[a-z-]+|tap\.[a-z-]+\.tab-listen`;
+    const hotSpots = new RegExp(`^(${hotSpot})$`);
+    const ownCounters = new RegExp(
+      String.raw`"(listen\.[a-zA-Z]+|setting\.listen[a-zA-Z]+|listenStartMs|${hotSpot})"`,
+      'g'
+    );
     expect(posts.filter((r) => /listen/i.test(r.body.replace(ownCounters, '')))).toEqual([]);
     // Counts reach the phone's usage store within two seconds.
     await page.waitForTimeout(2_500);
     const days = await idbAll<{ data: { counters: Record<string, number> } }>(page, 'fluent-usage', 'days');
     const counted = [...new Set(days.flatMap((d) => Object.keys(d.data.counters)))];
     expect(counted).toContain('screen.study');
-    expect(counted.filter((k) => /listen/i.test(k)).sort()).toEqual([
+    expect(counted.filter((k) => hotSpots.test(k)).sort()).toEqual([
+      'path.listen.study',
+      'path.study.listen',
+      'tap.study.tab-listen'
+    ]);
+    expect(counted.filter((k) => /listen/i.test(k) && !hotSpots.test(k)).sort()).toEqual([
       'listen.opened',
       'listen.playMs',
       'listen.started',
