@@ -233,8 +233,36 @@ export function playingSelection(): string {
     : '';
 }
 
-/** WebKit can ask for the first byte past a WAV. Only account for that probe if the same file plays (0258). */
-export function watchWavEnd(page: Page, browser: string) {
+/**
+ * The recordings that really play during a journey, noted as they play, so a visit that moves on or reloads keeps what
+ * it proved (0258, R491). Call it before the page loads; it needs traceMedia.
+ */
+export async function notePlayed(page: Page): Promise<ReadonlySet<string>> {
+  const played = new Set<string>();
+  await page.exposeFunction('fluentPlayed', (url: string) => void played.add(url));
+  await page.addInitScript(() => {
+    const { play } = HTMLMediaElement.prototype;
+    const watched = new WeakSet<HTMLMediaElement>();
+    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+      if (!watched.has(this)) {
+        watched.add(this);
+        // The same facts as playingSelection: the selected address is the one on the clock, with no error
+        this.addEventListener('timeupdate', () => {
+          if (this.currentSrc === this.src && !this.paused && !this.error && this.currentTime > 0)
+            (window as unknown as { fluentPlayed: (url: string) => void }).fluentPlayed(this.currentSrc);
+        });
+      }
+      return play.call(this);
+    };
+  });
+  return played;
+}
+
+/**
+ * WebKit can ask for the first byte past a WAV. Only account for that probe, once in a journey, if the same file plays
+ * (0258): now, or earlier in the journey when `played` noted it.
+ */
+export function watchWavEnd(page: Page, browser: string, played: ReadonlySet<string> = new Set()) {
   let accounted = false;
   const lengths = new Map<string, number>();
   const probes = new Set<string>();
@@ -254,11 +282,12 @@ export function watchWavEnd(page: Page, browser: string) {
   return async (errors: string[]) => {
     if (accounted || !errors.length || !probes.size) return;
     const playing = await page.evaluate(playingSelection);
-    if (!probes.has(playing)) return;
-    const index = errors.indexOf(`Failed to load resource (${playing})`);
-    if (index !== -1) {
+    for (const url of new Set([playing, ...played])) {
+      const index = probes.has(url) ? errors.indexOf(`Failed to load resource (${url})`) : -1;
+      if (index === -1) continue;
       errors.splice(index, 1);
       accounted = true;
+      return;
     }
   };
 }

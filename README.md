@@ -8,7 +8,10 @@ progressive web app can be: installed from the browser, works with no network, f
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/rendered/night/03-study-question.png"><img src="docs/design/rendered/day/03-study-question.png" width="190" alt="Study: an expression on the front of the card"></picture>
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/rendered/night/05-study-answer.png"><img src="docs/design/rendered/day/05-study-answer.png" width="190" alt="Study: the meaning and an example on the back"></picture>
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/rendered/night/20-listen-player.png"><img src="docs/design/rendered/day/20-listen-player.png" width="190" alt="Listen: hands-free review with time to think"></picture>
+  <br>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/rendered/night/08-library.png"><img src="docs/design/rendered/day/08-library.png" width="190" alt="Library: every expression, with search and filters"></picture>
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/rendered/night/11-progress.png"><img src="docs/design/rendered/day/11-progress.png" width="190" alt="Progress: estimated recall and daily reviews"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/rendered/night/12-settings.png"><img src="docs/design/rendered/day/12-settings.png" width="190" alt="Settings: account, study, voice, downloads and language"></picture>
 </p>
 
 ## What it does
