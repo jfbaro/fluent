@@ -329,7 +329,6 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0381](0381-cursor-behind-the-checkpoint.md) | Check a phone's cursor behind the checkpoint too | Accepted |
 | [0400](0400-health-from-day-totals.md) | Admin › Health reads one group a day, and the usage export comes in pages | Accepted |
 | [0401](0401-admin-lists-in-pages.md) | Admin lists come in pages: People searched on the server, Submissions (waiting oldest first), the audit log and the Usage learners by most recent report | Accepted |
-| [0451](0451-general-topic-always-on.md) | The General topic always stays on; only the specialized topics can be turned off | Accepted |
 | [0423](0423-study-in-layers.md) | Reveal the next card as soon as the answer is saved | Accepted |
 | [0424](0424-give-space-back-to-the-swipe.md) | Give spare room below Play back to the swipe | Accepted |
 | [0425](0425-study-reading-width.md) | Fit the words and Play to the width of the card | Accepted |
@@ -342,3 +341,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0433](0433-wait-for-the-old-home-page.md) | Wait for the old home page before opening the phone | Accepted |
 | [0440](0440-every-card-earns-its-place.md) | Every catalog card earns its place for Fluent's learner: 876 basic, 46 joined, 164 removed | Accepted |
 | [0450](0450-advanced-executive-expressions.md) | 166 new advanced expressions from executive English, each passing the two tests of 0440 | Accepted |
+| [0451](0451-general-topic-always-on.md) | The General topic always stays on; only the specialized topics can be turned off | Accepted |
