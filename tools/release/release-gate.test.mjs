@@ -116,6 +116,18 @@ it('runs smoke on PRs and all release jobs only by manual dispatch', async () =>
   }
 });
 
+it('keeps the first phone’s trace and Worker log inside the uploaded workspace (R418)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const workflow = readFileSync(new URL('../../.github/workflows/rehearsal.yml', import.meta.url), 'utf8');
+  const run = readFileSync(new URL('./rehearse-upgrade.mjs', import.meta.url), 'utf8');
+  const upload = workflow.split('uses: actions/upload-artifact')[1];
+  expect(upload).not.toContain('runner.temp');
+  for (const path of ['build/rehearsal-base', 'build/rehearsal-base.log']) {
+    expect(upload.split('\n').map((line) => line.trim())).toContain(path);
+    expect(run).toContain(`join(ROOT, '${path}')`);
+  }
+});
+
 it('the local build command refuses remote publication before reading credentials (R225)', async () => {
   const { spawnSync } = await import('node:child_process');
   const result = spawnSync(

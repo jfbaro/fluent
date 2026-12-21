@@ -54,7 +54,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0039](0039-immutable-releases.md) | Releases are immutable and switch at launch, with automatic rollback | Accepted, amended by 0055 and 0063 |
 | [0040](0040-engineering-commandments.md) | Engineering commandments: one short list of rules every change follows, for people and every agent | Accepted, amended by 0052, 0059, 0156, 0271 and 0308 |
 | [0041](0041-trunk-based-development.md) | Trunk-based development: small branches that live for hours and merge when green; unfinished work behind a flag | Amended by 0054, 0061 and 0178 |
-| [0042](0042-common-idioms-are-covered.md) | The catalog covers the common English idioms; a test keeps the audit list covered | Accepted, amended by 0085 |
+| [0042](0042-common-idioms-are-covered.md) | The catalog covers the common English idioms; a test keeps the audit list covered | Accepted, amended by 0085 and 0440 |
 | [0043](0043-scale-measure-before-changing.md) | Scale: measure now, change when a trigger is reached; the numbers live in `operations/scale.md` | Amended by 0234 and 0237. Local load test in 0244 |
 | [0044](0044-share-fluent.md) | Report an issue and share Fluent from Settings and All done | Amended by 0150, 0211 and 0214 |
 | [0045](0045-sign-up-red-button.md) | A red button pauses sign-ups; the person turned away is told kindly, in their language | Amended by 0076, 0157, 0212 and 0243 |
@@ -96,7 +96,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0082](0082-new-cards-at-the-learners-level.md) | Place learners by first answers and choose new cards by level and topic | Topic fallback amended by 0148; General always on since 0451. Basic floor superseded by 0189 |
 | [0083](0083-only-the-interface-language-at-launch.md) | Fluent loads only the interface language's copy: English in the main script, each other language in a script of its own | Accepted |
 | [0084](0084-tabs-at-the-bottom.md) | Five bottom tabs with Study at the base of the history | Accepted. See 0166 |
-| [0085](0085-catalog-v10-is-the-published-source.md) | Catalog v10, with 125 common idioms brought back, is the published catalog: `content/catalog/catalog.csv`, 3,232 cards graded in four bands | Accepted |
+| [0085](0085-catalog-v10-is-the-published-source.md) | Catalog v10, with 125 common idioms brought back, is the published catalog: `content/catalog/catalog.csv`, 3,232 cards graded in four bands | Accepted, amended by 0440 |
 | [0086](0086-a-clip-says-what-its-card-says.md) | A published clip says exactly what its card says: clips with old words and those of retired cards leave the manifests, and are recorded again first, within the free tier | Accepted, amended by 0092 |
 | [0087](0087-an-iphone-launch-image.md) | An iPhone launch image: the icon in the middle of the page colour, one picture per screen size in Day and Night, never downloaded by the app; the installed splash keeps the same icon in place | Accepted |
 | [0088](0088-home-screen-steps-on-android-and-copy-link.md) | Home Screen steps from Settings for an Android browser without the install prompt, a browser first inside apps on Android, and Copy link inside other apps | Accepted, amended by 0119 |
@@ -332,3 +332,13 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0451](0451-general-topic-always-on.md) | The General topic always stays on; only the specialized topics can be turned off | Accepted |
 | [0423](0423-study-in-layers.md) | Reveal the next card as soon as the answer is saved | Accepted |
 | [0424](0424-give-space-back-to-the-swipe.md) | Give spare room below Play back to the swipe | Accepted |
+| [0425](0425-study-reading-width.md) | Fit the words and Play to the width of the card | Accepted |
+| [0426](0426-todays-cards.md) | Show today’s plan and keep the check through extra rounds | Accepted |
+| [0427](0427-listen-place-and-recall.md) | Show the place in Listen and give five seconds to recall a meaning | Accepted |
+| [0428](0428-interrupt-the-pack-body.md) | Interrupt the library pack after the response starts | Accepted |
+| [0429](0429-observe-the-translation-switch.md) | Measure the translation when the lines switch | Accepted |
+| [0430](0430-old-phone-install.md) | Finish the old phone’s installation before leaving Study | Accepted |
+| [0431](0431-incomplete-audio-pack.md) | Treat a short library pack as an interrupted download | Accepted |
+| [0433](0433-wait-for-the-old-home-page.md) | Wait for the old home page before opening the phone | Accepted |
+| [0440](0440-every-card-earns-its-place.md) | Every catalog card earns its place for Fluent's learner: 876 basic, 46 joined, 164 removed | Accepted |
+| [0450](0450-advanced-executive-expressions.md) | 166 new advanced expressions from executive English, each passing the two tests of 0440 | Accepted |

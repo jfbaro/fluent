@@ -297,7 +297,7 @@ test(
   async ({ learner: { page } }) => {
     await showMeaning(page);
     await page.locator('button.rating-right').click();
-    await expect(page.locator('.count .plan')).toHaveAttribute('aria-label', /^1 of/);
+    await expect(page.locator('button.count')).toHaveAttribute('aria-label', /^Today’s plan: 1 of/);
     await page.goto('/progress');
     await expect.soft(page.locator('.big .of')).toHaveText('of 1 card');
     await page.setViewportSize({ width: 320, height: 568 });

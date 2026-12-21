@@ -98,8 +98,7 @@ An existing member signs in without taking one. The invitation includes no learn
 
 ## Study
 
-1. **Question face.** The expression, a play button for its pronunciation and a progress ring with four
-   action counts. A tap on the card, Space or Enter turns the card over to its answer face, and another tap turns
+1. **Question face.** The expression, a play button for its pronunciation and the day’s progress above the card. A tap on the card, Space or Enter turns the card over to its answer face, and another tap turns
    it back ([0021](../decisions/0021-card-turns-over.md), [0059](../decisions/0059-card-turns-both-ways.md)). For
    the keyboard and screen readers a Show meaning button (Show expression on the back) does the same.
 2. **Answer face.** The meaning (with its own play button), an English example with the expression in bold
@@ -196,12 +195,11 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
   day; still missed, it comes back the next day ([0370](../decisions/0370-round-summary.md)). Studying never
   stops to wait ([0057](../decisions/0057-studying-never-stops-to-wait.md)): ratings given before a step is due are
   marked early and left out of scheduled recall.
-- At the top, a ring fills with the cards of today's plan answered today, whatever the rating, and turns into a check
-  once the plan is done; its label says how many missed cards come back today. Beside it, four counts say what
-  today's answers did, each under the arrow of its swipe in the learner's layout: left, up, right and down.
-  What a swipe did flies from where the card left into its count, which goes up as it lands; with Reduce
-  Motion, or "Show what each swipe did" off, the count just goes up
-  ([0111](../decisions/0111-a-counter-for-each-gesture.md)).
+- The header counts distinct cards answered today against the day’s plan. A miss counts. A repeat
+  or a hide adds nothing. A check and a full line show that the plan is complete. The count keeps
+  growing through extra rounds. Tap the header for all four answer totals and missed cards due back.
+  When the result flies, the number changes once on arrival. With Reduce Motion or feedback off,
+  it changes when saved ([0426](../decisions/0426-todays-cards.md)).
 - After 2 minutes in the background, a revealed card returns to its question face.
 
 ## Library and personal expressions
@@ -266,8 +264,7 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
 
 - The Listen tab plays, hands-free, one long pass: first every expression the learner missed recently and has not
   heard since, hardest first or shuffled, then the whole catalog of their topics, very difficult and difficult cards
-  first and easier ones coming in after the first 30%. Hidden cards and cards whose latest rating is Mastered stay out. Each expression is a soft cue, the English expression, a silent wait to recall its meaning (5, 10
-  or 15 s), then the meaning in the Meaning language, the English example and the expression once more.
+  first and easier ones coming in after the first 30%. Hidden cards and cards whose latest rating is Mastered stay out. Each expression is a soft cue, the English expression, a silent wait to recall its meaning (2, 5 or 10 seconds, initially 5), then the meaning in the Meaning language, the English example and the expression once more.
 - Offered once the release has Listen recordings. Opens after 5 different expressions have a recent miss; before
   that its tab opens a screen that explains the rule with the progress ("2 of 5 expressions"). Stays open once a
   list has played.
@@ -276,7 +273,8 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
   screen shows where the pass stopped, Resume and Start from the beginning. An icon in the top bar opens the
   choices in Settings › Listen ([0144](../decisions/0144-listen-shows-its-choices-on-first-use-only.md)). Restart preserves the saved place until playback begins. New
   expressions missed since then come right after the one playing, even if the pass played them already. At the end
-  of a pass the next one starts by itself in a new order; the list sheet marks the expressions played in this pass.
+  of a pass the next one starts by itself in a new order. The player and Resume show the expression’s
+  position. Earlier rows are muted because a jump may skip them ([0427](../decisions/0427-listen-place-and-recall.md)).
 - Previous, Play or Pause and Next, the list in a sheet, Hear meaning now and Skip intro.
   Speed and Time to think each offer three values with a checkmark. Tap a value or outside to dismiss
   ([0209](../decisions/0209-listen-values-only.md)). The lock screen controls the same list and shows the expression playing over the app icon

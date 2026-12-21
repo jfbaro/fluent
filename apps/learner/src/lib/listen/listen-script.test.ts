@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addHeard, HeardSpans } from './listen-count.ts';
+import { savedThinkTime } from './listen-choices.ts';
 import {
   allCues,
   buildScript,
@@ -14,6 +15,11 @@ import { synthesize } from './listen-sounds.ts';
 import prompts from '../../../../../content/audio/listen-prompts.csv?raw';
 
 const everything = () => true;
+
+it('keeps a saved 2, 5 or 10 seconds and uses five for a first visit or a retired pause', () => {
+  expect([2, 5, 10, undefined, 15].map(savedThinkTime)).toEqual([2, 5, 10, 5, 5]);
+});
+
 const list = (n: number) => Array.from({ length: n }, (_, i) => `c${i + 1}`);
 
 function input(over: Partial<ScriptInput> = {}): ScriptInput {
@@ -107,7 +113,9 @@ describe('Listen narration (A04, A06)', () => {
   it('starts quietly after a jump, says a changed wait there once, and never repeats a landmark', () => {
     const jumped = input({ from: 5, opening: 'none' });
     expect(leads(jumped)[0]).toBeNull();
-    expect(leads(input({ from: 5, opening: 'none', announceWait: true, think: 15 }))[0]).toBe('wait.15');
+    expect(leads(input({ from: 5, opening: 'none', announceWait: true, think: 5 }))[0]).toBe('wait.5');
+    expect(leads(input({ from: 5, opening: 'none', announceWait: true, think: 2 }))[0]).toBeNull();
+    expect(cuesOf(buildScript(input({ think: 2 })).opening)).not.toContain('wait.2');
     expect(leads(input({ from: 6, opening: 'none' }))[1]).toBe('progress.three');
     expect(leads(input({ from: 6, opening: 'none', said: new Set(['progress.three']) }))[1]).not.toBe('progress.three');
   });
@@ -145,14 +153,14 @@ describe('Listen narration (A04, A06)', () => {
     ]);
   });
 
-  it('keeps the two replay-only recordings in the catalog without downloading them', () => {
-    for (const cue of ['instruction.how', 'instruction.inEnglish']) {
+  it('keeps retired recordings in the catalog without downloading them', () => {
+    for (const cue of ['instruction.how', 'instruction.inEnglish', 'wait.15']) {
       expect(allCues()).toContain(cue);
       expect(spokenCues()).not.toContain(cue);
     }
   });
 
-  it('fetches the 60 recorded cues a pass can say, all from the recording script', () => {
+  it('fetches the 59 recorded cues a pass can say, all from the recording script', () => {
     const recorded = new Set(
       prompts
         .split('\n')
@@ -160,7 +168,7 @@ describe('Listen narration (A04, A06)', () => {
         .filter((line) => line.trim())
         .map((line) => line.split(',')[0]!.replaceAll('"', ''))
     );
-    expect(new Set(spokenCues()).size).toBe(60);
+    expect(new Set(spokenCues()).size).toBe(59);
     expect(spokenCues().filter((cue) => !recorded.has(cue))).toEqual([]);
     expect(new Set(allCues()).size).toBe(recorded.size);
   });
@@ -192,7 +200,7 @@ const lengths = (p: Piece) =>
 describe('timeline (A01, A02)', () => {
   it('keeps every wait exact in real time, at each speed and in both modes', () => {
     for (const guidance of ['guided', 'minimal'] as const)
-      for (const think of [5, 10, 15] as const)
+      for (const think of [2, 5, 10] as const)
         for (const rate of [0.5, 0.75, 1]) {
           const tl = layout(buildScript(input({ guidance, think })), lengths, rate, SR);
           for (const t of tl.tracks) {

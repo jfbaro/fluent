@@ -321,16 +321,16 @@ for (const scheme of ['light', 'dark']) {
   await p.goto(`${BASE}/listen`);
   await p.getByRole('button', { name: 'Play my list' }).click();
   await p.getByRole('button', { name: 'Skip intro' }).click();
-  await p.getByText(/^Meaning in [6-9]\u00a0s$/).waitFor({ timeout: 15_000 });
+  await p.getByText(/^Meaning in [3-5]\u00a0s$/).waitFor({ timeout: 15_000 });
   await snap('20-listen-player', 0);
   await p.getByRole('button', { name: 'Hear meaning now' }).click();
   await p.locator('.example').waitFor();
   await snap('21-listen-meaning', 250);
   await pauseOnPlayer(p);
-  // Two expressions on, so the list shows the ones played in this pass.
+  // Two expressions on, so the list shows the current expression and two earlier ones.
   await p.getByRole('button', { name: 'Next expression' }).click();
   await p.getByRole('button', { name: 'Next expression' }).click();
-  await p.getByText(/^3 of \d+ expressions$/).waitFor();
+  await p.getByText(/^Expression 3 of\s\d+$/).waitFor();
   await p.getByRole('button', { name: 'Listening list' }).click();
   await snap('22-listening-list');
   await p.keyboard.press('Escape');

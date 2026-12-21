@@ -5,46 +5,25 @@
   "format": "mp3 mono 64 kbps 24 kHz",
   "clips": [
     {
-      "id": "en-3d5099d630dc6df2",
+      "id": "en-1dff9feaa0f12bed",
       "slot": "term",
       "sha256": "5e29761ba936fcd87ffe68da4ca36015c17151f75d090146628ffc41b86e393a",
       "bytes": 4608,
-      "text": "be head over heels (term)"
+      "text": "hang in there (term)"
     },
     {
-      "id": "en-3d5099d630dc6df2",
+      "id": "en-1dff9feaa0f12bed",
       "slot": "meaning",
       "sha256": "394719c705b5881b9c01f8c7a7260da457d9385e7bfbcedf8d4579858034256b",
       "bytes": 7104,
-      "text": "be head over heels (meaning)"
+      "text": "hang in there (meaning)"
     },
     {
-      "id": "en-3d5099d630dc6df2",
+      "id": "en-1dff9feaa0f12bed",
       "slot": "example",
       "sha256": "98e2b8838fee3fe598b15aaff569baf04934af3d9c3315d2ba73e5302cf48c6f",
       "bytes": 7872,
-      "text": "be head over heels (example)"
-    },
-    {
-      "id": "en-4602f215dbca1bd2",
-      "slot": "term",
-      "sha256": "5e29761ba936fcd87ffe68da4ca36015c17151f75d090146628ffc41b86e393a",
-      "bytes": 4608,
-      "text": "a cash cow (term)"
-    },
-    {
-      "id": "en-4602f215dbca1bd2",
-      "slot": "meaning",
-      "sha256": "394719c705b5881b9c01f8c7a7260da457d9385e7bfbcedf8d4579858034256b",
-      "bytes": 7104,
-      "text": "a cash cow (meaning)"
-    },
-    {
-      "id": "en-4602f215dbca1bd2",
-      "slot": "example",
-      "sha256": "98e2b8838fee3fe598b15aaff569baf04934af3d9c3315d2ba73e5302cf48c6f",
-      "bytes": 7872,
-      "text": "a cash cow (example)"
+      "text": "hang in there (example)"
     },
     {
       "id": "en-5e3cbdd877a1ab65",
@@ -68,46 +47,46 @@
       "text": "stab someone in the back (example)"
     },
     {
-      "id": "en-6f371404434e2430",
+      "id": "en-6631b9d5b703fe4b",
       "slot": "term",
       "sha256": "5e29761ba936fcd87ffe68da4ca36015c17151f75d090146628ffc41b86e393a",
       "bytes": 4608,
-      "text": "the coast is clear (term)"
+      "text": "be out of someone's league (term)"
     },
     {
-      "id": "en-6f371404434e2430",
+      "id": "en-6631b9d5b703fe4b",
       "slot": "meaning",
       "sha256": "394719c705b5881b9c01f8c7a7260da457d9385e7bfbcedf8d4579858034256b",
       "bytes": 7104,
-      "text": "the coast is clear (meaning)"
+      "text": "be out of someone's league (meaning)"
     },
     {
-      "id": "en-6f371404434e2430",
+      "id": "en-6631b9d5b703fe4b",
       "slot": "example",
       "sha256": "98e2b8838fee3fe598b15aaff569baf04934af3d9c3315d2ba73e5302cf48c6f",
       "bytes": 7872,
-      "text": "the coast is clear (example)"
+      "text": "be out of someone's league (example)"
     },
     {
-      "id": "en-79232e017df56516",
+      "id": "en-6ea7a3b1952d53b3",
       "slot": "term",
       "sha256": "5e29761ba936fcd87ffe68da4ca36015c17151f75d090146628ffc41b86e393a",
       "bytes": 4608,
-      "text": "lose face (term)"
+      "text": "hold your horses (term)"
     },
     {
-      "id": "en-79232e017df56516",
+      "id": "en-6ea7a3b1952d53b3",
       "slot": "meaning",
       "sha256": "394719c705b5881b9c01f8c7a7260da457d9385e7bfbcedf8d4579858034256b",
       "bytes": 7104,
-      "text": "lose face (meaning)"
+      "text": "hold your horses (meaning)"
     },
     {
-      "id": "en-79232e017df56516",
+      "id": "en-6ea7a3b1952d53b3",
       "slot": "example",
       "sha256": "98e2b8838fee3fe598b15aaff569baf04934af3d9c3315d2ba73e5302cf48c6f",
       "bytes": 7872,
-      "text": "lose face (example)"
+      "text": "hold your horses (example)"
     },
     {
       "id": "en-802d4ef7a7bce76f",
@@ -194,25 +173,25 @@
       "text": "see red (example)"
     },
     {
-      "id": "en-b0754f11d918e444",
+      "id": "en-aadb20254d121e2f",
       "slot": "term",
       "sha256": "5e29761ba936fcd87ffe68da4ca36015c17151f75d090146628ffc41b86e393a",
       "bytes": 4608,
-      "text": "cutting-edge (term)"
+      "text": "the sky's the limit (term)"
     },
     {
-      "id": "en-b0754f11d918e444",
+      "id": "en-aadb20254d121e2f",
       "slot": "meaning",
       "sha256": "394719c705b5881b9c01f8c7a7260da457d9385e7bfbcedf8d4579858034256b",
       "bytes": 7104,
-      "text": "cutting-edge (meaning)"
+      "text": "the sky's the limit (meaning)"
     },
     {
-      "id": "en-b0754f11d918e444",
+      "id": "en-aadb20254d121e2f",
       "slot": "example",
       "sha256": "98e2b8838fee3fe598b15aaff569baf04934af3d9c3315d2ba73e5302cf48c6f",
       "bytes": 7872,
-      "text": "cutting-edge (example)"
+      "text": "the sky's the limit (example)"
     },
     {
       "id": "en-d43a62f481073984",
@@ -255,6 +234,27 @@
       "sha256": "98e2b8838fee3fe598b15aaff569baf04934af3d9c3315d2ba73e5302cf48c6f",
       "bytes": 7872,
       "text": "on the dot (example)"
+    },
+    {
+      "id": "en-fdf04e026531474b",
+      "slot": "term",
+      "sha256": "5e29761ba936fcd87ffe68da4ca36015c17151f75d090146628ffc41b86e393a",
+      "bytes": 4608,
+      "text": "take it easy (term)"
+    },
+    {
+      "id": "en-fdf04e026531474b",
+      "slot": "meaning",
+      "sha256": "394719c705b5881b9c01f8c7a7260da457d9385e7bfbcedf8d4579858034256b",
+      "bytes": 7104,
+      "text": "take it easy (meaning)"
+    },
+    {
+      "id": "en-fdf04e026531474b",
+      "slot": "example",
+      "sha256": "98e2b8838fee3fe598b15aaff569baf04934af3d9c3315d2ba73e5302cf48c6f",
+      "bytes": 7872,
+      "text": "take it easy (example)"
     }
   ]
 }
