@@ -1650,7 +1650,6 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    margin-bottom: 8px;
     color: var(--accent-text);
     font-size: var(--fs-row);
     font-weight: 600;
@@ -1662,7 +1661,7 @@
     flex: none;
   }
   .state-body {
-    margin: 0 0 8px;
+    margin: 0;
     font-size: var(--fs-row);
     line-height: 1.45;
     color: var(--ink-2);
@@ -1730,6 +1729,7 @@
     }
     .state .row {
       min-height: var(--tap);
+      padding-block: 8px;
     }
   }
 </style>

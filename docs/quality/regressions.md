@@ -407,3 +407,4 @@ commit, and put `(Rn)` at the end of the test name. `npm run test:regressions` r
 | R446 | A sheet reopened at its last line, hiding the title and the start of the text. | this PR | `tests/browser/layout.spec.ts` › reopening today’s plan starts at the title after reading the last line (R446) |
 | R447 | With a keyboard the learner could close the new Usage sheet but could not scroll its text. | this PR | `tests/browser/accessibility.spec.ts` › a keyboard can read the full usage note at triple text (R447) |
 | R448 | Making room for Undo pushed Learn 10 more below the edge of a short phone. | this PR | `tests/browser/layout.spec.ts` › the first action at the end of a short round fits below the totals (R448) |
+| R449 | A two-line review date cut off the next round button in Portuguese, Spanish and French. | this PR | `tests/browser/layout.spec.ts` › two lines about the next review still leave room for the whole button (R449) |

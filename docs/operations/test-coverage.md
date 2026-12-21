@@ -1,6 +1,6 @@
 # What Fluent tests
 
-On 21 December 2026 each project listed **662 cases in 26 files**.
+On 21 December 2026 each project listed **663 cases in 26 files**.
 Of those, 29 carry `@smoke`. Light runs those and R207, a file restored
 on a second phone, for 30 per browser. Full runs four parts per browser
 and a separate update rehearsal for each listed production generation.
@@ -135,7 +135,7 @@ R428 opens Account offline with the Settings code absent from Study’s first lo
 | Progress and backup | account-progress (13), data (13). Save now, automatic save, sharing off, reconnect, two devices, restore, merge, invalid file, privacy, sign out and first offline setup | Light adds the file round trip (R207) to the account sync smoke check |
 | Updates | updates (14). Check a new manifest even after a previous run (R375). Keep the local Worker running during assembly (R300), keep Listen available offline (R290, R295), download only changes, interruptions, rollback, old worker, refused release, retry, out of space, activation on navigation and rescue | Light exercises one update. Full also starts from each production base in both browsers |
 | Usage and failures | usage (16). Issue attempts after an offline restart and with sharing off, consent, daily counters, upload, faults, return from background and Admin visibility | Real page termination remains a Chrome control |
-| Cross-cutting | layout (75), typography (8), accessibility (12). Four languages, small phones, text size, whole words, tap areas, keyboard, focus, motion, contrast, axe and sheets | Axe samples Day at 320 and 390, Night at 390. The phone matrix supplements axe with layout checks |
+| Cross-cutting | layout (76), typography (8), accessibility (12). Four languages, small phones, text size, whole words, tap areas, keyboard, focus, motion, contrast, axe and sheets | Axe samples Day at 320 and 390, Night at 390. The phone matrix supplements axe with layout checks |
 
 R306 checks the first frame with Reduce Motion. R305 tracks both forms while the email keyboard closes and checks that Back keeps the address. R311 and R312 cover short and narrow phones with a disabled submit button.
 R303 and R412 check that real overflow scrolls but spare padding gives way to the drag.

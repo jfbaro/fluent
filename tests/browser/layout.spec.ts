@@ -2010,22 +2010,41 @@ test.describe('a complete study round with large text', () => {
     }
   );
 
+  async function nextRoundOnScreen(page: Page, label: string) {
+    await planOnly(page, 'en-d11e4750b6ffe034');
+    await page.goto('/');
+    await cardAtRest(page);
+    await page.keyboard.press('2');
+    const more = page.getByRole('button', { name: label });
+    await expect(more).toBeVisible();
+    await settled(page);
+    const action = (await more.boundingBox())!;
+    const area = (await page.locator('.state').boundingBox())!;
+    expect(action.y + action.height, label).toBeLessThanOrEqual(area.y + area.height);
+    return more;
+  }
+
   test(
     'the first action at the end of a short round fits below the totals (R448)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
-      await planOnly(page, 'en-d11e4750b6ffe034');
-      await page.goto('/');
-      await cardAtRest(page);
-      await page.keyboard.press('2');
-      const more = page.getByRole('button', { name: 'Learn 10 more' });
-      await expect(more).toBeVisible();
-      await settled(page);
-      const action = (await more.boundingBox())!;
-      const area = (await page.locator('.state').boundingBox())!;
-      expect(action.y + action.height).toBeLessThanOrEqual(area.y + area.height);
+      const more = await nextRoundOnScreen(page, 'Learn 10 more');
       await more.tap();
       await expect(page.locator('article.card .head')).toBeVisible();
+    }
+  );
+
+  test(
+    'two lines about the next review still leave room for the whole button (R449)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      for (const [language, code] of LANGUAGES) {
+        if (code === 'en') continue;
+        await useInterface(page, language, code);
+        await nextRoundOnScreen(page, { 'pt-BR': pt, es, fr }[code].keepGoing!);
+        await page.keyboard.press('z');
+        await expect(page.locator('article.card .head')).toBeVisible();
+      }
     }
   );
 
