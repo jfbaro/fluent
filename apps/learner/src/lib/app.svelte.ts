@@ -22,7 +22,7 @@ import type { SyncHost } from './progress/progress-sync.ts';
 import { removePersonal, savePersonal } from './study/study-writes.ts';
 import { resumeSync, startSync, stopSync, syncNow } from './progress/sync-status.svelte.ts';
 import {
-  alphabeticalCatalog,
+  prepareSearch,
   clip,
   loadContent,
   registerPersonal,
@@ -276,7 +276,7 @@ class AppState {
         void this.flushOutbox();
         void this.refreshSubmissions();
         void sw.persist();
-        whenIdle(() => void alphabeticalCatalog(), 4000);
+        whenIdle(prepareSearch, 4000);
         whenIdle(() => void this.refreshProfile(), 8000);
         setTimeout(() => {
           void usage.upload();

@@ -11,6 +11,8 @@ export interface CatalogShard {
   categories: string[];
   /** Sorted in editorial priority order; new cards are introduced in this order */
   cards: CardRecord[];
+  /** Positions in cards, in Library order. The original editorial order stays intact. */
+  library: number[];
 }
 
 export interface CardRecord {

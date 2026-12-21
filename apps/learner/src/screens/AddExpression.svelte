@@ -8,7 +8,8 @@
   import TopBar from '../components/TopBar.svelte';
   import { toast } from '../components/Toast.svelte';
   import { app } from '../lib/app.svelte.ts';
-  import { catalogCards, normalize, search } from '../lib/study/content.ts';
+  import { normalize } from '@fluent/shared/library-order';
+  import { catalogCards, search } from '../lib/study/content.ts';
   import { t } from '../lib/i18n/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';

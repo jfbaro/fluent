@@ -18,6 +18,7 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { typeset } from '../../packages/shared/src/typeset.ts';
+import { compareCards } from '../../packages/shared/src/library-order.ts';
 import { audioFolders } from '../audio/audio-folders.mjs';
 import { parseCsv } from './csv.mjs';
 import { highlight } from './highlight.mjs';
@@ -184,7 +185,8 @@ export function buildContent({
 
   // The same ordered IDs give every language the same positions, even when only one text changes.
   const order = sha256(ordered.map((r) => r.id).join('\n'));
-  emit('catalog', 'text', { schema: 1, order, categories, cards });
+  const library = cards.map((_, index) => index).sort((a, b) => compareCards(cards[a], cards[b]));
+  emit('catalog', 'text', { schema: 1, order, categories, cards, library });
 
   const localeColumns = { 'pt-BR': 'pt', es: 'es', fr: 'fr' };
   for (const [locale, suffix] of Object.entries(localeColumns)) {
