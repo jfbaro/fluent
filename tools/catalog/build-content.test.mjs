@@ -180,6 +180,18 @@ describe('Listen indexes', () => {
     expect(VOICE_ID.source).toBe(SHARED_VOICE.source);
   });
 
+  it('keeps the compound in the twelve recorded cards for the listening list (R425)', () => {
+    const { clips } = JSON.parse(
+      readFileSync(new URL('../../tests/fixtures/audio/audio-manifest.json', import.meta.url), 'utf8')
+    );
+    const recorded = new Set(clips.filter((clip) => clip.slot === 'term').map((clip) => clip.id));
+    const terms = catalogRows()
+      .filter((card) => recorded.has(card.id))
+      .map((card) => card.term);
+    expect(terms).toHaveLength(12);
+    expect(terms).toContain('cutting-edge');
+  });
+
   it('has fixture recordings for every cue in English, Portuguese and Spanish, and none in French', () => {
     const fixture = JSON.parse(
       readFileSync(new URL('../../tests/fixtures/audio/listen-manifest.json', import.meta.url), 'utf8')
