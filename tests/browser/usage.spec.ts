@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import {
+  cardAtRest,
   localCount,
   localUsageDays,
   offlineReady,
@@ -88,16 +89,29 @@ test(
     await page.locator('article.card button.rating-right').click();
     await wait(800);
 
-    // A swipe on the front rates without turning the card over: up is Mastered
+    // A swipe on the front rates without turning the card over: up is Mastered, right is Knew it. A card whose text
+    // scrolls keeps up and down for its text, as a long expression can on the iPhone 15's 659 pt, so it goes right.
     await context.setOffline(true);
+    let right = 0;
+    const scrolls = async () => {
+      await cardAtRest(page);
+      return page.locator('article.card').evaluate((card) => card.classList.contains('text-scrolls'));
+    };
+    while (await scrolls()) {
+      await swipeCard(page, 260, 0);
+      right++;
+    }
     await swipeCard(page, 0, -240);
-    await swipeCard(page, 260, 0);
+    if (!right) {
+      await swipeCard(page, 260, 0);
+      right = 1;
+    }
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await expect.poll(async () => (await localUsageDays(page)).some((d) => d.revision > d.sentRevision)).toBe(true);
-    await expect.poll(() => localCount(page, 'rate.knew')).toBe(3);
+    await expect.poll(() => localCount(page, 'rate.knew')).toBe(2 + right);
     expect(await localCount(page, 'rate.missed')).toBe(1);
     expect(await localCount(page, 'rate.known')).toBe(1);
-    expect(await localCount(page, 'rate.front'), 'three cards rated from the front').toBe(3);
+    expect(await localCount(page, 'rate.front'), 'the cards rated from the front').toBe(2 + right);
 
     await makeUploadDue(page);
     await context.setOffline(false);
@@ -143,11 +157,13 @@ test(
     const saved = JSON.parse(readFileSync(await download.path(), 'utf8')) as { email: string }[];
     expect(saved.some((row) => row.email === email)).toBe(true);
     await admin.page.getByRole('radio', { name: '30 days' }).click();
+    let period = 30;
     // With more than 100 accounts the summary omits the list (0237). Read the same week through
     // the visible controls, stopping as soon as the synthetic learner is in a response.
     const rows: { email: string; reviews: number }[] = report.learners;
     if (!rows.length && report.sharing) {
       await admin.page.getByRole('radio', { name: '7 days' }).click();
+      period = 7;
       while (rows.length < report.sharing && !rows.some((row) => row.email === email)) {
         const more = admin.page.getByRole('button', { name: rows.length ? 'Show more' : 'Show learners', exact: true });
         const [response] = await Promise.all([
@@ -167,6 +183,8 @@ test(
     // The chart is one control, not a 7 px button per day: one Tab stop, and the keys read the days (design audit D03)
     const chart = admin.page.getByRole('slider', { name: 'Reviews per day' });
     await expect(chart.getByRole('button')).toHaveCount(0);
+    // The chart starts again for each period, so the keys wait for the period chosen last
+    await expect(chart).toHaveAttribute('aria-valuemax', String(period - 1));
     await chart.focus();
     await admin.page.keyboard.press('End');
     await expect(chart).toHaveAttribute('aria-valuenow', (await chart.getAttribute('aria-valuemax')) ?? 'missing');

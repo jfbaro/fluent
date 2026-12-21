@@ -23,6 +23,7 @@ import {
 } from '../support/fluent.ts';
 import {
   cardTerms,
+  inListenOrder,
   failingRecordings,
   mediaTrace,
   notePlayed,
@@ -386,7 +387,14 @@ test.describe('playing', () => {
       const hardest = terms.indexOf('cutting‑edge');
       expect(hardest).toBeGreaterThanOrEqual(0);
       await saveMisses(page, ids);
-      // Miss the compound twice, wherever it sits in the catalog. The other misses follow, newest first.
+      // Miss the compound twice, wherever it sits in the catalog. The other misses follow in Listen's order (0410).
+      const others = await cardTerms(
+        page,
+        await inListenOrder(
+          page,
+          ids.filter((_, index) => index !== hardest)
+        )
+      );
       await saveMisses(page, [ids[hardest]!], 2);
       await page.reload();
       await page.waitForSelector('article.card');
@@ -400,7 +408,6 @@ test.describe('playing', () => {
       await page.getByRole('button', { name: 'Listening list' }).click();
       const rows = page.getByRole('dialog').getByRole('listitem');
       await expect(rows).toHaveCount(12);
-      const others = terms.filter((_, index) => index !== hardest).reverse();
       await expect(rows.nth(1)).toContainText(others[0]!);
       await expect(rows.nth(2)).toContainText(others[1]!);
     }
@@ -758,36 +765,38 @@ test.describe('playing', () => {
     await expect.poll(() => localCount(page, 'listen.started')).toBe(2);
   });
 
-  test('expressions missed since then come right after the one it stopped on, and the place is kept', async ({
-    learner: { page }
-  }) => {
-    const ids = await openListen(page);
-    await page.getByRole('button', { name: 'Play my list' }).click();
-    await page.getByRole('button', { name: 'Skip intro' }).click();
-    await expect(positionOf(page, 1)).toBeVisible();
-    await page.getByRole('button', { name: 'Next expression' }).click();
-    await expect(positionOf(page, 2)).toBeVisible();
-    const playing = (await page.locator('.hero').textContent())!.trim();
-    await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  test(
+    'expressions missed since then come right after the one it stopped on, the harder first, and the place is kept (R495)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      const ids = await openListen(page);
+      await page.getByRole('button', { name: 'Play my list' }).click();
+      await page.getByRole('button', { name: 'Skip intro' }).click();
+      await expect(positionOf(page, 1)).toBeVisible();
+      await page.getByRole('button', { name: 'Next expression' }).click();
+      await expect(positionOf(page, 2)).toBeVisible();
+      const playing = (await page.locator('.hero').textContent())!.trim();
+      await page.getByRole('button', { name: 'Pause', exact: true }).click();
 
-    // Three cards of the catalog part missed in Study since, then Listen opened again: they move to the front of
-    // what is left, the latest miss first, after the expression it stopped on.
-    const more = (await recordedCards(page)).filter((id) => !ids.includes(id)).slice(0, 3);
-    await saveMisses(page, more, 0);
-    await page.goto('/');
-    await page.waitForSelector('article.card');
-    await openTab(page, 'Listen');
-    await expect(page.getByText(/^12 expressions\s· /)).toBeVisible();
-    await expect(page.getByText('7 missed expressions play first.')).toBeVisible();
-    await pausedOn(page, 'Expression 2 of 12', playing);
-    await page.getByRole('button', { name: 'Resume' }).click();
-    await expect(positionOf(page, 2)).toBeVisible();
-    await expect(page.locator('.hero')).toHaveText(playing);
-    await page.getByRole('button', { name: 'Listening list' }).click();
-    const rows = page.getByRole('dialog').getByRole('listitem');
-    const terms = await cardTerms(page, [more[2]!, more[1]!, more[0]!]);
-    for (const [k, term] of terms.entries()) await expect(rows.nth(2 + k)).toContainText(term);
-  });
+      // Three cards of the catalog part missed in Study since, then Listen opened again: they move to the front of
+      // what is left, after the expression it stopped on, in Listen's order: the harder card, then the latest miss (0410).
+      const more = (await recordedCards(page)).filter((id) => !ids.includes(id)).slice(0, 3);
+      await saveMisses(page, more, 0);
+      await page.goto('/');
+      await page.waitForSelector('article.card');
+      await openTab(page, 'Listen');
+      await expect(page.getByText(/^12 expressions\s· /)).toBeVisible();
+      await expect(page.getByText('7 missed expressions play first.')).toBeVisible();
+      await pausedOn(page, 'Expression 2 of 12', playing);
+      await page.getByRole('button', { name: 'Resume' }).click();
+      await expect(positionOf(page, 2)).toBeVisible();
+      await expect(page.locator('.hero')).toHaveText(playing);
+      await page.getByRole('button', { name: 'Listening list' }).click();
+      const rows = page.getByRole('dialog').getByRole('listitem');
+      const terms = await cardTerms(page, await inListenOrder(page, more));
+      for (const [k, term] of terms.entries()) await expect(rows.nth(2 + k)).toContainText(term);
+    }
+  );
 });
 
 test.describe('languages and recordings', () => {

@@ -23,17 +23,18 @@ const EXPECTED =
   /Failed to load resource.*\b(400|401|403|404|409|429|503)\b|net::ERR_INTERNET_DISCONNECTED|net::ERR_FAILED/;
 
 /**
- * The browser's check for a new /sw.js, 5 s after the app opens, fails while a test is offline. Chrome reports that as
- * net::ERR_INTERNET_DISCONNECTED (above), Safari as an internal error.
+ * Requests the app sends on its own fail while a test is offline: the browser's check for a new /sw.js, 5 s after the
+ * app opens, and the usage upload, which tries again later. Chrome reports that as net::ERR_INTERNET_DISCONNECTED
+ * (above), Safari as an internal error.
  */
-const offlineUpdateCheck = (m: ConsoleMessage) =>
-  m.text().includes('WebKit encountered an internal error') && m.location().url.endsWith('/sw.js');
+const offlineBackground = (m: ConsoleMessage) =>
+  m.text().includes('WebKit encountered an internal error') && /\/(sw\.js|api\/v1\/usage)$/.test(m.location().url);
 
 /** Every console error of the page that no test expects, as it happens */
 function pageErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on('console', (m) => {
-    if (m.type() !== 'error' || EXPECTED.test(m.text()) || offlineUpdateCheck(m)) return;
+    if (m.type() !== 'error' || EXPECTED.test(m.text()) || offlineBackground(m)) return;
     // A resource that failed to load is named, so the error says which one.
     const resource = m.text().startsWith('Failed to load resource') && m.location().url;
     errors.push(resource ? `${m.text()} (${resource})` : m.text());
