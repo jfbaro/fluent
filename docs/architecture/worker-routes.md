@@ -11,7 +11,7 @@ have distinct [cache rules](cache-offline-release-spec.md).
 | Method | Path | Access | Purpose |
 | --- | --- | --- | --- |
 | GET, HEAD | `/`, extensionless learner routes | Public | Current publication HTML. Preview tags follow a supported `?lang=` or `Accept-Language`, then English ([0211](../decisions/0211-share-fluent.md)). |
-| GET, HEAD | `/sw.js` | Public | Stable learner service worker |
+| GET, HEAD | `/sw.js` | Public | Stable learner service worker; on a site's old workers.dev address, its check notes the day (0500) |
 | GET, HEAD | `/assets/*` | Public | Immutable code, styles, icons, install manifest |
 | GET, HEAD | `/content/*`, `/releases/*` | Public | Immutable catalog text and release manifests, so a phone whose session ended still updates (decision 0113) |
 | GET, HEAD | `/audio/*` | Session or session-bound five-minute pass (0239) | Immutable clips and library packs (single byte ranges, 0351). Only marked Full library requests may pause for an hour (0241). |
@@ -58,7 +58,7 @@ have distinct [cache rules](cache-offline-release-spec.md).
 | POST | `/api/v1/admin/users/:id/start-as-new` | Admin, staging and local only | Erase the account's saved progress and record a request that each of its phones applies once. 404 in production (0402). |
 | GET | `/api/v1/admin/sign-in-codes` | Admin | Live codes in admin-relay mode only. Other modes return an empty list. |
 | GET, POST | `/api/v1/admin/submissions[/:id/resolve]` | Admin | Review shared expressions. GET takes `status` and `before`: 50 at a time, waiting ones oldest first, the others newest first (0401) |
-| GET, POST | `/api/v1/admin/publications[/:gen/republish]` | Admin | History and rollback |
+| GET, POST | `/api/v1/admin/publications[/:gen/republish]` | Admin | History and rollback, and the old address's quiet days (0500) |
 | GET | `/api/v1/admin/usage?days=7\|30\|90` | Admin | Verified totals, Coming back, stopped list and learner details for lists up to 100 (0237) |
 | GET | `/api/v1/admin/usage/learners?days=30&before=` | Admin | 100 learners, the most recent report first, with `next`; same periods as Usage, at most 30 days of named activity (0401) |
 | GET | `/api/v1/admin/usage/export?days=7\|30\|90[&after=]` | Admin | Raw daily summaries, capped at 30 days, in pages of 1,000 oldest day first; pass `next` as `after` until it is null. The admin joins the pages into one file (0400) |

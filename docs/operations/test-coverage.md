@@ -112,6 +112,10 @@ cleanup at upgrade, duplicate and corrected uploads, missing or sampled
 parts, an update during publication, role changes and a UTC day boundary.
 
 The old address offers a move after the first screen (0225, `link-preview.spec.ts`).
+Admin › Releases shows how long the old address has been quiet, at double size
+(0500, `admin-phone.spec.ts`). What counts as a browser there, the one write a day
+and the first day of the watch run on the real schema (`tools/quality/old-address.test.mjs`);
+the setup and deploy guards are in `tools/release/domain.test.mjs` and `parity.test.mjs`.
 In `audio.spec.ts`, a 200-card forecast survives an offline restart, a recording
 at position 200 plays offline and the daily plan keeps its original size (0226).
 The background recording check uses the standard audio fixtures like R172.

@@ -32,7 +32,7 @@ have run on either site.
 
 ## Sites and origins
 
-| Site | Worker | Public address | Keep serving existing installations |
+| Site | Worker | Public address | Old address, on until [retired](#retiring-the-old-address-0500) |
 | --- | --- | --- | --- |
 | Staging | `fluent-staging` | `https://staging.fluent.barolab.dev` | `https://fluent-staging.jfbaro.workers.dev` |
 | Production | `fluent` | `https://fluent.barolab.dev` | `https://fluent.jfbaro.workers.dev` |
@@ -518,9 +518,10 @@ To go back to relayed codes: `npm run setup:cloudflare -- --otp-delivery admin-r
 
 Installed apps belong to the address they were installed from: their study history, service worker, sign-in cookie and
 reminders live there. So a domain is **added** to each Worker, and the workers.dev address stays on, serving the same
-app, for as long as any phone uses it. Never turn `workers.dev` off and never redirect it, or every phone installed
-from it stays on its last release for good (its service worker refuses a redirected page and `/sw.js`). Setup always
-writes `"workers_dev": true`, and `npm run deploy` refuses a configuration that does not.
+app, for as long as any phone uses it. Never redirect it, and never turn it off by hand, or every phone installed
+from it stays on its last release for good (its service worker refuses a redirected page and `/sw.js`). It goes off
+only through [Retiring the old address](#retiring-the-old-address-0500), and `npm run deploy` refuses any other
+configuration that turns it off.
 
 The moved release (0225) offers the matching public address after the first screen.
 At the staging release step, open an old install online and offline. Check Save now,
@@ -583,6 +584,32 @@ history. On the new origin use the same account. Verify the restore and merge
 the file if needed. Compare the library, recent study and pending changes
 before moving reminders. Keep the original copy available. Removing a route
 or redirecting an old origin can strand existing installs.
+
+### Retiring the old address ([0500](../decisions/0500-old-address-goes-off-only-when-quiet.md))
+
+The Worker notes the last UTC day a browser used each site's old workers.dev address. Admin › Releases shows it as
+**Old address**: on or off, quiet since, and from when it may go off. Staging waits 7 days without a browser,
+production 30. The commands refuse earlier, so they are safe to try. Nothing here is undone by a deploy.
+
+1. **Staging off.** Once the owner's test phones have moved (Save now, sign in at the new address, Add to Home Screen,
+   reminders off in the old copy) and Releases says staging's may go off:
+   `npm run setup:cloudflare -- --staging --old-address off`. It deploys with `workers_dev: false`, records the day,
+   and waits until the old address stops serving Fluent. Setup clears staging's pass, as any setting does.
+2. **Prove the way back on staging.** `npm run setup:cloudflare -- --staging --old-address on`. It waits until Fluent
+   answers at `https://fluent-staging.jfbaro.workers.dev` again. Open an old install there: it should update as before.
+   Then turn it off again with step 1. Production refuses until staging has done this once.
+3. **Production off.** When Releases says production's may go off (30 days with no browser, counted from the first
+   production deploy with the watch at the earliest) and the owner's own phones have moved:
+   `npm run setup:cloudflare -- --old-address off`. It asks what a production deploy asks (main, green, passed on
+   staging), then the same as step 1.
+4. **Afterwards.** Google Cloud > Clients > the OAuth client: remove the two workers.dev redirect URIs. Turnstile
+   (if on): remove the two workers.dev host names. Update the address table at the top of this page, the README and
+   `docs/operations/google-sign-in.md`.
+
+**Bringing an address back.** `npm run setup:cloudflare -- [--staging] --old-address on` gives back the same address
+while the Worker keeps its name. In a hurry, enable workers.dev under Workers > the Worker > Settings > Domains &
+Routes in the dashboard; then run the setup command, because the next deploy refuses while the dashboard and the
+site's record disagree, so it never turns the address off again unnoticed.
 
 ## Local development
 

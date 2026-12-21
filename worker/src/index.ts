@@ -59,6 +59,7 @@ import {
   readObject
 } from './release/publication.ts';
 import { learnerPageEntrypoint, serveLearnerPage } from './release/learner-page.ts';
+import { noteOldAddressUse } from './release/old-address.ts';
 import { syncProgress } from './progress/progress.ts';
 import { handleSubmissions } from './submissions.ts';
 import { receiveKofi } from './support.ts';
@@ -221,6 +222,7 @@ export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     try {
       const url = new URL(request.url);
+      noteOldAddressUse(request, env, url, ctx);
       return edgePolicy(url.pathname, attachRenewal(request, withSecurityHeaders(await route(request, env, url, ctx))));
     } catch (err) {
       // A site asking phones to come back later (BUSY, decision 0480) is working as meant, not failing

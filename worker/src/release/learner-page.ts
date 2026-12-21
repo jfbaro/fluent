@@ -15,6 +15,7 @@
  */
 import { pause } from '@fluent/shared/time';
 import { selectPreview } from '@fluent/shared/link-preview';
+import { atOldAddress } from '@fluent/shared/old-address';
 import type { InterfaceLanguage } from '@fluent/shared/api';
 import type { Env } from '../env.ts';
 import { sha256Hex } from '../crypto.ts';
@@ -87,9 +88,7 @@ function variantOf(request: Request, env: Env): PageVariant {
     origin: named ?? url.origin,
     named: named !== null,
     // A moved release still serves the full app on its original origin (0225).
-    moved:
-      (url.origin === 'https://fluent.jfbaro.workers.dev' && named === 'https://fluent.barolab.dev') ||
-      (url.origin === 'https://fluent-staging.jfbaro.workers.dev' && named === 'https://staging.fluent.barolab.dev')
+    moved: atOldAddress(url.origin, named)
   };
 }
 

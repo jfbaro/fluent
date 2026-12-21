@@ -10,7 +10,8 @@ progress in the new copy before removing anything. Never forward a link,
 cookie, code or private data. Count notice displays under the usual sharing
 choice. This is a lower bound on displays, not a count of people.
 
-Keep both Workers, callbacks, storage and update paths. To withdraw the
+Keep both Workers, callbacks, storage and update paths until
+[0500](0500-old-address-goes-off-only-when-quiet.md) turns an old address off. To withdraw the
 notice, publish a newer generation without the marker. Keep the current
 data readers. Rehearse on staging at the release step.
 

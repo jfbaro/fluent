@@ -116,7 +116,7 @@ What the platform or Fluent's own choices do not allow today. Each one is known 
 | Reminders on iPhone need the installed app | Web Push on iOS works only from the Home Screen | Reminders are off until turned on in Settings ([0112](../decisions/0112-reminders-only-when-asked.md)) |
 | Sound on iPhone starts only after a tap | WebKit plays media only after a user gesture | The first tap anywhere unlocks it ([0129](../decisions/0129-the-first-tap-anywhere-lets-the-phone-play-by-itself.md)) |
 | Google sign-in in the installed iPhone app opens a separate sheet | That sheet does not share the app's cookies | The app collects the sign-in when the sheet returns ([platform register](../quality/platform-optimisations.md#engine-adaptations-in-the-code-19-december-2026)) |
-| Each address is a separate app | Storage, cookies and push belong to an origin | The old `workers.dev` address offers a move and never redirects ([0225](../decisions/0225-moved-release.md)) |
+| Each address is a separate app | Storage, cookies and push belong to an origin | The old `workers.dev` address offers a move and never redirects ([0225](../decisions/0225-moved-release.md)); it goes off only after no browser has used it for its quiet days ([0500](../decisions/0500-old-address-goes-off-only-when-quiet.md)) |
 | Phones only | The layout and gestures are made for a phone | A wide window gets a notice ([0164](../decisions/0164-phone-window.md)) |
 | One release channel | A second channel waits for 1,000 weekly installs | [0018](../decisions/0018-staged-rollout.md) |
 | No French recordings yet | The recording run waits for free quota | The French interface works in full |

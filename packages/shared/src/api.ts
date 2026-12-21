@@ -207,6 +207,26 @@ export interface PublicationView {
   current: boolean;
 }
 
+/** GET /api/v1/admin/publications: the publications, and the old address while the site has one (decision 0500) */
+export interface PublicationsReport {
+  publications: PublicationView[];
+  oldAddress: OldAddressView | null;
+}
+
+/** The site's old workers.dev address, and how long no browser has used it (decision 0500) */
+export interface OldAddressView {
+  /** Such as https://fluent.example.workers.dev */
+  address: string;
+  /** Turned off with setup:cloudflare --old-address off */
+  off: boolean;
+  /** The last UTC day a browser used it, or the day the site began watching; null before the first scheduled run */
+  lastUse: string | null;
+  /** Days with no browser at the old address before it may be turned off */
+  quietDays: number;
+  /** The command that turns it off, or back on */
+  command: string;
+}
+
 /** One condition for Publish to production (decision 0081), as staging's admin shows it */
 export interface PromotionCheck {
   /** What must hold, in words */

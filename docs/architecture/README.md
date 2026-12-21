@@ -78,7 +78,7 @@ not send private progress to Admin, the editor, usage reports or Analytics Engin
 | R2 `OBJECTS` (`fluent-objects`) | Immutable HTML templates, release manifests, code, text shards and clips with digest metadata; private source maps under `maps/` that only Admin reads (0484) | Personal data |
 | Workers Cache | Eligible public assets, content and release manifests; the learner page per variant until a publication purges it (0306) | API responses, recordings and `/sw.js` |
 | Cache API `fluent-audio-v1` | Whole recordings after authorisation. Every access first checks the pass or session. | Session cookies |
-| D1 `DB` (`fluent-core`) | Accounts, roles, legacy sessions, code challenges, encrypted pending mail, permits, limits, invitations, visits, settings, push endpoints, alerts, Ko-fi tips, submissions, publications and audit. Frozen progress stays at least 30 days after verified transfer. | Supporter emails or a copy of new private saves |
+| D1 `DB` (`fluent-core`) | Accounts, roles, legacy sessions, code challenges, encrypted pending mail, permits, limits, invitations, visits, settings (with the last day a browser used the old address, 0500), push endpoints, alerts, Ko-fi tips, submissions, publications and audit. Frozen progress stays at least 30 days after verified transfer. | Supporter emails or a copy of new private saves |
 | D1 reporting tables | Security events, issue attempts, daily usage, return dates, anonymous totals, cleanup runs, Admin counts and snapshot digests | Private notes or individual review events |
 | Workers Analytics Engine `ADMIN_ANALYTICS` | Anonymous totals for one site, including timing buckets and return counts by UTC sign-up date | Accounts, emails, install IDs, fault details, private progress and notes |
 | SQLite Durable Object `LearnerStore` via `LEARNERS` | One account’s saved batches, checkpoint, upload limit, sessions (0235) and, on staging, its latest request to start as new (0402) | Other accounts or admin reports |
@@ -690,7 +690,7 @@ flowchart LR
   Result -->|Session ended| SignIn[Offer sign-in here]
 ```
 
-#### Moving to the new address (0225)
+#### Moving to the new address (0225, 0500)
 
 ```mermaid
 flowchart LR
@@ -700,7 +700,13 @@ flowchart LR
   Offer --> Save[Account and data or keep studying]
   Offer -->|New tab| Domain[Same account at the new address]
   Original -->|Offline| Study[Study]
+  Old -->|Service worker check or fetch metadata| Watch[Last day of use in app_settings]
+  Watch --> Releases[Admin Releases: quiet days]
+  Releases -.->|setup --old-address off after them, on to undo| Off[Old address off]
 ```
+
+The old address goes off only through setup, after its quiet days, and comes back the
+same ([0500](../decisions/0500-old-address-goes-off-only-when-quiet.md)).
 
 #### Promotion setup (0222)
 

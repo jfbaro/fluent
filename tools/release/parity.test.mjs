@@ -48,6 +48,16 @@ describe('staging is as close to production as it can be (decision 0077)', () =>
     expect(configGaps(config(production), config(staging))).toEqual([]);
   });
 
+  it('lets each site turn its old workers.dev address off on its own day, staging first (0500)', () => {
+    const withOld = (own, off) =>
+      config(own, { workers_dev: !off, vars: { ...config(own).vars, OLD_ADDRESS: off ? 'off' : 'on' } });
+    expect(configGaps(withOld(production, false), withOld(staging, true))).toEqual([]);
+    expect(configGaps(withOld(production, true), withOld(staging, true))).toEqual([]);
+    expect(configGaps(withOld(production, false), config(staging))).toEqual([
+      lacks('vars.OLD_ADDRESS: production has "on", staging has nothing')
+    ]);
+  });
+
   it('stops staging when it lacks a variable, a cron or a setting production has (Google on 13 Dec)', () => {
     const lacking = config(staging, { triggers: { crons: [] }, observability: { enabled: true } });
     delete lacking.vars.GOOGLE_CLIENT_ID;

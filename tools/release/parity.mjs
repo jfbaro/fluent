@@ -2,8 +2,9 @@
 /**
  * Staging is as close to production as it can be (decision 0077), so a release that passes there behaves the same
  * for learners. The two sites may differ only in what two copies must keep apart: the names and ids of the Worker,
- * database, bucket and limiter counters, the address, the keys each site makes for itself, each site's own red button
- * for sign-ups and break glass, and staging's token for Publish to production (decision 0081). Compared:
+ * database, bucket and limiter counters, the address and whether its old one is still on (decision 0500), the keys
+ * each site makes for itself, each site's own red button for sign-ups and break glass, and staging's token for
+ * Publish to production (decision 0081). Compared:
  *
  *   1. the Wrangler configuration each site deploys with (settings, bindings, variables, cron, limits); a deploy
  *      replaces anything changed by hand in the Cloudflare dashboard, so this is what runs after it;
@@ -31,7 +32,10 @@ const OWN_VALUES = [
   /^ratelimits\.\d+\.namespace_id$/,
   /^vars\.VAPID_PUBLIC_KEY$/,
   // The address each site is known by (decision 0123)
-  /^vars\.PUBLIC_ORIGIN$/
+  /^vars\.PUBLIC_ORIGIN$/,
+  // Each site's old workers.dev address goes off on its own day, staging first (decision 0500)
+  /^workers_dev$/,
+  /^vars\.OLD_ADDRESS$/
 ];
 
 /**
@@ -119,7 +123,9 @@ export const OWN_SWITCHES = [
   'signUpPace',
   'alertDevices',
   'alertState',
-  'alertSamples'
+  'alertSamples',
+  // The last day a browser used the site's old workers.dev address (decision 0500)
+  'oldAddressLastUse'
 ];
 
 /** @returns {Gap[]} how the switches both sites share differ, set in each site's /admin */

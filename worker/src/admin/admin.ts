@@ -13,7 +13,13 @@ import { healthReport } from '../usage/health.ts';
 import { faultExamples, sourceMap } from '../usage/fault-reports.ts';
 import { personActivity } from '../usage/person-activity.ts';
 import { cleanUpNow } from '../operations/cleanup.ts';
-import { SECURITY_EVENTS, type SecurityEvent, type SecurityReport, type UsersPage } from '@fluent/shared/api';
+import {
+  SECURITY_EVENTS,
+  type PublicationsReport,
+  type SecurityEvent,
+  type SecurityReport,
+  type UsersPage
+} from '@fluent/shared/api';
 import type { Env, User } from '../env.ts';
 import { accountByEmail, normalizeEmail, requireAdmin } from '../sign-in/auth.ts';
 import { recordEvent } from '../operations/audit.ts';
@@ -23,6 +29,7 @@ import { randomId } from '../crypto.ts';
 import { HttpError, json, readJson, str } from '../http.ts';
 import { promotionView, startPromotion } from '../release/promotion.ts';
 import { listPublications, republish } from '../release/publication.ts';
+import { oldAddressView } from '../release/old-address.ts';
 import type { PageContext } from '../release/learner-page.ts';
 import { supportReport } from '../support.ts';
 import { listAudit, listPeople, listSubmissions } from './admin-lists.ts';
@@ -274,7 +281,10 @@ export async function handleAdmin(request: Request, env: Env, path: string, ctx?
   }
 
   if (section === 'publications') {
-    if (method === 'GET' && !id) return json({ publications: await listPublications(env) });
+    if (method === 'GET' && !id) {
+      const [publications, oldAddress] = await Promise.all([listPublications(env), oldAddressView(env)]);
+      return json({ publications, oldAddress } satisfies PublicationsReport);
+    }
     if (method === 'POST' && id && action === 'republish') {
       const generation = await republish(env, Number(id), admin.email, ctx);
       return json({ generation }, 201);
