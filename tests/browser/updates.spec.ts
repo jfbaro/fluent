@@ -147,8 +147,7 @@ test(
       'content shards are reused'
     ).toHaveLength(0);
     const assets = fetched.filter((l) => l.includes('/assets/'));
-    // Only the main script and the scripts that import it change. Study settings and Topics share a file
-    // so the Library editor can load on demand without adding an update request (0189).
+    // A change to shared app state also changes the files that import it (0455).
     expect(assets.length).toBeGreaterThanOrEqual(1);
     expect(assets.length).toBeLessThanOrEqual(11);
     expect(

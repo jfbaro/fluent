@@ -4,21 +4,9 @@
   import appIcon from './assets/icons/icon.svg';
   import DesktopNote from './components/DesktopNote.svelte';
   import Toast, { dismissToast, toast } from './components/Toast.svelte';
-  import Account from './screens/Account.svelte';
 
-  import Choice from './screens/Choice.svelte';
-  import Downloads from './screens/Downloads.svelte';
-  import Expression from './screens/Expression.svelte';
-  import Library from './screens/Library.svelte';
-  import Progress from './screens/Progress.svelte';
-  import Pronunciation from './screens/Pronunciation.svelte';
-  import Reminders from './screens/Reminders.svelte';
-  import Settings from './screens/Settings.svelte';
   import Study from './screens/Study.svelte';
-  import SwipeGuide from './screens/SwipeGuide.svelte';
   import TabBar from './components/TabBar.svelte';
-  // After the screens on purpose: imported first, it pulls the strings and settings into the main script, and every
-  // release would download them again with it (updates.spec.ts counts the files a new release fetches).
   import InstallSteps from './components/InstallSteps.svelte';
   import { allowSoundOnTap } from './lib/audio.svelte.ts';
   import { app } from './lib/app.svelte.ts';
@@ -37,13 +25,11 @@
   import { loadOnce } from './lib/load-once.ts';
   import { study } from './lib/study/study.svelte.ts';
 
-  // Listen and its settings load only when the learner opens them (decision 0051).
-  const AddExpression = loadOnce(() => import('./screens/AddExpression.svelte'));
-  const ListenSetup = () => import('./screens/Listen.svelte');
+  // Study is ready at launch. Other sections share a download by destination, kept offline too (0455).
+  const libraryPages = loadOnce(() => import('./screens/library-pages.ts'));
+  const listenScreens = loadOnce(() => import('./screens/listen-screens.ts'));
   const ListenPlayer = () => import('./screens/ListenPlayer.svelte');
-  const ListenSettings = () => import('./screens/ListenSettings.svelte');
-  const aboutScreens = () => import('./screens/about-screens.ts');
-  const studySettings = () => import('./screens/study-settings-screens.ts');
+  const settingsPages = loadOnce(() => import('./screens/settings-pages.ts'));
 
   /** How long the note that a new phone's progress keeps coming stays: longer than a toast, as it is read once */
   const RESTORE_NOTE_MS = 6000;
@@ -52,11 +38,6 @@
   const installed = standalone();
   /** The tab of the screen on show, so the tab bar shows under it (decision 0084); none while signed out */
   const tab = $derived(app.boot === 'ready' ? tabOf(route) : null);
-  // Library is where Add expression and its editing open: their code comes while the list shows, so the screen
-  // slides in whole
-  $effect(() => {
-    if (tab === '/library') void AddExpression();
-  });
 
   // Read the moved release marker once, after the first screen. Leave deep links and offline launches alone.
   let destination = $state('');
@@ -292,32 +273,40 @@
   {:else if r.name === 'sign-in-email' && signedOut}<signedOut.SignInEmail />
   {:else if r.name === 'sign-in-code' && signedOut}<signedOut.SignInCode />
   {:else if r.name === 'sign-in-google' && signedOut}<signedOut.SignInGoogle />
-  {:else if r.name === 'library'}<Library />
-  {:else if r.name === 'expression' && r.param}<Expression id={r.param} />
-  {:else if r.name === 'add' || (r.name === 'edit' && r.param)}{#await AddExpression() then m}<m.default
+  {:else if r.name === 'library' || r.name === 'progress' || r.name === 'expression'}
+    {#await libraryPages() then m}
+      {#if r.name === 'library'}<m.Library />
+      {:else if r.name === 'progress'}<m.Progress />
+      {:else if r.param}<m.Expression id={r.param} />{/if}
+    {:catch}
+      {@render couldNotOpen()}
+    {/await}
+  {:else if r.name === 'add' || (r.name === 'edit' && r.param)}{#await libraryPages() then m}<m.AddExpression
         editId={r.param ?? undefined}
       />{:catch}{@render couldNotOpen()}{/await}
-  {:else if r.name === 'progress'}<Progress />
-  {:else if r.name === 'settings'}<Settings />
-  {:else if r.name === 'pronunciation'}<Pronunciation />
-  {:else if r.name === 'downloads'}<Downloads />
-  {:else if r.name === 'account'}<Account />
-  {:else if r.name === 'invitations'}{#await aboutScreens() then m}<m.Invitations
-      />{:catch}{@render couldNotOpen()}{/await}
-  {:else if r.name === 'about'}{#await aboutScreens() then m}<m.About />{:catch}{@render couldNotOpen()}{/await}
-  {:else if r.name === 'settings-study'}{#await studySettings() then m}<m.StudySettings
-      />{:catch}{@render couldNotOpen()}{/await}
-  {:else if r.name === 'swipe-guide'}<SwipeGuide />
-  {:else if r.name === 'reminders'}<Reminders />
-  {:else if r.name === 'listen'}{#await ListenSetup() then m}<m.default />{:catch}{@render couldNotOpen()}{/await}
+  {:else if r.name === 'listen'}{#await listenScreens() then m}<m.Listen />{:catch}{@render couldNotOpen()}{/await}
   {:else if r.name === 'listen-player'}{#await ListenPlayer() then m}<m.default
       />{:catch}{@render couldNotOpen()}{/await}
-  {:else if r.name === 'settings-listen'}{#await ListenSettings() then m}<m.default
+  {:else if r.name === 'settings-listen'}{#await listenScreens() then m}<m.ListenSettings
       />{:catch}{@render couldNotOpen()}{/await}
-  {:else if r.name === 'topics'}{#await studySettings() then m}<m.Topics />{:catch}{@render couldNotOpen()}{/await}
-  {:else if r.name === 'appearance' || r.name === 'interface' || r.name === 'explanations' || r.name === 'new-cards'}<Choice
-      kind={r.name}
-    />
+  {:else if tabOf(r) === '/settings'}
+    {#await settingsPages() then m}
+      {#if r.name === 'settings'}<m.Settings />
+      {:else if r.name === 'account'}<m.Account />
+      {:else if r.name === 'about'}<m.About />
+      {:else if r.name === 'invitations'}<m.Invitations />
+      {:else if r.name === 'downloads'}<m.Downloads />
+      {:else if r.name === 'pronunciation'}<m.Pronunciation />
+      {:else if r.name === 'reminders'}<m.Reminders />
+      {:else if r.name === 'swipe-guide'}<m.SwipeGuide />
+      {:else if r.name === 'settings-study'}<m.StudySettings />
+      {:else if r.name === 'topics'}<m.Topics />
+      {:else if r.name === 'appearance' || r.name === 'interface' || r.name === 'explanations' || r.name === 'new-cards'}
+        <m.Choice kind={r.name} />
+      {/if}
+    {:catch}
+      {@render couldNotOpen()}
+    {/await}
   {/if}
 {/snippet}
 

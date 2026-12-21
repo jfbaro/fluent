@@ -386,3 +386,4 @@ commit, and put `(Rn)` at the end of the test name. `npm run test:regressions` r
 | R425 | A catalog edit left the twelve test recordings without the compound that R326 opens at triple text. | this PR | `tools/catalog/build-content.test.mjs` › keeps the compound in the twelve recorded cards for the listening list (R425) |
 | R426 | The listening order test expected a plain hyphen where the player kept the compound together. | this PR | `tests/browser/listen.spec.ts` › plays all twelve recent misses with the hardest compound first (R426) |
 | R427 | An installed screen could inherit blocking work from an earlier Lighthouse audit. | this PR | `tools/quality/lighthouse-samples.test.mjs` › reopens the same installation for each Lighthouse sample (R427) |
+| R428 | Study loaded Settings before the learner opened it. | this PR | `tests/browser/settings.spec.ts` › Study skips the settings pages and Account still opens offline (R428) |

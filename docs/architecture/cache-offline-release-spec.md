@@ -96,7 +96,9 @@ worker protocol 1 and API contract 1. Each asset has `url`, `sha256`, `bytes`,
 Study audio index and any optional Listen indexes by voice and locale.
 Recordings are referenced by the indexes. Required code includes lazy screens
 and language bundles so they can open offline. Loading one language at launch
-is separate from installing all four.
+is separate from installing all four. Assembly checks the launch dependencies
+in Vite’s manifest. A screen can import shared code without importing the
+entry script, so unrelated edits leave its URL intact ([0455](../decisions/0455-smaller-launch.md)).
 
 ## 5. Local storage
 

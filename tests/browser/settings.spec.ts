@@ -23,6 +23,25 @@ import {
 } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
+test(
+  'Study skips the settings pages and Account still opens offline (R428)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await offlineReady(page);
+    await page.context().setOffline(true);
+    const loadedSettings = () =>
+      page.evaluate(() =>
+        performance.getEntriesByType('resource').some((r) => r.name.includes('/assets/settings-pages-'))
+      );
+    await page.goto('/');
+    await cardAtRest(page);
+    expect(await loadedSettings()).toBe(false);
+    await page.goto('/settings/account');
+    await expect(page.getByRole('switch', { name: 'Share usage statistics' })).toBeVisible();
+    expect(await loadedSettings()).toBe(true);
+  }
+);
+
 /** Chooses an option and waits until it is written, so the reload or navigation that follows keeps it */
 async function choose(page: Page, path: string, option: string, saved: Record<string, unknown>): Promise<void> {
   await page.goto(path);
