@@ -48,7 +48,7 @@
       <div
         class="toast"
         class:compact={message.action?.compact}
-        class:answer={message.action?.compact !== undefined}
+        class:fitted={message.action?.compact !== undefined}
         use:fitText={{ min: 0.3 }}
       >
         <span class="whole-words" class:visually-hidden={message.action?.compact}>{message.text}</span>
@@ -65,7 +65,9 @@
       </div>
     {/key}
   {:else if problem}
-    <div class="toast"><span class="whole-words">{t(problem)}</span></div>
+    <div class="toast fitted sound" use:fitText={{ min: 0.3, text: t(problem) }}>
+      <span class="whole-words">{t(problem)}</span>
+    </div>
   {/if}
 </div>
 
@@ -99,14 +101,18 @@
     box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
     animation: drop var(--dur) var(--ease-out);
   }
-  /* In the space above the expression, clear of the counters (0165, 0321). */
-  .answer {
+  /* Leave the first line and its Play button clear, even at triple text (0321, 0457). */
+  .fitted {
     font-size: clamp(var(--fs-action-min), calc(var(--fs-subhead) * var(--fit, 1)), var(--tap));
     line-height: 1.2;
   }
-  .answer:not([data-overfull]) {
+  .fitted:not([data-overfull]) {
     flex-wrap: nowrap;
     white-space: nowrap;
+  }
+  .sound {
+    padding: calc(1.5 * var(--grid)) calc(3 * var(--grid));
+    text-align: center;
   }
   .toast > * {
     max-width: 100%;

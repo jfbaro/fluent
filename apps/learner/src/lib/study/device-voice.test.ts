@@ -1,3 +1,4 @@
+/** Keep unrecorded words on the phone even when a better sounding remote voice appears first (0457). */
 import { describe, expect, it } from 'vitest';
 import { deviceVoice } from './device-voice.ts';
 

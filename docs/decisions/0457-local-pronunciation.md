@@ -16,7 +16,8 @@ learner taps Play. A change in the phone’s voices takes effect on the next
 tap. Never send a private note to the speech engine.
 
 For an indexed recording missing offline, explain how to hear it again.
-Give Undo its full five seconds first (0321). Automatic play stays quiet
-on failure. Retrying, replacing the card or leaving its screen clears the
+Give Undo its full five seconds first. Fit the message in the same space
+above the first line so Play remains visible at triple text (0321).
+Automatic play stays quiet on failure. Retrying, replacing the card or leaving its screen clears the
 notice and stops the old sound. A late result belongs to the play that
 started it, even if the same button has since been tapped again.

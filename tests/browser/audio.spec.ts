@@ -443,6 +443,39 @@ test(
   }
 );
 
+test(
+  'at triple text an offline notice leaves Play meaning visible and ready to retry (R442)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    const [first] = await recordedPair(page);
+    await page.evaluate(async (url) => (await fetch(url)).arrayBuffer(), first.m![0]);
+    await page.context().setOffline(true);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '48px';
+      const play = HTMLMediaElement.prototype.play;
+      // Only the first play fails. The next tap can already use the cached recording.
+      HTMLMediaElement.prototype.play = function () {
+        HTMLMediaElement.prototype.play = play;
+        return Promise.reject(new DOMException('Unavailable', 'NotSupportedError'));
+      };
+    });
+    await showMeaning(page);
+    const button = page.getByRole('button', { name: 'Play meaning' });
+    await button.tap();
+    const notice = page.locator('.toast');
+    await expect(notice).toHaveText('Reconnect to play this recording.');
+    await settled(page);
+    const box = (await button.boundingBox())!;
+    const feedback = (await notice.boundingBox())!;
+    expect(feedback.y + feedback.height).toBeLessThanOrEqual(box.y);
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    await expect.poll(() => playing(page)).toBe(true);
+    await expect(notice).toHaveCount(0);
+    await expect(page.locator('article.card')).toHaveAttribute('data-face', 'answer');
+  }
+);
+
 test.describe('offline downloads', () => {
   test(
     'Smart download is on, and Full library shows its size and progress (R314)',
