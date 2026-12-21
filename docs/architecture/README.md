@@ -344,7 +344,7 @@ The job runs separately from the repository scans and has no deployment permissi
 | `invitations.spec.ts` | Join by link or code, show and share saved codes offline, manage grants and seats in Admin |
 | `share.spec.ts` | Settings › About: Share Fluent and its copy fallback, a private issue report in Fluent and retry after losing its receipt; the one-time invitation after a strong day |
 | `accessibility.spec.ts` | axe-core WCAG 2.2 A and AA on every screen, sheet and guide, Day, Night and 320 pt, and the admin console |
-| `layout.spec.ts` | No sideways overflow on any screen at 320 pt, text growth and reflow at 200% and 300% |
+| `layout.spec.ts` | No sideways overflow on any screen at 320 pt, late translation above Restore, text growth and reflow at 200% and 300% |
 | `link-preview.spec.ts` | Preview languages, cache validation, absolute addresses, localized images, `robots.txt`, and phones never downloading the image |
 
 Not covered in a browser: waiting for Wi-Fi before a full download (the service worker reads the connection

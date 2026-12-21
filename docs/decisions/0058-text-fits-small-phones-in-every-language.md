@@ -44,3 +44,8 @@ Portuguese). In Portuguese and Spanish the player's option buttons are a little 
 their values at 320 pt. A Listen screen that scrolls shows a thin line above its buttons. Regression tests R41 to
 R47 check all of this. Listen's French player was not rendered, since French recordings arrive in January
 ([0046](0046-recorded-voice.md)).
+
+Amended on 21 December 2026. Measure the first visible content at once.
+When a translation changes the list of children, refresh the observed
+elements together at the next frame. Reconnecting them in the middle of
+a resize can make WebKit drop a notification above Restore (R473).
