@@ -19,7 +19,7 @@ export async function savedProgress(page: Page): Promise<PulledBatch[]> {
     });
     if (!result.ok()) throw Error('Cannot read test progress: ' + result.status());
     const reply: ProgressSyncResponse = await result.json();
-    // An account whose progress was reset (decision 0402): read again as a phone that has applied the reset
+    // An account that started as new (decision 0402): read again as a phone that has applied the request
     if (reply.erased) {
       erased = reply.erased;
       continue;

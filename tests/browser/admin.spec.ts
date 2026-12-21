@@ -23,6 +23,21 @@ function fact(page: Page, label: string) {
   return page.locator('.facts > div', { has: page.getByRole('term').filter({ hasText: label }) });
 }
 
+/** Let a request leave the page. Send an empty success reply only when the test releases it. */
+async function holdAnswer(page: Page, path: string) {
+  let answer: () => void = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await page.route(
+    path,
+    async (route) => {
+      await held;
+      await route.fulfill({ json: {} });
+    },
+    { times: 1 }
+  );
+  return { requested: page.waitForRequest(path), answer };
+}
+
 // A person's action includes their address, which can itself contain “invite” (0183).
 const inviteButton = (page: Page) => page.getByRole('button', { name: 'Invite', exact: true });
 
@@ -48,6 +63,130 @@ test('the owner signs in with Google; the console offers no email code @smoke', 
   await expect(fact(page, 'Human check').getByRole('definition')).toHaveText('On');
   await expect(fact(page, 'Google sign‑in').getByRole('definition')).toHaveText('On');
 });
+
+test(
+  'the admin can retry Sign out after going offline (R457)',
+  { tag: '@regression' },
+  async ({ admin: { page, call } }) => {
+    await page.reload();
+    const signOut = page.getByRole('button', { name: 'Sign out', exact: true });
+    await expect(signOut).toBeVisible();
+    await page.context().setOffline(true);
+    await signOut.click();
+    await expect(page.getByRole('alert')).toContainText('You may still be signed in.');
+    await expect(page.getByRole('navigation')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toHaveCount(0);
+
+    await page.context().setOffline(false);
+    expect((await call('GET', '/api/v1/me')).status).toBe(200);
+    await expect(signOut).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+    expect((await call('GET', '/api/v1/me')).status).toBe(401);
+  }
+);
+
+test(
+  'Sign out hides the workspace while waiting and needs a confirmed reply (R458)',
+  { tag: '@regression' },
+  async ({ admin: { page, call } }) => {
+    await page.reload();
+    const path = '**/api/v1/auth/logout';
+    const { requested, answer } = await holdAnswer(page, path);
+    try {
+      await page.getByRole('button', { name: 'Sign out' }).click();
+      await requested;
+      await expect(page.getByRole('status')).toHaveText('Signing out…');
+      await expect(page.getByRole('navigation')).toHaveCount(0);
+      await expect(page.getByText(OWNER, { exact: true })).toHaveCount(0);
+      await expect(page.getByRole('button')).toHaveCount(0);
+    } finally {
+      answer();
+    }
+
+    await expect(page.getByRole('alert')).toContainText('You may still be signed in.');
+    expect((await call('GET', '/api/v1/me')).status).toBe(200);
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+    expect((await call('GET', '/api/v1/me')).status).toBe(401);
+  }
+);
+
+test(
+  'an unavailable session check offers Reload on the same admin section (R459)',
+  { tag: '@regression' },
+  async ({ admin: { page } }) => {
+    await page.goto('/admin/#users');
+    const path = '**/api/v1/me';
+    await page.route(path, (route) => route.fulfill({ status: 503, json: { error: 'SESSION_UNAVAILABLE' } }));
+    await page.reload();
+    const reload = page.getByRole('button', { name: 'Reload' });
+    await expect(page.getByRole('alert')).toContainText('We couldn’t check your session.');
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toHaveCount(0);
+    await expect(page.getByRole('navigation')).toHaveCount(0);
+    await expect(reload).toBeFocused();
+    await page.unroute(path);
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: 'People', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('alert')).toHaveCount(0);
+  }
+);
+
+for (const [title, expired] of [
+  ['an invitation confirmation with an address leaves with the admin (R460)', false],
+  ['an invitation confirmation disappears when the admin session expires (R462)', true]
+] as const) {
+  test(title, { tag: '@regression' }, async ({ admin: { page } }) => {
+    await page.goto('/admin/#users');
+    await page.reload();
+    if (expired) {
+      await page.route('**/api/v1/admin/usage?*', (route) =>
+        route.fulfill({ status: 401, json: { error: 'SIGNED_OUT' } })
+      );
+    }
+    const email = uniqueEmail('confirmation');
+    await page.getByRole('textbox', { name: 'Email address' }).fill(email);
+    await inviteButton(page).click();
+    const notice = page.getByText(`${email} can now sign in.`);
+    await expect(notice).toBeVisible();
+    if (expired) {
+      await page.getByRole('button', { name: 'Usage', exact: true }).click();
+    } else {
+      await page.getByRole('button', { name: 'Sign out' }).click();
+    }
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+    // Check at once, before the usual confirmation timeout.
+    expect(await notice.count()).toBe(0);
+  });
+}
+
+test(
+  'a late invitation reply cannot reopen People after Sign out (R463)',
+  { tag: '@regression' },
+  async ({ admin: { page } }) => {
+    await page.goto('/admin/#users');
+    await page.reload();
+    const path = '**/api/v1/admin/users';
+    const { requested, answer } = await holdAnswer(page, path);
+    await page.getByRole('textbox', { name: 'Email address' }).fill(uniqueEmail('late'));
+    await inviteButton(page).click();
+    await requested;
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+
+    const reads: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes('/api/v1/admin/')) reads.push(request.method());
+    });
+    const sent = page.waitForResponse(path);
+    answer();
+    await (await sent).finished();
+    await page.waitForTimeout(500);
+    expect(reads).toEqual([]);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(page.getByRole('status')).toHaveCount(0);
+  }
+);
 
 test.describe('break glass', () => {
   test.afterEach(() => {
@@ -274,48 +413,39 @@ test.describe('people', () => {
     }
   );
 
-  test('Reset progress asks first, naming everyone picked, then resets them and keeps a record of who did it', async ({
+  test('on a test site, accounts start as new only after a question that names each one, and the audit says who asked (0402)', async ({
     admin: { page, call }
   }) => {
-    const first = uniqueEmail('reset-first');
-    const second = uniqueEmail('reset-second');
+    const [first, second] = [uniqueEmail('new-first'), uniqueEmail('new-second')];
     for (const email of [first, second]) await call('POST', '/api/v1/admin/users', { email, role: 'learner' });
     await page.goto('/admin/#users');
     await page.reload();
-    const bar = page.getByRole('group', { name: 'Reset progress' });
-    const reset = bar.getByRole('button', { name: 'Reset progress' });
-    await expect(bar).toContainText('None selected');
-    await expect(reset).toBeDisabled();
+    const go = page.getByRole('button', { name: 'Start as new', exact: true });
+    await expect(personRow(page, first)).toBeVisible();
+    await expect(go, 'nobody is picked').toHaveCount(0);
 
-    // One account picked, and the admin cancels: nothing is reset
-    await page.getByRole('checkbox', { name: `Select ${first}` }).check();
-    await expect(bar).toContainText('1 selected');
+    // One picked, and the admin cancels: nothing happens and the choice stays
+    await page.getByRole('checkbox', { name: `Start as new ${first}` }).check();
     let question = '';
     page.once('dialog', (d) => ((question = d.message()), void d.dismiss()));
-    await reset.click();
-    await expect.poll(() => question).toContain(`Reset the progress of ${first}?`);
+    await go.click();
+    expect(question).toContain(first);
     expect(question).toContain('This cannot be undone.');
-    await expect(bar).toContainText('1 selected');
+    await expect(page.getByText('1 selected')).toBeVisible();
 
-    // Two picked, and the admin agrees: both are reset and the selection clears
-    await page.getByRole('checkbox', { name: `Select ${second}` }).check();
+    await page.getByRole('checkbox', { name: `Start as new ${second}` }).check();
     page.once('dialog', (d) => ((question = d.message()), void d.accept()));
-    await reset.click();
-    await expect(page.getByText('Progress reset for 2 accounts.')).toBeVisible();
-    expect(question).toContain('Reset the progress of 2 accounts?');
+    await go.click();
+    await expect(page.getByText('2 accounts start as new.')).toBeVisible();
     for (const email of [first, second]) expect(question).toContain(email);
-    await expect(bar).toContainText('None selected');
-    await expect(page.getByRole('checkbox', { name: `Select ${first}` })).not.toBeChecked();
+    await expect(go).toHaveCount(0);
 
     const audit = await call('GET', '/api/v1/admin/audit');
-    const resets = (audit.json().events as { action: string; detail: string }[]).filter(
-      (e) => e.action === 'user.resetProgress'
-    );
-    for (const email of [first, second])
-      expect(
-        resets.some((e) => e.detail.includes(email)),
-        email
-      ).toBe(true);
+    const asked = (audit.json().events as { action: string; detail: string }[])
+      .filter((e) => e.action === 'user.startAsNew')
+      .map((e) => e.detail)
+      .join('\n');
+    for (const email of [first, second]) expect(asked).toContain(email);
   });
 });
 

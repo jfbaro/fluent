@@ -31,7 +31,6 @@ import {
   type Card
 } from './study/content.ts';
 import { whenIdle } from './platform/idle.ts';
-import { preloadHighlight } from './i18n/translations.svelte.ts';
 import { watchForReleases } from './release/release-watch.ts';
 import { googleCancelled, signUpPaused } from './sign-in/sign-in-outcome.ts';
 import { SIGN_IN_CHECKED_KEY, confirmSignIn, signInCheckDue } from './sign-in/sign-in-check.ts';
@@ -48,12 +47,14 @@ import { sw } from './release/sw-client.svelte.ts';
 import { usage } from './usage/usage.ts';
 import { records as usageRecords } from './usage/usage-store.ts';
 import { buildProfile, type LearnerProfile } from './progress/profile.ts';
-import { HOUR_MS } from '@fluent/shared/time';
+import { HOUR_MS, pause } from '@fluent/shared/time';
 
 /** How long a new phone waits after sign-in for its progress from the server before the first card (decision 0114) */
 const RESTORE_WAIT_MS = 15_000;
 /** After this long the splash says the wait is longer than usual and that Fluent opens anyway (decision 0188) */
 const RESTORE_SLOW_MS = 4_000;
+/** How long Sign out waits for unsent progress to reach the account before it signs out anyway */
+const SIGN_OUT_SAVE_MS = 3_000;
 
 /** Nothing studied on this phone yet and Your way never answered: the first sign-in here (decision 0079) */
 function firstRun(): boolean {
@@ -97,8 +98,6 @@ class AppState {
   restoreSlow = $state(false);
   /** The wait ended before the progress came: the first screen says it keeps coming (decision 0188) */
   restoreContinues = $state(false);
-  /** An administrator reset the account's progress and this phone's copy went: Study says why (decision 0402) */
-  progressErased = $state(false);
   online = $state(navigator.onLine);
   db: UserDb | null = null;
 
@@ -202,32 +201,26 @@ class AppState {
         personal: (saved, deleted) => this.adoptPersonal(db, saved, deleted),
         cards: (ids) => void study.adopt(db, ids),
         relevel: () => void study.relevel(db),
-        erased: (erase) => this.erased(db, erase)
+        startAsNew: (erase) => this.startAsNew(db, erase)
       }
     };
   }
 
   /**
-   * An administrator reset this account's progress (decision 0402). Study, Listen and sync stop before this phone's
-   * copy is erased, so nothing is written from what was on screen, and the account opens again on Study.
+   * An administrator made this account start as new, on staging only (decision 0402). What could still write from the
+   * screen stops first. Then the phone forgets the account and opens on the welcome, as for someone new to Fluent.
    */
-  private async erased(db: UserDb, erase: () => Promise<boolean>): Promise<void> {
-    const account = this.db === db ? this.account : null;
-    if (account) {
-      endListen();
-      stopSync();
-      study.dispose();
-    }
-    const lost = await erase();
-    if (!account || this.db !== db) return;
-    for (const m of this.personal) unregisterPersonal(m.id);
-    this.personal = [];
-    this.profile = null;
-    forgetLibrary();
-    forgetDraft();
-    router.go('/', { replace: true, direction: 'none' });
-    await this.open(account);
-    this.progressErased = lost;
+  private async startAsNew(db: UserDb, erase: () => Promise<unknown>): Promise<void> {
+    if (this.db !== db) return;
+    endListen();
+    stopSync();
+    study.dispose();
+    if (reminders.choice !== 'off') await reminders.turnOff();
+    await usage.stop();
+    await erase();
+    await api('/api/v1/auth/logout', { method: 'POST' }).catch(() => undefined);
+    await writeLocalAccount(null);
+    location.replace('/');
   }
 
   /**
@@ -269,11 +262,9 @@ class AppState {
       this.account = account;
       this.invitationInfo = undefined;
       this.db = await UserDb.open(account.id);
-      // The account's progress was reset since this phone last looked: its copy goes before anything reads it (0402)
-      if (signIn?.erasedProgress) {
-        const { eraseCopy } = await import('./progress/progress-erase.ts');
-        this.progressErased = await eraseCopy(this.db, signIn.erasedProgress);
-      }
+      // The account starts as new since this phone last looked: its old copy goes before anything reads it (0402)
+      if (signIn?.erasedProgress)
+        await (await import('./progress/progress-erase.ts')).eraseCopy(this.db, account.id, signIn.erasedProgress);
       await settings.load(this.db);
       // The learner's interface language loads beside the content, never after it (decision 0083)
       const copy = prepareInterface();
@@ -308,8 +299,7 @@ class AppState {
         void this.flushOutbox();
         void this.refreshSubmissions();
         void sw.persist();
-        whenIdle(() => void alphabeticalCatalog(), 4000);
-        whenIdle(() => void preloadHighlight(), 2000);
+        whenIdle(alphabeticalCatalog, 4000);
         whenIdle(() => void this.refreshProfile(), 8000);
         setTimeout(() => {
           void usage.upload();
@@ -474,8 +464,7 @@ class AppState {
     // Reminders belong to the account that turned them on; the next one on this phone chooses again.
     if (reminders.choice !== 'off') await reminders.turnOff();
     // What waits for the server goes now if it can, while the session still lets it; else at the next sign-in
-    if (settings.prefs.autoSync && navigator.onLine)
-      await Promise.race([syncNow(), new Promise((resolve) => setTimeout(resolve, 3000))]);
+    if (settings.prefs.autoSync && navigator.onLine) await Promise.race([syncNow(), pause(SIGN_OUT_SAVE_MS)]);
     stopSync();
     await api('/api/v1/auth/logout', { method: 'POST' }).catch(() => undefined);
     if (this.account) await writeLocalAccount({ ...this.account, locked: true });

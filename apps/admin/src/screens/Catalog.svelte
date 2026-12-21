@@ -1,10 +1,11 @@
 <script lang="ts">
-  import { copyText } from '@fluent/shared/clipboard';
-  import { wording } from '../lib/wording.ts';
   /**
    * Catalog: the published cards, read-only, with their recorded audio. A card picked from the list shows its details
    * beside the list on a wide screen, and over the foot of the screen on a phone.
    */
+  import { copyText } from '@fluent/shared/clipboard';
+  import { wording } from '../lib/wording.ts';
+  import { ADMIN_LANGUAGE } from '../lib/language.ts';
   import type { CardRecord } from '@fluent/shared/catalog';
   import { joinMeta } from '@fluent/shared/typeset';
   import Facts from '../components/Facts.svelte';
@@ -20,7 +21,7 @@
     es: ['Copiar ID', 'Copiado', 'Selecciona el ID y cópialo.'],
     fr: ['Copier l’identifiant', 'Copié', 'Sélectionnez l’identifiant et copiez-le.']
   } as const;
-  const [copy, copied, manual] = labels[document.documentElement.lang as keyof typeof labels] ?? labels.en;
+  const [copy, copied, manual] = labels[ADMIN_LANGUAGE];
   let copyStatus = $state('');
   let opener: HTMLButtonElement;
   let detail = $state<HTMLDialogElement>();

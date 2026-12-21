@@ -19,7 +19,7 @@ export const BACKUP_OFFER_GAP_MS = 30 * DAY_MS;
 export const BACKUP_OFFER_SYNCED_MS = 7 * DAY_MS;
 /** When the learner last saved a backup (epoch ms), written by saveBackup() */
 export const LAST_BACKUP_KEY = 'lastBackupAt';
-export const OFFERED_KEY = 'backupOfferedAt';
+const OFFERED_KEY = 'backupOfferedAt';
 
 /** Whether All done offers a backup now. The review log is read only when every quiet time is over. */
 export async function backupOfferDue(db: UserDb, now = Date.now()): Promise<boolean> {

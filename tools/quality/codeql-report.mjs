@@ -1,3 +1,7 @@
+/**
+ * Turns CodeQL's SARIF output into the short HTML summary Full publishes (decision 0205): rule ids and counts only,
+ * never source snippets.
+ */
 import { reportText } from './report-text.mjs';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

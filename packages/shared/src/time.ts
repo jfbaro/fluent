@@ -8,6 +8,11 @@ export const MINUTE_MS = 60_000;
 export const HOUR_MS = 3_600_000;
 export const DAY_MS = 86_400_000;
 
+/** Resolves after `ms` milliseconds: one name for every wait in the apps, the service worker and the Worker */
+export function pause(ms: number): Promise<void> {
+  return new Promise((done) => setTimeout(done, ms));
+}
+
 /** UTC calendar day of a moment, YYYY-MM-DD */
 export function utcDay(ms = Date.now()): string {
   return new Date(ms).toISOString().slice(0, 10);

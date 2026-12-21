@@ -230,6 +230,35 @@ test.describe('progress in your account', () => {
     await phone.close();
   });
 
+  test(
+    'Progress shows the other phone’s answer on return without a reload (R454)',
+    { tag: '@regression' },
+    async ({ learner: { page, email }, context, browser }) => {
+      await knewIt(page, 1);
+      await saveNow(page);
+      await page.goto('/progress');
+      const reviews = page.locator('.metric', { has: page.getByText('Reviews', { exact: true }) }).locator('.m-value');
+      await expect(reviews).toHaveText('1');
+      const { phone, page: other } = await newPhone(browser);
+      try {
+        await context.setOffline(true);
+        await signIn(other, email);
+        await knewIt(other, 1);
+        await saveNow(other);
+        const both = await answersOn(other);
+        expect(both).toHaveLength(2);
+        await context.setOffline(false);
+        await expect.poll(() => answersOn(page), { timeout: 20_000 }).toEqual(both);
+        await expect(reviews).toHaveText('2');
+        await expect(page.locator('.big .of')).toHaveText('of 2 cards');
+        await expect(page.getByRole('radio', { name: '7 days' })).toHaveAttribute('aria-checked', 'true');
+      } finally {
+        await context.setOffline(false);
+        await phone.close();
+      }
+    }
+  );
+
   test('an answer taken back on one phone is gone from the other, and both phones end with the same history', async ({
     learner: { page, email },
     browser
@@ -390,47 +419,46 @@ test.describe('progress in your account', () => {
     }
   );
 
-  test('an administrator resets the progress: the phone erases its answers at the next save and says why, the preferences stay, and a new phone starts from the beginning', async ({
+  test('an account that starts as new forgets everything on its phone, which then shows all that someone new sees (0402)', async ({
     learner: { page, email },
-    admin: { call },
-    browser
+    admin: { call }
   }) => {
     await knewIt(page, 2);
     await page.goto('/settings/new-cards');
     await page.getByRole('radio', { name: '15', exact: true }).click();
     await settingsSaved(page, { newPerDay: 15 });
     await saveNow(page);
-    expect(await answersOn(page)).toHaveLength(2);
-
     const account = await adminAccount(call, email);
-    const reset = await call('POST', `/api/v1/admin/users/${account?.id}/reset-progress`);
-    expect(reset.status, reset.body).toBe(200);
+    const started = await call('POST', `/api/v1/admin/users/${account?.id}/start-as-new`);
+    expect(started.status, started.body).toBe(200);
 
+    // The phone hears of it as it saves: it forgets the account and opens on the welcome
     await page.goto('/settings/account');
     await page.getByRole('button', { name: 'Save now' }).click();
-    await expect(page.locator('.toast')).toHaveText(
-      'Your progress was reset for this account, so you start again from the beginning.'
+    await page.waitForURL('**/welcome');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('fluent.prompts') ?? '{}').gestureDemoShown)).toBe(
+      false
     );
-    await expect(page).toHaveURL(/\/$/);
-    await page.waitForSelector('article.card');
+
+    // The same address signs in as for the first time: Your way, then the hand on the first card
+    await enterCode(page, email);
+    await page.waitForURL('**/your-way');
+    await page.getByRole('button', { name: 'Skip', exact: true }).click();
+    await page.getByRole('button', { name: 'Skip the gesture demonstration' }).click({ timeout: 20_000 });
+    await expect(page.locator('article.card')).toBeVisible();
     expect(await answersOn(page)).toEqual([]);
     expect(await cardsOn(page)).toEqual([]);
+    expect(await changesOnServer(page)).toEqual([]);
     await page.goto('/settings/new-cards');
-    await expect(page.getByRole('radio', { name: '15', exact: true })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByRole('radio', { name: '15', exact: true })).toHaveAttribute('aria-checked', 'false');
 
-    // What is studied after the reset is saved again, and a new phone gets only that, with the preferences
+    // What is studied from now on is saved again, and the phone does not start over a second time
     await page.goto('/');
     await knewIt(page, 1);
-    await saveNow(page);
     const answers = await answersOn(page);
     expect(answers).toHaveLength(1);
-    const { phone, page: other, errors } = await newPhone(browser);
-    await signIn(other, email);
-    expect(await answersOn(other)).toEqual(answers);
-    await other.goto('/settings/new-cards');
-    await expect(other.getByRole('radio', { name: '15', exact: true })).toHaveAttribute('aria-checked', 'true');
-    expect(errors).toEqual([]);
-    await phone.close();
+    await saveNow(page);
+    expect(await answersOn(page)).toEqual(answers);
   });
 });
 

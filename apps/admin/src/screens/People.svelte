@@ -1,12 +1,13 @@
 <script lang="ts">
-  import { wording } from '../lib/wording.ts';
   /**
-   * People: invite someone, pass on sign-in codes while the admin relays them (decision 0008), find, block, unblock or
-   * change the role of anyone with an account (decision 0014), and reset the progress of one account or of several
-   * picked ones (decision 0402).
+   * People: invite someone, pass on sign-in codes while the admin relays them (decision 0008), and find, block,
+   * unblock or change the role of anyone with an account (decision 0014). On staging, also make accounts start as new,
+   * to see what someone new sees (decision 0402).
    */
+  import { wording } from '../lib/wording.ts';
   import { invitations as text } from '../lib/invitation-copy.ts';
   import InvitationHistory from '../components/InvitationHistory.svelte';
+  import PersonActivity from '../components/PersonActivity.svelte';
   import type { UserView, UsersPage } from '@fluent/shared/api';
   import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
   import Segmented from '@fluent/shared/components/Segmented.svelte';
@@ -34,11 +35,11 @@
   let inviteEmail = $state('');
   let inviteRole = $state<'learner' | 'admin'>('learner');
   let inviting = $state(false);
-  /** Accounts picked for Reset progress, with their addresses, which the question names even when a search hides them */
+  /** Staging only (decision 0402): the accounts picked to start as new, by ID, with the address the question names */
+  let startsAsNew = $state(false);
   let picked = $state<Record<string, string>>({});
-  let resetting = $state<{ done: number; total: number } | null>(null);
+  let starting = $state(false);
   const pickedCount = $derived(Object.keys(picked).length);
-  const allShownPicked = $derived(users.length > 0 && users.every((u) => u.id in picked));
 
   const STATUS: Record<UserView['status'], string> = { active: 'Active', invited: 'Invited', blocked: 'Blocked' };
   const ROLE: Record<UserView['role'], string> = { learner: 'Learner', admin: 'Administrator' };
@@ -51,6 +52,7 @@
       const page = await api<UsersPage>(peoplePath(filter, query));
       if (ask !== asked) return;
       ({ users, next, total } = page);
+      startsAsNew = !!page.startsAsNew;
       codes = (await api<{ codes: typeof codes }>('/api/v1/admin/sign-in-codes')).codes;
     } catch (err) {
       fail(err, load);
@@ -109,40 +111,27 @@
     }
   }
 
-  function pick(u: UserView, on: boolean) {
-    if (on) picked[u.id] = u.email;
-    else delete picked[u.id];
-  }
-
-  function pickShown(on: boolean) {
-    for (const u of users) pick(u, on);
-  }
-
-  /**
-   * Reset progress asks first, naming every address and what is erased, then resets one account after another (decision
-   * 0402). An account that failed stays picked for another try; resetting one again is harmless.
-   */
-  async function resetProgress(accounts: { id: string; email: string }[]) {
-    if (resetting || !accounts.length) return;
-    if (!confirm(wording.resetQuestion(accounts.map((a) => a.email)))) return;
-    resetting = { done: 0, total: accounts.length };
-    const reset: string[] = [];
-    let failure: unknown = null;
-    for (const a of accounts) {
-      try {
-        await api(`/api/v1/admin/users/${a.id}/reset-progress`, { method: 'POST', safeToRepeat: true });
-        reset.push(a.email);
-        delete picked[a.id];
-      } catch (err) {
-        failure ??= err;
+  /** Asks first, naming every address, then goes one account after another. One that failed stays picked. */
+  async function startAsNew() {
+    const emails = Object.values(picked);
+    if (
+      starting ||
+      !confirm(
+        `Start as new?\n\n${emails.join('\n')}\n\nTheir saved progress is erased now. Each of their phones forgets the account the next time it connects and opens on the welcome. The account stays. This cannot be undone.`
+      )
+    )
+      return;
+    starting = true;
+    try {
+      for (const id of Object.keys(picked)) {
+        await api(`/api/v1/admin/users/${id}/start-as-new`, { method: 'POST', safeToRepeat: true });
+        delete picked[id];
       }
-      resetting = { done: resetting.done + 1, total: accounts.length };
-    }
-    resetting = null;
-    if (!failure) flash(wording.resetDone(reset));
-    else {
-      if (reset.length) flash(wording.resetPartly(reset.length, accounts.length));
-      fail(failure);
+      flash(`${plural(emails.length, 'account starts', 'accounts start')} as new.`);
+    } catch (err) {
+      fail(err);
+    } finally {
+      starting = false;
     }
   }
 
@@ -173,15 +162,17 @@
   {/if}
 {/snippet}
 
-{#snippet pickBox(u: UserView)}
-  <label class="pick-target">
+{#snippet pick(u: UserView)}
+  <label class="pick">
     <input
       type="checkbox"
-      class="pick"
       checked={u.id in picked}
-      aria-label={wording.pick(u.email)}
-      onchange={(e) => pick(u, e.currentTarget.checked)}
+      onchange={(e) => {
+        if (e.currentTarget.checked) picked[u.id] = u.email;
+        else delete picked[u.id];
+      }}
     />
+    Start as new <span class="visually-hidden">{u.email}</span>
   </label>
 {/snippet}
 
@@ -193,7 +184,7 @@
 
 <PageHeader
   title="People"
-  lead="Everyone with an account. Admins can’t see learners’ study history or private notes."
+  lead="Everyone with an account. Admins see each person’s last 7 days as counts and fault reports, never their study history or private notes."
 />
 
 <div class="stack">
@@ -273,25 +264,13 @@
       <span>{wording.findPerson}</span>
       <input type="search" class="field" bind:value={query} />
     </label>
-    {#if users.length}
-      <div class="picked" role="group" aria-label={wording.resetProgress}>
-        <span class="count" aria-live="polite">{wording.picked(pickedCount)}</span>
-        <button
-          class="button danger"
-          disabled={!pickedCount || !!resetting}
-          aria-busy={!!resetting}
-          onclick={() => resetProgress(Object.entries(picked).map(([id, email]) => ({ id, email })))}
-        >
-          {resetting ? wording.resetting(resetting.done, resetting.total) : wording.resetProgress}
+    {#if pickedCount}
+      <div class="picked">
+        <span role="status">{pickedCount} selected</span>
+        <button class="button quiet" disabled={starting} onclick={() => (picked = {})}>Clear</button>
+        <button class="button danger" disabled={starting} aria-busy={starting} onclick={startAsNew}>
+          Start as new
         </button>
-        {#if !allShownPicked}
-          <button class="button quiet" disabled={!!resetting} onclick={() => pickShown(true)}>
-            {wording.pickAll}
-          </button>
-        {/if}
-        {#if pickedCount}
-          <button class="button quiet" disabled={!!resetting} onclick={() => (picked = {})}>{wording.unpick}</button>
-        {/if}
       </div>
     {/if}
     {#if !users.length}
@@ -311,23 +290,20 @@
           {#each users as u (u.id)}
             <tr>
               <td class="person">
-                <div class="who">
-                  {@render pickBox(u)}
-                  <div class="about">
-                    <span class="email"><EmailAddress address={u.email} /></span>
-                    <div class="meta when-wide">{joinMeta([ROLE[u.role], u.country && formatCountry(u.country)])}</div>
-                    <div class="meta when-narrow">
-                      {@render status(u)}{' '}{joinMeta([
-                        ROLE[u.role],
-                        u.country && formatCountry(u.country),
-                        `${wording.joined} ${formatDay(u.createdAt)}`,
-                        u.lastSeenAt ? `seen ${wrappingDate(u.lastSeenAt)}` : null
-                      ])}
-                    </div>
-                    <InvitationHistory id={u.id} />
-                    <div class="when-narrow">{@render actions(u)}</div>
-                  </div>
+                <span class="email"><EmailAddress address={u.email} /></span>
+                <div class="meta when-wide">{joinMeta([ROLE[u.role], u.country && formatCountry(u.country)])}</div>
+                <div class="meta when-narrow">
+                  {@render status(u)}{' '}{joinMeta([
+                    ROLE[u.role],
+                    u.country && formatCountry(u.country),
+                    `${wording.joined} ${formatDay(u.createdAt)}`,
+                    u.lastSeenAt ? `seen ${wrappingDate(u.lastSeenAt)}` : null
+                  ])}
                 </div>
+                <InvitationHistory id={u.id} />
+                <PersonActivity id={u.id} />
+                {#if startsAsNew}{@render pick(u)}{/if}
+                <div class="when-narrow">{@render actions(u)}</div>
               </td>
               <td class="when-wide">{@render status(u)}</td>
               <td class="when-wide nowrap">{formatDay(u.createdAt)}</td>
@@ -362,6 +338,14 @@
   }
   .more {
     margin-top: 12px;
+  }
+  .pick,
+  .picked {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--tap);
   }
   .code {
     font-size: var(--fs-row);
@@ -402,42 +386,5 @@
     flex-wrap: wrap;
     margin: 0.25em 0 0;
     justify-content: space-between;
-  }
-  /* Each person has a box to pick them for Reset progress (decision 0402). The box sits on the panel's edge and its
-     target runs on to the person's address, a whole tap wide; the Person heading starts where the addresses start. */
-  .who {
-    display: flex;
-    align-items: center;
-  }
-  .about {
-    flex: 1;
-    min-width: 0;
-  }
-  .pick-target {
-    display: flex;
-    flex: none;
-    align-items: center;
-    width: var(--tap);
-    min-height: var(--tap);
-  }
-  .pick {
-    width: 22px;
-    height: 22px;
-    margin: 0;
-    accent-color: var(--accent);
-  }
-  :global(.people) thead th:first-child {
-    padding-left: var(--tap);
-  }
-  .picked {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 12px;
-    margin-bottom: 12px;
-  }
-  .picked .count {
-    margin-right: auto;
-    color: var(--ink-2);
   }
 </style>

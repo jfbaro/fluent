@@ -15,6 +15,13 @@ export const USAGE_SCHEMA = 1;
 export const USAGE_SYNC_TAG = 'fluent-usage';
 
 export const USAGE_UPLOAD_INTERVAL_MS = DAY_MS;
+/**
+ * A returning phone's daily upload waits a moment drawn in this range after the app opens, or goes as the app is put
+ * away if that comes first, so the evening's opens do not all upload at once (decision 0480)
+ */
+export const USAGE_UPLOAD_SPREAD_MS = [30_000, 600_000] as const;
+/** When the Worker is busy it asks for the upload again after a time drawn in this range, in seconds (0480) */
+export const USAGE_BUSY_RETRY_S = [30 * 60, 2 * 60 * 60] as const;
 /** A day not uploaded within this many days is no longer sent (it stays on the phone) */
 export const USAGE_KEEP_UNSENT_DAYS = 30;
 /** Every day, sent or not, stays on the phone this long for the learner profile */
@@ -197,7 +204,16 @@ export type CountedChoice = (typeof COUNTED_CHOICES)[number];
 /** Listen's counters, the only ones kept while Listen is open; no list, expression, position or size (decision 0064) */
 export type ListenCounter = 'opened' | 'locked' | 'started' | 'resumed' | 'finished' | 'playMs';
 
-const COUNTER_RE = /^(screen\.[a-z-]{1,24}|[a-z]{2,12}\.[a-zA-Z0-9.]{1,32})$/;
+/**
+ * A counter's name: a screen, a hot spot (decision 0483: a move from one screen to another, a tap on a named control of
+ * a screen, or the screen the app was put away on), or an area and an event (docs/decisions/0011-usage-statistics.md)
+ */
+export const COUNTER_RE =
+  /^((screen|exit)\.[a-z-]{1,24}|(path|tap)(\.[a-z-]{1,24}){2}|(?!(path|tap|exit)\.)[a-z]{2,12}\.[a-zA-Z0-9.]{1,32})$/;
+/** Hot spot counters (decision 0483): `path.<from>.<to>`, `tap.<screen>.<control>` and `exit.<screen>` */
+export const HOT_SPOT_RE = /^(path|tap|exit)\./;
+/** Distinct hot spots a day keeps; more of one already kept only add to its count (decision 0483) */
+export const HOT_SPOTS_PER_DAY = 64;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const RELEASE_RE = /^\d{1,9}·[a-f0-9]{1,16}$/;
 /** Swipe layout between decisions 0030 and 0130: the ratings of the left and right swipes (up and down never moved) */
@@ -228,8 +244,11 @@ export const RATING_COUNTERS = [
 export function ratingsIn(counters: Readonly<Record<string, number>>): number {
   return RATING_COUNTERS.reduce((n, name) => n + (counters[name] ?? 0), 0);
 }
-/** Distinct counters a day may hold; well above all that are defined, so a busy day is never rejected */
-const MAX_COUNTERS = 256;
+/**
+ * Distinct counters a day may hold; well above all that are defined plus the day's hot spots, so a busy day is never
+ * rejected
+ */
+const MAX_COUNTERS = 320;
 const MAX_COUNTER = 1e10;
 export const MAX_ERRORS = 10;
 /** Distinct faults a day keeps; more of one already kept only add to its count (decision 0116) */
@@ -237,8 +256,24 @@ export const MAX_FAULTS = 20;
 
 /** An error's name: one word of letters, as every built-in error and every one of Fluent's own is named */
 export const FAULT_NAME_RE = /^[A-Z][A-Za-z]{0,39}$/;
+/** A frame's address and position, as Chrome ("at f (url:1:2)") and Safari ("f@url:1:2") both write them */
+export const FRAME_RE = /(https?:\/\/[^\s()@]+?):(\d{1,7}):(\d{1,7})(?=\)|\s|$)/g;
+
+/** The file name of one of Fluent's own scripts (the app's /assets/ files or /sw.js on `origin`), or '' */
+export function ownScript(url: string, origin: string): string {
+  if (!url.startsWith(`${origin}/`)) return '';
+  const path = url.slice(origin.length).split(/[?#]/)[0]!;
+  if (path === '/sw.js') return 'sw.js';
+  return /^\/assets\/([\w.-]{1,80}\.js)$/.exec(path)?.[1] ?? '';
+}
+
+/** Actions a fault report keeps, the latest last (decision 0481, fault-reports.ts) */
+export const FAULT_REPORT_TRAIL = 20;
+/** Where a phone keeps its fault reports until they are sent, in localStorage (decision 0481) */
+export const FAULT_REPORTS_KEY = 'fluent.faultReports';
+
 /** A place in one of Fluent's own scripts, file:line:column, or a word: a screen or a kind of file */
-const FAULT_WHERE_RE = /^([\w.-]{1,80}\.js:\d{1,7}:\d{1,7}|[a-z][a-z-]{0,23})$/;
+export const FAULT_WHERE_RE = /^([\w.-]{1,80}\.js:\d{1,7}:\d{1,7}|[a-z][a-z-]{0,23})$/;
 
 /** Part of the learner's local day, for when sessions start */
 export function daypart(hour: number): 'morning' | 'afternoon' | 'evening' | 'night' {
@@ -260,8 +295,14 @@ export function bucketOf(name: HistogramName, value: number): number {
 }
 
 export function addCount(day: UsageDay, name: string, n = 1): void {
-  if (!Number.isFinite(n) || n <= 0) return;
+  if (!Number.isFinite(n) || n <= 0 || !roomFor(day.counters, name)) return;
   day.counters[name] = (day.counters[name] ?? 0) + n;
+}
+
+/** False for a new hot spot once a day holds HOT_SPOTS_PER_DAY of them (decision 0483) */
+function roomFor(counters: Record<string, number>, name: string): boolean {
+  const held = () => Object.keys(counters).filter((key) => HOT_SPOT_RE.test(key)).length;
+  return name in counters || !HOT_SPOT_RE.test(name) || held() < HOT_SPOTS_PER_DAY;
 }
 
 export function addTiming(day: UsageDay, name: HistogramName, ms: number): void {
@@ -371,7 +412,7 @@ export function sanitizeDay(input: unknown): UsageDay | null {
   if (counters.length > MAX_COUNTERS) return null;
   for (const [k, v] of counters) {
     if (!COUNTER_RE.test(k) || typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > MAX_COUNTER) continue;
-    out.counters[k] = Math.round(v);
+    if (roomFor(out.counters, k)) out.counters[k] = Math.round(v);
   }
 
   for (const name of HISTOGRAM_NAMES) {

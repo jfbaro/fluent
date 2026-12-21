@@ -4,8 +4,8 @@
  *   POST /api/v1/progress/sync   a phone sends its new batches of changes and receives the ones it does not have
  *
  * The Worker checks every change, stores each batch once under the account and numbers it; it never merges or
- * changes them. Every phone merges the changes itself, by the same rules (0115). After an administrator resets the
- * account's progress, a phone that has not erased its own copy yet stores nothing (0402).
+ * changes them. Every phone merges the changes itself, by the same rules (0115). After an administrator makes
+ * the account start as new, a phone that has not emptied its own copy yet stores nothing (0402, staging only).
  */
 import {
   BATCH_FORMAT,
@@ -55,7 +55,7 @@ export async function progressRequest(request: Request, userId: string) {
   return { ...body, cursorId, erased, push };
 }
 
-/** The id of the latest reset of the account's progress, or null when there has been none (decision 0402) */
+/** The id of the latest request to start as new, or null when there has been none (decision 0402) */
 export function erasureOf(sql: SqlStorage): string | null {
   return sql.exec<{ id: string }>('SELECT id FROM erasure').toArray()[0]?.id ?? null;
 }
@@ -63,12 +63,12 @@ export function erasureOf(sql: SqlStorage): string | null {
 /** Called in one SQLite transaction with the account's upload count and checkpoint. */
 export function exchange(sql: SqlStorage, body: ProgressSyncRequest, now: number, highLoad = false) {
   const { cursor, cursorId, push } = body;
-  // An administrator reset this account's progress after this phone last looked (decision 0402): nothing it sends is
-  // stored. A release that knows the reset erases its copy; an older one is refused and keeps trying, storing nothing.
+  // The account starts as new since this phone last looked (decision 0402): nothing it sends is stored. A release that
+  // knows the request empties its copy; an older one is refused and keeps trying, storing nothing.
   const erased = erasureOf(sql);
   if (erased !== null && body.erased !== erased) {
     if (body.erased === undefined)
-      throw new HttpError(409, 'PROGRESS_ERASED', 'This account’s progress was reset. Update Fluent to go on saving.');
+      throw new HttpError(409, 'PROGRESS_ERASED', 'This account starts as new. Update Fluent to go on saving.');
     return json({ stored: [], pull: [], cursor: 0, cursorId: null, more: false, erased });
   }
   const head = checkpointHead(sql);

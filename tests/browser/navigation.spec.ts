@@ -67,14 +67,48 @@ test('five tabs at the bottom name the sections, and the one on show is marked @
   await expect(tabLink(page, 'Study')).toHaveAttribute('aria-current', 'page');
 });
 
+test(
+  'opening a tab for the first time never shows an empty screen while its code loads (R483)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    for (const [name, heading] of [
+      ['Library', 'Library'],
+      ['Settings', 'Settings']
+    ] as const) {
+      await page.goto('/');
+      await screenSettled(page);
+      // Every frame from the tap until the screen shows: is the screen on show empty?
+      await page.evaluate(() => {
+        const w = window as unknown as { blank: number; watching: boolean };
+        w.blank = 0;
+        w.watching = true;
+        const look = () => {
+          const layer = document.querySelector('.stack > .layer:not(.under)');
+          if (layer && !layer.textContent?.trim()) w.blank++;
+          if (w.watching) requestAnimationFrame(look);
+        };
+        requestAnimationFrame(look);
+      });
+      await tabLink(page, name).click();
+      await expect(page.getByRole('heading', { name: heading, exact: true }).first()).toBeVisible();
+      const blank = await page.evaluate(() => {
+        const w = window as unknown as { blank: number; watching: boolean };
+        w.watching = false;
+        return w.blank;
+      });
+      expect(blank, `frames of an empty ${name} screen`).toBe(0);
+    }
+  }
+);
+
 test('Study keeps its card while another tab is open', async ({ learner: { page } }) => {
   const term = await heroText(page);
-  const count = await page.locator('.count .plan').getAttribute('aria-label');
+  const count = await page.locator('button.count').getAttribute('aria-label');
   await openTab(page, 'Library');
   await openTab(page, 'Progress');
   await openTab(page, 'Study');
   expect(await heroText(page)).toBe(term);
-  await expect(page.locator('.count .plan')).toHaveAttribute('aria-label', count!);
+  await expect(page.locator('button.count')).toHaveAttribute('aria-label', count!);
   await showMeaning(page);
 });
 

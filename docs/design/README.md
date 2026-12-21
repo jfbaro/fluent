@@ -98,7 +98,10 @@ of the email screen, now titled "Sign in with email" and reached from Sign in. R
 with the sign-in options changed to relayed codes on their way to the page.
 
 [The current study card](reviews/0324) updates mockups 03 and 05 ([0324](../decisions/0324-reading-the-card.md)).
-Keep the two faces clear of Undo, with the definition first on the back.
+Keep the two faces and the round total clear of Undo, with the definition first on the back.
+Place Usage below the example when the catalog has a note
+([0458](../decisions/0458-usage-on-the-answer.md)). Let it share the row with Translate
+when both labels fit, including the longer label for hiding a translation.
 
 [The current Welcome](reviews/0323) updates mockups 27 and 28 ([0323](../decisions/0323-first-expression.md)).
 The title and introduction lead to the sample, the only raised surface here. Its aligned layers
@@ -143,7 +146,8 @@ Derived from the Day screens with the token mapping in decision 0003 and `packag
 (480 cards, today's plan 6 of 20, 72 reviews in 7 days, 45 of 50 scheduled recalls) and captures every screen in
 Day and Night into `rendered/day/` and `rendered/night/`, with two overviews and `rendered/compare/NN-*.png`,
 which puts each mockup beside its Day and Night render. Look at the comparison sheets when reviewing a visual
-change. The renders use Inter; an iPhone shows the same layout in SF Pro.
+change. Render on a Mac: Chromium there uses SF Pro, as an iPhone does, while Chromium on Linux falls back to Inter,
+which sets wider and wraps lines elsewhere ([0421](../decisions/0421-render-on-a-mac.md)).
 
 `npm run render:link-preview` draws four versions of the shared image from Fluent’s mark, colours, type and
 localized copy ([0211](../decisions/0211-share-fluent.md)). The image names the level and who it is for,

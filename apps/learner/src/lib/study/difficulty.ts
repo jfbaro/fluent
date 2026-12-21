@@ -32,19 +32,22 @@ const earlier = (a: Rating, b: Rating) => a.at - b.at || (a.id ?? 0) - (b.id ?? 
 export function difficulties(reviews: readonly Rating[], eligible: (id: string) => boolean): Difficulty[] {
   const byCard = new Map<string, Map<string, Rating>>();
   for (const r of reviews) {
-    if (!valid(r) || !eligible(r.cardId)) continue;
+    if (!valid(r)) continue;
     let days = byCard.get(r.cardId);
-    if (!days) byCard.set(r.cardId, (days = new Map()));
+    if (!days) {
+      if (!eligible(r.cardId)) continue;
+      days = new Map();
+      byCard.set(r.cardId, days);
+    }
     const first = days.get(r.day);
     if (!first || earlier(r, first) < 0) days.set(r.day, r);
   }
   const out: Difficulty[] = [];
   for (const [cardId, days] of byCard) {
     // Study days are YYYY-MM-DD keys, so text order is date order.
-    const sample = [...days.entries()]
-      .sort(([a], [b]) => (a < b ? 1 : a > b ? -1 : 0))
-      .slice(0, SAMPLE_DAYS)
-      .map(([, r]) => r);
+    const sample = [...days.values()]
+      .sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : 0))
+      .slice(0, SAMPLE_DAYS);
     const missed = sample.filter((r) => r.grade === 1);
     out.push({
       cardId,

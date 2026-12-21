@@ -1,6 +1,6 @@
 /**
  * The per-account SQLite Durable Object (decisions 0234 and 0235): the account's saved progress batches, its
- * checkpoint, its upload limit, the latest reset of its progress (0402) and its sessions. Only this Worker reaches it,
+ * checkpoint, its upload limit, the latest request to start as new (0402) and its sessions. Only this Worker reaches it,
  * and only for its own account.
  */
 import { expireSessions, identify, issueSession, liveSession, revoke } from './store-sessions.ts';
@@ -57,7 +57,7 @@ export class LearnerStore implements DurableObject {
       });
     if (!sql.exec('SELECT 1 FROM versions WHERE version=4').toArray().length)
       ctx.storage.transactionSync(() => {
-        // The latest reset of the account's progress by an administrator, which every phone applies once (0402)
+        // The latest request to start as new, which every phone of the account applies once (0402)
         sql.exec('CREATE TABLE erasure(singleton INTEGER PRIMARY KEY,id TEXT,at INTEGER)');
         sql.exec('INSERT INTO versions VALUES(4)');
       });

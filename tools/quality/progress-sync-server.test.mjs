@@ -1,3 +1,6 @@
+/** Check the progress contract on separate, disposable learner stores. */
+import * as fc from 'fast-check';
+import { runs } from '../../tests/properties/property-runs.ts';
 import { maintainStores } from '../../worker/src/learner-store/store-client.ts';
 import { buildCheckpoint } from '../../packages/shared/src/checkpoint.ts';
 import { learnerStores } from './support/learner-store.mjs';
@@ -5,7 +8,7 @@ import { learnerStores } from './support/learner-store.mjs';
 // (support/d1-sqlite.mjs).
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openSession, signedIn } from '../../worker/src/sign-in/auth.ts';
-import { resetProgress } from '../../worker/src/progress/progress-reset.ts';
+import { startAsNew } from '../../worker/src/progress/start-as-new.ts';
 import { syncProgress } from '../../worker/src/progress/progress.ts';
 import { PROGRESS_LIMITS, parseChange } from '../../packages/shared/src/progress-sync.ts';
 import { d1, migratedDatabase } from './support/d1-sqlite.mjs';
@@ -15,16 +18,19 @@ const NOW = Date.UTC(2026, 11, 14, 12);
 let db;
 let env;
 
-beforeEach(() => {
+function openAccounts() {
   db = migratedDatabase(['ana', 'bob']);
   env = { SESSION_PEPPER: 'fixture'.repeat(6), OTP_DELIVERY: 'dev-log', DB: d1(db) };
   env.LEARNERS = learnerStores(env);
-});
+}
 
-afterEach(() => {
+function closeAccounts() {
   env.LEARNERS.close();
   db.close();
-});
+}
+
+beforeEach(openAccounts);
+afterEach(closeAccounts);
 
 async function cookieOf(userId) {
   const setCookie = await openSession(env, userId, NOW, 'code');
@@ -378,7 +384,57 @@ it('offers no production reset and never lets a caller choose another staging le
   expect(rows().map((r) => r.user_id)).toEqual(['bob']);
 });
 
-describe('Reset progress by an administrator (decision 0402)', () => {
+it('keeps private notes with their owners through interleaved saves and retries', async () => {
+  // Both accounts reuse the same batch IDs. Only the account and its private data differ.
+
+  await fc.assert(
+    fc.asyncProperty(
+      fc.array(fc.boolean(), { minLength: 2, maxLength: 7 }),
+      fc.string({ maxLength: 30 }),
+      async (order, text) => {
+        closeAccounts();
+        openAccounts();
+        const sessions = { ana: await cookieOf('ana'), bob: await cookieOf('bob') };
+        const id = 'shared-batch-id-1';
+        const payload = (owner) =>
+          batch(id, [
+            {
+              k: 'personal',
+              id: 'u-1',
+              at: NOW,
+              item: {
+                term: 'same',
+                meaning: 'same',
+                createdAt: NOW,
+                private: true,
+                status: 'private',
+                note: owner + '-' + text
+              }
+            }
+          ]);
+        for (const first of [...order, true, false]) {
+          const owner = first ? 'ana' : 'bob';
+          const reply = await sync(
+            owner,
+            { accountId: owner, cursor: 0, push: [payload(owner)] },
+            { cookie: sessions[owner] }
+          );
+          expect(reply.status).toBe(200);
+          expect(reply.body.stored[0].seq).toBe(1);
+        }
+        for (const owner of ['ana', 'bob']) {
+          const saved = await sync(owner, { accountId: owner, cursor: 0, push: [] }, { cookie: sessions[owner] });
+          expect(saved.body.pull).toHaveLength(1);
+          expect(saved.body.pull.at(-1).changes).toEqual(payload(owner).changes);
+        }
+      }
+    ),
+    runs(10)
+  );
+});
+
+describe('an account made to start as new on staging (decision 0402)', () => {
+  const STAGING = 'staging.fluent.barolab.dev';
   const legacy = (user) => db.prepare('SELECT seq FROM progress_batches WHERE user_id=?').all(user);
   const saved = async (user) =>
     (
@@ -400,7 +456,7 @@ describe('Reset progress by an administrator (decision 0402)', () => {
     const ana = { accountId: 'ana', cursor: 1, cursorId: 'old-copy-ana00000' };
     await sync('ana', { ...ana, push: [batch('ana-1', [review('c1', NOW)])] });
     expect(rows()).toHaveLength(3);
-    expect(await resetProgress(env, 'ana', NOW)).toBe('ana@example.com');
+    expect(await startAsNew(env, STAGING, 'ana', NOW)).toBe('ana@example.com');
     expect(rows().map((r) => r.user_id)).toEqual(['bob']);
     expect(legacy('ana')).toEqual([]);
     expect(legacy('bob')).toHaveLength(1);
@@ -416,12 +472,12 @@ describe('Reset progress by an administrator (decision 0402)', () => {
     expect((await saved('bob')).erased).toBeUndefined();
   });
 
-  it('tells a phone that holds the old progress to erase it, and keeps nothing it sends until it has', async () => {
+  it('tells a phone that holds the old progress to empty its copy, and keeps nothing it sends until it has', async () => {
     await sync('ana', { accountId: 'ana', cursor: 0, cursorId: null, push: [batch('ana-1', [review('c1', NOW)])] });
-    await resetProgress(env, 'ana', NOW);
+    await startAsNew(env, STAGING, 'ana', NOW);
     const { erased } = await saved('ana');
     const late = { accountId: 'ana', cursor: 1, cursorId: 'ana-1'.padEnd(16, '0'), erased: null };
-    for (const body of [late, { ...late, erased: 'an-older-reset-0000' }]) {
+    for (const body of [late, { ...late, erased: 'an-older-request-00' }]) {
       const answer = await sync('ana', { ...body, push: [batch('late', [review('c1', NOW + 1)])] });
       expect(answer).toEqual({
         status: 200,
@@ -429,7 +485,7 @@ describe('Reset progress by an administrator (decision 0402)', () => {
       });
     }
     expect(rows()).toEqual([]);
-    // Once the phone has erased its copy it starts again from nothing, and what it sends now is kept
+    // Once the phone has emptied its copy it starts from nothing, and what it sends now is kept
     const fresh = await sync('ana', {
       accountId: 'ana',
       cursor: 0,
@@ -441,8 +497,8 @@ describe('Reset progress by an administrator (decision 0402)', () => {
     expect(fresh.body.erased).toBeUndefined();
   });
 
-  it('refuses a release from before the reset, which would otherwise send back everything it holds', async () => {
-    await resetProgress(env, 'ana', NOW);
+  it('refuses a release from before 0402, which would otherwise send back everything it holds', async () => {
+    await startAsNew(env, STAGING, 'ana', NOW);
     const old = await sync('ana', {
       accountId: 'ana',
       cursor: 0,
@@ -451,7 +507,7 @@ describe('Reset progress by an administrator (decision 0402)', () => {
     });
     expect(old).toEqual({ status: 409, body: expect.objectContaining({ error: 'PROGRESS_ERASED' }) });
     expect(rows()).toEqual([]);
-    // An account never reset takes that release as before
+    // Any other account takes that release as before
     const bob = await sync('bob', {
       accountId: 'bob',
       cursor: 0,
@@ -461,8 +517,8 @@ describe('Reset progress by an administrator (decision 0402)', () => {
     expect(bob.body.stored).toHaveLength(1);
   });
 
-  it('a second reset is applied again by a phone that applied the first', async () => {
-    await resetProgress(env, 'ana', NOW);
+  it('a second request is applied again by a phone that applied the first', async () => {
+    await startAsNew(env, STAGING, 'ana', NOW);
     const first = (await saved('ana')).erased;
     await sync('ana', {
       accountId: 'ana',
@@ -471,7 +527,7 @@ describe('Reset progress by an administrator (decision 0402)', () => {
       erased: first,
       push: [batch('a', [review('c', NOW)])]
     });
-    await resetProgress(env, 'ana', NOW + 1);
+    await startAsNew(env, STAGING, 'ana', NOW + 1);
     const second = (await saved('ana')).erased;
     expect(second).not.toBe(first);
     const answer = await sync('ana', {
@@ -484,18 +540,31 @@ describe('Reset progress by an administrator (decision 0402)', () => {
     expect(answer.body.erased).toBe(second);
   });
 
-  it('names the reset in the sign-in answer, so a phone erases before its first card', async () => {
+  it('names the request in the sign-in answer, so a phone empties its copy before its first card', async () => {
     const user = { id: 'ana', email: 'ana@example.com', role: 'learner' };
     const before = await (await signedIn(env, user, NOW, 'code')).json();
     expect(before.erasedProgress).toBeUndefined();
-    await resetProgress(env, 'ana', NOW);
+    await startAsNew(env, STAGING, 'ana', NOW);
     const after = await (await signedIn(env, user, NOW, 'code')).json();
     expect(after.erasedProgress).toBe((await saved('ana')).erased);
     expect(after.savedProgress).toBe(false);
   });
 
-  it('refuses an account that does not exist and a reset id that is not one', async () => {
-    await expect(resetProgress(env, 'nobody', NOW)).rejects.toMatchObject({ status: 404 });
+  it('production answers as if there were no such route, and erases nothing', async () => {
+    await sync('ana', { accountId: 'ana', cursor: 0, cursorId: null, push: [batch('ana-1', [review('c1', NOW)])] });
+    for (const host of [
+      'fluent.barolab.dev',
+      'fluent.jfbaro.workers.dev',
+      'staging.fluent.barolab.dev.example.com',
+      ''
+    ])
+      await expect(startAsNew(env, host, 'ana', NOW), host).rejects.toMatchObject({ status: 404 });
+    expect(rows()).toHaveLength(1);
+    expect((await saved('ana')).erased).toBeUndefined();
+  });
+
+  it('refuses an account that does not exist and a request id that is not one', async () => {
+    await expect(startAsNew(env, STAGING, 'nobody', NOW)).rejects.toMatchObject({ status: 404 });
     const bad = await sync('ana', { accountId: 'ana', cursor: 0, cursorId: null, erased: 'x', push: [] });
     expect(bad.status).toBe(400);
   });

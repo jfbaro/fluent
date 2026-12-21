@@ -1,3 +1,10 @@
+/**
+ * Email one-time-code sign-in with open sign-up (docs/decisions/0008, 0014, 0107).
+ * Codes are 6 digits, expire in 10 minutes and allow 5 attempts. An address without an account gets a code
+ * like any other; its account is created only when that code is verified, so a script that requests codes
+ * creates nothing. Only HMACs are stored, except for a code an admin relays (admin-relay mode, or an account on a
+ * domain no email reaches), which is kept until it expires.
+ */
 import { signal } from '../operations/alerts.ts';
 import { currentLoad } from '../operations/high-load.ts';
 import { openSession, getUser } from './sessions.ts';
@@ -6,19 +13,12 @@ import { sendToStore } from '../learner-store/store-client.ts';
 import { createLearner, inspectInvitation, paceReached } from './invitation-access.ts';
 import { visit } from './invitation-days.ts';
 import { balance } from './invitations.ts';
-/**
- * Email one-time-code sign-in with open sign-up (docs/decisions/0008, 0014, 0107).
- * Codes are 6 digits, expire in 10 minutes and allow 5 attempts. An address without an account gets a code
- * like any other; its account is created only when that code is verified, so a script that requests codes
- * creates nothing. Only HMACs are stored, except for a code an admin relays (admin-relay mode, or an account on a
- * domain no email reaches), which is kept until it expires.
- */
 import { EMAIL_RE, type MeResponse } from '@fluent/shared/api';
 import type { Env, User } from '../env.ts';
 import { hmac, randomCode, randomId, safeEqual } from '../crypto.ts';
 import { DAY_MS, HOUR_MS, utcDay } from '@fluent/shared/time';
 import { codeDelivery, emailLanguage, signInEmail } from '../mail/emails.ts';
-import { HttpError, json, readJson, str } from '../http.ts';
+import { HttpError, json, readJson, str, afterAnswer } from '../http.ts';
 import { deliver, pendingCode } from '../mail/mail.ts';
 import { CODE_TTL_MS, MAY_HAVE_ARRIVED, challenge, keepPrevious } from './code-mail.ts';
 import {
@@ -103,8 +103,6 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
   const email = normalizeEmail(body.email);
   if (!email) throw new HttpError(400, 'INVALID_EMAIL', 'Enter a valid email address.');
   const now = Date.now();
-  const later = (work: Promise<unknown>) =>
-    ctx ? ctx.waitUntil(work.catch(() => undefined)) : void work.catch(() => undefined);
 
   const ip = request.headers.get('CF-Connecting-IP');
   const ticket = body.invitation === undefined ? null : await inspectInvitation(request, env, body.invitation, now);
@@ -119,11 +117,11 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
   // When Cloudflare cannot be asked, people who already have an account still get their code.
   const check = await verifyHumanCheck(env, body.humanCheck, ip);
   if (check === 'failed') {
-    later(countEvent(env, 'code.refusedByCheck', now));
+    afterAnswer(ctx, countEvent(env, 'code.refusedByCheck', now));
     throw new HttpError(403, 'HUMAN_CHECK_FAILED', 'We could not confirm this request. Try again.');
   }
   if (check === 'unavailable')
-    later(Promise.all([signal(env, { check: 1 }, now), countEvent(env, 'code.checkUnavailable', now)]));
+    afterAnswer(ctx, Promise.all([signal(env, { check: 1 }, now), countEvent(env, 'code.checkUnavailable', now)]));
   if (check === 'unavailable' && !user)
     throw new HttpError(503, 'HUMAN_CHECK_UNAVAILABLE', 'Sign-up is briefly unavailable. Try again in a minute.');
 
@@ -163,7 +161,7 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
   }
   const exceeded = await exceededLimit(env, limits, now);
   if (exceeded) {
-    later(countEvent(env, 'code.limited', now));
+    afterAnswer(ctx, countEvent(env, 'code.limited', now));
     throw tooMany(exceeded.retryAfter);
   }
   // Counted only for requests that passed every other limit, so a refused request costs the browser nothing.
@@ -177,7 +175,7 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
       )
     : null;
   if (browserWait) {
-    later(countEvent(env, 'code.browserLimit', now));
+    afterAnswer(ctx, countEvent(env, 'code.browserLimit', now));
     throw new HttpError(
       429,
       'BROWSER_LIMIT',
@@ -186,7 +184,7 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
     );
   }
 
-  if (load.active && load.mode === 'automatic') later(signal(env, { load: 1 }, now));
+  if (load.active && load.mode === 'automatic') afterAnswer(ctx, signal(env, { load: 1 }, now));
   if (waiting) return json({ ...answer, waitSeconds: waiting }, 200, setBrowser);
   // Who gets a code. The answer to the browser is the same either way, so it cannot be used to learn
   // whether an address has an account, is blocked, or arrived while sign-up was closed.
@@ -201,11 +199,12 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
         now
       );
       if (today) {
-        later(countEvent(env, 'code.newAddressCapReached', now));
-        later(signal(env, { cap: 1 }, now));
+        afterAnswer(ctx, countEvent(env, 'code.newAddressCapReached', now));
+        afterAnswer(ctx, signal(env, { cap: 1 }, now));
       } else send = true;
     } else
-      later(
+      afterAnswer(
+        ctx,
         countEvent(
           env,
           settings.mode === 'paused'
@@ -218,7 +217,7 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
       );
   }
   if (!send) {
-    if (user?.status === 'blocked') later(countEvent(env, 'code.blockedAccount', now));
+    if (user?.status === 'blocked') afterAnswer(ctx, countEvent(env, 'code.blockedAccount', now));
     return json(answer, 200, setBrowser);
   }
 
@@ -239,7 +238,7 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
       { id, addressMac: emailMac, newAddress: isNew, prepare },
       ctx
     );
-    if (outcome.status === 'later') later(signal(env, { quota: 1 }, Date.now()));
+    if (outcome.status === 'later') afterAnswer(ctx, signal(env, { quota: 1 }, Date.now()));
     if (outcome.status === 'later')
       throw new HttpError(503, 'EMAIL_QUOTA_REACHED', 'Email limit reached.', outcome.retryAfterSeconds);
     return json(
@@ -250,7 +249,7 @@ export async function requestCode(request: Request, env: Env, ctx?: ExecutionCon
   }
   await env.DB.batch(prepare);
   if (delivery === 'log') console.log(`[fluent dev] sign-in code for ${email}: ${code} (${language})`);
-  later(countEvent(env, isNew ? 'code.sentNew' : 'code.sentExisting', now));
+  afterAnswer(ctx, countEvent(env, isNew ? 'code.sentNew' : 'code.sentExisting', now));
   return json(answer, 200, setBrowser);
 }
 
@@ -261,8 +260,6 @@ export async function verifyCode(request: Request, env: Env, ctx?: ExecutionCont
   const code = typeof body.code === 'string' && /^\d{6}$/.test(body.code) ? body.code : null;
   if (!email || !code) throw new HttpError(400, 'INVALID_CODE', 'Enter the 6-digit code.');
   const now = Date.now();
-  const later = (work: Promise<unknown>) =>
-    ctx ? ctx.waitUntil(work.catch(() => undefined)) : void work.catch(() => undefined);
   if (network) {
     const net = await hmac(env.OTP_PEPPER, network);
     const exceeded = await exceededLimit(
@@ -291,7 +288,7 @@ export async function verifyCode(request: Request, env: Env, ctx?: ExecutionCont
   );
   const row = matches.find(Boolean);
   if (!row) {
-    later(countEvent(env, 'verify.wrongCode', now));
+    afterAnswer(ctx, countEvent(env, 'verify.wrongCode', now));
     throw new HttpError(401, 'INVALID_CODE', 'That code is not right. Check it and try again.');
   }
   // A code signs in once: only the request that consumes it creates a session.
@@ -322,14 +319,14 @@ export async function verifyCode(request: Request, env: Env, ctx?: ExecutionCont
   }
   if (user === 'invitation') throw new HttpError(403, 'INVITATION_REQUIRED');
   if (user === 'paused') {
-    later(countEvent(env, 'code.signUpPaused', now));
+    afterAnswer(ctx, countEvent(env, 'code.signUpPaused', now));
     throw new HttpError(403, 'SIGN_UP_PAUSED', 'New sign-ups are paused. Try again later.');
   }
   if (!user || user.status === 'blocked')
     throw new HttpError(401, 'CODE_EXPIRED', 'This code has expired. Request a new one.');
 
   const response = await signedIn(env, user, now, 'code');
-  if (env.OTP_DELIVERY === 'email') later(countEvent(env, 'verify.signedIn', now));
+  if (env.OTP_DELIVERY === 'email') afterAnswer(ctx, countEvent(env, 'verify.signedIn', now));
   return response;
 }
 

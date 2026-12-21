@@ -168,7 +168,9 @@ rule takes the next free one in the section it belongs to; rules 61 to 66 were a
 56. **Nothing deletes the learner's data to fix something.** No update, rollback, rescue, ended session or message
     from the server clears IndexedDB, the review log, settings or work not yet sent. A rescue replaces code only:
     the service worker and release files. The Worker never sends `Clear-Site-Data` and never unregisters the service
-    worker ([0109](decisions/0109-the-way-out-of-a-bad-release.md)).
+    worker ([0109](decisions/0109-the-way-out-of-a-bad-release.md)). Only staging and a local Worker can make a test
+    account start as new, and a phone in production refuses to
+    ([0402](decisions/0402-start-as-new.md)).
 57. **Every release reaches every phone, and can leave it.** Before either site takes a release, Full
     proves, in Chrome and Safari, that a phone on each listed production generation takes it: offline right after
     it is out, with the download cut off halfway, under its old service worker, then with the new one, signed in,

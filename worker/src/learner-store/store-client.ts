@@ -6,6 +6,7 @@ import { DAY_MS } from '@fluent/shared/time';
 import type { Env } from '../env.ts';
 import { HttpError } from '../http.ts';
 import { requirePublisher } from '../release/publication.ts';
+import { isStaging } from '@fluent/shared/test-site';
 
 export function sendToStore(
   env: Env,
@@ -47,8 +48,7 @@ export async function maintainStores(env: Env, now = Date.now()) {
 }
 
 export async function resetCheckAccount(request: Request, env: Env, url: URL) {
-  if (!['staging.fluent.barolab.dev', 'fluent-staging.jfbaro.workers.dev'].includes(url.hostname))
-    throw new HttpError(404, 'NOT_FOUND');
+  if (!isStaging(url.hostname)) throw new HttpError(404, 'NOT_FOUND');
   await requirePublisher(request, env);
   const account = await env.DB.prepare(
     "SELECT id FROM users WHERE email='site-check@example.com' AND role='learner'"

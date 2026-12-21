@@ -1,3 +1,7 @@
+/**
+ * Entry point of the learner: installs usage and fault handlers, applies the saved look, keeps Chrome's install
+ * prompt, then mounts the app. Nothing here waits for the network (rule 24).
+ */
 import { watchWords } from '@fluent/shared/fit-text';
 import { mount } from 'svelte';
 import './styles/base.css';

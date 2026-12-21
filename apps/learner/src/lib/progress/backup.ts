@@ -8,6 +8,7 @@
  * from its ratings again and sends what the backup brought (decision 0114).
  */
 import { sha256Hex } from '@fluent/shared/digest';
+import { saveFile } from '@fluent/shared/save-file';
 import type { CardState, MemoryState, PersonalExpression, ReviewRecord, Snapshot, UserDb } from '../storage/db.ts';
 import { transactionDone } from '../storage/idb.ts';
 import { LAST_BACKUP_KEY } from './backup-offer.ts';
@@ -111,10 +112,7 @@ export async function saveBackup(db: UserDb, accountId: string): Promise<'saved'
     if (nav.canShare?.({ files: [file] }) && touchFirst()) {
       await navigator.share({ files: [file], title: filename });
     } else {
-      const url = URL.createObjectURL(blob);
-      const a = Object.assign(document.createElement('a'), { href: url, download: filename });
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      saveFile(blob, filename);
     }
   } catch (err) {
     return err instanceof DOMException && err.name === 'AbortError' ? 'cancelled' : 'failed';

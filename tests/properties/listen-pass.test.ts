@@ -14,7 +14,12 @@ import {
   type ListenSource,
   type PassPlace
 } from '../../apps/learner/src/lib/listen/listen-pass.ts';
-import { catalogOrder, seededShuffle, type CatalogEntry } from '../../apps/learner/src/lib/listen/listen-selection.ts';
+import {
+  catalogOrder,
+  listenList,
+  seededShuffle,
+  type CatalogEntry
+} from '../../apps/learner/src/lib/listen/listen-selection.ts';
 import { runs } from './property-runs.ts';
 
 const T0 = Date.UTC(2026, 4, 1);
@@ -172,6 +177,41 @@ describe('the catalog part of a pass (decision 0099)', () => {
             seed
           )
         );
+      }),
+      runs(300)
+    );
+  });
+});
+
+describe('the missed expressions of a pass (decisions 0099 and 0410)', () => {
+  it('come worst record first, then the harder card, then the latest miss, each once, whatever the history', async () => {
+    const rating = fc.record({
+      cardId: id,
+      grade: fc.constantFrom(1, 3, 4),
+      at: fc.integer({ min: 0, max: 20 * 24 }).map((hours) => T0 + hours * 3_600_000)
+    });
+    await fc.assert(
+      fc.asyncProperty(fc.array(rating, { maxLength: 120 }), catalog, async (ratings, entries) => {
+        const history = ratings.map((r, n) => ({ ...r, id: n + 1, day: new Date(r.at).toISOString().slice(0, 10) }));
+        const bands = new Map(entries.map((e) => [e.i, e.d ?? 0]));
+        const band = (card: string) => bands.get(card) ?? 0;
+        const list = listenList(history, (card) => bands.has(card), band);
+        // The same expressions as without the catalog's difficulty: it changes the order and nothing else
+        const cards = list.map((d) => d.cardId);
+        expect([...cards].sort()).toEqual(
+          listenList(history, (card) => bands.has(card))
+            .map((d) => d.cardId)
+            .sort()
+        );
+        expect(new Set(cards).size).toBe(cards.length);
+        for (let k = 1; k < list.length; k++) {
+          const [a, b] = [list[k - 1]!, list[k]!];
+          const record = b.misses * a.days - a.misses * b.days || b.misses - a.misses;
+          expect(record).toBeLessThanOrEqual(0);
+          if (record < 0) continue;
+          expect(band(a.cardId)).toBeGreaterThanOrEqual(band(b.cardId));
+          if (band(a.cardId) === band(b.cardId)) expect(a.lastMiss).toBeGreaterThanOrEqual(b.lastMiss);
+        }
       }),
       runs(300)
     );

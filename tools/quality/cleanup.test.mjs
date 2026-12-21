@@ -4,7 +4,7 @@ import { migratedDatabase, d1 } from './support/d1-sqlite.mjs';
 import { learnerStores } from './support/learner-store.mjs';
 import { DAY_MS as DAY, monthsBefore, utcDay } from '../../packages/shared/src/time.ts';
 import { emptyDay, addTiming } from '../../packages/shared/src/usage.ts';
-import { cleanup, cleanupStatus } from '../../worker/src/operations/cleanup.ts';
+import { cleanup, cleanUpNow, cleanupStatus } from '../../worker/src/operations/cleanup.ts';
 import { usageReport, receiveUsage, usageExport } from '../../worker/src/usage/usage.ts';
 import { healthReport } from '../../worker/src/usage/health.ts';
 import { openSession } from '../../worker/src/sign-in/sessions.ts';
@@ -51,6 +51,13 @@ function fixture() {
       sums.set(day, (sums.get(day) ?? 0) + count);
     }
     run("INSERT INTO issue_attempts VALUES (?,?,'ana','{}')", key, at);
+    run(
+      `INSERT INTO fault_reports(user_id,day,received_at,happened_at,kind,name,place,generation,report)
+       VALUES ('ana',?,?,?,'script','TypeError','index-a1.js:1:2',11,'{}')`,
+      day,
+      at,
+      at
+    );
     run("INSERT INTO sessions(token_mac,user_id,created_at,expires_at,last_seen_at) VALUES (?,'ana',0,?,0)", key, at);
     run('INSERT INTO rate_limits VALUES (?,?,1)', key, at);
     run("INSERT INTO security_days VALUES (?,'event',1)", day);
@@ -140,6 +147,7 @@ it('closes 100 days in small transactions, preserves 90-day reports and return d
     otp_challenges: 2,
     google_sign_ins: 2,
     issue_attempts: 93,
+    fault_reports: 8,
     cleanup_runs: 1
   };
   for (const [table, n] of Object.entries(tables))
@@ -150,7 +158,30 @@ it('closes 100 days in small transactions, preserves 90-day reports and return d
   f.run("DELETE FROM users WHERE id='ana'");
   expect(f.query("SELECT * FROM usage_returns WHERE user_id='ana'")).toEqual([]);
   expect(f.query('SELECT * FROM issue_attempts')).toEqual([]);
+  expect(f.query('SELECT * FROM fault_reports')).toEqual([]);
   expect(f.query('PRAGMA foreign_key_check')).toEqual([]);
+  f.db.close();
+});
+it('Clean up now runs before 06:00 UTC, a few slices at a time, and again after the day’s run finished (0481)', async () => {
+  const f = fixture();
+  const early = NOW - 3 * 3_600_000;
+  vi.spyOn(Date, 'now').mockReturnValue(early);
+  expect(await cleanup(f.env, early)).toBeUndefined();
+  expect(await cleanUpNow(f.env)).toEqual({ slices: 5, finished: false, busy: false });
+  expect(f.state().slices).toBe(5);
+  let run;
+  for (let i = 0; i < 10 && !run?.finished; i++) run = await cleanUpNow(f.env);
+  expect(run.finished).toBe(true);
+  f.check();
+  expect(f.query('SELECT count(*) AS n FROM fault_reports')[0].n).toBe(8);
+  // A finished day opens again for the button, and finds nothing more to delete
+  const rows = () => f.query('SELECT (SELECT count(*) FROM usage_days)+(SELECT count(*) FROM fault_reports) AS n')[0].n;
+  const before = rows();
+  expect(await cleanUpNow(f.env)).toEqual({ slices: 1, finished: true, busy: false });
+  expect(rows()).toBe(before);
+  // While the daily run holds the lease, the button waits for it
+  f.run('UPDATE cleanup_runs SET lease_until=? WHERE day=?', early + 60_000, ago(0));
+  expect(await cleanUpNow(f.env)).toEqual({ slices: 0, finished: false, busy: true });
   f.db.close();
 });
 it('a crash at each statement boundary, overlapping runs and a repeated run converge to the same database', async () => {

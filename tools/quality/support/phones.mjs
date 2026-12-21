@@ -100,9 +100,10 @@ export class World {
     return new Map([...latest].map(([card, r]) => [card, r.after]));
   }
 
-  /** An administrator reset the account's progress (decision 0402): only the synced settings stay */
+  /** The account starts as new (decision 0402): nothing anyone did before counts */
   forgetProgress() {
-    for (const kept of [this.given, this.undone, this.hides, this.personal, this.snapshots]) kept.clear();
+    for (const kept of [this.given, this.undone, this.hides, this.personal, this.snapshots, this.settings])
+      kept.clear();
   }
 }
 
@@ -130,8 +131,8 @@ export class Phone {
       relevel: () => {
         this.relevels = (this.relevels ?? 0) + 1;
       },
-      // The app stops study, erases this phone's copy and opens the account again (decision 0402)
-      erased: async (erase) => {
+      // The app stops study, empties this phone's copy and opens on the welcome (decision 0402)
+      startAsNew: async (erase) => {
         this.erasures = (this.erasures ?? 0) + 1;
         this.last = null;
         await erase();

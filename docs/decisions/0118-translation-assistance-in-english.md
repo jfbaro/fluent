@@ -36,8 +36,9 @@ the translations Fluent already has.
   translation rises 6 px into place and fades in over `--dur`, the way a face's words leave and arrive when the card
   turns (0100). Back to English is the same in reverse. Only opacity and transform change, so the compositor does the
   work. With Reduce Motion the lines change places at once.
-- **Gestures.** Translate is a button, and the card's swipe and tap ignore a press that starts on a button
-  (`lib/study/swipe.ts`), so a tap on it never turns, rates or hides the card.
+- **Gestures.** A tap on Translate never turns, rates or hides the card. As amended by
+  [0464](0464-drag-from-card-buttons.md), a drag from Translate moves the card. Returning to the starting
+  point before release cancels the swipe and leaves the translation as it was.
 - **Offline and missing translations.** The translations are the release's locale files, cached with it. Study loads
   the Meaning language and, in English, the Translate language while the phone is idle after the first card, so
   Translate is ready when the back shows. A card with no translation (a personal expression, or a file that could

@@ -1,3 +1,7 @@
+/**
+ * Waits after a publication until the site really serves the new release (R78), because Worker instances keep the
+ * current publication in memory for a moment.
+ */
 import { setTimeout as sleep } from 'node:timers/promises';
 /**
  * Waits until a site's entry point serves a newly committed release (R78). Each Worker instance keeps the current

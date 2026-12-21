@@ -1,3 +1,7 @@
+/**
+ * `npm run load-test`: builds the fixture for the chosen population, runs the scenario and writes the report with the
+ * machine it ran on (decision 0244).
+ */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

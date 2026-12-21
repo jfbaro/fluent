@@ -7,7 +7,7 @@
  * merges the same changes into the same result, whatever order they arrive in and however often, by one rule (0115):
  * an answer is kept once and never changed, and for everything else the most recent change wins.
  */
-import { TOPICS, type Topic } from './catalog.ts';
+import { TOPIC_CHOICES, type TopicChoice } from './catalog.ts';
 import type { SyncedSetting, SyncedSettings } from './synced-settings.ts';
 import { DAY_MS } from './time.ts';
 
@@ -176,9 +176,9 @@ export interface ProgressSyncRequest {
    */
   cursorId: string | null;
   /**
-   * The id of the latest reset of the account's progress (an administrator's Reset progress, decision 0402) that this
-   * phone has applied, or null when it has applied none. A release from before 0402 leaves it out: once the account
-   * has been reset, the Worker refuses such a request (409) rather than store what that phone still holds.
+   * The id of the latest request to start as new (decision 0402, staging only) that this phone has applied, or null
+   * when it has applied none. A release from before 0402 leaves it out: once the account has started as new, the
+   * Worker refuses such a request (409) rather than store what that phone still holds.
    */
   erased?: string | null;
   push: ProgressBatch[];
@@ -212,8 +212,8 @@ export interface ProgressSyncResponse {
    */
   reset?: true;
   /**
-   * An administrator reset the account's progress after the reset this phone last applied (decision 0402). Nothing was
-   * stored; the phone erases its own copy, keeps this id and starts again from 0. Never sent with `reset`.
+   * An administrator made the account start as new since this phone last looked (decision 0402, staging only). Nothing
+   * was stored; the phone empties its own copy, keeps this id and opens on the welcome. Never sent with `reset`.
    */
   erased?: string;
 }
@@ -223,7 +223,7 @@ export interface ProgressSyncResponse {
 const CARD_ID = /^[A-Za-z0-9._:-]{1,100}$/;
 const PERSONAL_ID = /^u-[A-Za-z0-9-]{1,80}$/;
 const BATCH_ID = /^[A-Za-z0-9_-]{16,64}$/;
-/** A batch's id, and the id of a reset of an account's progress (decision 0402) */
+/** A batch's id, and the id of a request to start as new (decision 0402) */
 export const isRandomId = (v: unknown): v is string => typeof v === 'string' && BATCH_ID.test(v);
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const STATUS_WORD = /^[a-z]{1,20}$/;
@@ -265,8 +265,8 @@ function parseSetting(key: unknown, value: unknown): SettingChange['value'] | un
     case 'retention':
       return num(value, 0.5, 0.99) ? value : undefined;
     case 'topics': {
-      if (!Array.isArray(value) || !value.length || value.length > TOPICS.length) return undefined;
-      const known = value.filter((t): t is Topic => TOPICS.includes(t as Topic));
+      if (!Array.isArray(value) || !value.length || value.length > TOPIC_CHOICES.length) return undefined;
+      const known = value.filter((t): t is TopicChoice => TOPIC_CHOICES.includes(t as TopicChoice));
       return known.length === value.length && new Set(known).size === known.length ? known : undefined;
     }
     default:

@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { fitText } from '@fluent/shared/fit-text';
-
   /**
    * The words of a wide button whose translation can run long. They keep one line and get smaller, down to 80% (as a
    * top bar title does), rather than wrap; only below that do they take two balanced lines (decisions 0048 and 0058).
    */
+  import { fitText } from '@fluent/shared/fit-text';
+
   let { text }: { text: string } = $props();
 </script>
 

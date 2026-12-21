@@ -3,7 +3,7 @@
 **Current scope.** The original job selection is superseded by [0178](0178-release-on-demand.md),
 [0198](0198-light-and-full.md) and [0205](0205-full-repository-security.md). See
 [0207](0207-full-before-publish.md) for publication and [0246](0246-staging-response-checks.md) and
-[0247](0247-staging-cache-checks.md) for optional staging evidence in Full.
+[0247](0247-staging-cache-checks.md) and [0432](0432-weekly-security.md) for required staging evidence and the weekly schedule.
 
 **Status.** Accepted, amended by [0054](0054-the-repository-is-public.md): the repository is public now.
 

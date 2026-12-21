@@ -1,105 +1,116 @@
 import 'fake-indexeddb/auto';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { emptyDay } from '@fluent/shared/usage';
 import { UserDb, type ReviewRecord } from '../storage/db.ts';
+import { APPEARANCE_KEY, pendingPrefsKey } from '../storage/local-prefs.ts';
 import { LEVEL_KEY } from '../study/level.ts';
-import { KEPT_META, eraseCopy } from './progress-erase.ts';
+import { addDelta, records } from '../usage/usage-store.ts';
+import { eraseCopy } from './progress-erase.ts';
 import { OUT_KEY, SEEDED_KEY, STATE_KEY } from './progress-log.ts';
 
-vi.mock('../usage/usage.ts', () => ({ usage: { count: () => undefined } }));
-const { AVATAR_PHOTO_KEY } = await import('../avatar-photo.ts');
-const { SIGN_IN_CHECKED_KEY } = await import('../sign-in/sign-in-check.ts');
-const { LAST_BACKUP_KEY, OFFERED_KEY } = await import('./backup-offer.ts');
-
-let accounts = 0;
+const STAGING = 'staging.fluent.barolab.dev';
 const AT = Date.parse('2026-12-20T09:00:00Z');
+const STORES = ['cards', 'reviews', 'personal', 'outbox', 'snapshots'] as const;
+let accounts = 0;
 
-/** Every key left in the meta store, sorted */
+const review = (cardId: string, at: number): ReviewRecord => ({
+  cardId,
+  grade: 3,
+  at,
+  day: '2026-12-20',
+  before: null,
+  early: false,
+  durationMs: 4000
+});
+
+/** Every key left in the meta store */
 async function metaKeys(db: UserDb): Promise<string[]> {
   const keys = db.tx(['meta']).objectStore('meta').getAllKeys();
   await new Promise((done) => (keys.onsuccess = done));
-  return keys.result.map(String).sort();
+  return keys.result.map(String);
 }
 
-/** A phone that studied: a rating, a card's schedule, an expression, a Progress estimate, the plan and the sync log */
-async function studied(): Promise<UserDb> {
-  const db = await UserDb.open(`progress-erase-${++accounts}`);
-  const at = AT;
-  await db.put('reviews', {
-    cardId: 'a.1',
-    grade: 3,
-    at,
-    day: '2026-12-20',
-    before: null,
-    early: false,
-    durationMs: 4000
-  } satisfies ReviewRecord);
+/** A phone in use: study, choices, an expression, what waits to be saved and what it has already been shown */
+async function used(): Promise<{ db: UserDb; account: string }> {
+  const account = `starts-as-new-${++accounts}`;
+  const db = await UserDb.open(account);
+  await db.put('reviews', review('a.1', AT));
   await db.put('cards', { id: 'b.7', hidden: true });
   await db.put('personal', { id: 'u-1', term: 'move the needle', meaning: 'make a real difference' });
-  await db.put('snapshots', { day: '2026-12-20', estimate: 120, studied: 3, at });
-  await db.setMeta('settings', { retention: 0.85, listenStarted: true, syncAt: { retention: at } });
-  await db.setMeta(AVATAR_PHOTO_KEY, 'data:image/webp;base64,AA');
-  await db.setMeta(LAST_BACKUP_KEY, at);
-  await db.setMeta(OFFERED_KEY, at);
-  await db.setMeta(SIGN_IN_CHECKED_KEY, at);
-  await db.setMeta('invitationInfo', { mode: 'members', available: 2, earned: 2 });
-  await db.setMeta('invitationShown', 2);
+  await db.put('snapshots', { day: '2026-12-20', estimate: 120, studied: 3, at: AT });
+  await db.setMeta('settings', {
+    choicesMade: true,
+    listenIntroHeard: true,
+    retention: 0.85,
+    syncAt: { retention: AT }
+  });
+  await db.setMeta('avatarPhoto', 'data:image/webp;base64,AA');
   await db.setMeta('plan', { day: '2026-12-20', cards: ['a.1'] });
   await db.setMeta(LEVEL_KEY, { band: 'b2' });
-  await db.setMeta('smartForecast', { day: '2026-12-20' });
   await db.setMeta(STATE_KEY, { cursor: 4, cursorId: 'x', erased: null });
   await db.setMeta(OUT_KEY, { batches: [] });
   await db.setMeta(SEEDED_KEY, true);
-  return db;
+  await addDelta(account, emptyDay('2026-12-20'));
+  localStorage.setItem(pendingPrefsKey(db), JSON.stringify({ choicesMade: true }));
+  localStorage.setItem(APPEARANCE_KEY, 'night');
+  localStorage.setItem(
+    'fluent.prompts',
+    JSON.stringify({
+      gestureDemoShown: true,
+      shareInvited: true,
+      installSnoozes: 3,
+      installed: true,
+      reminders: 'daily'
+    })
+  );
+  return { db, account };
 }
 
-describe('a phone erases its copy after a Reset progress (decision 0402)', () => {
-  it('keeps exactly the meta keys their modules name', () => {
-    expect([...KEPT_META].sort()).toEqual(
-      [
-        'settings',
-        AVATAR_PHOTO_KEY,
-        LAST_BACKUP_KEY,
-        OFFERED_KEY,
-        SIGN_IN_CHECKED_KEY,
-        'invitationInfo',
-        'invitationShown'
-      ].sort()
-    );
+describe('a phone whose account starts as new (decision 0402)', () => {
+  beforeEach(() => {
+    const kept = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (key: string, value: string) => void kept.set(key, value),
+      removeItem: (key: string) => void kept.delete(key)
+    });
   });
 
-  it('erases study and its bookkeeping, keeps the preferences, photo, backup dates and invitations', async () => {
-    const db = await studied();
-    expect(await eraseCopy(db, 'reset-1')).toBe(true);
-    for (const store of ['cards', 'reviews', 'personal', 'outbox', 'snapshots'] as const)
-      expect(await db.all(store), store).toEqual([]);
-    expect(await metaKeys(db)).toEqual([...KEPT_META, STATE_KEY].sort());
-    expect(await db.meta(STATE_KEY)).toEqual({ erased: 'reset-1' });
-    // Listen opens again only once there are misses to play, as for someone new
-    expect(await db.meta('settings')).toEqual({ retention: 0.85, listenStarted: false, syncAt: { retention: AT } });
-    expect(await db.meta(AVATAR_PHOTO_KEY)).toBe('data:image/webp;base64,AA');
+  it('forgets study, choices and what it has shown once, and remembers only the request', async () => {
+    const { db, account } = await used();
+    expect(await eraseCopy(db, account, 'request-1', STAGING)).toBe(true);
+    for (const store of STORES) expect(await db.all(store), store).toEqual([]);
+    expect(await metaKeys(db)).toEqual([STATE_KEY]);
+    expect(await db.meta(STATE_KEY)).toEqual({ erased: 'request-1' });
+    expect(await records(account)).toEqual([]);
+    expect(localStorage.getItem(pendingPrefsKey(db))).toBeNull();
+    expect(localStorage.getItem(APPEARANCE_KEY)).toBeNull();
+    // The hand, the note and the invitation show again; that Fluent is installed and reminds is still true
+    expect(JSON.parse(localStorage.getItem('fluent.prompts')!)).toMatchObject({
+      gestureDemoShown: false,
+      shareInvited: false,
+      installSnoozes: 0,
+      installed: true,
+      reminders: 'daily'
+    });
   });
 
-  it('erases once for each reset, and tells when there was nothing to erase', async () => {
-    const db = await studied();
-    expect(await eraseCopy(db, 'reset-1')).toBe(true);
-    await db.put('reviews', {
-      cardId: 'c:3',
-      grade: 4,
-      at: Date.parse('2026-12-20T10:00:00Z'),
-      day: '2026-12-20',
-      before: null,
-      early: false,
-      durationMs: 3000
-    } satisfies ReviewRecord);
-    // The same reset again leaves what was studied after it
-    expect(await eraseCopy(db, 'reset-1')).toBe(false);
+  it('empties the copy once for each request, so what is studied after it stays', async () => {
+    const { db, account } = await used();
+    expect(await eraseCopy(db, account, 'request-1', STAGING)).toBe(true);
+    await db.put('reviews', review('c:3', AT + 1000));
+    expect(await eraseCopy(db, account, 'request-1', STAGING)).toBe(false);
     expect(await db.all('reviews')).toHaveLength(1);
-    // A new reset erases it
-    expect(await eraseCopy(db, 'reset-2')).toBe(true);
+    expect(await eraseCopy(db, account, 'request-2', STAGING)).toBe(true);
     expect(await db.all('reviews')).toEqual([]);
-    // A phone with nothing on it erases nothing the learner would miss
-    const empty = await UserDb.open(`progress-erase-${++accounts}`);
-    expect(await eraseCopy(empty, 'reset-2')).toBe(false);
-    expect(await empty.meta(STATE_KEY)).toEqual({ erased: 'reset-2' });
+  });
+
+  it('never empties a phone in production, whatever the server answers', async () => {
+    const { db, account } = await used();
+    for (const host of ['fluent.barolab.dev', 'fluent.jfbaro.workers.dev'])
+      await expect(eraseCopy(db, account, 'request-1', host), host).rejects.toThrow('staging only');
+    expect(await db.all('reviews')).toHaveLength(1);
+    expect(await db.meta('settings')).toMatchObject({ choicesMade: true });
+    expect(localStorage.getItem(APPEARANCE_KEY)).toBe('night');
   });
 });

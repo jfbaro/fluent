@@ -26,7 +26,8 @@ export interface PublicationRow {
   note: string | null;
 }
 
-export const OBJECT_KEY = /^(assets|content|releases|audio|html)\/[A-Za-z0-9][A-Za-z0-9._-]{0,180}$/;
+/** A published object: maps/ holds private source maps that only Admin reads (decision 0484) */
+export const OBJECT_KEY = /^(assets|content|releases|audio|html|maps)\/[A-Za-z0-9][A-Za-z0-9._-]{0,180}$/;
 let cached: { at: number; row: PublicationRow | null } | null = null;
 
 export async function currentPublication(env: Env, fresh = false): Promise<PublicationRow | null> {

@@ -49,6 +49,18 @@ export function notModified(request: Request, etag: string): boolean {
   return tags.some((tag) => tag === '*' || opaque(tag) === opaque(etag));
 }
 
+/**
+ * Lets `work` finish after the answer has gone where the runtime allows it (`waitUntil`); its failure never reaches
+ * the person. Counters, alerts and edge copies are kept this way, off the request's own path.
+ */
+export function afterAnswer(
+  ctx: Partial<Pick<ExecutionContext, 'waitUntil'>> | undefined,
+  work: Promise<unknown>
+): void {
+  const quiet = work.catch(() => undefined);
+  ctx?.waitUntil?.(quiet);
+}
+
 export function json(data: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return jsonText(JSON.stringify(data), status, headers);
 }
