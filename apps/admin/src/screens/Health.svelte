@@ -241,7 +241,7 @@
             {#if run.overdue}<strong>{issues.late}</strong>{/if}
           </summary>
           {issues.usage}
-          {formatCount(usage_days)} · {issues.title}
+          {formatCount(usage_days)} · {issues.records}
           {formatCount(issue_attempts)} ·
           {issues.sessions}
           {formatCount(sessions)} · {issues.faultReports}
@@ -254,6 +254,16 @@
       </div>
     {/if}
     {#if report.days > 30}<div class="meta">{issues.recent}</div>{/if}
+    {#if report.reports}
+      <Panel title={issues.reports} note={report.reports.length ? issues.reportsNote : issues.empty}>
+        {#each report.reports as item (item)}
+          <details class="message">
+            <summary>{wrappingDate(item.at)} · <bdi>{item.email}</bdi></summary>
+            <p dir="auto">{item.message}</p>
+          </details>
+        {/each}
+      </Panel>
+    {/if}
     {#if report.attempts?.length}
       <Panel title={issues.title} note={issues.note}>
         <ScrollTable label={issues.title} class="records">
@@ -310,7 +320,7 @@
       </Panel>
     {/if}
     {#if !report.releases.length}
-      <Panel title="No reports yet">
+      <Panel title="No usage statistics yet">
         <p class="note">
           Phones send their days about once a day, and a day with a fault within the hour. Learners who switched usage
           statistics off in Settings › Account & data never appear here.
@@ -435,6 +445,19 @@
 {/if}
 
 <style>
+  .message {
+    overflow-wrap: anywhere;
+  }
+  .message summary {
+    min-height: var(--tap);
+    padding: 12px 0;
+    cursor: pointer;
+    border-top: 1px solid var(--line);
+  }
+  .message p {
+    margin: 0 0 16px;
+    white-space: pre-wrap;
+  }
   code {
     font-size: var(--fs-footnote);
   }

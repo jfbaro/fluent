@@ -10,7 +10,7 @@
   import { ApiFailure } from '../lib/api.ts';
   import { app } from '../lib/app.svelte.ts';
   import { t, formatMoment } from '../lib/i18n/i18n.svelte.ts';
-  import { aboveKeyboard } from '../lib/sign-in/sign-in-keyboard.ts';
+  import { aboveKeyboard } from '../lib/above-keyboard.ts';
   import { router } from '../lib/router.svelte.ts';
   import { RESEND_AFTER_S, resendLabel, signInError } from '../lib/sign-in/sign-in.ts';
   import { CODE_LENGTH, codeFrom } from '../lib/sign-in/sign-in-code.ts';

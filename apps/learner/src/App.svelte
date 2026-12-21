@@ -292,11 +292,12 @@
       />{:catch}{@render couldNotOpen()}{/await}
   {:else if r.name === 'settings-listen'}{#await listenScreens() then m}<m.ListenSettings
       />{:catch}{@render couldNotOpen()}{/await}
-  {:else if tabOf(r) === '/settings'}
+  {:else if tabOf(r) === '/settings' || r.name === 'report-issue'}
     {#await settingsPages() then m}
       {#if r.name === 'settings'}<m.Settings />
       {:else if r.name === 'account'}<m.Account />
       {:else if r.name === 'about'}<m.About />
+      {:else if r.name === 'report-issue'}<m.ReportIssue />
       {:else if r.name === 'invitations'}<m.Invitations />
       {:else if r.name === 'downloads'}<m.Downloads />
       {:else if r.name === 'pronunciation'}<m.Pronunciation />

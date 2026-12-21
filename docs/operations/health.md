@@ -115,10 +115,18 @@ watcher cannot write to Health during an outage. See
 [delivery and watcher setup](deploy.md#owner-alerts-0242).
 A successful release check and successful alert delivery are separate results.
 
+## Issue reports
+
+Open an entry in Issue reports to read the message and see the account email
+and UTC delivery time. Health shows up to 100 messages in the chosen period,
+newest first. Only Send report sends text. A lost receipt can be retried
+without duplicating the report. Reports expire after three calendar months
+or with the account ([0462](../decisions/0462-private-issue-reports.md)).
+
 ## Issue report attempts
 
-A tap tries to open the public GitHub form. The local retry key counts it once,
-even if the form never opens. With sharing on, the account, time, release,
+Opening the editor counts once even if the person cancels. With sharing on,
+this also asks for an immediate usage upload. The account, time, release,
 language, platform, install and browser details can accompany the tap.
 Diagnostics can add up to five recent fault groups. With sharing off the
 request carries just a random key. No issue text or study data is included.

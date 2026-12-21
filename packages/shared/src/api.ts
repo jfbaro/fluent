@@ -403,11 +403,20 @@ export interface IssueAttempt {
   total: number;
 }
 
+/** The message a learner explicitly sent, separate from usage and the tap that opened the form. */
+export const ISSUE_MESSAGE_LIMIT = 1600;
+export interface IssueReport {
+  at: number;
+  email: string;
+  message: string;
+}
+
 /** GET /api/v1/admin/health: how releases run on learners' phones (decision 0116) */
 export interface HealthReport {
   alerts?: import('./alerts.ts').AlertReport;
   cleanup?: { finishedAt: number | null; deleted: Record<string, number>; overdue: boolean };
   attempts: IssueAttempt[];
+  reports: IssueReport[];
   days: number;
   /** First day included, YYYY-MM-DD */
   from: string;
