@@ -104,11 +104,16 @@ export function releaseVelocity(samples: readonly PointerSample[], release: Poin
   return axis === 'x' ? (release.x - first.x) / dt : (release.y - first.y) / dt;
 }
 
+/** A diagonal can leave tap range before it has a direction (0464). */
+export function outsideTap(x: number, y: number): boolean {
+  return Math.hypot(x, y) >= AXIS_SLOP;
+}
+
 /** The axis a drag of (x, y) locks to, or null while it is still too short or too diagonal to say */
 export function axisOf(x: number, y: number): 'x' | 'y' | null {
   const ax = Math.abs(x);
   const ay = Math.abs(y);
-  if (Math.hypot(x, y) < AXIS_SLOP) return null;
+  if (!outsideTap(x, y)) return null;
   if (ax > ay * AXIS_LEAD) return 'x';
   if (ay > ax * AXIS_LEAD) return 'y';
   if (Math.hypot(x, y) < AXIS_FORCE) return null;
@@ -143,6 +148,7 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
   let opts = options;
   let pointerId: number | null = null;
   let onControl = false;
+  let cancelledTap = false;
   let startX = 0;
   let startY = 0;
   let downAt = 0;
@@ -294,12 +300,14 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
   }
 
   function onDown(e: PointerEvent): void {
-    if (busy || pointerId !== null || !e.isPrimary || e.button !== 0 || !opts.active()) return;
+    if (!e.isPrimary) return onBlur();
+    if (pointerId !== null || e.button !== 0) return;
+    cancelledTap = false;
+    if (busy || !opts.active()) return;
     const target = e.target as HTMLElement;
-    // The recording spans the card. A tap plays it, a drag transfers capture to the card (0323).
-    const control = target.closest('button, a, input, textarea, select, [data-no-swipe]');
-    if (control && !control.hasAttribute('data-swipe')) return;
-    onControl = !!control;
+    if (target.closest('a, input, textarea, select, [data-no-swipe]')) return;
+    // Every card button keeps its native click until the finger moves (0464).
+    onControl = !!target.closest('button');
     const touch = e.pointerType === 'touch';
     pointerId = rail && touch && opts.verticalAllowed() && opts.turn.slideMode() === 'slide' ? PAN : e.pointerId;
     if (touch && pointerId !== PAN) node.addEventListener('touchmove', guardReading, { passive: false });
@@ -324,6 +332,7 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
     const y = e.clientY - startY;
     if (!dragging) {
       const locked = axisOf(x, y);
+      if (locked || outsideTap(x, y)) cancelledTap = true;
       if (!locked) return;
       if (locked === 'y' && !opts.verticalAllowed()) {
         // While the text scrolls, up and down are the text's.
@@ -365,7 +374,8 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
     if (!dragging) {
-      if (!onControl && lifted && t - downAt < TAP_MS && !locked(t) && opts.active()) opts.tap?.();
+      if (!lifted || outsideTap(e.clientX - startX, e.clientY - startY)) cancelledTap = true;
+      if (!cancelledTap && !onControl && t - downAt < TAP_MS && !locked(t) && opts.active()) opts.tap?.();
       return;
     }
     if (lifted) travel = axis === 'x' ? e.clientX - startX : e.clientY - startY;
@@ -399,6 +409,7 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
 
   /** The window lost focus mid-drag (a call, the app switcher): the card goes back to rest */
   function onBlur(): void {
+    if (pointerId !== null) cancelledTap = true;
     if (!dragging) {
       clearContact();
       return;
@@ -406,6 +417,15 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
     abandon();
   }
 
+  // A browser may still click the starting button after a return or a cancelled touch.
+  // A new press starts fresh. Keyboard and assistive clicks have no click count.
+  function onClick(e: MouseEvent): void {
+    if (!cancelledTap || !e.detail) return;
+    e.preventDefault();
+    e.stopPropagation();
+  }
+
+  node.addEventListener('click', onClick, true);
   node.addEventListener('pointerdown', onDown);
   node.addEventListener('pointermove', onMove, { passive: false });
   node.addEventListener('pointerup', onUp);
@@ -421,6 +441,7 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
       opts = next;
     },
     destroy() {
+      node.removeEventListener('click', onClick, true);
       node.removeEventListener('pointerdown', onDown);
       node.removeEventListener('pointermove', onMove);
       node.removeEventListener('pointerup', onUp);

@@ -163,8 +163,9 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
   iPhone (iOS 18 or later) a light haptic tick marks the point where releasing acts.
 - No Coin animations switch (decisions 0100 and 0127). Reduce Motion fades every motion of the card where it is.
   Only transform and opacity move.
-- A drag that starts on the meaning or the example moves the card too; while the text scrolls, a drag up or down
-  scrolls it.
+- A drag can start anywhere on either face, including Play, Translate, Usage and the four action buttons.
+  A button acts on release if the finger stayed within tap range. Moving away and back cancels the tap.
+  When the text needs to scroll, vertical drags still scroll it ([0464](../decisions/0464-drag-from-card-buttons.md)).
 - **Hints.** The gesture demonstration (see First open) takes the place of the one-line hints. A learner who
   used the four swipes from before 0030 sees a short note about the ratings once.
 - **Swipe layout.** Settings › Study › Swipe guide explains the four swipes and lets the learner choose the action of each:
@@ -322,7 +323,12 @@ automatically) and Listen (time to think, speed, guidance, order of the missed e
 on Listen's screen, [0144](../decisions/0144-listen-shows-its-choices-on-first-use-only.md)). **This phone**:
 Appearance & language (Automatic, Day, Night; device language, English, Português, Español, Français), Reminders (Off,
 After a day without studying, Every week), Offline downloads (cards and pronunciations, with Listen recordings separate) and Add to Home
-Screen while in a browser tab. **About**: Report an issue, which explains that reports are public, opens GitHub and records the attempt in Admin › Health. With usage sharing off only an anonymous count is sent ([0150](../decisions/0150-issue-attempts.md)). Share Fluent opens the
+Screen while in a browser tab. **About** includes Report an issue. Open a private editor in Fluent.
+Count the tap separately, even if the writer cancels. With sharing off the tap is anonymous.
+With sharing on, send pending statistics and the permitted technical details immediately.
+Send report shares only the message and account identity with Admin › Health. Explain who can read it,
+retain the text through connection failures and ask before discarding it
+([0462](../decisions/0462-private-issue-reports.md)). Share Fluent opens the
 phone's share sheet ([0044](../decisions/0044-share-fluent.md)). By invitation replaces Share Fluent with
 [Invite](invitations.md). About Fluent shows version, check for updates and storage
 protection. Account & data groups progress saved to the account, the backup file,
@@ -392,12 +398,17 @@ Copy key button and QR code
   locks the profile without deleting it.
 - **Usage statistics** ([0011](../decisions/0011-usage-statistics.md),
   [0064](../decisions/0064-more-usage-statistics-and-listen-counts.md)): daily counts of sessions, ratings,
-  gestures, audio, screens, choices changed in Settings, how far the day's plan got, Listen use, speed, tap response
-  and error counts, stored on the phone while offline and uploaded about once every 24 hours. Never which card, card text, notes or answers. Settings › Account & data switches them off.
+  gestures, audio, screens, moves between screens, taps on named controls and where the app was put away
+  ([0483](../decisions/0483-hot-spots.md)), choices changed in Settings, how far the day's plan got, Listen use, speed, tap response
+  and error counts, stored on the phone while offline and uploaded about once a day, at a moment drawn in the session (decision 0480). Never which card, card text, notes or answers. Settings › Account & data switches them off.
   The phone keeps 90 days for its local profile. Days marked local only stay private even
   after sharing resumes. The upload and named reporting window is 30 days. Scheduled cleanup
   closes days older than 31 days before removing the raw rows.
-  Anonymous totals last 13 months. Attempts to report an issue expire after three calendar months (0236).
+  Anonymous totals last 13 months. Issue reports and attempts expire after three calendar months (0236).
+- **Fault reports** ([0481](../decisions/0481-fault-reports.md)): while sharing and the owner's fault details are on,
+  the first of each fault of a day goes at once with the places in Fluent's own scripts its stack names, its message
+  with anything that could be the learner's words taken out, and the last 20 counters added before it. Admin › Health
+  shows the newest 20 of a fault with the account; cleanup deletes them after 7 days, and Clean up now runs it at once.
 
 ## Link previews ([0211](../decisions/0211-share-fluent.md))
 
@@ -424,8 +435,8 @@ does not confirm, warn that the account may still be open and offer
 Sign out again ([0460](../decisions/0460-admin-session-checks.md)).
 
 Invitations (individual codes, groups, sharing and seat management), Health (release reports,
-issue attempts and fault details), Overview (sign-up mode, daily cap, optional pace, High load, sign-in activity and Ko-fi tips), Usage (with who comes back by
-sign-up week and who stopped, decision 0066), People (search, joined this week,
+private reports, issue attempts, fault details with examples, and Clean up now), Overview (sign-up mode, daily cap, optional pace, High load, sign-in activity and Ko-fi tips), Usage (with who comes back by
+sign-up week and who stopped, decision 0066), People (search, joined this week, each person's last 7 days as counts and fault reports,
 block and unblock, invite, roles, sign-in codes in relay mode), Submissions (accept or reject),
 Catalog (read-only, with audio coverage) and Releases (history and rollback).
 

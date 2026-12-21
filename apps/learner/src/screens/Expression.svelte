@@ -119,7 +119,7 @@
       </button>
     {/snippet}
     {#snippet right()}
-      {#if c}<button class="icon-btn" aria-label={t('moreActions')} onclick={() => (menuOpen = true)}>
+      {#if c}<button class="icon-btn" data-usage="more" aria-label={t('moreActions')} onclick={() => (menuOpen = true)}>
           <Icon name="more" size={26} />
         </button>{/if}
     {/snippet}
@@ -204,13 +204,17 @@
         </button>
       </li>
     {:else}
-      <li><button class="row" onclick={hide}><Icon name="eye-off" />{t('hideFromStudy')}</button></li>
+      <li><button class="row" data-usage="hide" onclick={hide}><Icon name="eye-off" />{t('hideFromStudy')}</button></li>
     {/if}
     {#if c?.personal}
       <li>
-        <button class="row" onclick={edit}><Icon name="pencil" />{t('editExpression')}</button>
+        <button class="row" data-usage="edit" onclick={edit}><Icon name="pencil" />{t('editExpression')}</button>
       </li>
-      <li><button class="row danger" onclick={askDelete}><Icon name="trash" />{t('deleteExpression')}</button></li>
+      <li>
+        <button class="row danger" data-usage="delete" onclick={askDelete}>
+          <Icon name="trash" />{t('deleteExpression')}
+        </button>
+      </li>
     {/if}
   </ul>
 </Sheet>

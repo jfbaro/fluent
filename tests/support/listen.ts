@@ -228,6 +228,7 @@ export async function failingRecordings(page: Page): Promise<(n: number, how?: R
 
 /** WebKit can ask for the first byte past a WAV. Only account for that probe if the same file plays (0258). */
 export function watchWavEnd(page: Page, browser: string) {
+  let accounted = false;
   const lengths = new Map<string, number>();
   const probes = new Set<string>();
   if (browser === 'webkit') {
@@ -244,13 +245,16 @@ export function watchWavEnd(page: Page, browser: string) {
     });
   }
   return async (errors: string[]) => {
-    if (!errors.length || !probes.size) return;
+    if (accounted || !errors.length || !probes.size) return;
     const playing = await page.evaluate(() => {
       const audio = (window as unknown as { fluentAudio?: HTMLMediaElement }).fluentAudio;
       return audio && !audio.paused && !audio.error && audio.currentTime > 0 ? audio.currentSrc : '';
     });
     if (!probes.has(playing)) return;
     const index = errors.indexOf(`Failed to load resource (${playing})`);
-    if (index !== -1) errors.splice(index, 1);
+    if (index !== -1) {
+      errors.splice(index, 1);
+      accounted = true;
+    }
   };
 }

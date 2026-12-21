@@ -52,7 +52,7 @@ the [platform register](../quality/platform-optimisations.md). A module's first 
 | `mail/` | The mail queue, its sealed envelopes, Resend and the email templates |
 | `learner-store/` | The per-account SQLite Durable Object, its client and its sessions |
 | `progress/` | Progress sync, the checkpoint and the move from D1 |
-| `usage/` | Usage statistics, daily totals, Admin counts, Health, issue attempts, return rates |
+| `usage/` | Usage statistics, issue reports, daily totals, Admin counts, Health, issue attempts, return rates |
 | `operations/` | Alerts, the daily cleanup, the ten-minute maintenance run, High load mode, the audit trail |
 | `reminders/` | Study reminders and Web Push |
 
@@ -65,7 +65,7 @@ not send private progress to Admin, the editor, usage reports or Analytics Engin
 | Store | Holds | Never holds |
 | --- | --- | --- |
 | Worker Static Assets `ASSETS` | Stable `/sw.js`, Admin including `/admin/alerts.js` and supporting static files | Private account data |
-| R2 `OBJECTS` (`fluent-objects`) | Immutable HTML templates, release manifests, code, text shards and clips with digest metadata | Personal data |
+| R2 `OBJECTS` (`fluent-objects`) | Immutable HTML templates, release manifests, code, text shards and clips with digest metadata; private source maps under `maps/` that only Admin reads (0484) | Personal data |
 | Workers Cache | Eligible public assets, content and release manifests; the learner page per variant until a publication purges it (0306) | API responses, recordings and `/sw.js` |
 | Cache API `fluent-audio-v1` | Whole recordings after authorisation. Every access first checks the pass or session. | Session cookies |
 | D1 `DB` (`fluent-core`) | Accounts, roles, legacy sessions, code challenges, encrypted pending mail, permits, limits, invitations, visits, settings, push endpoints, alerts, Ko-fi tips, submissions, publications and audit. Frozen progress stays at least 30 days after verified transfer. | Supporter emails or a copy of new private saves |
@@ -241,8 +241,11 @@ flowchart LR
 
 ```text
 Settings › Report an issue ──localStorage──> POST /api/v1/issue-attempts ──> D1 issue_attempts ──> Admin › Health (0150)
+                       Send report ──────> POST /api/v1/issue-reports ───> D1 issue_attempts ──> Admin › Health (0462)
+first of each fault a day ──fault-reports.ts, localStorage──> POST /api/v1/fault-reports ──> D1 fault_reports, 7 days
+                           (stack places, cleaned message, last 20 counters) ──> Admin › Health › Examples (0481)
 
-screens, study, audio, swipe, error categories ──count()──> usage.ts (no messages or stacks)
+screens, study, audio, swipe, error categories ──count()──> usage.ts (no messages or stacks in the day)
 crashes, failed launches, saves, audio, worker ──fault()──┘ (kind, one-word name, place in Fluent's own code, release)
                                              │ every 2 s, or localStorage when the page hides
                                              ▼
@@ -341,7 +344,7 @@ The job runs separately from the repository scans and has no deployment permissi
 | `admin.spec.ts` | Console sign-in, owner alert switch and notification worker, sign-up controls, High load mode and daily cap, people (block, invite, roles), catalog, releases |
 | `support.spec.ts` | Ko-fi webhook checks and privacy, the Support card, the Support line and its note in Settings |
 | `invitations.spec.ts` | Join by link or code, show and share saved codes offline, manage grants and seats in Admin |
-| `share.spec.ts` | Settings › About: Share Fluent and its copy fallback, Report an issue on GitHub; the one-time invitation after a strong day |
+| `share.spec.ts` | Settings › About: Share Fluent and its copy fallback, a private issue report in Fluent and retry after losing its receipt; the one-time invitation after a strong day |
 | `accessibility.spec.ts` | axe-core WCAG 2.2 A and AA on every screen, sheet and guide, Day, Night and 320 pt, and the admin console |
 | `layout.spec.ts` | No sideways overflow on any screen at 320 pt, text growth and reflow at 200% and 300% |
 | `link-preview.spec.ts` | Preview languages, cache validation, absolute addresses, localized images, `robots.txt`, and phones never downloading the image |

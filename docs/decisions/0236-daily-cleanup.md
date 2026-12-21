@@ -1,6 +1,7 @@
 # 0236 Close each usage day once
 
-**Accepted.** Implements 0140 and amends 0011, 0066 and 0150. The phone and
+**Accepted.** Implements 0140 and amends 0011, 0066 and 0150. Amended by [0481](0481-fault-reports.md): fault
+reports go after 7 days, and Clean up now in Admin › Health runs the cleanup at once. The phone and
 Worker accept usage up to 30 UTC days old. Keep the extra day in section 12 to
 let the last upload finish. Exports and identifiable views stop at 30 days.
 Delete raw rows older than 31 days only after writing the anonymous total.

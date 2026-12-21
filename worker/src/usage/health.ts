@@ -25,6 +25,7 @@ import { cleanupStatus } from '../operations/cleanup.ts';
 import type { CountGroup } from './admin-analytics.ts';
 import type { PastFault } from './usage-totals.ts';
 import { recentAttempts } from './issue-attempts.ts';
+import { recentReports } from './issue-reports.ts';
 import { diagnosticsOn, periodOf } from './usage.ts';
 import { USAGE_KEEP_UNSENT_DAYS } from '@fluent/shared/usage';
 
@@ -92,7 +93,7 @@ type Fault = Omit<HealthFault, 'generations' | 'platforms'> & {
 export function healthFromCounts(
   groups: CountGroup[],
   older: PastFault[] = []
-): Omit<HealthReport, 'days' | 'from' | 'diagnostics' | 'attempts'> {
+): Omit<HealthReport, 'days' | 'from' | 'diagnostics' | 'attempts' | 'reports'> {
   const releases = new Map<number, Tally>();
   const platforms = new Map<string, Tally>();
   const faults = new Map<string, Fault>();
@@ -204,10 +205,11 @@ async function healthCounts(env: Env, from: string) {
 
 export async function healthReport(env: Env, url: URL, admin?: User): Promise<Response> {
   const { days, from } = periodOf(url);
-  const [{ groups, older }, diagnostics, attempts, cleanup, alerts] = await Promise.all([
+  const [{ groups, older }, diagnostics, attempts, reports, cleanup, alerts] = await Promise.all([
     healthCounts(env, from),
     diagnosticsOn(env),
     recentAttempts(env, from),
+    recentReports(env, from),
     cleanupStatus(env),
     admin ? alertReport(env, admin) : undefined
   ]);
@@ -216,6 +218,7 @@ export async function healthReport(env: Env, url: URL, admin?: User): Promise<Re
     from,
     diagnostics,
     attempts,
+    reports,
     cleanup,
     alerts,
     ...healthFromCounts(groups, older)

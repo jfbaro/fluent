@@ -132,17 +132,25 @@ flowchart TB
   Upload[Each usage report] -->|Signed change| Groups[(One Health group a day)]
   Groups --> Health
   Alarm[Per-account alarm] --> End[Expire old sessions in LearnerStore]
-  Phone[Report an issue] --> Form[Public GitHub form]
+  Phone[Report an issue] --> Form[Private editor]
+  Form -->|Send report with account| Attempts
   Phone --> Tap[Local retry key per tap]
   Tap -->|Anonymous if sharing is off| Attempts[(D1 issue_attempts)]
-  Attempts -->|Latest 100 in period| Health
+  Attempts -->|Latest 100 of each kind| Health
   Clean -->|Expire after three calendar months| Attempts
+  Fault[First of each fault a day] -->|Cleaned on the phone| Reports[(D1 fault_reports)]
+  Reports -->|Newest 20 of a fault| Health
+  Maps[(R2 maps/, private source maps)] -->|One script's map, decoded in Admin| Health
+  Reports -->|One person's last 7 days| People[Admin People]
+  Clean -->|Expire after 7 days| Reports
+  Button[Clean up now in Health] --> Clean
 ```
 
 The maintenance order is in [maintenance.ts](../../worker/src/operations/maintenance.ts).
 Snapshots and alerts also run outside the daily cleanup window. Health warns
 after 48 hours without completion. An [issue attempt](../decisions/0150-issue-attempts.md)
-measures opening the form. Only GitHub knows whether a report was filed.
+measures opening the form. The [private message](../decisions/0462-private-issue-reports.md) requires a separate tap on Send report.
+A [fault report](../decisions/0481-fault-reports.md) keeps a fault's stack places, cleaned message and last actions.
 
 ### Release checks and publication
 
@@ -488,15 +496,19 @@ flowchart LR
   Worker -.-> Rollout[Stable and candidate channels]
   Rollout -.-> Installs[Selected installations]
   Rehearsal[Launch rehearsal] -.-> Staging[Live staging capacity and email delivery]
+  Worker -.->|Usage upload, answered at once| UsageQueue[Usage queue]
+  UsageQueue -.->|Batches of 100, counts added first| D1Totals[(D1 Admin totals)]
+  UsageQueue -.->|Raw days, 30 days| Stores[(Each learner's store)]
   classDef planned stroke-dasharray: 6 4
-  class Retry,Reports,Rollout,Staging planned
+  class Retry,Reports,Rollout,Staging,UsageQueue planned
 ```
 
 | Planned change | Source and status |
 | --- | --- |
 | Staged rollout | [0018](../decisions/0018-staged-rollout.md) defers a second channel until weekly active installs pass 1,000. Separate from deployment to staging. |
 | Shared retry policy | [Scale, section 10](../operations/scale.md#103-recommended-rules) proposes a common pause after repeated failures. Each uploader has its own policy today. |
-| More detailed issue reports | Proposed in [Scale, section 11](../operations/scale.md#111-report-an-issue). Only the tap is recorded today under [0150](../decisions/0150-issue-attempts.md). |
+| More detailed issue reports | [Scale, section 11](../operations/scale.md#111-report-an-issue) proposed an action history. Only the tap (0150) and an explicit message (0462) are recorded here. |
+| Usage through a queue | [0480](../decisions/0480-spread-usage-uploads.md): past about 50,000 daily learners, or half of D1's time or space, uploads go through a Cloudflare Queue written in batches, and each person's raw days move to their own learner store. Today phones spread their uploads in the session and a busy site answers 503 with Retry-After. |
 | Launch rehearsal on staging | Section 14.7 of [Scale](../operations/scale.md). The local test measures the Worker and its stores. Live edge, provider and quota behaviour remain unverified. |
 
 ## Keeping the diagrams current

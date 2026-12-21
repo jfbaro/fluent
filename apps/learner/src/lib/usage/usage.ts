@@ -5,8 +5,8 @@
  * into the local store within two seconds. When the app goes to the background or the page unloads,
  * pending changes are written synchronously to localStorage instead, because an IndexedDB transaction
  * started during unload can be aborted; the next start or return to the foreground moves them into the
- * store. Days are uploaded about once every 24 hours. Without a connection the app keeps collecting; the store holds the days until
- * an upload succeeds. Collection never stops: switching Share usage statistics off in Account & data only stops
+ * store. Days are uploaded about once every 24 hours, at a moment drawn in the session (decision 0480). Without a
+ * connection the app keeps collecting; the store holds the days until an upload succeeds. Collection never stops: switching Share usage statistics off in Account & data only stops
  * uploads, and what is recorded while it is off stays on the phone for good (usage-store.ts, localOnly).
  *
  * Faults (decision 0116) carry an error's name and where it happened in Fluent's own code, never its text. One met
@@ -20,6 +20,8 @@ import {
   addFault,
   addTiming,
   COUNTED_CHOICES,
+  FAULT_REPORT_TRAIL,
+  FAULT_REPORTS_KEY,
   daypart,
   emptyDay,
   mergeDay,
@@ -54,6 +56,7 @@ import {
   getKv,
   keepLocal,
   setActiveAccount,
+  holdUpload,
   setKv,
   takeUnclaimed,
   uploadIfDue,
@@ -138,6 +141,12 @@ class UsageCollector {
   private kept = new Set<string>();
   /** An upload asked for soon after a fault */
   private faultTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The day's upload, waiting for the moment drawn in this session (decision 0480) */
+  private spreadTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The last counters added and when, for a fault's report (decision 0481) */
+  private trail: [number, string][] = [];
+  /** The screen open now, for hot spots (decision 0483); 'listen' while Listen is */
+  private here = '';
 
   constructor() {
     settings.onChange((key) => this.choiceChanged(key));
@@ -165,6 +174,7 @@ class UsageCollector {
     if (on) {
       this.recordTap(this.interactions.finish());
       this.saveSessionSpan(now);
+      this.moveTo('listen');
       this.quietSince = now;
       this.listen('opened');
     } else {
@@ -213,11 +223,41 @@ class UsageCollector {
       if (!this.kept.has(key)) {
         this.kept.add(key);
         this.stash();
+        if (this.sharing) this.report(fault, err);
       }
       this.faultToSend();
     } catch {
       /* recording a fault must never become one */
     }
+  }
+
+  /**
+   * Keeps the report of a fault met for the first time on this page (decision 0481): its stack's places, its cleaned
+   * message and the last actions. The module that builds and sends reports loads only when a fault happens.
+   */
+  private report(fault: Omit<UsageFault, 'count'>, err: unknown): void {
+    const accountId = this.accountId!;
+    const at = Date.now();
+    const trail = this.trail.map(([t, name]): [number, string] => [Math.round((at - t) / 1000), name]);
+    void import('./fault-reports.ts')
+      .then((m) => m.keepReport(accountId, fault, err, trail, at))
+      .catch(() => undefined);
+  }
+
+  /** Sends the waiting fault reports, or drops them once sharing or fault details are off (decision 0481) */
+  private sendReports(): void {
+    const accountId = this.accountId;
+    if (!accountId || !readLocal(FAULT_REPORTS_KEY)) return;
+    const allowed = this.sharing && settings.prefs.shareUsage && this.diagnostics;
+    const context = {
+      release: releaseName('·') ?? undefined,
+      platform: platform(),
+      standalone: standalone(),
+      interfaceLanguage: settings.prefs.interface
+    };
+    void import('./fault-reports.ts')
+      .then((m) => (allowed ? void m.sendReports(accountId, context) : m.dropReports()))
+      .catch(() => undefined);
   }
 
   /** The release this page runs: the one loaded, else the one its page names */
@@ -255,6 +295,7 @@ class UsageCollector {
     document.addEventListener('visibilitychange', this.onVisibility);
     addEventListener('pagehide', this.onPageHide);
     addEventListener('online', this.onOnline);
+    addEventListener('click', this.onTap, { capture: true, passive: true });
     for (const type of ['pointerdown', 'keydown', 'wheel', 'scroll'] as const)
       addEventListener(type, this.onInput, { capture: true, passive: true });
     this.hourly = setInterval(() => void this.upload(), HOUR_MS);
@@ -271,6 +312,8 @@ class UsageCollector {
     document.removeEventListener('visibilitychange', this.onVisibility);
     removeEventListener('pagehide', this.onPageHide);
     removeEventListener('online', this.onOnline);
+    removeEventListener('click', this.onTap, { capture: true });
+    this.here = '';
     for (const type of ['pointerdown', 'keydown', 'wheel', 'scroll'] as const)
       removeEventListener(type, this.onInput, { capture: true });
     if (this.hourly) clearInterval(this.hourly);
@@ -282,6 +325,8 @@ class UsageCollector {
     this.interactions = new Interactions();
     if (this.faultTimer) clearTimeout(this.faultTimer);
     this.faultTimer = null;
+    if (this.spreadTimer) clearTimeout(this.spreadTimer);
+    this.spreadTimer = null;
     this.accountId = null;
     this.sharing = false;
     this.delta = null;
@@ -301,13 +346,14 @@ class UsageCollector {
     this.sharing = on;
     if (!on) {
       this.retryAttempts();
+      this.sendReports();
       await keepLocal(id).catch(() => undefined);
     }
     await setActiveAccount(on ? id : null).catch(() => undefined);
     if (on) void this.upload();
   }
 
-  /** Keep the GitHub link synchronous. A report is an attempt, even if the form never opens. */
+  /** Count the tap once, even if the learner closes the editor without sending a message. */
   async reportAttempt(language: string): Promise<void> {
     this.count('report.opened');
     const account = this.accountId;
@@ -323,8 +369,15 @@ class UsageCollector {
       await this.recover();
       await this.flush();
       await attachFaults(id, account).catch(() => undefined);
+      // The day's fault reports go again with the report, so the server keeps them whatever else it holds (0481)
+      if (readLocal(FAULT_REPORTS_KEY))
+        await import('./fault-reports.ts').then((m) => m.markReported(account)).catch(() => undefined);
     }
+    // Send the tap now. An upload already in flight may have read the counters before this tap.
     this.retryAttempts();
+    this.sendReports();
+    if (sharing && this.uploading) await this.uploading;
+    if (sharing && this.accountId === account && this.sharing && settings.prefs.shareUsage) await this.upload(true);
   }
 
   private retryAttempts(): void {
@@ -357,8 +410,10 @@ class UsageCollector {
   }
 
   count(name: string, n = 1): void {
-    if (this.recording) addCount(this.today(), name, n);
-    else if (!this.accountId && name.startsWith('install.')) this.keepBeforeAccount(name, n);
+    if (this.recording) {
+      addCount(this.today(), name, n);
+      if (this.trail.push([Date.now(), name]) > FAULT_REPORT_TRAIL) this.trail.shift();
+    } else if (!this.accountId && name.startsWith('install.')) this.keepBeforeAccount(name, n);
   }
 
   /**
@@ -376,8 +431,21 @@ class UsageCollector {
   }
 
   screen(name: string): void {
+    this.moveTo(name);
     this.count(`screen.${name}`);
   }
+
+  /** A move between screens, as a hot spot (decision 0483); the same screen again is no move */
+  private moveTo(name: string): void {
+    if (this.here && this.here !== name) this.count(`path.${this.here}.${name}`);
+    this.here = name;
+  }
+
+  /** A tap on a control named by `data-usage`, on the screen open now (decision 0483) */
+  private onTap = (e: Event): void => {
+    const control = (e.target as Element | null)?.closest?.('[data-usage]')?.getAttribute('data-usage');
+    if (control && this.here) this.count(`tap.${this.here}.${control}`);
+  };
 
   frames(kind: FrameKind, s: FrameStats): void {
     if (!this.recording) return;
@@ -490,10 +558,13 @@ class UsageCollector {
   private onVisibility = (): void => {
     if (document.visibilityState === 'hidden') {
       this.recordTap(this.interactions.finish());
+      if (this.here) this.count(`exit.${this.here}`);
       this.hiddenAt = Date.now();
       this.saveSessionSpan(this.hiddenAt);
       this.lastInput = 0;
       this.stash();
+      // A short session sends the day's waiting upload as it is put away (decision 0480)
+      if (this.spreadTimer) void this.upload(false, false);
       return;
     }
     if (this.hiddenAt && !this.quietSince && startsNewSession(Date.now() - this.hiddenAt)) this.newSession();
@@ -649,22 +720,45 @@ class UsageCollector {
     }
   }
 
-  /** Stores pending changes, then uploads if 24 hours have passed since the last upload. */
-  upload(force = false): Promise<UploadOutcome> {
+  /**
+   * Stores pending changes, then uploads once a day (usage-store.ts). A returning phone's daily upload waits for a
+   * moment drawn in this session, or goes as the app is put away, so the evening's opens do not all upload at once
+   * (decision 0480); `spread` false sends without that wait.
+   */
+  upload(force = false, spread = true): Promise<UploadOutcome> {
     this.retryAttempts();
+    this.sendReports();
     if (!this.accountId || !this.sharing) return Promise.resolve('disabled');
     if (this.uploading) return this.uploading;
     const accountId = this.accountId;
+    if (this.spreadTimer) {
+      clearTimeout(this.spreadTimer);
+      this.spreadTimer = null;
+    }
     this.uploading = (async () => {
       this.refreshContext();
       await this.recover();
       await this.flush();
+      const hold = spread && !force ? await holdUpload(accountId).catch(() => 0) : 0;
+      if (hold) {
+        this.comeBackIn(accountId, hold);
+        return 'spread' as const;
+      }
       const outcome = await uploadIfDue({ accountId, force }).catch(() => 'failed' as const);
       if (outcome === 'offline' || outcome === 'failed') void this.registerBackgroundSync();
       await this.readSwitch();
       return outcome;
     })().finally(() => (this.uploading = null));
     return this.uploading;
+  }
+
+  /** Asks for the upload again at its drawn moment, while this page stays open (decision 0480) */
+  private comeBackIn(accountId: string, wait: number): void {
+    if (this.accountId !== accountId || this.spreadTimer) return;
+    this.spreadTimer = setTimeout(() => {
+      this.spreadTimer = null;
+      void this.upload();
+    }, wait);
   }
 
   /**
