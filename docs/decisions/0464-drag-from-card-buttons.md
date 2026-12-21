@@ -3,6 +3,7 @@
 Accepted on 21 December 2026. Amends the gesture rule in [0118](0118-translation-assistance-in-english.md)
 and extends 0323 and 0423 at the owner's request.
 Keeps 0072, 0130, 0163, 0176, 0186 and 0424.
+Amended by 0470: the card no longer pans natively, so there is no native pan to preserve.
 
 A thumb can land on Play, Translate, Usage or a rating before moving the
 card. The pronunciation wave already allowed this. Other buttons left

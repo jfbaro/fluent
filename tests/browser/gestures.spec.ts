@@ -1030,6 +1030,93 @@ test(
   }
 );
 
+/**
+ * Records how each next card comes up (any live card motion that starts scaled) and how each copy of the card looks
+ * as it is laid down
+ */
+async function watchArrival(page: Page): Promise<() => Promise<{ arrivals: string[]; copies: string[] }>> {
+  await page.evaluate(() => {
+    const w = window as unknown as { arrivals: string[]; copies: string[] };
+    w.arrivals = [];
+    w.copies = [];
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (this: Element, ...args: Parameters<Element['animate']>) {
+      const frames = Array.isArray(args[0]) ? (args[0] as Keyframe[]) : [];
+      if (this.matches('article.card') && String(frames[0]?.transform ?? '').includes('scale')) {
+        const stack = document.querySelector('.under-card');
+        const plate = stack ? getComputedStyle(stack).transform : 'none';
+        const from = new DOMMatrixReadOnly(String(frames[0]!.transform));
+        const lay = plate === 'none' ? null : new DOMMatrixReadOnly(plate);
+        const opaque = !frames.some((f) => 'opacity' in f);
+        w.arrivals.push(
+          JSON.stringify({
+            opaque,
+            stacked: plate !== 'none',
+            fromStack:
+              !!lay &&
+              Math.abs(from.a - lay.a) < 1e-3 &&
+              Math.abs(from.d - lay.d) < 1e-3 &&
+              Math.abs(from.f - lay.f) < 0.05
+          })
+        );
+      }
+      return animate.apply(this, args);
+    };
+    new MutationObserver((changes) => {
+      for (const change of changes)
+        for (const node of change.addedNodes)
+          if (node instanceof HTMLElement && node.classList.contains('card-copy')) {
+            const card = document.querySelector('article.card') as HTMLElement;
+            w.copies.push(
+              JSON.stringify({
+                swipe: node.dataset.swipe ?? '',
+                armed: node.dataset.armed ?? '',
+                shadow: getComputedStyle(node).boxShadow === getComputedStyle(card).boxShadow
+              })
+            );
+          }
+    }).observe(document.querySelector('.stage')!, { childList: true, subtree: true });
+  });
+  return () =>
+    page.evaluate(() => {
+      const { arrivals, copies } = window as unknown as { arrivals: string[]; copies: string[] };
+      return { arrivals, copies };
+    });
+}
+
+test(
+  'the next card comes up from the stack fully opaque, from exactly where the card beneath it lay (R481)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await cardAtRest(page);
+    const read = await watchArrival(page);
+    await swipeCard(page, 200, 0);
+    await expect(page.locator('.toast')).toContainText('Knew it');
+    await cardAtRest(page);
+    await page.keyboard.press('1');
+    await expect(page.locator('.toast')).toContainText('Missed it');
+    await cardAtRest(page);
+    const { arrivals } = await read();
+    expect(arrivals).toHaveLength(2);
+    // Opaque: nothing shows through it. Stacked: the card beneath lies smaller and lower. From the stack: it starts there.
+    for (const arrival of arrivals)
+      expect(JSON.parse(arrival)).toEqual({ opaque: true, stacked: true, fromStack: true });
+  }
+);
+
+test(
+  'a card let go past the threshold flies off still showing its label and its shadow (R482)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await cardAtRest(page);
+    const read = await watchArrival(page);
+    await swipeCard(page, -200, 0);
+    await expect(page.locator('.toast')).toContainText('Missed it');
+    const { copies } = await read();
+    expect(copies.map((c) => JSON.parse(c))).toEqual([{ swipe: 'left', armed: 'true', shadow: true }]);
+  }
+);
+
 test(
   'Show the gestures starts from the answer and leaves the same card unrated, even offline (R366)',
   { tag: '@regression' },

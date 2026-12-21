@@ -10,6 +10,7 @@
   import { listenPublished } from '../lib/listen/listen-entry.ts';
   import { router, type Tab } from '../lib/router.svelte.ts';
   import type { StringKey } from '../lib/i18n/strings.ts';
+  import { tabReady } from '../screens/section-code.ts';
 
   let { current }: { current: Tab } = $props();
 
@@ -25,15 +26,22 @@
     ? ['/', '/listen', '/library', '/progress', '/settings']
     : ['/', '/library', '/progress', '/settings'];
 
+  /** The tab tapped last, so a tab whose code is still coming never takes over from a later tap */
+  let asked: Tab | null = null;
+
   function open(event: MouseEvent, tab: Tab) {
     event.preventDefault();
+    asked = tab;
     if (router.route.path === tab) {
       document
         .querySelector('.stack > .layer:not(.under):not([inert]) :is(.scroll,[data-tab-scroll])')
         ?.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
       return;
     }
-    router.toTab(tab);
+    // The section's first screen is drawn whole: its code starts coming as the finger lands (R483)
+    void tabReady(tab).then(() => {
+      if (asked === tab) router.toTab(tab);
+    });
   }
 </script>
 
@@ -49,6 +57,7 @@
       href={tab}
       data-usage="tab-{tab === '/' ? 'study' : tab.slice(1)}"
       aria-current={tab !== current ? undefined : router.route.path === tab ? 'page' : 'true'}
+      onpointerdown={() => void tabReady(tab)}
       onclick={(e) => open(e, tab)}
     >
       <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
