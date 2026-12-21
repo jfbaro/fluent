@@ -168,7 +168,7 @@
         {:else if c.n}
           <div class="translation">
             <p class="lang">{t('usage')}</p>
-            <p class="tr muted">{c.n}</p>
+            <p class="tr muted" lang="en">{c.n}</p>
           </div>
         {/if}
         <p class="meta">{meta}</p>

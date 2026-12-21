@@ -106,6 +106,20 @@ test('search puts exact terms first, then terms that start with the query, then 
   await expect(page.getByText('No expressions match', { exact: false })).toBeVisible();
 });
 
+test(
+  'the English usage note keeps its language on a Portuguese phone (R444)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await useInterface(page, 'Português', 'pt-BR');
+    await page.goto('/library/en-d11e4750b6ffe034');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
+    const usage = page.locator('.translation').filter({ has: page.getByText('Uso', { exact: true }) });
+    const note = usage.getByText(/signals strong disagreement/);
+    await expect(note).toBeVisible();
+    expect(await note.evaluate((el) => el.closest('[lang]')?.getAttribute('lang'))).toBe('en');
+  }
+);
+
 test('an expression’s page shows meaning, example, translation, category and review state @smoke', async ({
   learner: { page }
 }) => {
