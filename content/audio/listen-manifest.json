@@ -30220,6 +30220,22 @@
    "text": "Não registrado na contabilidade oficial, em geral para escapar de impostos ou de fiscalização; por fora."
   },
   {
+   "id": "en-988cd2fb7e326bfe",
+   "slot": "meaning",
+   "lang": "es",
+   "sha256": "130dafb8bc80b70c74ddd0e162eafa441785c9a47d3a631b9b6f3cec49e39531",
+   "bytes": 46080,
+   "text": "Reducir el gasto, el consumo o el uso de algo, en general para ahorrar."
+  },
+  {
+   "id": "en-988cd2fb7e326bfe",
+   "slot": "meaning",
+   "lang": "pt-BR",
+   "sha256": "7674b0cf695bac2d7d979c9515464cedf54520673c9d6fee3675bd27a28eb3af",
+   "bytes": 42624,
+   "text": "Reduzir os gastos, o consumo ou o uso de algo, em geral para economizar."
+  },
+  {
    "id": "en-98c4d3783bf24b92",
    "slot": "meaning",
    "lang": "es",
