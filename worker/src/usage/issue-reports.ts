@@ -38,8 +38,11 @@ export async function receiveReport(request: Request, env: Env): Promise<Respons
 
 export async function recentReports(env: Env, from: string): Promise<IssueReport[]> {
   const { results } = await env.DB.prepare(
-    `SELECT a.attempted_at AS at, u.email, a.details FROM issue_attempts a JOIN users u ON a.user_id=u.id
-     WHERE a.attempted_at >= ? AND a.id GLOB 'report:*' ORDER BY a.attempted_at DESC, a.id DESC LIMIT 100`
+    // Walk newest to oldest and stop at 100. An id prefix scan would need a second sort.
+    `SELECT a.attempted_at AS at, u.email, a.details
+     FROM issue_attempts a INDEXED BY issue_attempts_by_attempted_at JOIN users u ON a.user_id=u.id
+     WHERE a.attempted_at >= ? AND a.id GLOB 'report:*'
+     ORDER BY a.attempted_at DESC, a.rowid DESC LIMIT 100`
   )
     .bind(Math.max(Date.parse(from), monthsBefore(Date.now(), 3)))
     .all<{ at: number; email: string; details: string }>();

@@ -32,6 +32,12 @@ one rate limit update and one indexed row. The other end of the existing
 link to users supplies the account email. Both kinds expire after three
 calendar months (0236). No migration or new service is needed.
 
+Use the time index for messages, identified taps and anonymous days. Only
+anonymous taps need grouping. Read up to 100 rows from each list and merge
+the two tap lists in the Worker. Using the key prefix to find messages and
+then sorting the whole period cost Health 13 D1 reads in the empty inbox
+test, above its limit of 10 (0203). The index lets each list stop early.
+
 Health shows private, plain text messages apart from attempts. Keep the
 latest 100 of each in the chosen period so that a burst of taps cannot
 hide submitted reports. Show UTC times. The old app can keep sending

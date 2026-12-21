@@ -64,14 +64,28 @@ export async function receiveAttempt(request: Request, env: Env): Promise<Respon
 }
 
 export async function recentAttempts(env: Env, from: string): Promise<IssueAttempt[]> {
-  const { results } = await env.DB.prepare(
-    `SELECT a.attempted_at AS at, u.email, a.details, COUNT(*) AS total
-    FROM issue_attempts a LEFT JOIN users u ON a.user_id=u.id WHERE a.attempted_at >= ?
-      AND a.id NOT GLOB 'report:*'
-    GROUP BY a.attempted_at, CASE WHEN a.user_id IS NOT NULL THEN a.id END
-    ORDER BY a.attempted_at DESC LIMIT 100`
-  )
-    .bind(Math.max(Date.parse(from), monthsBefore(Date.now(), 3)))
-    .all<{ at: number; email: string | null; details: string | null; total: number }>();
-  return results.map((r) => ({ ...r, details: r.details ? JSON.parse(r.details) : null }));
+  const since = Math.max(Date.parse(from), monthsBefore(Date.now(), 3));
+  // Only anonymous taps share a row per day. Read each list in index order and
+  // merge at most 100 from each, without sorting the full period in D1 (0462).
+  const [named, anonymous] = await env.DB.batch([
+    env.DB.prepare(
+      `SELECT a.attempted_at AS at, u.email, a.details
+       FROM issue_attempts a JOIN users u ON a.user_id=u.id
+       WHERE a.attempted_at >= ? AND a.id NOT GLOB 'report:*'
+       ORDER BY a.attempted_at DESC, a.rowid DESC LIMIT 100`
+    ).bind(since),
+    env.DB.prepare(
+      `SELECT attempted_at AS at, COUNT(*) AS total FROM issue_attempts
+       WHERE attempted_at >= ? AND user_id IS NULL
+       GROUP BY attempted_at ORDER BY attempted_at DESC LIMIT 100`
+    ).bind(since)
+  ]);
+  const taps = named!.results as { at: number; email: string; details: string }[];
+  const days = anonymous!.results as { at: number; total: number }[];
+  return [
+    ...taps.map(({ at, email, details }) => ({ at, email, details: JSON.parse(details), total: 1 })),
+    ...days.map(({ at, total }) => ({ at, total, email: null, details: null }))
+  ]
+    .sort((a, b) => b.at - a.at)
+    .slice(0, 100);
 }

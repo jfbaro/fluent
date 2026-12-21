@@ -159,7 +159,7 @@ The Admin phone cases check system text, tab resizing, seat holders and submissi
 They also check pending codes, accounts, release controls, the last Health column, the 90-day chart,
 search instructions and the last upload time (R250 to R255), anonymous and detailed issue attempts, private messages after a lost receipt and empty release history.
 The phone matrix now checks all eight Admin sections at 100% and 200% in Day and Night at each width.
-The Admin accessibility scan includes Health.
+The Admin accessibility scan includes Health. R466 checks that the two lists in Health keep their latest 100 entries independently, use the time index and group anonymous taps by day.
 R457 to R463 check an offline or unconfirmed Sign out, an unanswered
 session check, retry by keyboard at triple text and replies and addresses
 left behind when a session ends. The Admin unit tests check that changing
