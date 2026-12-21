@@ -66,7 +66,7 @@ it('the scheduled review has no write permission, inherited secrets or publishin
 it.each([
   ['schedule', 'Weekly security', 1, 'INCOMPLETE'],
   ['workflow_dispatch', 'Weekly security', 1, 'INCOMPLETE'],
-  ['workflow_dispatch', 'CI', 0, 'Skipped'],
+  ['workflow_dispatch', 'CI', 1, 'INCOMPLETE'],
   ['schedule', 'CI', 1, 'INCOMPLETE']
 ])('records missing credentials for %s in %s', (event, workflow, status, message) => {
   const dir = mkdtempSync(join(tmpdir(), 'fluent-staging-check-'));

@@ -16,7 +16,7 @@
  *                                                                  in with the code npm run dev logs (CI does this)
  */
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { readPublication } from './checked-publication.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { chromium, devices } from '@playwright/test';
@@ -117,13 +117,7 @@ try {
     page.waitForFunction(() => navigator.serviceWorker?.controller, null, { timeout: 30_000 })
   );
   await step('release open to anyone, recordings kept from anyone signed out', async () => {
-    const html = await (await answers('/')).text();
-    const manifest = /releases\/manifest\.[0-9a-f]+\.json/.exec(html)?.[0];
-    const sha = /name="fluent-release-manifest-sha256"\s+content="([0-9a-f]{64})"/.exec(html)?.[1];
-    if (!manifest || !sha) throw new Error('no release manifest named in the learner page');
-    const bytes = Buffer.from(await (await answers(`/${manifest}`)).arrayBuffer());
-    if (createHash('sha256').update(bytes).digest('hex') !== sha)
-      throw new Error(`/${manifest} is not the release named`);
+    await readPublication(base);
     // The Worker refuses a recording before it looks for it, so this reads nothing from R2
     await answers('/audio/site-check.mp3', 401);
   });
@@ -181,6 +175,9 @@ async function saveProgress(page) {
       page.getByRole('button', { name: 'Save now' }).click()
     ]);
     if (answer.status() !== 200) throw new Error(`the account answered ${answer.status()}, not 200`);
+    const policy = await answer.headerValue('cache-control');
+    if (!policy?.split(',').some((value) => value.trim().toLowerCase() === 'no-store'))
+      throw Error('The authenticated save must forbid storage.');
     await page.locator('.toast', { hasText: 'Your progress is saved in your account.' }).waitFor({ timeout: 10_000 });
   } catch (error) {
     failure = error;

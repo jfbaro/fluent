@@ -172,7 +172,8 @@ flowchart TD
   Steps --> Gate
   Gate --> Stage[Check parity and deploy to staging]
   Stage --> Verify[Outside check with fixed test learner]
-  Verify --> Pass[Record staging commit and release]
+  Verify --> Match[Match checkout, generation and manifest]
+  Match --> Pass[Record staging commit and release]
   Pass --> Owner[Owner starts promotion or checked deploy]
   Owner --> Recheck[Recheck Full, parity, live base and staged release]
   Recheck --> Copy[Copy missing staged objects and commit publication]
@@ -180,7 +181,7 @@ flowchart TD
 ```
 
 Light cannot authorise a release. Full itself publishes nothing. Staging security
-samples the generation already there or records an explicit skip. A release
+requires a sample of the generation already there. A release
 check result can raise an alert but cannot create a staging pass. See the
 [release gates](../operations/deploy.md#routine-release).
 
@@ -463,8 +464,7 @@ flowchart LR
   Weekly[Monday review on main] --> Capture
   Weekly --> Public[Public release and policies]
   Weekly --> Local[Repository and isolated account checks]
-  Capture -->|Full, no marker| Skip[Record skip in Full summary]
-  Capture -->|Weekly, no marker| Stop[Incomplete review]
+  Capture -->|No marker| Stop[Incomplete review]
   Capture -->|Five labelled reads| WAF[Staging firewall]
   WAF --> Site[Staging Worker]
   Site --> Verify[Check roles and generation]
@@ -482,7 +482,6 @@ flowchart LR
   Public --> Summary[Weekly summary and generation match]
   Local --> Summary
   Gate --> Summary
-  Gate --> FullResult[Full result for configured staging]
   Verify -->|Incomplete| Stop
   Stop --> Alert[Actions failure and optional Telegram]
   Summary -->|Failure| Alert
