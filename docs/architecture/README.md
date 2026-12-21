@@ -52,7 +52,7 @@ the [platform register](../quality/platform-optimisations.md). A module's first 
 | `mail/` | The mail queue, its sealed envelopes, Resend and the email templates |
 | `learner-store/` | The per-account SQLite Durable Object, its client and its sessions |
 | `progress/` | Progress sync, the checkpoint and the move from D1 |
-| `usage/` | Usage statistics, daily totals, Admin counts, Health, issue attempts, return rates |
+| `usage/` | Usage statistics, issue reports, daily totals, Admin counts, Health, issue attempts, return rates |
 | `operations/` | Alerts, the daily cleanup, the ten-minute maintenance run, High load mode, the audit trail |
 | `reminders/` | Study reminders and Web Push |
 
@@ -241,6 +241,7 @@ flowchart LR
 
 ```text
 Settings › Report an issue ──localStorage──> POST /api/v1/issue-attempts ──> D1 issue_attempts ──> Admin › Health (0150)
+                       Send report ──────> POST /api/v1/issue-reports ───> D1 issue_attempts ──> Admin › Health (0462)
 
 screens, study, audio, swipe, error categories ──count()──> usage.ts (no messages or stacks)
 crashes, failed launches, saves, audio, worker ──fault()──┘ (kind, one-word name, place in Fluent's own code, release)
@@ -341,7 +342,7 @@ The job runs separately from the repository scans and has no deployment permissi
 | `admin.spec.ts` | Console sign-in, owner alert switch and notification worker, sign-up controls, High load mode and daily cap, people (block, invite, roles), catalog, releases |
 | `support.spec.ts` | Ko-fi webhook checks and privacy, the Support card, the Support line and its note in Settings |
 | `invitations.spec.ts` | Join by link or code, show and share saved codes offline, manage grants and seats in Admin |
-| `share.spec.ts` | Settings › About: Share Fluent and its copy fallback, Report an issue on GitHub; the one-time invitation after a strong day |
+| `share.spec.ts` | Settings › About: Share Fluent and its copy fallback, a private issue report in Fluent and retry after losing its receipt; the one-time invitation after a strong day |
 | `accessibility.spec.ts` | axe-core WCAG 2.2 A and AA on every screen, sheet and guide, Day, Night and 320 pt, and the admin console |
 | `layout.spec.ts` | No sideways overflow on any screen at 320 pt, text growth and reflow at 200% and 300% |
 | `link-preview.spec.ts` | Preview languages, cache validation, absolute addresses, localized images, `robots.txt`, and phones never downloading the image |

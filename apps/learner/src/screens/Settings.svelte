@@ -23,7 +23,6 @@
   import { guidanceFor } from '../lib/listen/listen-choices.ts';
   import { syncStatus } from '../lib/progress/sync-status.svelte.ts';
   import { REPOSITORY_URL } from '@fluent/shared/repository';
-  import { reportIssueUrl } from '../lib/usage/report.ts';
   import { shareFluent } from '../lib/share.ts';
   import { toast } from '../components/Toast.svelte';
   import { joinMeta } from '@fluent/shared/typeset';
@@ -130,19 +129,20 @@
       <h2 class="group-title">{t('about')}</h2>
       <ul class="rows">
         <li>
-          <a
+          <button
             class="row"
-            href={reportIssueUrl()}
-            aria-describedby="report-public"
+            data-destination="/settings/report-issue"
+            aria-describedby="report-private"
             aria-label={t('reportIssue')}
-            target="_blank"
-            rel="noopener noreferrer"
-            onclick={() => void usage.reportAttempt(uiLanguage()).catch(() => undefined)}
+            onclick={() => {
+              router.go('/settings/report-issue');
+              void usage.reportAttempt(uiLanguage()).catch(() => undefined);
+            }}
           >
             <span class="grow">
-              {t('reportIssue')}<span id="report-public" class="caption">{t('reportPublic')}</span>
-            </span><span class="mark"><Icon name="external" size={20} /></span>
-          </a>
+              {t('reportIssue')}<span id="report-private" class="caption">{t('reportPrivate')}</span>
+            </span><span class="chev"><Icon name="chevron" size={20} stroke={2.1} /></span>
+          </button>
         </li>
         {#if app.invitationInfo?.mode === 'invitations'}
           <NavRow label={t('invite')} value={String(app.invitationInfo.available)} path="/settings/invitations" />
@@ -204,7 +204,7 @@
 {/if}
 
 <style>
-  #report-public {
+  #report-private {
     display: block;
     margin-top: 4px;
   }
@@ -250,12 +250,6 @@
     flex: none;
     color: var(--ink-3);
     margin-right: -4px;
-  }
-  /* Report an issue leaves the app for GitHub, so it is a link drawn as a row */
-  a.row {
-    text-decoration: none;
-    -webkit-user-select: none;
-    user-select: none;
   }
   /* What an About row does, drawn on the right where other rows have their chevron */
   .mark {

@@ -1725,11 +1725,12 @@
       min-height: 52px;
     }
     .state {
-      gap: 8px;
+      gap: var(--grid);
     }
+    /* The answer counts are static. Keep full touch targets when the title and date both wrap. */
     .state .row {
-      min-height: var(--tap);
-      padding-block: 8px;
+      min-height: 0;
+      padding-block: var(--grid);
     }
   }
 </style>

@@ -1,4 +1,4 @@
-/** A separate entry per tap survives a trip to GitHub, including a page closed by iOS (0150). */
+/** A separate entry per tap survives an offline launch or a page closed by iOS (0150). */
 import type { IssueDetails } from '@fluent/shared/api';
 import { DAY_MS, utcDay } from '@fluent/shared/time';
 import { localKeys, readLocal, removeLocal, writeLocal } from '../storage/local-record.ts';

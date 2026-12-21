@@ -132,17 +132,18 @@ flowchart TB
   Upload[Each usage report] -->|Signed change| Groups[(One Health group a day)]
   Groups --> Health
   Alarm[Per-account alarm] --> End[Expire old sessions in LearnerStore]
-  Phone[Report an issue] --> Form[Public GitHub form]
+  Phone[Report an issue] --> Form[Private editor]
+  Form -->|Send report with account| Attempts
   Phone --> Tap[Local retry key per tap]
   Tap -->|Anonymous if sharing is off| Attempts[(D1 issue_attempts)]
-  Attempts -->|Latest 100 in period| Health
+  Attempts -->|Latest 100 of each kind| Health
   Clean -->|Expire after three calendar months| Attempts
 ```
 
 The maintenance order is in [maintenance.ts](../../worker/src/operations/maintenance.ts).
 Snapshots and alerts also run outside the daily cleanup window. Health warns
 after 48 hours without completion. An [issue attempt](../decisions/0150-issue-attempts.md)
-measures opening the form. Only GitHub knows whether a report was filed.
+measures opening the form. The [private message](../decisions/0462-private-issue-reports.md) requires a separate tap on Send report.
 
 ### Release checks and publication
 
@@ -499,7 +500,7 @@ flowchart LR
 | --- | --- |
 | Staged rollout | [0018](../decisions/0018-staged-rollout.md) defers a second channel until weekly active installs pass 1,000. Separate from deployment to staging. |
 | Shared retry policy | [Scale, section 10](../operations/scale.md#103-recommended-rules) proposes a common pause after repeated failures. Each uploader has its own policy today. |
-| More detailed issue reports | Proposed in [Scale, section 11](../operations/scale.md#111-report-an-issue). Only the tap is recorded today under [0150](../decisions/0150-issue-attempts.md). |
+| More detailed issue reports | [Scale, section 11](../operations/scale.md#111-report-an-issue) proposed an action history. Only the tap (0150) and an explicit message (0462) are recorded here. |
 | Usage through a queue | [0480](../decisions/0480-spread-usage-uploads.md): past about 50,000 daily learners, or half of D1's time or space, uploads go through a Cloudflare Queue written in batches, and each person's raw days move to their own learner store. Today phones spread their uploads in the session and a busy site answers 503 with Retry-After. |
 | Launch rehearsal on staging | Section 14.7 of [Scale](../operations/scale.md). The local test measures the Worker and its stores. Live edge, provider and quota behaviour remain unverified. |
 
