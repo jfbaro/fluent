@@ -73,6 +73,7 @@ const environment = ({ id, value }) => ({
   STAGING_BROWSER_SAMPLE: value,
   GITHUB_EVENT_NAME: 'workflow_dispatch',
   GITHUB_RUN_ATTEMPT: '1',
+  GITHUB_RUN_NUMBER: '77',
   GITHUB_WORKFLOW: 'CI',
   GITHUB_SHA: commit
 });
@@ -80,7 +81,13 @@ const environment = ({ id, value }) => ({
 it('uses the correct profile for all five reads and sends only response policies to the protected environment', async () => {
   const { collect, reads, login, closed } = profiles();
   const send = vi.fn();
-  const id = await prepare(commit, 'CI', { check: vi.fn(), collect, publication: async () => release, send });
+  const id = await prepare(commit, 'CI', {
+    check: vi.fn(),
+    collect,
+    publication: async () => release,
+    next: () => 77,
+    send
+  });
   expect(login).not.toHaveBeenCalled();
   expect(closed.sort()).toEqual(['admin', 'learner']);
   expect(reads.map(({ role, url }) => [role, url.slice(STAGING_ORIGIN.length)])).toEqual([
@@ -149,7 +156,7 @@ it('stops before upload on the wrong account, role, access, release, reflected d
     const { collect, login, launch, closed } = profiles(options);
     const send = vi.fn();
     await expect(
-      prepare(commit, 'CI', { check: vi.fn(), collect, publication: async () => release, send })
+      prepare(commit, 'CI', { check: vi.fn(), collect, publication: async () => release, next: () => 77, send })
     ).rejects.toThrow(/staging/i);
     expect(send).not.toHaveBeenCalled();
     expect(login).toHaveBeenCalledTimes(options.refused === 401 ? 1 : 0);
@@ -159,7 +166,7 @@ it('stops before upload on the wrong account, role, access, release, reflected d
 
 it('refuses stale or mismatched evidence, including when the remote session secrets are configured', async () => {
   const sample = await profiles().collect();
-  const env = environment(encodeSample(sample, release, commit, 'CI'));
+  const env = environment(encodeSample(sample, release, commit, 'CI', 77));
   for (const changes of [
     { STAGING_BROWSER_SAMPLE: '' },
     { STAGING_SAMPLE_ID: '0'.repeat(64) },
@@ -167,18 +174,18 @@ it('refuses stale or mismatched evidence, including when the remote session secr
     { GITHUB_WORKFLOW: 'Weekly security' },
     { GITHUB_EVENT_NAME: 'schedule' },
     { GITHUB_RUN_ATTEMPT: '2' },
-    environment(encodeSample(sample, release, commit, 'CI', Date.now() - 16 * 60000)),
-    environment(encodeSample(sample, release, commit, 'CI', Date.now() + 60000))
+    environment(encodeSample(sample, release, commit, 'CI', 77, Date.now() - 16 * 60000)),
+    environment(encodeSample(sample, release, commit, 'CI', 77, Date.now() + 60000))
   ]) {
     const get = vi.fn();
     await expect(capture({ ...env, SCAN_HEADER_SECRET: 'fixture', ...changes }, get)).rejects.toThrow(/evidence/);
     expect(get).not.toHaveBeenCalled();
   }
   await expect(capture(env, publicGet(36))).rejects.toThrow(/release/);
-  expect(() => encodeSample({ ...sample, rows: sample.rows.slice(1) }, release, commit, 'CI')).toThrow();
-  expect(() => encodeSample({ ...sample, rows: [...sample.rows].reverse() }, release, commit, 'CI')).toThrow();
+  expect(() => encodeSample({ ...sample, rows: sample.rows.slice(1) }, release, commit, 'CI', 77)).toThrow();
+  expect(() => encodeSample({ ...sample, rows: [...sample.rows].reverse() }, release, commit, 'CI', 77)).toThrow();
   sample.rows[0].headers['set-cookie'] = 'no';
-  expect(() => encodeSample(sample, release, commit, 'CI')).toThrow();
+  expect(() => encodeSample(sample, release, commit, 'CI', 77)).toThrow();
 });
 
 it('refuses account access before checking that the GitHub environment is limited to main', async () => {
@@ -210,4 +217,13 @@ it('does not give the local capture step either hosted session or pass the diges
   );
   for (const key of ['STAGING_LEARNER_SESSION', 'STAGING_ADMIN_SESSION', 'SCAN_HEADER_SECRET'])
     expect(job).toContain(key + ': ${{ !github.event.inputs.staging_sample && secrets.' + key + " || '' }}");
+});
+
+it('cannot reuse the same staging headers on a second dispatch of the same commit (R487)', async () => {
+  const sample = await profiles().collect();
+  const first = environment(encodeSample(sample, release, commit, 'CI', 77));
+  await expect(capture({ ...first, GITHUB_RUN_NUMBER: '77' }, publicGet())).resolves.toBeDefined();
+  const get = vi.fn();
+  await expect(capture({ ...first, GITHUB_RUN_NUMBER: '78' }, get)).rejects.toThrow(/evidence/);
+  expect(get).not.toHaveBeenCalled();
 });

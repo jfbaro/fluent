@@ -6,15 +6,17 @@ import { STAGING_ORIGIN, archive } from './policies.mjs';
 const MAX_AGE_MS = 15 * 60 * 1000;
 const digest = (value) => createHash('sha256').update(value).digest('hex');
 
-export function encodeSample({ generation, rows }, release, sha, workflow, createdMs = Date.now()) {
+export function encodeSample({ generation, rows }, release, sha, workflow, run, createdMs = Date.now()) {
   archive({ generation, rows });
   if (
     String(release.generation) !== generation ||
+    !Number.isSafeInteger(run) ||
+    run < 1 ||
     !/^[a-f0-9]{40}$/.test(sha) ||
     !['CI', 'Weekly security'].includes(workflow)
   )
     throw Error('Cannot bind the staging check to this release.');
-  const data = { generation, rows, release, sha, workflow, createdMs, nonce: randomUUID() };
+  const data = { generation, rows, release, sha, workflow, run, createdMs, nonce: randomUUID() };
   const value = Buffer.from(JSON.stringify(data)).toString('base64url');
   if (value.length > 48000) throw Error('Staging response policies exceed the transfer limit.');
   return { value, id: digest(value) };
@@ -35,6 +37,9 @@ export async function receiveSample(env, get, now = Date.now()) {
     sample = JSON.parse(Buffer.from(value, 'base64url').toString());
     const age = now - sample.createdMs;
     if (
+      !Number.isSafeInteger(sample.run) ||
+      sample.run < 1 ||
+      String(sample.run) !== env.GITHUB_RUN_NUMBER ||
       !Number.isSafeInteger(sample.createdMs) ||
       age < -30000 ||
       age > MAX_AGE_MS ||

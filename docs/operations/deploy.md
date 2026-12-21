@@ -224,7 +224,7 @@ applies its own cookies. The [GitHub CLI](https://cli.github.com/manual/gh_secre
 receives only approved policy headers and release metadata through standard
 input for the `STAGING_BROWSER_SAMPLE` environment secret. A dispatch carries
 only its digest. The protected capture step accepts that sample for up to 15
-minutes on the selected workflow, first attempt and commit. It checks the
+minutes on the selected workflow, next [run number](https://docs.github.com/en/actions/reference/workflows-and-actions/variables), first attempt and commit. Another run taking that number invalidates the sample. It checks the
 public generation and manifest again. Run these commands one at a time.
 If the evidence expires or changes, keep the failed run and start a fresh
 check. Never paste an old digest into the Actions form.

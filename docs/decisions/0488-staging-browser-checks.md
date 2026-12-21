@@ -18,7 +18,7 @@ The trusted Mac makes the same five marked reads as the hosted check and
 sends selected policy headers through the main-only environment. The random
 marker labels requests and grants no access. Trust in the collector comes
 from permission to set that environment's secrets. The digest in the dispatch
-identifies the sample. It grants no access. Verify the digest, workflow, first
+identifies the sample. It grants no access. Verify the digest, workflow, run number, first
 attempt, commit, age, generation and public manifest in Actions. Rebuild the
 offline inputs there. An absent or invalid requested sample stops the job.
 A concurrent write can invalidate a waiting check. Run one at a time.

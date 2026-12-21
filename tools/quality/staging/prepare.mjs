@@ -43,14 +43,26 @@ async function checkStaging({
   return { sample, release };
 }
 
-export async function prepare(sha, workflow, { send = setEnvironmentSecret, ...checks } = {}) {
+// GitHub assigns a unique increasing number per workflow. A concurrent dispatch must fail closed.
+function nextRun(workflow) {
+  const file = workflow === 'CI' ? 'ci.yml' : 'weekly-security.yml';
+  const runs = JSON.parse(
+    execFileSync('gh', ['run', 'list', '--repo', REPOSITORY, '--workflow', file, '--limit', '10', '--json', 'number'], {
+      encoding: 'utf8'
+    })
+  );
+  return 1 + Math.max(...runs.map((run) => run.number));
+}
+
+export async function prepare(sha, workflow, { send = setEnvironmentSecret, next = nextRun, ...checks } = {}) {
   const { sample, release } = await checkStaging(checks);
-  const { id, value } = encodeSample(sample, release, sha, workflow);
+  const { id, value } = encodeSample(sample, release, sha, workflow, next(workflow));
   send(ENVIRONMENT, 'STAGING_BROWSER_SAMPLE', value);
   return id;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  if (process.env.CI || process.platform !== 'darwin') throw Error('Run this check on the trusted Mac.');
   const args = process.argv.slice(2);
   if (args.length && (args.length !== 2 || args[0] !== '--login'))
     throw Error('Usage: npm run check:staging [-- --login admin|learner]');
