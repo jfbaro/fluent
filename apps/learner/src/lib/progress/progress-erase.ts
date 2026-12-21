@@ -3,8 +3,8 @@
  * everything it keeps for the account, once for each such request, so what comes next is what someone sees who has
  * never used Fluent here: Your way, the gesture demonstration, the default settings. Production never erases.
  *
- * Loaded only when it is needed: by the sync round whose answer names the request, or right after a sign-in that names
- * one. Never on the way to the first card of a phone that is already signed in.
+ * Comes with progress sync, after the first card, or right after a sign-in that names a request. A file of its own
+ * would be downloaded again at every release (0455).
  */
 import { isTestSite } from '@fluent/shared/test-site';
 import type { StoreName, UserDb } from '../storage/db.ts';

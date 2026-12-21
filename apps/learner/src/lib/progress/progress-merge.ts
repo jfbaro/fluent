@@ -29,6 +29,7 @@ import { buildCheckpoint } from '@fluent/shared/checkpoint';
 import { pause } from '@fluent/shared/time';
 import { SYNCED_SETTINGS, type SyncedSetting } from '@fluent/shared/synced-settings';
 import { transactionDone } from '../storage/idb.ts';
+import { eraseCopy } from './progress-erase.ts';
 import {
   type CardState,
   type PersonalExpression,
@@ -898,7 +899,6 @@ export async function syncRound(
     // An administrator made the account start as new: nothing this phone sent was kept, and its copy goes (0402)
     const erased = answer.erased;
     erasureSeen.set(db, erased);
-    const { eraseCopy } = await import('./progress-erase.ts');
     await hooks.startAsNew(() => eraseCopy(db, accountId, erased));
     return { again: false, needsUpdate: false };
   }
