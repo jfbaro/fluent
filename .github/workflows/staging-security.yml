@@ -3,6 +3,7 @@ name: Staging response policies
 on:
   workflow_call:
     secrets:
+      STAGING_BROWSER_SAMPLE: { required: true }
       SCAN_HEADER_SECRET: { required: true }
       STAGING_ADMIN_SESSION: { required: true }
       STAGING_LEARNER_SESSION: { required: true }
@@ -37,9 +38,11 @@ jobs:
       - name: Require both staging sessions and one generation
         id: capture
         env:
-          SCAN_HEADER_SECRET: ${{ secrets.SCAN_HEADER_SECRET }}
-          STAGING_LEARNER_SESSION: ${{ secrets.STAGING_LEARNER_SESSION }}
-          STAGING_ADMIN_SESSION: ${{ secrets.STAGING_ADMIN_SESSION }}
+          STAGING_SAMPLE_ID: ${{ github.event.inputs.staging_sample }}
+          STAGING_BROWSER_SAMPLE: ${{ github.event.inputs.staging_sample && secrets.STAGING_BROWSER_SAMPLE || '' }}
+          SCAN_HEADER_SECRET: ${{ !github.event.inputs.staging_sample && secrets.SCAN_HEADER_SECRET || '' }}
+          STAGING_LEARNER_SESSION: ${{ !github.event.inputs.staging_sample && secrets.STAGING_LEARNER_SESSION || '' }}
+          STAGING_ADMIN_SESSION: ${{ !github.event.inputs.staging_sample && secrets.STAGING_ADMIN_SESSION || '' }}
         run: node tools/quality/staging/capture.mjs
       - name: Check both roles with ZAP offline
         id: zap

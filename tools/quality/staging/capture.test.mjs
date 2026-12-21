@@ -29,6 +29,8 @@ function fixture(url, { headers }) {
   });
 }
 
+const protectedSecrets = [...Object.keys(env), 'STAGING_BROWSER_SAMPLE'].sort();
+
 it('only the protected staging job can give the capture step staging sessions', () => {
   const workflow = readFileSync('.github/workflows/staging-security.yml', 'utf8');
   const job = workflow.split('\n  staging:\n')[1];
@@ -41,7 +43,7 @@ it('only the protected staging job can give the capture step staging sessions', 
   expect(workflow).not.toMatch(/^  (pull_request|push|schedule|workflow_dispatch):/m);
   expect(job).toContain('name: staging-security');
   expect(job).toContain('deployment: false');
-  for (const secret of Object.keys(env)) {
+  for (const secret of protectedSecrets) {
     expect(workflow.split('secrets.' + secret)).toHaveLength(2);
     expect(job.split('id: capture')[1].split('run:')[0]).toContain('secrets.' + secret);
   }
@@ -126,15 +128,16 @@ it('refuses redirects, expired or wrong roles, reflected secrets, malformed repl
   ).rejects.toThrow(/admin session/);
 });
 
-it('both callers pass only the three named staging secrets to the protected job (R429)', () => {
+it('both callers pass only the named staging secrets to the protected job (R429)', () => {
   const policy = readFileSync('.github/workflows/staging-security.yml', 'utf8');
   const required = policy.split('\n    secrets:\n')[1]?.split('\n    outputs:')[0];
-  const names = Object.keys(env).sort();
+  const names = protectedSecrets;
   const mappings = names.map((name) => '      ' + name + ': ${{ secrets.' + name + ' }}');
   for (const caller of ['ci', 'weekly-security']) {
     const workflow = readFileSync('.github/workflows/' + caller + '.yml', 'utf8');
     const job = workflow.split('\n  staging:\n')[1].split(/\n  [\w-]+:/)[0];
     expect(job).not.toContain('inherit');
+    expect(workflow).toContain('workflow_dispatch:\n    inputs:\n      staging_sample:');
     expect(job.split('\n    secrets:\n')[1]?.trimEnd().split('\n').sort()).toEqual(mappings);
     for (const name of names) expect(workflow.split('secrets.' + name)).toHaveLength(2);
   }
