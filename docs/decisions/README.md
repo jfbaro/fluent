@@ -340,3 +340,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0431](0431-incomplete-audio-pack.md) | Treat a short library pack as an interrupted download | Accepted |
 | [0433](0433-wait-for-the-old-home-page.md) | Wait for the old home page before opening the phone | Accepted |
 | [0440](0440-every-card-earns-its-place.md) | Every catalog card earns its place for Fluent's learner: 876 basic, 46 joined, 164 removed | Accepted |
+| [0450](0450-advanced-executive-expressions.md) | 166 new advanced expressions from executive English, each passing the two tests of 0440 | Accepted |
