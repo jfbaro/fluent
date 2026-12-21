@@ -54,8 +54,9 @@
     });
     return { destroy: () => cancelAnimationFrame(frame) };
   }
-  let reviews = $state<ReviewRecord[]>([]);
-  let snapshots = $state<Snapshot[]>([]);
+  // The report replaces each list in full. Individual ratings never need reactive wrappers.
+  let reviews = $state.raw<readonly ReviewRecord[]>([]);
+  let snapshots = $state.raw<readonly Snapshot[]>([]);
   let estimate = $state<{ estimate: number; studied: number } | null>(null);
   let dismissed = $state<DismissedSuggestion | null>(null);
   let loaded = $state(false);

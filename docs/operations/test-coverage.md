@@ -1,6 +1,6 @@
 # What Fluent tests
 
-On 21 December 2026 each project listed **667 cases in 26 files**.
+On 21 December 2026 each project listed **668 cases in 26 files**.
 Of those, 29 carry `@smoke`. Light runs those and R207, a file restored
 on a second phone, for 30 per browser. Full runs four parts per browser
 and a separate update rehearsal for each listed production generation.
@@ -129,7 +129,7 @@ R428 opens Account offline with the Settings code absent from Study’s first lo
 | Navigation | navigation (12), gestures (42). Tabs, history, deep links, back, edge swipe, swipe assignments, scroll, thresholds, motion, dots, keyboard and undo | Android vibration and genuine touch input have platform limits |
 | Study | study (85). Front and back, meaning, usage and translation, ratings, hide, restore, schedule, topics, plan, counts, extra rounds, review order, rollover and undo | Long histories also covered by scheduler and progress tests. Real touch needs a phone |
 | Library | library (36), share (8). Search and filters, Mine, details, hidden cards, Undo across tabs and accounts, add, edit, draft, notes, matching, sharing, editor consent and submissions | Check private fields separately at the Worker boundary |
-| Progress | progress (19). Counts, periods, charts, clock changes, return after midnight, estimates, difficult cards, drill down, return, large text with history and the whole report in both themes | Offline navigation in both themes and all three widths also runs in phone-matrix |
+| Progress | progress (20). Counts, periods, charts, clock changes, return after midnight or a month away, estimates, difficult cards, drill down, return, large text with history and the whole report in both themes | Offline navigation in both themes and all three widths also runs in phone-matrix |
 | Listening | listen (46), audio (29). Check pause, reopen, resume with just the missing files and the completion announcement (R364). One buffer snapshot per trace entry. Locked and ready lists, French fallback, playback, thinking time, speed, pause, queue, navigation, shuffle, restart, resume, media controls, audio ranges, cache, downloads and reconnect | R54 holds two requests on a local server in both browsers. Check actual lock screen and headphones by hand |
 | Settings | settings (40), support (3), link-preview (7). Language, appearance, explanations, voice, downloads, plan, topics, swipes, reminders, listening, account, avatar, privacy, About and its update result (R373, R374), issue link, Pix, support and sharing metadata | External links and payment destinations are not real transactions |
 | Progress and backup | account-progress (14), data (13). Save now, automatic save, sharing off, reconnect, two devices, live updates to Progress, restore, merge, invalid file, privacy, sign out and first offline setup | Light adds the file round trip (R207) to the account sync smoke check |

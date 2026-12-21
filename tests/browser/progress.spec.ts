@@ -137,6 +137,21 @@ test(
   }
 );
 
+test('after a month away, the estimate and hardest expressions remain even with no recent ratings', async ({
+  learner: { page }
+}) => {
+  await seedDemoHistory(page);
+  await offlineReady(page);
+  await page.context().setOffline(true);
+  await page.clock.setSystemTime(await page.evaluate(() => new Date().setDate(new Date().getDate() + 31)));
+  await page.goto('/progress');
+  await page.getByRole('radio', { name: '30 days' }).click();
+  await expect(metric(page, 'Reviews').locator('.m-value')).toHaveText('0');
+  await expect(metric(page, 'Days studied').locator('.m-value')).toHaveText('0 of 30');
+  await expect(page.locator('.big .of')).toHaveText('of 480 cards');
+  await expect(page.locator('ul.hardest li')).toHaveCount(5);
+});
+
 test('rating a card updates Progress straight away @smoke', async ({ learner: { page } }) => {
   await showMeaning(page);
   await page.keyboard.press('2');
