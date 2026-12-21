@@ -134,14 +134,6 @@
   {
    "id": "en-00f486210a94e466",
    "slot": "meaning",
-   "lang": "es",
-   "sha256": "3aed7513c42ace0a0f9e8b8476dbf1cf64a137fb7ba57b105b57274465569fb2",
-   "bytes": 38976,
-   "text": "En balance; sopesando los pros y los contras en el cómputo general."
-  },
-  {
-   "id": "en-00f486210a94e466",
-   "slot": "meaning",
    "lang": "pt-BR",
    "sha256": "bc0f91f3833227d6e82111d254be2f7ebced0727e35a0842ad15a11df43fd19e",
    "bytes": 24000,
@@ -1236,22 +1228,6 @@
    "text": "Irritar alguém; mexer com alguém."
   },
   {
-   "id": "en-08b3e4e23e1944b7",
-   "slot": "meaning",
-   "lang": "es",
-   "sha256": "3586a0a2db0f83a62962fd4b1ededba3f70f450234a3aac00f74c568405c2e96",
-   "bytes": 55296,
-   "text": "Tiempo de rotación de remolque; tiempo transcurrido entre hitos definidos de permanencia o atención de un remolque."
-  },
-  {
-   "id": "en-08b3e4e23e1944b7",
-   "slot": "meaning",
-   "lang": "pt-BR",
-   "sha256": "07e1f73aebaeb547d06e8a520cef5e2be4685b4671087f45a68d92dc1c5b00d1",
-   "bytes": 51648,
-   "text": "Tempo decorrido entre marcos definidos da permanência ou processamento de um semirreboque."
-  },
-  {
    "id": "en-08b9c79a22e22e7d",
    "slot": "meaning",
    "lang": "es",
@@ -1346,14 +1322,6 @@
    "sha256": "be148e27c56a82ccb638ff4582f711ab621aff451ba1f2f386f6595276c1b3d8",
    "bytes": 55488,
    "text": "Livrar-se de algo indesejado, como um hábito, fama, gripe ou sensação ruim."
-  },
-  {
-   "id": "en-096e562407c6773d",
-   "slot": "meaning",
-   "lang": "es",
-   "sha256": "0dfa70eb0640f0e7e89402562643241e4047c52e48ed2e9e79ab09c7359ce036",
-   "bytes": 22080,
-   "text": "Aprobar con nota; salir airoso."
   },
   {
    "id": "en-096e562407c6773d",
@@ -2586,14 +2554,6 @@
    "sha256": "34f12f4dff5cde6e5cd276088220e772eabb4a9992a758dcf3e400ea59d60fef",
    "bytes": 62784,
    "text": "Frustration-free packaging: programa da Amazon para embalagens fáceis de abrir, recicláveis e que dispensam uma caixa adicional."
-  },
-  {
-   "id": "en-112ce36e0a6b39e5",
-   "slot": "meaning",
-   "lang": "es",
-   "sha256": "05969147a1ad4fef6e26c15498aa6e71c6c15913ebae1498ae32611a16336ad9",
-   "bytes": 52992,
-   "text": "Ensayo en seco; simulación completa de un proceso antes de ejecutarlo en real."
   },
   {
    "id": "en-112ce36e0a6b39e5",
@@ -4030,14 +3990,6 @@
   {
    "id": "en-1b5eb7d72568a759",
    "slot": "meaning",
-   "lang": "es",
-   "sha256": "fbde83ff9c0ba0df3c1aca3e6faa27e07fe29cec857fdd830093cfe3aff80dc7",
-   "bytes": 30336,
-   "text": "Intratable o muy difícil de resolver o controlar."
-  },
-  {
-   "id": "en-1b5eb7d72568a759",
-   "slot": "meaning",
    "lang": "pt-BR",
    "sha256": "b2e854dafe162437e9d0aa3fd0cee6c1b5cb722752c4fe12c9e1bfacefb0a4c7",
    "bytes": 23424,
@@ -4468,14 +4420,6 @@
    "text": "Llevarse la peor parte; sufrir el mayor impacto de algo desagradable."
   },
   {
-   "id": "en-1def05c93a5c9427",
-   "slot": "meaning",
-   "lang": "pt-BR",
-   "sha256": "0708301026e5fb2abbead5169b6bf36967ab21983104d5e494c44c2e3bf99acf",
-   "bytes": 36480,
-   "text": "Sofrer a pior parte de algo desagradável; arcar com o pior de."
-  },
-  {
    "id": "en-1dff9feaa0f12bed",
    "slot": "meaning",
    "lang": "es",
@@ -4562,14 +4506,6 @@
    "sha256": "062d66107d25ef7016bb1a491598253c4d72dc46c6b0c98c82f70bcb2fd2e6f2",
    "bytes": 52224,
    "text": "Toparse con un muro; llegar a un bloqueo repentino donde se frena el avance o se agota la energía."
-  },
-  {
-   "id": "en-1e7acfc77afc2f62",
-   "slot": "meaning",
-   "lang": "pt-BR",
-   "sha256": "1e5ef8dd5f26f5179a8a8f10f3de691b4e29b6d6d3f1ad5bd0a7fa93cfae3880",
-   "bytes": 46848,
-   "text": "Bater em um muro; chegar a um bloqueio súbito onde o progresso trava ou a energia acaba."
   },
   {
    "id": "en-1e84b08c59bf24b2",
@@ -4900,14 +4836,6 @@
    "text": "Tasa de surtido; proporción de la demanda atendida directamente desde inventario según la métrica definida."
   },
   {
-   "id": "en-20309d733a939197",
-   "slot": "meaning",
-   "lang": "pt-BR",
-   "sha256": "3bc3dd49d5d63aac9c6cc672735dcaac892a7233a18a0fa8e6dc3fc1da575739",
-   "bytes": 40320,
-   "text": "Proporção da demanda atendida diretamente, conforme métrica definida."
-  },
-  {
    "id": "en-2031eaca44a12d09",
    "slot": "meaning",
    "lang": "es",
@@ -5226,14 +5154,6 @@
    "sha256": "c47c6042028b078d419caaee29643f9060345d74ad31fe395b33d9433da07ae4",
    "bytes": 39552,
    "text": "O percurso que o separador faz pelo armazém para coletar os itens de um pedido."
-  },
-  {
-   "id": "en-21c30ee7d6ff9b23",
-   "slot": "meaning",
-   "lang": "es",
-   "sha256": "728513b49d93fc7935f288b37ad4346b7c6bb365289c2ca66a06cd28460fe67a",
-   "bytes": 57792,
-   "text": "Cubrirse las espaldas reduciendo la dependencia de un solo resultado y manteniendo alternativas."
   },
   {
    "id": "en-21c30ee7d6ff9b23",
@@ -5586,14 +5506,6 @@
    "sha256": "edd603a8de1bfe25766d29af333df8d6bf729a919ba8b11c3a4ded67d087b45f",
    "bytes": 53376,
    "text": "Lo mismo da una opción que la otra; no hay diferencia práctica relevante entre dos alternativas."
-  },
-  {
-   "id": "en-23d8da52287e7ce7",
-   "slot": "meaning",
-   "lang": "pt-BR",
-   "sha256": "f5c3a5469942c998c6e336c0866946d62a3791674d5ae2c40f70bc2ef542d91d",
-   "bytes": 35136,
-   "text": "Não haver diferença prática relevante entre duas alternativas."
   },
   {
    "id": "en-23eb880bd45781d5",
@@ -6206,14 +6118,6 @@
   {
    "id": "en-2851cbd82a912568",
    "slot": "meaning",
-   "lang": "es",
-   "sha256": "22b635f1aa4162bee49de02c9574e445c214d47209b873efa9415af3b28d6099",
-   "bytes": 52416,
-   "text": "Tirar el agua de la bañera con el niño dentro; descartar elementos valiosos junto con lo que se quiere eliminar."
-  },
-  {
-   "id": "en-2851cbd82a912568",
-   "slot": "meaning",
    "lang": "pt-BR",
    "sha256": "5d9aeb7db139e029a76f0bbc360c0ffacb7c5785550f4a26728b0ed915a4918e",
    "bytes": 36288,
@@ -6594,14 +6498,6 @@
    "sha256": "f357b80d6da49b0490f3be4c3fa179017ee9d5ceb95b71e0e7d1d1a1aaa8e6ea",
    "bytes": 33024,
    "text": "En su mayor parte; por lo general, con pocas excepciones."
-  },
-  {
-   "id": "en-2a98f5f55550dfe0",
-   "slot": "meaning",
-   "lang": "pt-BR",
-   "sha256": "c71205ab214630533eeca359c98bbc78b81fcb597a993c90f772f17fedfb84e4",
-   "bytes": 30144,
-   "text": "Na maior parte; em geral, com poucas exceções."
   },
   {
    "id": "en-2ac8d80caa99dac3",
@@ -7204,14 +7100,6 @@
    "text": "Nivel de aprovechamiento de la capacidad de carga de un remolque."
   },
   {
-   "id": "en-2dcec9b81efc0533",
-   "slot": "meaning",
-   "lang": "pt-BR",
-   "sha256": "895211fe24f87adf92fcebf698b6bbd25409d93980ecab3b554a7541f23b44fc",
-   "bytes": 27072,
-   "text": "Grau de aproveitamento de capacidade de um reboque."
-  },
-  {
    "id": "en-2e2347ac534b88e9",
    "slot": "meaning",
    "lang": "es",
@@ -7314,14 +7202,6 @@
    "sha256": "a83092e666f162ab75c7fda64e43058843ba53b737fc1f3f14fb103faa9b168a",
    "bytes": 27456,
    "text": "Imponer la ley; poner las cosas claras."
-  },
-  {
-   "id": "en-2e8016f9e0edd201",
-   "slot": "meaning",
-   "lang": "pt-BR",
-   "sha256": "5b2811d8a663754590b17572bb13828cda0107def6d0662082d602d807e9ec95",
-   "bytes": 19968,
-   "text": "Impor as regras; bater o pé."
   },
   {
    "id": "en-2eb714b8ac7ba033",
@@ -7738,14 +7618,6 @@
    "sha256": "5b98b2ad20dd050decf9f362811a2ec0fb3f62d72948752f7ed95d8c22f15995",
    "bytes": 45696,
    "text": "Proporção das unidades demandadas que são atendidas conforme os critérios de medição."
-  },
-  {
-   "id": "en-310dddddec3e712f",
-   "slot": "meaning",
-   "lang": "es",
-   "sha256": "9aa69fe58afdb9dd5c701dae920e0f9dc71c1fbae2db14b7dc21478b7cbb8884",
-   "bytes": 41856,
-   "text": "Hasta el día del juicio; hasta que las ranas críen pelo."
   },
   {
    "id": "en-310dddddec3e712f",
@@ -8218,14 +8090,6 @@
    "sha256": "50640d4c34f3e80491f28112eea84794886eeffa1546d9a855abfb91c196eb04",
    "bytes": 37632,
    "text": "Ter muito dinheiro disponível para gastar; ter muito fôlego financeiro."
-  },
-  {
-   "id": "en-346e5a1475a52edc",
-   "slot": "meaning",
-   "lang": "es",
-   "sha256": "8f3e377982a855b79a51d0676e28a4df06fbaadd16a4160b27d862558130badb",
-   "bytes": 49728,
-   "text": "Poner los puntos sobre las íes; revisar y completar cada detalle con máximo cuidado."
   },
   {
    "id": "en-346e5a1475a52edc",
@@ -9166,14 +9030,6 @@
   {
    "id": "en-3af83cbca5e7373c",
    "slot": "meaning",
-   "lang": "es",
-   "sha256": "516d8b18b481703bcb61b20847817519fac5d4bd3b36096a52d0b75fa4695857",
-   "bytes": 43584,
-   "text": "Levantar cejas; provocar sorpresa, extrañeza o leve desaprobación."
-  },
-  {
-   "id": "en-3af83cbca5e7373c",
-   "slot": "meaning",
    "lang": "pt-BR",
    "sha256": "6ff0f65af66b9a346742a1616ab0d896ea43020a7c3dd88cc7904f2b130e8a29",
    "bytes": 35328,
@@ -9614,14 +9470,6 @@
   {
    "id": "en-3e904b84bd67c969",
    "slot": "meaning",
-   "lang": "es",
-   "sha256": "6107c839a9d303d0e16e81ca81b2aacc23107db6385128150fe6bc500eac14cd",
-   "bytes": 40320,
-   "text": "Tender puentes; recomponer una relación tras un desacuerdo o roce."
-  },
-  {
-   "id": "en-3e904b84bd67c969",
-   "slot": "meaning",
    "lang": "pt-BR",
    "sha256": "ec414b80d258eb3d53fe2fa43043c53cf40c8ee978c51f61310977fbbe361098",
    "bytes": 36096,
@@ -9770,22 +9618,6 @@
    "sha256": "674c816c387c159101674f8f644781d165e6c103bcd7b3da8c5a100e108d8269",
    "bytes": 46272,
    "text": "Uma falha ou lacuna em uma regra ou contrato que permite a alguém escapar dela; brecha."
-  },
-  {
-   "id": "en-3f9e1a9376f44456",
-   "slot": "meaning",
-   "lang": "es",
-   "sha256": "09b022d2fa700431828439cee594f1631601be81676fb54d48ff0815d88f655c",
-   "bytes": 43776,
-   "text": "Estar sepultado bajo una carga excesiva de trabajo (sobre todo en inglés británico)."
-  },
-  {
-   "id": "en-3f9e1a9376f44456",
-   "slot": "meaning",
-   "lang": "pt-BR",
-   "sha256": "971be61969d653a67153667c4343fafd62ca4af84b81159f035d63455eeaf06e",
-   "bytes": 44352,
-   "text": "Estar soterrado por uma quantidade excessiva de trabalho (sobretudo no inglês britânico)."
   },
   {
    "id": "en-3fa404be255cac89",
@@ -10740,14 +10572,6 @@
    "text": "El mundo al revés; situación en que una parte menor o secundaria termina controlando al conjunto."
   },
   {
-   "id": "en-45a0d42b008ecbb8",
-   "slot": "meaning",
-   "lang": "pt-BR",
-   "sha256": "d19c4c2ddf72b13e49a74ca8b2c55200c6067bb24571df2529f1485502006fdf",
-   "bytes": 38208,
-   "text": "Situação em que uma parte menor controla o todo; o rabo abanando o cachorro."
-  },
-  {
    "id": "en-45c314f84c6612c7",
    "slot": "meaning",
    "lang": "es",
@@ -10890,14 +10714,6 @@
    "sha256": "0418fba2b6474702b9b8a571d2389918ca2defd31db51ec8ec41975f53f22732",
    "bytes": 52992,
    "text": "Trilha de auditoria; registro rastreável das ações, aprovações e alterações realizadas."
-  },
-  {
-   "id": "en-4663f0270cbc6ff0",
-   "slot": "meaning",
-   "lang": "es",
-   "sha256": "77dc6aec0f003e5e7963f9db6078521c27f52acdb9e3df25a4011b6cfc22dea3",
-   "bytes": 38592,
-   "text": "Dar rienda suelta; permitir que alguien actúe y decida con total libertad."
   },
   {
    "id": "en-4663f0270cbc6ff0",
@@ -11178,14 +10994,6 @@
    "sha256": "4f0d7bf637248d5b0a149e700ac4b1c5be49e1d84cc738bdc11952c5cb6c0397",
    "bytes": 42432,
    "text": "Definir limites e controles para orientar decisões sem eliminar autonomia."
-  },
-  {
-   "id": "en-496166ef30f1d1b2",
-   "slot": "meaning",
-   "lang": "es",
-   "sha256": "8734467646593e1fceab758617c95350eb4ec41679e6e95746ba98ea0328c949",
-   "bytes": 53568,
-   "text": "Mantener la pólvora seca; reservar recursos o cartas para actuar en el momento oportuno."
   },
   {
    "id": "en-496166ef30f1d1b2",
@@ -11546,14 +11354,6 @@
    "sha256": "aee5ffcba9517365cbbab51b2636757271a5acb71cf195bb26bf659d42c59615",
    "bytes": 52608,
    "text": "A passagem automática para um sistema de reserva quando o principal falha; contingência automática."
-  },
-  {
-   "id": "en-4d0b4a482027e17d",
-   "slot": "meaning",
-   "lang": "es",
-   "sha256": "42f34ef616eb9e5b1aa666a8448cd9a83836326119dcd9b17cbae944f6c78839",
-   "bytes": 30720,
-   "text": "Quedarse sin combustible; perder energía o impulso."
   },
   {
    "id": "en-4d0b4a482027e17d",
@@ -12494,14 +12294,6 @@
   {
    "id": "en-5268e8b28eb620ea",
    "slot": "meaning",
-   "lang": "es",
-   "sha256": "4a05a22e788d2d7643c8b633dab930bba7cdcd89c1a508a14f2d143200ce65ce",
-   "bytes": 47808,
-   "text": "Tirar dinero bueno tras dinero malo; seguir invirtiendo en algo que ya demostró ser un fracaso."
-  },
-  {
-   "id": "en-5268e8b28eb620ea",
-   "slot": "meaning",
    "lang": "pt-BR",
    "sha256": "047587690a7b83725a32b8771388be13aa0e98603017b97f3a3bf56641984ed5",
    "bytes": 36480,
@@ -12954,14 +12746,6 @@
    "sha256": "e2f9c3701bfc4116ad97d373c80e2414ce1823ae7c74332eaf9d8e46962a18c8",
    "bytes": 17856,
    "text": "Exagerado; passar do ponto."
-  },
-  {
-   "id": "en-55892fd54a95cebf",
-   "slot": "meaning",
-   "lang": "es",
-   "sha256": "6f4b33a5a1d04e813a44109589130556e537afcd406c657265adef8cea528d75",
-   "bytes": 51072,
-   "text": "Aquí se detiene la responsabilidad; fórmula para asumir la responsabilidad final sin culpar a nadie más."
   },
   {
    "id": "en-55892fd54a95cebf",
@@ -13518,14 +13302,6 @@
   {
    "id": "en-585004bf3fbfa78e",
    "slot": "meaning",
-   "lang": "es",
-   "sha256": "17c51681a9413569145763062ac9a502bb21194e7f8bf4437ac740511e531ce7",
-   "bytes": 19776,
-   "text": "Captar la idea; pillarlo."
-  },
-  {
-   "id": "en-585004bf3fbfa78e",
-   "slot": "meaning",
    "lang": "pt-BR",
    "sha256": "5283dd4a77c410f7b5a6267f1caf3de48032cd8d52e3f6aa7ccd386d67506dfc",
    "bytes": 19008,
@@ -13722,14 +13498,6 @@
    "sha256": "f8a30c7980aa8fe00d3634041f46b3bb048ef5b51d18b470fcb34af7bc42e409",
    "bytes": 27840,
    "text": "Aderir a uma tendência porque ela se tornou popular."
-  },
-  {
-   "id": "en-5a29f5202e8e377e",
-   "slot": "meaning",
-   "lang": "es",
-   "sha256": "30c22faa304b6214c8a2f6931db4a91e191954addeb0d6717d880d6aee0e6a7f",
-   "bytes": 45696,
-   "text": "Dejar a alguien a la intemperie; excluirlo de un grupo, decisión o beneficio."
   },
   {
    "id": "en-5a29f5202e8e377e",
@@ -14420,30 +14188,6 @@
    "text": "Ter alguém em uma posição em que precisa aceitar as suas condições; ter a pessoa nas mãos."
   },
   {
-   "id": "en-5dc562b68a93e589",
-   "slot": "meaning",
-   "lang": "es",
-   "sha256": "111c6bde4ee5934031112b9f473525ce1604a3fa2f01993d242a9e10361cb441",
-   "bytes": 30144,
-   "text": "Mantenme incluido en las comunicaciones relevantes."
-  },
-  {
-   "id": "en-5dc562b68a93e589",
-   "slot": "meaning",
-   "lang": "pt-BR",
-   "sha256": "4663ae69c822e0c79e604b17aec6318f2870be79533a23b17cca4431cf01e73d",
-   "bytes": 31488,
-   "text": "Mantenha-me incluído nas comunicações relevantes."
-  },
-  {
-   "id": "en-5dcfc45899b0ece1",
-   "slot": "meaning",
-   "lang": "es",
-   "sha256": "272298be4d6512ff4adb6c2dd283c7118ea515ab82704970c80b4629f75b32fd",
-   "bytes": 53568,
-   "text": "De vuelta a la casilla de salida; regresar al punto de partida tras perder todo el avance previo."
-  },
-  {
    "id": "en-5dcfc45899b0ece1",
    "slot": "meaning",
    "lang": "pt-BR",
@@ -14530,22 +14274,6 @@
    "sha256": "f87515e98befe348b15100fcd02675d0df408289c567d77cea0d8dcfd400da4c",
    "bytes": 19200,
    "text": "Apunhalar alguém pelas costas."
-  },
-  {
-   "id": "en-5e47d804662145f0",
-   "slot": "meaning",
-   "lang": "es",
-   "sha256": "8539572786940c794483672a7c2bef847f8cc0a25738aa04af2f2bd33513841e",
-   "bytes": 74688,
-   "text": "Hacer algo de manera casual o por afición sin tomárselo muy en serio; o, en el trabajo, dedicarse a ello en pequeña escala o con modestia."
-  },
-  {
-   "id": "en-5e47d804662145f0",
-   "slot": "meaning",
-   "lang": "pt-BR",
-   "sha256": "b567880b0416b17f17a30b91512e2daa6a9dfe8670ff34d8fc9b9c17b1e905e1",
-   "bytes": 68544,
-   "text": "Fazer algo de forma casual ou por hobby sem levar muito a sério; ou, no trabalho, atuar nisso em pequena escala ou com modéstia."
   },
   {
    "id": "en-5e5fe409577f2f74",
@@ -15090,14 +14818,6 @@
    "sha256": "b484ba21d683f6d9881f8e17882ea6e275d446cbc7c31c5e76245e386d3f126e",
    "bytes": 31296,
    "text": "Decidir não tratar de algo agora; deixar para depois."
-  },
-  {
-   "id": "en-618603a2283a1d06",
-   "slot": "meaning",
-   "lang": "es",
-   "sha256": "bf8ef1090f4bfb08dd5d82e2bf26bf48cb9af9c6b00d6d363cc69ccac7c6d856",
-   "bytes": 23424,
-   "text": "Algo indispuesto; un poco pachucho."
   },
   {
    "id": "en-618603a2283a1d06",
@@ -16092,14 +15812,6 @@
    "text": "Retirar un producto o servicio del mercado de manera planificada."
   },
   {
-   "id": "en-682d5db6bdfffefe",
-   "slot": "meaning",
-   "lang": "pt-BR",
-   "sha256": "4245144b61f2ee7be7f44f225f2ce5c355eeb54c575bbd2f427c257fda0bac48",
-   "bytes": 34176,
-   "text": "Retirar um produto ou serviço de circulação de forma planejada."
-  },
-  {
    "id": "en-683df9c7d7d914d4",
    "slot": "meaning",
    "lang": "es",
@@ -16802,14 +16514,6 @@
    "sha256": "0f2cd3328e4138767a6e2c1025d8f358fd1b76cde8fd4bcadf5b3e855b2535ea",
    "bytes": 43392,
    "text": "Um crescimento rápido de um sentimento ou de uma opinião entre muitas pessoas; onda."
-  },
-  {
-   "id": "en-6bf16495e34a63f8",
-   "slot": "meaning",
-   "lang": "es",
-   "sha256": "da955d749b5ec09dfc3fb4b983f34bfa91807d2a51b1e7ce6163f126fd7810d0",
-   "bytes": 52992,
-   "text": "Machacar en hierro frío; insistir en debatir algo ya resuelto o que no puede cambiarse."
   },
   {
    "id": "en-6bf16495e34a63f8",
@@ -17748,14 +17452,6 @@
    "text": "Desvestir a un santo para vestir a otro; usar recursos de una obligación para cubrir otra sin resolver el déficit."
   },
   {
-   "id": "en-70a0af948776813a",
-   "slot": "meaning",
-   "lang": "pt-BR",
-   "sha256": "12727bc0a5a00ba220353c75622eea72587bb9c4c20fdf77aaaf4b0f5b0d2bdc",
-   "bytes": 75648,
-   "text": "Usar dinheiro ou recursos destinados a uma obrigação para atender a outra, sem resolver o problema de fundo, que é a falta de recursos."
-  },
-  {
    "id": "en-70b7efaae0c84061",
    "slot": "meaning",
    "lang": "es",
@@ -18228,14 +17924,6 @@
    "text": "Despejar la agenda; concluir o apartar otras tareas para enfocarse de lleno en algo importante."
   },
   {
-   "id": "en-73dafd85033ebd6b",
-   "slot": "meaning",
-   "lang": "pt-BR",
-   "sha256": "1157b0d10d28f3e48a1e8ac85fcde013bc24452d3f855c76a53ed35b6f1b8f39",
-   "bytes": 52224,
-   "text": "Concluir ou tirar do caminho outros trabalhos para ficar pronto para algo importante; limpar a pauta."
-  },
-  {
    "id": "en-73e665cacb584eb1",
    "slot": "meaning",
    "lang": "es",
@@ -18282,14 +17970,6 @@
    "sha256": "311126ae839f6e10704688f81643724637ebe50bead373552d5c719ad84b1e24",
    "bytes": 22464,
    "text": "Vir a calhar; ser útil quando necessário."
-  },
-  {
-   "id": "en-7414f70409ff0c85",
-   "slot": "meaning",
-   "lang": "es",
-   "sha256": "2b5856f7786544ee42490f94f04eba96fbb8e64619f9e24b8b319ea297efae51",
-   "bytes": 51264,
-   "text": "Patear el bote hacia adelante; posponer la solución de un problema dejándolo para después o para otros."
   },
   {
    "id": "en-7414f70409ff0c85",
@@ -18740,14 +18420,6 @@
    "text": "Insinuar o querer decir algo de forma indirecta; apuntar hacia un punto."
   },
   {
-   "id": "en-7704f3ebd310ccec",
-   "slot": "meaning",
-   "lang": "pt-BR",
-   "sha256": "24bdacbb78bf4d7421a047a0383a0ddd0ca0732165166205ac95ff811fb22962",
-   "bytes": 37824,
-   "text": "Querer dizer ou insinuar algo de forma indireta; chegar a um ponto."
-  },
-  {
    "id": "en-7711553992d3ab5d",
    "slot": "meaning",
    "lang": "es",
@@ -18874,14 +18546,6 @@
    "sha256": "1912704eb5555de2f28aaf64259422cdbdeca99fbcce4357b9c3ee6d8df20dd2",
    "bytes": 19008,
    "text": "Retomar exatamente de onde parou."
-  },
-  {
-   "id": "en-77c08a0f2127fb26",
-   "slot": "meaning",
-   "lang": "es",
-   "sha256": "787ecf45ba10744fbe911fb7a1af1b5939f1c4fbbb52b4ab86b5993b258761b4",
-   "bytes": 54336,
-   "text": "Maquillar los libros; alterar registros financieros de manera fraudulenta para ocultar la realidad."
   },
   {
    "id": "en-77c08a0f2127fb26",
@@ -19188,14 +18852,6 @@
    "text": "Pensar en conjunto y aportar ideas para resolver un problema difícil."
   },
   {
-   "id": "en-7929a973a70e4a3c",
-   "slot": "meaning",
-   "lang": "pt-BR",
-   "sha256": "233b1890ea921ae8361b9ae4f8d304a27614930467662c2a354ed14ee9883ea7",
-   "bytes": 27456,
-   "text": "Combinar esforços intelectuais para resolver algo."
-  },
-  {
    "id": "en-79388c824d2e5a3a",
    "slot": "meaning",
    "lang": "es",
@@ -19210,14 +18866,6 @@
    "sha256": "c3c2d36f12a5828ee78bd06d48498152d7072bce1c784e09a97d47ccd9a37410",
    "bytes": 17088,
    "text": "Acuracidade de estoque."
-  },
-  {
-   "id": "en-794435fbad19ff27",
-   "slot": "meaning",
-   "lang": "es",
-   "sha256": "dd50045979fab6cf7d5fc59f195a0ce044d20284bbe287022b900ea4fcd53b88",
-   "bytes": 47232,
-   "text": "Bajo tu guardia; durante el período en que estás al mando y eres responsable."
   },
   {
    "id": "en-794435fbad19ff27",
@@ -20638,14 +20286,6 @@
   {
    "id": "en-80fb65bc708dd3cd",
    "slot": "meaning",
-   "lang": "es",
-   "sha256": "24c9b0b321a1f0a2a29996432ad9a549d7cc0ffbc18a24bc3579f8252149dee9",
-   "bytes": 21120,
-   "text": "Ahorrar para cuando vengan mal dadas."
-  },
-  {
-   "id": "en-80fb65bc708dd3cd",
-   "slot": "meaning",
    "lang": "pt-BR",
    "sha256": "4c0392e3df34569cce22dca7440e4071d24bd06b6bd4837af104a0d0114425ce",
    "bytes": 26496,
@@ -20794,14 +20434,6 @@
    "sha256": "eeee18727120c6f34870f2d66cd79a5b8e1f35b22bb71ac49395bc7fbce49db5",
    "bytes": 33216,
    "text": "Dois problemas que atingem ao mesmo tempo; golpe duplo."
-  },
-  {
-   "id": "en-8209c6025d9fa80c",
-   "slot": "meaning",
-   "lang": "es",
-   "sha256": "c8e3fd98390a985b43e05226ccdb9a376c34e81e84253fffcbbdb96cdac2a25e",
-   "bytes": 49344,
-   "text": "Patear las llantas; revisar o probar algo de manera informal antes de comprar o comprometerse."
   },
   {
    "id": "en-8209c6025d9fa80c",
@@ -21150,14 +20782,6 @@
   {
    "id": "en-840f0263486ce380",
    "slot": "meaning",
-   "lang": "es",
-   "sha256": "a73de51957052f0b7d8825ae3913187b81b3f99ab1b3bad8caa32657010af4c9",
-   "bytes": 27840,
-   "text": "Muy de vez en cuando; de higos a brevas."
-  },
-  {
-   "id": "en-840f0263486ce380",
-   "slot": "meaning",
    "lang": "pt-BR",
    "sha256": "fd065b0ef3177e1985d180b63823b5fd853f8499b8c10af6af415a5cb0b3a0db",
    "bytes": 30720,
@@ -21178,14 +20802,6 @@
    "sha256": "e0456c484060481f2c4be4c024ce044e0b981bc2bf82063ec52eb3552569da5f",
    "bytes": 30336,
    "text": "Criticar ou pôr em dúvida uma decisão depois de tomada."
-  },
-  {
-   "id": "en-84599abdab2c03d3",
-   "slot": "meaning",
-   "lang": "es",
-   "sha256": "0efe4b5957c47ca641f7b0e6a5994d5c81d12695ba92b9ffb99a90e0b3b728f7",
-   "bytes": 29184,
-   "text": "Disfrutar mucho de algo; pasarlo bomba con algo."
   },
   {
    "id": "en-84599abdab2c03d3",
@@ -22638,14 +22254,6 @@
   {
    "id": "en-8e141cc1ea5e5e02",
    "slot": "meaning",
-   "lang": "es",
-   "sha256": "69476e855adff4eacc7fee659836980db3db0fa7a2e1a2327c385497f17e1d0a",
-   "bytes": 48000,
-   "text": "Querer estar en misa y repicando; pretender dos ventajas incompatibles sin renunciar a ninguna."
-  },
-  {
-   "id": "en-8e141cc1ea5e5e02",
-   "slot": "meaning",
    "lang": "pt-BR",
    "sha256": "4e431673c5da815286604b868873e06160ac630620e3c9c7b7facfeb82038194",
    "bytes": 36480,
@@ -23150,14 +22758,6 @@
   {
    "id": "en-92a148533a8874d5",
    "slot": "meaning",
-   "lang": "es",
-   "sha256": "ca4b6cbc581337091ecb4aedb680dde1e4c2ace92a1eb61b693f8a1bbba158c2",
-   "bytes": 46080,
-   "text": "Prueba del ácido; prueba definitiva que demuestra el verdadero valor o veracidad de algo."
-  },
-  {
-   "id": "en-92a148533a8874d5",
-   "slot": "meaning",
    "lang": "pt-BR",
    "sha256": "1a0fa370288de0fc4129bcf96501f81ce3f4b257efabe85d5935f3380edda23f",
    "bytes": 38784,
@@ -23620,14 +23220,6 @@
    "text": "Despejar el ambiente; aclarar un malentendido o aliviar tensiones conversando abiertamente."
   },
   {
-   "id": "en-9540dac248db2fb8",
-   "slot": "meaning",
-   "lang": "pt-BR",
-   "sha256": "89b998b6461737daede127e53c48b9dcef77c154505372bf5fdb711cf689de77",
-   "bytes": 25152,
-   "text": "Resolver tensão ou mal-entendido por conversa."
-  },
-  {
    "id": "en-9541fad41c787b7d",
    "slot": "meaning",
    "lang": "es",
@@ -23922,14 +23514,6 @@
    "sha256": "eebf70f409b100957b8406acba6c6cdfbd364c97cd5a729144b53b0b3fa80064",
    "bytes": 40896,
    "text": "Punto de reorden; nivel de inventario que dispara una nueva reposición."
-  },
-  {
-   "id": "en-97b18769dc25831e",
-   "slot": "meaning",
-   "lang": "pt-BR",
-   "sha256": "6c010391031402228346de60e48f373615a681381b52874f6bfa59ad52f691ba",
-   "bytes": 19008,
-   "text": "Ponto de reposição de estoque."
   },
   {
    "id": "en-97e08b183df44230",
@@ -24954,14 +24538,6 @@
    "sha256": "306115d7a5334ace05a079b7ba369211c20220931a53034f5cc25d4381060040",
    "bytes": 38400,
    "text": "Fazer algo avançar apesar de resistência ou obstáculos."
-  },
-  {
-   "id": "en-9e8b0bd5a52f6372",
-   "slot": "meaning",
-   "lang": "es",
-   "sha256": "4a8f033018531c1753e99a2722cb5f411c6cc4af0ee0b790eb2eb0acd5698bac",
-   "bytes": 34368,
-   "text": "Pisándole los talones a; inmediatamente después de algo."
   },
   {
    "id": "en-9e8b0bd5a52f6372",
@@ -25994,14 +25570,6 @@
    "sha256": "51e1d101837b08ed25f0e2462320164825e48854b53093c0169189d35a5d0629",
    "bytes": 18816,
    "text": "Suportar críticas ou pressão."
-  },
-  {
-   "id": "en-a54e88123cff3c95",
-   "slot": "meaning",
-   "lang": "es",
-   "sha256": "abd3cb5830d971d72a29fb2650c6cec282e22c88a83bfbfbdc581e0680e90db6",
-   "bytes": 59520,
-   "text": "Tomar algo al pie de la letra; aceptarlo como cierto por su apariencia, sin cuestionarlo ni verificarlo."
   },
   {
    "id": "en-a54e88123cff3c95",
@@ -27398,14 +26966,6 @@
   {
    "id": "en-ae9299af44177d76",
    "slot": "meaning",
-   "lang": "es",
-   "sha256": "6d66eb14109a181a26a81d4dc20f64742dcfac11977429e310ca16a74e86856b",
-   "bytes": 42816,
-   "text": "Ponerse muchos sombreros; desempeñar múltiples roles o responsabilidades a la vez."
-  },
-  {
-   "id": "en-ae9299af44177d76",
-   "slot": "meaning",
    "lang": "pt-BR",
    "sha256": "2db088fee58013ba98694f530ebe608a7fd1156ba4b76d910d29d5875cf9f1ac",
    "bytes": 31488,
@@ -27986,14 +27546,6 @@
    "sha256": "f0f2ccc3cc79e69c356e9c748f35dd62636639402865374862a99fd9bdbd88f0",
    "bytes": 29952,
    "text": "Admitir a verdade sobre algo anteriormente ocultado."
-  },
-  {
-   "id": "en-b132a8fa35479841",
-   "slot": "meaning",
-   "lang": "es",
-   "sha256": "07e68d0ae9174cee149aa0f87e93220d45d8c0529c7706edf7d75ad92e628bea",
-   "bytes": 26112,
-   "text": "Buen punto; acepto la observación que acabas de hacer."
   },
   {
    "id": "en-b132a8fa35479841",
@@ -28614,14 +28166,6 @@
   {
    "id": "en-b5cbd55435f3225c",
    "slot": "meaning",
-   "lang": "es",
-   "sha256": "02a6bc9a70f146495f55e50f60f0deeb6cadead3970f5d9ccce0e930232fb924",
-   "bytes": 49536,
-   "text": "Enhebrar la aguja; dar con una solución viable entre restricciones contrapuestas."
-  },
-  {
-   "id": "en-b5cbd55435f3225c",
-   "slot": "meaning",
    "lang": "pt-BR",
    "sha256": "4d656bc576a95a0087134ef264798fd62d68c10ddb05f7eccd6165602d71ff37",
    "bytes": 32256,
@@ -28634,14 +28178,6 @@
    "sha256": "4a229d624568c5dbb1d9b3a6d6c3b320f37ea656322182404d7c0307d4af1da9",
    "bytes": 33024,
    "text": "El tiempo apremia; es indispensable actuar con rapidez."
-  },
-  {
-   "id": "en-b5d7c75908d13b1f",
-   "slot": "meaning",
-   "lang": "pt-BR",
-   "sha256": "99d4c65218abcc91faa2ad36abe344e98965e8ba436a9c7dfdae5d1488382b9a",
-   "bytes": 30144,
-   "text": "O tempo é essencial; é preciso agir rapidamente."
   },
   {
    "id": "en-b663e0dea519e951",
@@ -29430,14 +28966,6 @@
   {
    "id": "en-bd7f99400b9f55df",
    "slot": "meaning",
-   "lang": "es",
-   "sha256": "1132ec4caed5c749803ad0bc201e894247c26b76009b3578ff138e0dfb5af2cb",
-   "bytes": 48768,
-   "text": "Entre bastidores; listo para entrar en escena o asumir el relevo cuando llegue el momento."
-  },
-  {
-   "id": "en-bd7f99400b9f55df",
-   "slot": "meaning",
    "lang": "pt-BR",
    "sha256": "e2d9b3735e2d4a93d701abf0da6e6a2ffb8b6b6a337478fa46d1b265ae9dcde5",
    "bytes": 38400,
@@ -29498,14 +29026,6 @@
    "sha256": "c5cfb351390b39f19e38f7be86c1ba46a93fc6ed108e4a6df029dab6b4b8fde5",
    "bytes": 46464,
    "text": "Conocimiento de embarque o carta de porte (BOL), según el modo de transporte."
-  },
-  {
-   "id": "en-be9b5d50fc4511f8",
-   "slot": "meaning",
-   "lang": "pt-BR",
-   "sha256": "efa1dfd1bd7b69fb3ea5f5be1ca488b7e80897db0b72f66afa3ce1e4f51f79b1",
-   "bytes": 40128,
-   "text": "Conhecimento de transporte de carga, conforme modalidade."
   },
   {
    "id": "en-be9c36ed5f8bf071",
@@ -30628,22 +30148,6 @@
    "text": "Na hora H; em cima da hora; por um triz antes de ser tarde demais."
   },
   {
-   "id": "en-c65b1b7c5f0d1ed6",
-   "slot": "meaning",
-   "lang": "es",
-   "sha256": "41db8b1904d6a5f0a8e265b12aa027f9892f49948bb64599410ac4c0c58873b2",
-   "bytes": 30528,
-   "text": "Pasar página; empezar de cero."
-  },
-  {
-   "id": "en-c65b1b7c5f0d1ed6",
-   "slot": "meaning",
-   "lang": "pt-BR",
-   "sha256": "ccb05b8cd175b64802334db6aa10cd9462b9bbbd4fd3c056d7f7fab0a29869ec",
-   "bytes": 25536,
-   "text": "Virar a página; começar vida nova."
-  },
-  {
    "id": "en-c664e88eac258bed",
    "slot": "meaning",
    "lang": "es",
@@ -31062,14 +30566,6 @@
   {
    "id": "en-c8fbb4dcb0cedd7b",
    "slot": "meaning",
-   "lang": "es",
-   "sha256": "4d05c7685cafeb6f021e4b3ffbd5cad1d1d366deafa5a7c734302803d1515020",
-   "bytes": 48960,
-   "text": "Sacar las cosas de proporción; exagerar un problema mucho más allá de su dimensión real."
-  },
-  {
-   "id": "en-c8fbb4dcb0cedd7b",
-   "slot": "meaning",
    "lang": "pt-BR",
    "sha256": "9936475445ab9f1b0d9663bf8097871c113f9d1483013d62b664297aecd82a4b",
    "bytes": 30144,
@@ -31090,14 +30586,6 @@
    "sha256": "d18a7bdd1cf26911535a1392ab4acb043b3147ae186c061829c504fcb85ecee4",
    "bytes": 47040,
    "text": "No momento em que algo acontecer ou for necessário, e não antes; conforme for preciso."
-  },
-  {
-   "id": "en-c902efcffd4824e4",
-   "slot": "meaning",
-   "lang": "es",
-   "sha256": "93428a1571464492bfd0da497d7fbe4e2d05009cd0678fce57a720c3d7e116c4",
-   "bytes": 56256,
-   "text": "La clave del juego; el objetivo o cualidad más importante en una actividad; lo que de verdad cuenta."
   },
   {
    "id": "en-c902efcffd4824e4",
@@ -31242,14 +30730,6 @@
    "sha256": "649cb74edc0d1c02227cb391053416849f956121a57922a03756d83301731f4f",
    "bytes": 53376,
    "text": "Tensar demasiado la cuerda; actuar como si se tuviera más fuerza de la real y terminar perdiendo."
-  },
-  {
-   "id": "en-ca067cab263ddfa3",
-   "slot": "meaning",
-   "lang": "pt-BR",
-   "sha256": "47d540e2c730ec8ba6999c979eeb4ea7fee04cdbe601d56a4f9b88e2e481e7af",
-   "bytes": 49536,
-   "text": "Agir como se a sua posição fosse mais forte do que é e sair perdendo; exagerar na dose."
   },
   {
    "id": "en-ca2acb583aa7b3e8",
@@ -32028,14 +31508,6 @@
    "text": "Carga completa (FTL); transporte con un camión dedicado por entero a un envío."
   },
   {
-   "id": "en-cf1daa6b8df0af27",
-   "slot": "meaning",
-   "lang": "pt-BR",
-   "sha256": "3360d8370440137005447859b9233884d4c31cacc4ff40b4652ac1bc8be70d9e",
-   "bytes": 23424,
-   "text": "Transporte com veículo dedicado à carga."
-  },
-  {
    "id": "en-cf283e280cc67ed8",
    "slot": "meaning",
    "lang": "es",
@@ -32450,14 +31922,6 @@
    "sha256": "600d7b51e752c43bc21fc49c849d7b577cb5ee9f2580893f5163ff24db579482",
    "bytes": 56448,
    "text": "Aliás; quanto a isso; e o mesmo vale para (estende o raciocínio a outro exemplo semelhante)."
-  },
-  {
-   "id": "en-d2433416cb63663d",
-   "slot": "meaning",
-   "lang": "es",
-   "sha256": "0ce1c621b104ccef1c1c97e059700bd08fbf50ada87b58a778d7140526fbfd63",
-   "bytes": 39168,
-   "text": "Desprenderse de algo indeseado traspasándolo a otro; o descargar mercancía."
   },
   {
    "id": "en-d2433416cb63663d",
@@ -33206,14 +32670,6 @@
   {
    "id": "en-d7838c15f6f11f5b",
    "slot": "meaning",
-   "lang": "es",
-   "sha256": "cb4900cb8aaf3465ac6817e401ab760b8f15d68685545b75f1108e7ab04fa423",
-   "bytes": 41088,
-   "text": "En la silla caliente; en la posición expuesta de quien es cuestionado o presionado."
-  },
-  {
-   "id": "en-d7838c15f6f11f5b",
-   "slot": "meaning",
    "lang": "pt-BR",
    "sha256": "d6d9130ff08520533b03d785d3259327425a46f9e13c3c3f1182e5d7b5b29f95",
    "bytes": 33600,
@@ -33746,14 +33202,6 @@
    "sha256": "0e5ff0bf565409d7ed8bacd9fe9ffcbfdfde1e5e2eda8d5b8fe0d3b30d8ea410",
    "bytes": 18816,
    "text": "Descartar um plano por completo."
-  },
-  {
-   "id": "en-da44a56b66dbf627",
-   "slot": "meaning",
-   "lang": "es",
-   "sha256": "40df734514ad0da930c1b1e0bd7d12a9ce858772e36109891e60c0eb006c4520",
-   "bytes": 41088,
-   "text": "Cuidar el fuerte; encargarse de todo mientras el responsable está ausente."
   },
   {
    "id": "en-da44a56b66dbf627",
@@ -34508,14 +33956,6 @@
    "text": "Interesado; que antepone el beneficio propio al interés de los demás."
   },
   {
-   "id": "en-dfcd0f1d4cfedc58",
-   "slot": "meaning",
-   "lang": "pt-BR",
-   "sha256": "2162f35ad238ebe45e8aaa8d4aa957c3b2cb902039df12db9916522fb4620345",
-   "bytes": 39360,
-   "text": "Que põe a própria vantagem acima dos interesses dos outros; interesseiro."
-  },
-  {
    "id": "en-dfd6824324fa2488",
    "slot": "meaning",
    "lang": "es",
@@ -34674,14 +34114,6 @@
    "sha256": "e10e32e3e1842c7c52826073825f89eedb85aaf87f72ed213382aadd31e57722",
    "bytes": 59520,
    "text": "Tempo decorrido entre a saída de uma doca de origem e a chegada à doca de destino, conforme marcos definidos."
-  },
-  {
-   "id": "en-e0da705fa110ce92",
-   "slot": "meaning",
-   "lang": "es",
-   "sha256": "7fcf14395cc0084a2aa806304225291ec035459e54c120e56efe50d2a75aafd9",
-   "bytes": 46272,
-   "text": "Caminar sobre cáscaras de huevo; actuar con extremo cuidado para no molestar a alguien."
   },
   {
    "id": "en-e0da705fa110ce92",
@@ -35378,14 +34810,6 @@
    "sha256": "53d9f74767e069bab3db9bfd997821acb0d49c21bd0ec55c63c38961b94b74a2",
    "bytes": 36864,
    "text": "Queda por ver; solo el tiempo dirá si algo realmente se confirma."
-  },
-  {
-   "id": "en-e63e14e5f43e039a",
-   "slot": "meaning",
-   "lang": "pt-BR",
-   "sha256": "e414458da4d0231674033977f5acd81d762a00dacf24d136316d9488d0e0250e",
-   "bytes": 45888,
-   "text": "Ainda está para ser visto; só o tempo dirá se algo realmente vai se confirmar."
   },
   {
    "id": "en-e6419f3f0e4fda00",
@@ -37126,14 +36550,6 @@
   {
    "id": "en-f076b994bfc2fa6c",
    "slot": "meaning",
-   "lang": "es",
-   "sha256": "5221a16584072da87bdb3321fb635ab95bedc2b83f8c6b3f2ac9603e3cb200fc",
-   "bytes": 36864,
-   "text": "Promocionar o ensalzar públicamente algo para darle bombo."
-  },
-  {
-   "id": "en-f076b994bfc2fa6c",
-   "slot": "meaning",
    "lang": "pt-BR",
    "sha256": "7ebe54519b46c557dc6e2b9a71ce5ef5a0edebac3e929201c181367cb3676e88",
    "bytes": 33216,
@@ -37810,14 +37226,6 @@
    "sha256": "d63e037ffa73b28c40de8c1655781f9f7c1b168d3b2328927d98483fd0da6608",
    "bytes": 18048,
    "text": "Do nada; inesperadamente."
-  },
-  {
-   "id": "en-f454931bdcf8b3d0",
-   "slot": "meaning",
-   "lang": "es",
-   "sha256": "6371fc4beeb8412a3f1728dff3dde8c5feca8d6890d83bae40aeee00fa842bf2",
-   "bytes": 61248,
-   "text": "Pasar de largo; optar por no aceptar o no participar en algo (informal, EE. UU.)."
   },
   {
    "id": "en-f454931bdcf8b3d0",
@@ -38604,14 +38012,6 @@
    "text": "Poner toda la carne en el asador; movilizar todos los recursos y esfuerzos disponibles."
   },
   {
-   "id": "en-f8d5f6d68b417abf",
-   "slot": "meaning",
-   "lang": "pt-BR",
-   "sha256": "b4bdda4f647f66e9921fa443b58bc33c949a64290e7693055808dd86f853c515",
-   "bytes": 30528,
-   "text": "Mobilizar todos os recursos e esforços disponíveis."
-  },
-  {
    "id": "en-f8df4cdd2e2fee45",
    "slot": "meaning",
    "lang": "es",
@@ -38786,14 +38186,6 @@
    "sha256": "c06b8e147f7ba1d2702b98d00799a4523bcc147f470239a551a7edb93659c910",
    "bytes": 43200,
    "text": "Esperar uma situação confusa se acalmar antes de agir; deixar a poeira baixar."
-  },
-  {
-   "id": "en-fa1ab003c1a9942e",
-   "slot": "meaning",
-   "lang": "es",
-   "sha256": "8237025e47bcefcdec4620e72a9a9c69b3f8de807b3889f36c3f7afa1cf90044",
-   "bytes": 48192,
-   "text": "Mantenerse firme en sus trece; negarse a cambiar de postura incluso bajo fuerte presión."
   },
   {
    "id": "en-fa1ab003c1a9942e",

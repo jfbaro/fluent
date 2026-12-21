@@ -21,7 +21,7 @@ sliding away still pressed a row) and R38 (a double tap on Undo turned the card 
 
 | Command | Result |
 | --- | --- |
-| `npm run content` | 3,232 cards, "sensible default" among them ([catalog row](#the-card-the-mockups-show)). |
+| `npm run content` | 3,022 cards, "sensible default" among them ([catalog row](#the-card-the-mockups-show)). |
 | `npm run audio:plan` | Works with no credentials: 71 prompts in each of the four languages and every card's lines. |
 | `npm run format:check`, `npm run check`, `npm run check:unused` | Clean: 0 errors, 0 warnings, nothing unused. |
 | `npm test` | Every unit test passes, including the regression register and the motion token check. |
