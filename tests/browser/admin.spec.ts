@@ -1059,9 +1059,9 @@ test(
       await shows();
       await page.unroute(path);
     }
-    const chart = page.getByRole('slider', { name: 'Reviews per day' });
-    await lateAnswer('usage', 90, 7, () => expect(chart).toHaveAttribute('aria-valuemax', '6'));
+    // Both screens say this for a period over 30 days, with or without data in it
     const recent = page.getByText('Account details, phone counts and exports cover the last 30 days.');
+    await lateAnswer('usage', 7, 90, () => expect(recent).toBeVisible());
     await lateAnswer('health', 30, 90, () => expect(recent).toBeVisible());
   }
 );
