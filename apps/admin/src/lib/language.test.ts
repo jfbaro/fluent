@@ -1,3 +1,4 @@
+/** Check the document language and the independent invitation messages (0229). */
 import { afterEach, expect, it, vi } from 'vitest';
 import { INTERFACE_LANGUAGES } from '@fluent/shared/api';
 
