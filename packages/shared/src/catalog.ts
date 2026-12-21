@@ -47,6 +47,16 @@ export interface CardRecord {
 export const TOPICS = ['general', 'operations', 'legal'] as const;
 export type Topic = (typeof TOPICS)[number];
 
+/**
+ * What a learner can switch on in Settings > Topics: the catalog's topics, and Basic, the cards graded basic of any
+ * topic (decision 0485). Basic is the only choice that starts off.
+ */
+export const TOPIC_CHOICES = [...TOPICS, 'basic'] as const;
+export type TopicChoice = (typeof TOPIC_CHOICES)[number];
+
+/** The choices a new learner starts with: every topic, and not Basic */
+export const DEFAULT_TOPIC_CHOICES: readonly TopicChoice[] = TOPIC_CHOICES.filter((t) => t !== 'basic');
+
 /** A card's topic */
 export function topicOf(card: Pick<CardRecord, 'k'>): Topic {
   return TOPICS[card.k ?? 0];

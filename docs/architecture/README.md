@@ -163,9 +163,9 @@ then does it insert the next generation. A rollback republishes an older HTML ob
   answer: placement from the top with large steps, smaller ones later, a five-card window a week after the last
   calibration, and the level worked out again from the saved ratings when none is saved.
 - `lib/study/new-card-choice.ts`: which catalog cards come new (decision 0082): a band drawn from a bell on the level
-  (Basic only at that level in the daily plan, decision 0189), then the next card of that band in the learner's own order (shuffled by a hash of the
+  (Basic only when the learner has switched it on, decision 0485), then the next card of that band in the learner's own order (shuffled by a hash of the
   account and card id, priority first, categories spread, decision 0070), the nearest band when one runs out, and
-  general cards only while placing. Voluntary rounds can use other topics and finally basic cards.
+  general cards only while placing. Voluntary rounds can use other topics, never Basic cards while Basic is off.
   Learn 10 more stays available when new cards remain. Only automatic rounds need room
   across the next seven days (0148). `lib/seeded.ts` holds the seeded hash both this and the scheduler use.
 - `lib/study/study.svelte.ts`: one rating writes the card state, the review event and, for a first answer, the level in a
