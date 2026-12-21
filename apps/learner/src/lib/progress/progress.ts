@@ -40,12 +40,7 @@ export interface PeriodStats {
 }
 
 function periodStart(period: Period, now: number): number {
-  const today = startOfDay(now);
-  if (period === 'today') return today;
-  const days = period === '7' ? 6 : 29;
-  const d = new Date(today);
-  d.setDate(d.getDate() - days);
-  return d.getTime();
+  return startOfDay(now, period === 'today' ? 0 : period === '7' ? -6 : -29);
 }
 
 /** Rank from every rated day, then keep only the history Activity can show. */
@@ -97,11 +92,10 @@ export function periodStats(
   } else {
     const count = period === '7' ? 7 : 30;
     bars = Array.from({ length: count }, (_, i) => {
-      const d = new Date(from);
-      d.setDate(d.getDate() + i);
+      const date = startOfDay(from, i);
+      const d = new Date(date);
       // Weekly labels count back from today's, so the last label never sits beside another one.
       const show = period === '7' || (count - 1 - i) % 7 === 0;
-      const date = d.getTime();
       return {
         label: show ? (period === '7' ? weekday(d) : String(d.getDate())) : '',
         value: totals.get(dayKey(date)) ?? 0,
@@ -143,9 +137,8 @@ export function studyTime(reviews: readonly ReviewRecord[]): number {
  */
 export function dueForecast(states: Iterable<CardState>, now: number, weekday: (d: Date) => string, days = 7): Bar[] {
   const bars: Bar[] = Array.from({ length: days }, (_, i) => {
-    const d = new Date(startOfDay(now));
-    d.setDate(d.getDate() + i + 1);
-    return { label: weekday(d), value: 0, date: d.getTime() };
+    const date = startOfDay(now, i + 1);
+    return { label: weekday(new Date(date)), value: 0, date };
   });
   const index = new Map(bars.map((b, i) => [dayKey(b.date), i]));
   for (const s of states) {

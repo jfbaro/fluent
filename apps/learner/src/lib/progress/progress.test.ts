@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { CardState, MemoryState, ReviewRecord } from '../storage/db.ts';
 import { dueForecast, estimateChange, periodStats, reportHistory, studyTime } from './progress.ts';
 import { dayKey } from '../local-day.ts';
@@ -102,6 +102,24 @@ describe('progress', () => {
     ];
     expect(estimateChange(snaps, 427.2, NOW)).toEqual({ delta: 18, days: 30 });
     expect(estimateChange([], 10, NOW)).toBeNull();
+  });
+
+  it('keeps the first hour of the week and month when today starts at 1 am (R456)', () => {
+    vi.stubEnv('TZ', 'America/Santiago');
+    try {
+      // The clock skips midnight on 6 September, but both earlier days began at midnight.
+      const now = new Date(2026, 8, 6, 12).getTime();
+      const week = rev('a', 3, new Date(2026, 7, 31, 0, 15).getTime(), null);
+      const month = rev('b', 3, new Date(2026, 7, 8, 0, 15).getTime(), null);
+      const { recent } = reportHistory([month, week], now, () => true);
+      for (const period of ['7', '30'] as const) {
+        const stats = periodStats(recent, period, now, () => '');
+        expect(stats.bars[0]!.value).toBe(1);
+        expect(stats.reviews).toBe(period === '7' ? 1 : 2);
+      }
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
 
