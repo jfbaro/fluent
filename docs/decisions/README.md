@@ -183,7 +183,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0182](0182-progress-return.md) | Keep Progress in context | Accepted |
 | [0183](0183-admin-details.md) | Keep the active record and action clear | Accepted. See 0227 and 0231 |
 | [0184](0184-privacy-on-restore.md) | Keep sharing choices on this phone | Accepted |
-| [0185](0185-admin-decisions.md) | Confirm consequential admin changes | Accepted. See 0232 |
+| [0185](0185-admin-decisions.md) | Confirm consequential admin changes | Accepted. See 0232 and 0460 |
 | [0186](0186-intentional-taps.md) | Count a deliberate second tap | Accepted |
 | [0187](0187-listen-feedback.md) | Say what changed in Listen | Accepted |
 | [0188](0188-sign-in-recovery.md) | Separate sign-in choices from errors | Accepted |
@@ -227,7 +227,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0226](0226-smart-study-day.md) | Prepare up to 200 study cards in idle time within the available space | Accepted, amends 0148 |
 | [0227](0227-preserve-reading-position.md) | Keep Copy ID in reach while text refits | Accepted, amends 0183 and 0224 |
 | [0228](0228-respect-keyboard-focus.md) | Preserve keyboard focus already inside Settings | Accepted, amends 0166 |
-| [0229](0229-admin-workspace.md) | One workspace for Admin with a scrollable sidebar and consistent language | Accepted |
+| [0229](0229-admin-workspace.md) | One workspace for Admin with a scrollable sidebar and consistent language | Accepted. See 0460 |
 | [0230](0230-usage-labels.md) | Group installation counts by displayed release name | Accepted |
 | [0231](0231-admin-phone-controls.md) | Let Admin controls grow with text and keep the selected tab in reach | Accepted |
 | [0232](0232-admin-tables.md) | Keep actions with records and make every column reachable on a phone | Accepted |
@@ -351,3 +351,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0457](0457-local-pronunciation.md) | Keep unrecorded words on the phone | Accepted |
 | [0458](0458-usage-on-the-answer.md) | Read a usage note on the answer | Accepted |
 | [0459](0459-progress-local-days.md) | Count activity on the calendar of the phone showing Progress | Accepted |
+| [0460](0460-admin-session-checks.md) | Confirm leaving Admin and retry an unanswered session check | Accepted |

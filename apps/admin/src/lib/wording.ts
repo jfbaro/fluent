@@ -1,38 +1,45 @@
 /**
  * The admin's sentences for checks and failures, in the admin's language.
  */
-const messages = {
-  en: {
-    missing: `Enter a daily cap.`,
-    whole: `The daily cap is a whole number from 0 to 100,000.`,
-    zero: `Set the daily cap to 0?\n\nNew email addresses get no sign-in codes until you raise it. Existing accounts and Google sign-in are not affected.`,
-    powers: `They will see every account, pass on sign-in codes, block people, pause sign-ups, decide on submissions and republish releases.`,
-    promote: (email: string, ADMIN_CAN: string) => `Make ${email} an administrator?\n\nNow: learner. ${ADMIN_CAN}`,
-    demote: (email: string) =>
-      `Make ${email} a learner?\n\nNow: administrator. They lose access to the admin at once and keep studying as before.`,
-    invite: (email: string, ADMIN_CAN: string) => `Invite ${email} as an administrator?\n\n${ADMIN_CAN}`,
-    offline: `You are offline. The admin needs a connection.`,
-    noAnswer: `The server did not answer. Check the connection and try again.`,
-    uncertain: `We could not confirm the change. Reload to check it before trying again.`,
-    accept: (term: string) =>
-      `Accept “${term}”?\n\nThe learner’s phone shows it as accepted. It joins the catalog only when you add it to content/catalog, record its audio and publish a release.`,
-    reject: (term: string) =>
-      `Reject “${term}”?\n\nThe learner’s phone shows it was not accepted. Their own expression stays on their phone.`,
-    republish: (generation: number) =>
-      `Republish generation ${generation} as the live release?\n\nIts files go live again as a new generation; nothing published is changed. Phones take it at their next launch.`,
-    noReleases: 'No releases have been published yet.',
-    until: 'Until',
-    joined: 'Joined',
-    generation: 'Generation',
-    findPerson: 'Search people by email',
-    findCard: 'Search catalog by expression, meaning or ID',
-    email: 'Email address',
-    noAccounts: 'No accounts match these filters.',
-    noSubmissions: 'No submissions in this list.',
-    reload: `Reload`,
-    daily: `Reviews per day`,
-    arrows: `Use the arrow keys to read each day`
-  },
+import { ADMIN_LANGUAGE } from './language.ts';
+
+const english = {
+  missing: `Enter a daily cap.`,
+  whole: `The daily cap is a whole number from 0 to 100,000.`,
+  zero: `Set the daily cap to 0?\n\nNew email addresses get no sign-in codes until you raise it. Existing accounts and Google sign-in are not affected.`,
+  powers: `They will see every account, pass on sign-in codes, block people, pause sign-ups, decide on submissions and republish releases.`,
+  promote: (email: string, ADMIN_CAN: string) => `Make ${email} an administrator?\n\nNow: learner. ${ADMIN_CAN}`,
+  demote: (email: string) =>
+    `Make ${email} a learner?\n\nNow: administrator. They lose access to the admin at once and keep studying as before.`,
+  invite: (email: string, ADMIN_CAN: string) => `Invite ${email} as an administrator?\n\n${ADMIN_CAN}`,
+  offline: `You are offline. The admin needs a connection.`,
+  noAnswer: `The server did not answer. Check the connection and try again.`,
+  uncertain: `We could not confirm the change. Reload to check it before trying again.`,
+  accept: (term: string) =>
+    `Accept “${term}”?\n\nThe learner’s phone shows it as accepted. It joins the catalog only when you add it to content/catalog, record its audio and publish a release.`,
+  reject: (term: string) =>
+    `Reject “${term}”?\n\nThe learner’s phone shows it was not accepted. Their own expression stays on their phone.`,
+  republish: (generation: number) =>
+    `Republish generation ${generation} as the live release?\n\nIts files go live again as a new generation; nothing published is changed. Phones take it at their next launch.`,
+  noReleases: 'No releases have been published yet.',
+  until: 'Until',
+  joined: 'Joined',
+  generation: 'Generation',
+  findPerson: 'Search people by email',
+  findCard: 'Search catalog by expression, meaning or ID',
+  email: 'Email address',
+  noAccounts: 'No accounts match these filters.',
+  noSubmissions: 'No submissions in this list.',
+  reload: `Reload`,
+  signOut: 'Sign out',
+  signingOut: 'Signing out…',
+  checkFailed: 'We couldn’t check your session. Make sure you’re online and try again.',
+  signOutFailed: 'You may still be signed in. Check your connection and sign out again.',
+  daily: `Reviews per day`,
+  arrows: `Use the arrow keys to read each day`
+} as const;
+
+const translations = {
   'pt-BR': {
     missing: `Informe o limite diário.`,
     whole: `Use um número inteiro de 0 a 100.000.`,
@@ -60,6 +67,10 @@ const messages = {
     noAccounts: 'Nenhuma conta corresponde a esses filtros.',
     noSubmissions: 'Não há sugestões nesta lista.',
     reload: `Recarregar`,
+    signOut: 'Sair',
+    signingOut: 'Saindo…',
+    checkFailed: 'Não foi possível verificar sua sessão. Confira a conexão e tente de novo.',
+    signOutFailed: 'Sua sessão pode continuar aberta. Confira a conexão e tente sair de novo.',
     daily: `Revisões por dia`,
     arrows: `Use as setas para consultar cada dia.`
   },
@@ -92,6 +103,10 @@ const messages = {
     noAccounts: 'Ninguna cuenta coincide con estos filtros.',
     noSubmissions: 'No hay sugerencias en esta lista.',
     reload: `Recargar`,
+    signOut: 'Cerrar sesión',
+    signingOut: 'Cerrando sesión…',
+    checkFailed: 'No pudimos comprobar tu sesión. Revisa la conexión y vuelve a intentarlo.',
+    signOutFailed: 'Es posible que tu sesión siga abierta. Revisa la conexión e intenta cerrarla de nuevo.',
     daily: `Repasos por día`,
     arrows: `Usa las flechas para consultar cada día.`
   },
@@ -124,9 +139,14 @@ const messages = {
     noAccounts: 'Aucun compte ne correspond à ces filtres.',
     noSubmissions: 'Aucune suggestion dans cette liste.',
     reload: `Recharger`,
+    signOut: 'Se déconnecter',
+    signingOut: 'Déconnexion en cours…',
+    checkFailed: 'Impossible de vérifier votre session. Vérifiez votre connexion et réessayez.',
+    signOutFailed:
+      'Votre session est peut-être encore ouverte. Vérifiez votre connexion et réessayez de vous déconnecter.',
     daily: `Révisions par jour`,
     arrows: `Parcourez les jours avec les flèches.`
   }
 } as const;
-const language = typeof document === 'undefined' ? 'en' : document.documentElement.lang;
-export const wording = messages[language as keyof typeof messages] ?? messages.en;
+
+export const wording = ADMIN_LANGUAGE === 'en' ? english : translations[ADMIN_LANGUAGE];

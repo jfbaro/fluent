@@ -417,6 +417,11 @@ At 320 pt, actions and the reports they affect fit together. A wide comparison s
 inside its panel with a finger or the keyboard. Every day in the chart can be read below
 it or in the table ([0232](../decisions/0232-admin-tables.md)).
 
+If Admin cannot check the session, Reload tries the same section again.
+Sign out hides the workspace and its messages immediately. If the server
+does not confirm, warn that the account may still be open and offer
+Sign out again ([0460](../decisions/0460-admin-session-checks.md)).
+
 Invitations (individual codes, groups, sharing and seat management), Health (release reports,
 issue attempts and fault details), Overview (sign-up mode, daily cap, optional pace, High load, sign-in activity and Ko-fi tips), Usage (with who comes back by
 sign-up week and who stopped, decision 0066), People (search, joined this week,
