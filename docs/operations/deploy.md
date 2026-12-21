@@ -236,6 +236,12 @@ for access controls and failed writes.
 
 Open the first failed case in its report. Keep its test name, commit, platform, trace and first error. Record the cause or label it unknown. Reproduce the failure in the smallest local case, fix it in a pull request and start a new complete Full run after merging. A retry of failed jobs, a partial run or green fragments from different runs cannot qualify. A new main commit needs its own Full. See R54 for a stalled generation 4 setup, R215 for stale update evidence and R220 for a variable card.
 
+For an old-phone setup failure, open the matching `rehearsal-<browser>-<generation>` artifact.
+The old release’s trace is under `rehearsal-base` beside `rehearsal-base.log`. The candidate’s
+results are under `rehearsal-results` when it ran. A 503 on the first page before the local release
+is ready is distinct from a stalled service worker after sign-in. See [0430](../decisions/0430-old-phone-install.md)
+and [0433](../decisions/0433-wait-for-the-old-home-page.md).
+
 ## Routine release
 
 A release goes to staging first, then to production ([0063](../decisions/0063-staging-before-production.md)). Use the Mac checkout with the recordings. If the exact commit already has a successful Full, use that run. The direct `publish:release` command accepts a local Worker only.

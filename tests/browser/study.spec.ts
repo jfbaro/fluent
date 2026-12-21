@@ -152,6 +152,45 @@ const heroOutOfSight = (page: Page) =>
     return r.width <= 1 && r.height <= 1;
   });
 
+/** A finger on the centre of `selector`, dragged in twelve steps (Chrome DevTools touch input) */
+async function touchSwipe(page: Page, selector: string, dx: number, dy = 0, reduced = false): Promise<void> {
+  const box = (await page.locator(selector).boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', step: number) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: type === 'touchEnd' ? [] : [{ x: x + (dx * step) / 12, y: y + (dy * step) / 12 }]
+    });
+  await touch('touchStart', 0);
+  for (let i = 1; i <= 12; i++) {
+    await touch('touchMove', i);
+    await wait(16);
+  }
+  // Only the browser moves the face sideways. Vertical drags still use the card transform.
+  const pan = await page.locator('.rail').evaluate((el) => ({
+    travel: el.clientWidth - el.scrollLeft,
+    pose: el.querySelector('article')!.style.transform
+  }));
+  if (dy) {
+    expect(pan.travel).toBe(0);
+    await expect
+      .poll(() => page.locator('article.card').evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m42))
+      .toBeCloseTo(dy, 0);
+  } else if (reduced) {
+    expect(pan.travel).toBe(0);
+    expect(pan.pose).toBe('');
+  } else {
+    expect(pan.travel * Math.sign(dx)).toBeGreaterThan(80);
+    expect(pan.pose).toContain('translate3d(0px');
+  }
+  await touch('touchEnd', 12);
+  await expect
+    .poll(() => page.locator('.rail').evaluate((el) => Math.abs(el.scrollLeft - el.clientWidth)))
+    .toBeLessThan(1);
+}
+
 test.describe('faces', () => {
   test('the four actions are aligned: names of up and down on the card’s middle line, two equal buttons, equal space above and below them (decision 0130)', async ({
     learner: { page }
@@ -298,6 +337,35 @@ test.describe('faces', () => {
       const result = page.locator('.results .result[data-action="hide"]');
       await expect(result).toHaveCount(1);
       expect(await result.locator('svg').innerHTML(), 'Card hidden shows the down arrow').toBe(down);
+    }
+  );
+
+  test(
+    'a three-line expression in a Safari tab gives a downward drag to the card when only padding would scroll (R412)',
+    { tag: '@regression' },
+    async ({ learner: { page }, browserName }) => {
+      await cardAtRest(page);
+      await planOnly(page, 'en-c2adb87967270496');
+      // The visible page on a 393 pt iPhone with both Safari bars open.
+      await page.setViewportSize({ width: 393, height: 663 });
+      await page.goto('/');
+      const card = page.locator('article.card');
+      await expect(card.locator('.hero')).toHaveText('the law of diminishing returns');
+      await cardAtRest(page);
+      const area = card.locator('.reading');
+      await expect
+        .poll(() => area.evaluate((el) => el.scrollHeight - el.clientHeight), { timeout: 2000 })
+        .toBeLessThanOrEqual(1);
+      await expect(card).not.toHaveClass(/text-scrolls/);
+      const play = (await card.locator('.audio').boundingBox())!;
+      const actions = (await card.locator('.pad').boundingBox())!;
+      expect(play.y + play.height).toBeLessThan(actions.y);
+      if (browserName === 'chromium') await touchSwipe(page, 'article.card .hero', 0, 200);
+      else await swipeCard(page, 0, 200);
+      const sheet = page.locator('dialog[open]');
+      await expect(sheet.getByRole('button', { name: 'Hide card' })).toBeVisible();
+      await sheet.getByRole('button', { name: 'Cancel' }).click();
+      expect(await savedGrades(page)).toEqual([]);
     }
   );
 
@@ -612,6 +680,47 @@ test.describe('Translation assistance in English (decision 0118)', () => {
 });
 
 test.describe('rating', () => {
+  test(
+    'the saved next card appears under the departing one, without a blank stage (R411)',
+    { tag: '@regression' },
+    async ({ learner: { page }, context }) => {
+      await offlineReady(page);
+      await context.setOffline(true);
+      await cardAtRest(page);
+      const term = await heroText(page);
+      // Stop at the same point in the outgoing slide on both engines. Wait for the real offline write.
+      await page.evaluate(() => {
+        const animate = Element.prototype.animate;
+        Element.prototype.animate = function (this: Element, ...args: Parameters<Element['animate']>) {
+          const motion = animate.apply(this, args);
+          if (
+            this.matches('.stage .card') &&
+            Array.isArray(args[0]) &&
+            String(args[0][0]?.transform).startsWith('translate3d')
+          ) {
+            Element.prototype.animate = animate;
+            motion.pause();
+            motion.currentTime = Number(motion.effect!.getTiming().duration) * 0.65;
+          }
+          return motion;
+        };
+      });
+      await page.keyboard.press('2');
+      await expect.poll(() => savedGrades(page)).toEqual([3]);
+      await expect.poll(() => heroText(page), { timeout: 2000 }).not.toBe(term);
+      const departing = page.locator('.stage .card-copy');
+      await expect(departing).toHaveAttribute('aria-hidden', 'true');
+      expect(await departing.evaluate((el: HTMLElement) => el.inert)).toBe(true);
+      await expect(departing.locator('.hero')).toHaveText(term);
+      await expect(page.getByRole('button', { name: 'Knew it', exact: true })).toHaveCount(1);
+      await departing.evaluate((el) => el.getAnimations().forEach((a) => a.finish()));
+      await cardAtRest(page);
+      await page.keyboard.press('z');
+      await expect(page.locator('article.card .hero')).toHaveText(term);
+      await expect.poll(() => savedGrades(page)).toEqual([]);
+    }
+  );
+
   // Every rating counts in the plan; Missed it brings the card back once the round is over (decision 0070).
   for (const [dx, label, grade, faces] of [
     [-260, 'Missed it', 1, ['back', 'front turned and back'] as const],
@@ -965,21 +1074,30 @@ test.describe('rating', () => {
     }
   );
 
-  /** A finger on the centre of `selector`, dragged sideways by `dx` in twelve steps (Chrome DevTools touch input) */
-  async function touchSwipe(page: Page, selector: string, dx: number): Promise<void> {
-    const box = (await page.locator(selector).boundingBox())!;
-    const x = box.x + box.width / 2;
-    const y = box.y + box.height / 2;
-    const cdp = await page.context().newCDPSession(page);
-    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', px: number) =>
-      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: px, y }] });
-    await touch('touchStart', x);
-    for (let i = 1; i <= 12; i++) {
-      await touch('touchMove', x + (dx * i) / 12);
-      await wait(16);
+  test('the live card stays centred on resize and a touch turns it once without a second set of controls', async ({
+    learner: { page }
+  }) => {
+    const card = page.locator('article.card');
+    await cardAtRest(page);
+    for (const width of [320, 440, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect
+        .poll(async () => {
+          const box = (await card.boundingBox())!;
+          return Math.abs(box.x * 2 + box.width - width);
+        })
+        .toBeLessThan(1);
     }
-    await touch('touchEnd', x + dx);
-  }
+    await card.locator('.hero').tap();
+    await expect(card.locator('.meaning')).toBeVisible();
+    await cardAtRest(page);
+    await expect(page.getByRole('button', { name: 'Show expression', exact: true })).toHaveCount(1);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await card.locator('.meaning').tap();
+    await expect(card.locator('.meaning')).toHaveCount(0);
+    await cardAtRest(page);
+    expect(await savedGrades(page)).toEqual([]);
+  });
 
   test('a sideways touch swipe that starts on the expression rates the card', async ({
     learner: { page },
@@ -992,6 +1110,10 @@ test.describe('rating', () => {
     await expect(toast(page)).toContainText('Knew it');
     expect(await heroText(page)).not.toBe(term);
     await expect(page.locator('article.card .meaning')).toHaveCount(0);
+    await cardAtRest(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await touchSwipe(page, 'article.card .hero', -180, 0, true);
+    await expect.poll(async () => (await savedGrades(page)).sort()).toEqual([1, 3]);
   });
 
   test('a sideways touch swipe that starts on the meaning rates the card', async ({

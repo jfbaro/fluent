@@ -33,6 +33,29 @@ authors own the evidence; release reviewers own revalidation. Exact affected ver
 | PWA-07 | [Navigation preload](https://developer.mozilla.org/en-US/docs/Web/API/NavigationPreloadManager): may help network fallback. | Existing healthy offline snapshot path; no unnecessary network request. Retire if no net benefit. |
 | PWA-08 | [Compression Dictionary Transport](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Compression_dictionary_transport): potential incremental transfer gains. | Ordinary compression and immutable delta downloads; verify CDN/browser support and cache correctness. Reject if savings do not justify complexity. |
 
+### PWA-01 Study, 20 December 2026
+
+The release reviewer owns [0423](../decisions/0423-study-in-layers.md).
+Reviewed and adopted on macOS 15.7.3 with Playwright 1.66.0, Chromium
+160.0.8195.19 and WebKit 27.2. In `lib/platform/platform.ts`,
+`canPanCard` checks for touch, horizontal panning with zoom and snap.
+`Study.svelte` centres the real card. `lib/study/swipe.ts` continues the
+contact through the browser’s pointer cancellation. JavaScript supplies
+the tilt. Keep the pointer path for scrolling text, mouse, Reduce Motion
+and browsers missing those capabilities. No new requests or stored data.
+
+R297 also checks the steady stacking context of the edge under the card.
+R411 checks one accessible set of actions during an offline handoff and
+Undo. R412 checks the same downward drag in both engines. Chromium touch
+input also checks native displacement without double translation, switching
+to Reduce Motion and cancelling a drag. Both engines check tap and resize.
+[Timing and visual checks](../design/reviews/0423) cover the common path.
+
+Before release, and when a browser or OS changes, check touch, spoken
+controls, installed mode, frame delivery and energy on iPhone and Android.
+Those phone results remain open. Retire the pan if it impairs reading,
+input or power use, or the pointer path gives equivalent presentation.
+
 ## Existing input adaptations
 
 Added 12 December 2026. Source review on 13 December 2026. The release reviewer owns both.

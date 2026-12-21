@@ -27,11 +27,11 @@ test('update rehearsal: a learner installs the base release and studies', async 
     await helpers.quietPrompts?.(phone);
     const page = await phonePage(phone);
     const email = `rehearsal-${Date.now().toString(36)}@example.com`;
-    await fluent.signIn(page, email);
-    await helpers.finishSession?.(page);
+    await test.step('Sign in on the old release', () => fluent.signIn(page, email));
+    // finishSession navigates to Settings. Leave the first page intact while its worker takes control.
     let ready = page;
     try {
-      await fluent.offlineReady(ready);
+      await test.step('Wait for the first offline install', () => fluent.offlineReady(ready));
     } catch (error) {
       // Generation 4's first setup can stall for good (R54, fixed in generation 5) until the service worker restarts.
       // A learner on that release gets out by closing and opening the app, so the rehearsal does the same, once.
@@ -44,6 +44,10 @@ test('update rehearsal: a learner installs the base release and studies', async 
       ready = await phonePage(phone);
       await ready.goto(`${fluent.BASE}/`);
       await fluent.offlineReady(ready);
+    }
+    if (helpers.finishSession) {
+      await test.step('Study on the installed release', () => helpers.finishSession!(ready));
+      await test.step('Confirm the studied phone is still ready offline', () => fluent.offlineReady(ready));
     }
     const result: BaseResult = { email, onScreen: await onScreen(ready), history: await historyCount(ready) };
     writeFileSync(resultFile, JSON.stringify(result, null, 2));
