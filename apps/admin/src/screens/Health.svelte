@@ -67,11 +67,13 @@
     loading = true;
     clearError();
     try {
-      report = await api<HealthReport>(`/api/v1/admin/health?days=${period}`);
+      const answer = await api<HealthReport>(`/api/v1/admin/health?days=${period}`);
+      // A slower answer for a period no longer chosen never replaces the chosen one (R496)
+      if (period === days) report = answer;
     } catch (err) {
-      fail(err, () => load(period));
+      if (period === days) fail(err, () => load(period));
     } finally {
-      loading = false;
+      if (period === days) loading = false;
     }
   }
 

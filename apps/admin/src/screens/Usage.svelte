@@ -62,13 +62,16 @@
     loading = true;
     clearError();
     try {
-      report = await api<UsageReport>(`/api/v1/admin/usage?days=${period}`);
+      const answer = await api<UsageReport>(`/api/v1/admin/usage?days=${period}`);
+      // A slower answer for a period no longer chosen never replaces the chosen one (R496)
+      if (period !== days) return;
+      report = answer;
       learnersAfter = report.learnersNext;
       learnersDone = report.learners.length ? !report.learnersNext : !report.sharing;
     } catch (err) {
-      fail(err, () => load(period));
+      if (period === days) fail(err, () => load(period));
     } finally {
-      loading = false;
+      if (period === days) loading = false;
     }
   }
 

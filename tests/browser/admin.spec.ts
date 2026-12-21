@@ -1032,6 +1032,41 @@ test(
 );
 
 test(
+  'Usage and Health keep the period chosen last when an earlier choice answers later (R496)',
+  { tag: '@regression' },
+  async ({ admin: { page } }) => {
+    /** Holds the answer for `slow` days until `chosen` days is shown, then lets it arrive */
+    async function lateAnswer(section: 'usage' | 'health', slow: number, chosen: number, shows: () => Promise<void>) {
+      await page.goto(`/admin/#${section}`);
+      await page.reload();
+      await expect(page.getByRole('radio', { name: `${slow} days` })).toBeVisible();
+      let answer: () => void = () => {};
+      const held = new Promise<void>((resolve) => (answer = resolve));
+      const path = new RegExp(`/api/v1/admin/${section}\\?days=${slow}$`);
+      await page.route(path, async (route) => {
+        const response = await route.fetch();
+        await held;
+        await route.fulfill({ response });
+      });
+      await page.getByRole('radio', { name: `${slow} days` }).click();
+      await page.getByRole('radio', { name: `${chosen} days` }).click();
+      await shows();
+      const arrived = page.waitForResponse(path);
+      answer();
+      await arrived;
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      await expect(page.getByRole('radio', { name: `${chosen} days` })).toHaveAttribute('aria-checked', 'true');
+      await shows();
+      await page.unroute(path);
+    }
+    const chart = page.getByRole('slider', { name: 'Reviews per day' });
+    await lateAnswer('usage', 90, 7, () => expect(chart).toHaveAttribute('aria-valuemax', '6'));
+    const recent = page.getByText('Account details, phone counts and exports cover the last 30 days.');
+    await lateAnswer('health', 30, 90, () => expect(recent).toBeVisible());
+  }
+);
+
+test(
   'Copy ID stays in view while an unusually long catalog word wraps at full size (R266)',
   { tag: '@regression' },
   async ({ admin: { page } }) => {
