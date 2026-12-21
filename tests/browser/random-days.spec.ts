@@ -11,6 +11,7 @@
 import * as fc from 'fast-check';
 import type { Browser, Page } from '@playwright/test';
 import {
+  cardAtRest,
   comeBackAfter,
   offlineReady,
   openTab,
@@ -135,6 +136,8 @@ async function doStep(page: Page, day: Day, s: Step): Promise<void> {
     else day.answers.splice(day.answers.lastIndexOf(last.answer), 1);
     return;
   }
+  // A learner acts on the card they see: wait until the last one has flown off and this one has landed
+  if (await page.locator('article.card .hero').count()) await cardAtRest(page);
   const card = await cardOnScreen(page);
   // The round is over: nothing to answer or hide
   if (!card) return;
