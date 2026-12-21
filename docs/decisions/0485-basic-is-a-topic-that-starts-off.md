@@ -32,5 +32,5 @@ off; with 2,146 cards above basic that does not strand anyone. No release, catal
 English, Brazilian Portuguese, Spanish and French.
 
 **Budgets.** The choice and its checks add about 0.3 KB to the learner scripts and 54 bytes to the service worker,
-which takes the topic list along with the clip references it reads from the catalog module. Learner scripts go from 213.5 to 213.75 KB and the service worker from 12.15 to
-12.2 KB gzipped.
+which takes the topic list along with the clip references it reads from the catalog module. Learner scripts go from
+213.5 to 213.75 KB and the service worker from 12.15 to 12.2 KB gzipped.
