@@ -4,6 +4,8 @@
  * straight into the account database on the phone.
  */
 import { expect, type Page } from '@playwright/test';
+import { wholeWords } from '../../packages/shared/src/fit-text.ts';
+import { typeset } from '../../packages/shared/src/typeset.ts';
 
 /** Stay on the player. The other button, Pause and go back, leaves it (0187). */
 export async function pauseOnPlayer(page: Page) {
@@ -24,13 +26,14 @@ export async function recordedCards(page: Page): Promise<string[]> {
 
 /** The catalog wording of each card, as the player shows it */
 export async function cardTerms(page: Page, ids: readonly string[]): Promise<string[]> {
-  return page.evaluate(async (ids) => {
+  const raw = await page.evaluate(async (ids) => {
     const meta = document.querySelector<HTMLMetaElement>('meta[name="fluent-release-manifest"]')!.content;
     const manifest = await (await fetch(meta)).json();
     const catalog = await (await fetch(manifest.content.catalog)).json();
     const terms = new Map((catalog.cards as { i: string; t: string }[]).map((c) => [c.i, c.t]));
-    return ids.map((id) => terms.get(id)!.replaceAll("'", '’'));
+    return ids.map((id) => terms.get(id)!);
   }, ids);
+  return raw.map((term) => wholeWords(typeset(term)));
 }
 
 /**
