@@ -11,6 +11,7 @@ import {
   cardAtRest,
   heroText,
   openTab,
+  planOnly,
   screenSettled,
   settingsSaved,
   showGestureDemo,
@@ -975,6 +976,9 @@ test(
     await page.locator('button.row', { hasText: 'Swipe down' }).click();
     await page.locator('dialog[open] button[role=radio]', { hasText: 'Missed it' }).click();
     await settingsSaved(page, { gestures: { left: 'hide', right: 'knew', up: 'known', down: 'missed' } });
+    // A personal answer leaves the next expression in the plan (0082). Both faces must really need to scroll.
+    await addExpression(page, 'in plain terms', 'Use simple words to explain something that is hard to understand.');
+    await planOnly(page, new URL(page.url()).pathname.split('/').at(-1)!, 'en-c2adb87967270496');
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto('/');
     const card = page.locator('article.card');
@@ -985,7 +989,10 @@ test(
     await expect.soft(card.locator('.slot-down svg')).toBeHidden();
     await expect(card.locator('.rating-right svg')).toBeVisible();
     await card.locator('.rating-right').click();
+    await expect(card.locator('.hero')).toHaveText('the law of diminishing returns');
     await expect(card).toHaveClass(/text-scrolls/);
+    await expect(card.locator('.slot-up svg')).toBeHidden();
+    await expect(card.locator('.slot-down svg')).toBeHidden();
     await page.setViewportSize(WHOLE_IPHONE_15);
     await page.evaluate(() => document.documentElement.style.removeProperty('font-size'));
     await expect(card).not.toHaveClass(/text-scrolls/);
@@ -1002,7 +1009,7 @@ test(
     const label = card.locator('.label-left .label-armed');
     await cardAtRest(page);
     const stable = async () => {
-      for (const el of [card, label])
+      for (const el of [card, label, page.locator('.under-card')])
         expect(await el.evaluate((node) => getComputedStyle(node).isolation)).toBe('isolate');
     };
     await stable();
