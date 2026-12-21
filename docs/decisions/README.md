@@ -37,7 +37,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0022](0022-sign-in-with-google.md) | Sign in with Google next to email codes, collected by the app that started it | Amended by 0028, 0029, 0076, 0114 and 0235 |
 | [0023](0023-learner-profile-on-the-phone.md) | Collection never stops; a learner profile stays on the phone; more study statistics uploaded | Amended by 0065, 0114, 0150 and 0236 |
 | [0024](0024-home-screen-and-reminders.md) | Home Screen help, opt-in reminders and phone window guidance | Accepted, amended by 0074, 0075, 0079, 0088 and 0119; reminders amended by 0112. See 0164 |
-| [0025](0025-quality-and-security-checks.md) | Lighthouse, installability, security headers, size budgets and free security scans in CI | Amended by 0054, 0178, 0198, 0205, 0246 and 0247 |
+| [0025](0025-quality-and-security-checks.md) | Lighthouse, installability, security headers, size budgets and free security scans in CI | Amended by 0054, 0178, 0198, 0205, 0246, 0247 and 0454 |
 | [0026](0026-free-tiers-only.md) | Free tiers only: no paid service while Fluent grows | Accepted, amended by 0046; one paid run of recordings in 0092; email codes through Resend from a paid domain in 0107 |
 | [0027](0027-workers-dev-address.md) | Fluent lives at fluent.jfbaro.workers.dev, no custom domain for now | Superseded by 0123 |
 | [0028](0028-google-testing-until-privacy-page.md) | Google sign-in stays in Testing until the privacy page at `/privacy` is live | Policy amended by 0114, 0150 and 0236 |
@@ -132,7 +132,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0120](0120-who-fluent-is-for.md) | Who Fluent is for: advanced, non-native English speakers, usually executives with little time; every feature and line of copy is judged by whether they would want it | Accepted |
 | [0121](0121-sign-in-emails-for-mail-apps-that-find-codes.md) | Make one six-digit verification code easy to find in mail | Preview and header rules superseded by 0147 |
 | [0122](0122-fluent-is-open-source.md) | Fluent's code is open source under the MIT license (not the catalog, audio, name or icon); Support Fluent and the end of Settings say so, with the GitHub link | Accepted |
-| [0123](0123-fluent-has-its-own-address-and-the-old-one-stays.md) | Serve the custom domains and keep both workers.dev addresses working | Move amended by 0225 |
+| [0123](0123-fluent-has-its-own-address-and-the-old-one-stays.md) | Serve the custom domains and keep both workers.dev addresses working | Move amended by 0225, staging analytics by 0456 |
 | [0124](0124-open-the-mailbox-from-the-code-screen.md) | Open the mailbox from the code screen | Superseded by 0221 |
 | [0126](0126-appearance-follows-the-phone.md) | Automatic appearance follows the phone's Light or Dark setting (never the clock); the browser bar has one colour per look and Day or Night chosen in Settings wins; the Appearance screen says so | Accepted |
 | [0127](0127-the-card-turns-like-a-coin-again.md) | The card turns like a coin again on a tap only (study card and welcome card), swipes keep sliding, Reduce Motion cross-fades, no Coin animations switch; replaces the fly-up of 0100 | Accepted |
@@ -187,7 +187,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0186](0186-intentional-taps.md) | Count a deliberate second tap | Accepted |
 | [0187](0187-listen-feedback.md) | Say what changed in Listen | Accepted |
 | [0188](0188-sign-in-recovery.md) | Separate sign-in choices from errors | Accepted |
-| [0189](0189-library-meaning.md) | Edit personal expressions and reserve basic cards for the right level | Accepted |
+| [0189](0189-library-meaning.md) | Edit personal expressions and reserve basic cards for the right level | Editor packaging amended by 0455 |
 | [0190](0190-sheet-and-keyboard.md) | Give sheets and choices predictable controls | Accepted |
 | [0191](0191-status-and-recovery.md) | Keep dates, settings and recovery clear | Accepted |
 | [0192](0192-compact-release.md) | Keep the combined release small | Accepted |
@@ -215,7 +215,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0214](0214-member-invitations.md) | Keep waiting invitations on the member’s phone | Accepted |
 | [0215](0215-phone-admin-invitations.md) | Open Admin on Invitations on a phone | Accepted. See 0231 |
 | [0216](0216-measure-first-use.md) | Charge setup and its first usage upload to installation | Accepted, amended by 0237 and 0249 |
-| [0217](0217-invitations-update.md) | Keep About Fluent and Invitations in one file for small updates | Accepted |
+| [0217](0217-invitations-update.md) | Keep About Fluent and Invitations in one file for small updates | Extended by 0455 |
 | [0218](0218-browser-start.md) | Start browser journeys when the learner page is available | Accepted |
 | [0219](0219-invitation-headings.md) | Keep sign-in and invitation headings readable on small screens | Accepted |
 | [0220](0220-upgrade-personal-expressions.md) | Rename the old personal expression store offline and keep other libraries at version 1 | Accepted |
@@ -344,4 +344,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0451](0451-general-topic-always-on.md) | The General topic always stays on; only the specialized topics can be turned off | Accepted |
 | [0452](0452-listen-test-compound.md) | Keep a compound in the listening list test | Accepted |
 | [0453](0453-listen-order-words.md) | Check the words the listener sees | Accepted |
+| [0454](0454-independent-installed-audits.md) | Measure each installed launch in a fresh browser | Accepted |
+| [0455](0455-smaller-launch.md) | Load screens when the learner opens them | Accepted |
+| [0456](0456-staging-beacon.md) | Keep the analytics script out of staging | Accepted |
 | [0460](0460-spread-usage-uploads.md) | Spread the daily statistics uploads, and let a busy site ask phones to wait | Accepted |
