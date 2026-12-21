@@ -39,6 +39,7 @@ have distinct [cache rules](cache-offline-release-spec.md).
 | GET | `/api/v1/submissions/mine` | Session | Status of shared expressions |
 | POST | `/api/v1/submissions/:clientId/withdraw` | Session | Withdraw a shared expression |
 | POST | `/api/v1/issue-attempts` | Same origin, session for details | One retry key per tap, anonymous when sharing is off (0150) |
+| POST | `/api/v1/fault-reports` | Session, own account, 30 per day | Up to 5 fault reports (cleaned message, own-script places, last 20 counters), 32 KiB; nothing kept when the owner switched fault details off (0481) |
 | GET | `/api/v1/health` | Public, rate limited | Database probe. Only `{ok:true}` on success. |
 | POST | `/api/v1/publish/check` | Publisher token | Outside release check result, a boolean. Never grants a staging pass. |
 | POST, PUT, DELETE | `/api/v1/admin/alerts` | Google owner | Check, register or remove the supplied push endpoint. Never list devices. |
@@ -59,6 +60,8 @@ have distinct [cache rules](cache-offline-release-spec.md).
 | GET | `/api/v1/admin/usage/export?days=7\|30\|90[&after=]` | Admin | Raw daily summaries, capped at 30 days, in pages of 1,000 oldest day first; pass `next` as `after` until it is null. The admin joins the pages into one file (0400) |
 | GET | `/api/v1/admin/support` | Admin | Ko-fi totals and latest supporters |
 | GET | `/api/v1/admin/audit?before=` | Admin | 100 administrative events at a time, newest first, with `next` (0401) |
+| GET | `/api/v1/admin/fault-reports?kind=&name=&where=` | Admin | The newest 20 reports of one fault over the last 7 days, with the account (0481) |
+| POST | `/api/v1/admin/cleanup` | Admin | Clean up now: up to 5 slices of the daily cleanup at once, recorded in the audit (0481) |
 | GET, POST | `/api/v1/admin/promotion` | Admin, staging only | Publish to production (decisions 0081, 0261): what staging serves, its pass, the checks and the last run; POST `{ commit }` asks GitHub to run the publish for that commit and its release once every check says yes. The owner approves the run on GitHub |
 | POST | `/api/v1/publish/missing` | Publish token | Which objects are not stored yet |
 | PUT | `/api/v1/publish/objects/<key>` | Publish token | Store one immutable object (digest checked, never overwritten) |
