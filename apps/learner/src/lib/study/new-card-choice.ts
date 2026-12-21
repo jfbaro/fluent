@@ -91,10 +91,21 @@ export function catalogTopics(cards: readonly Choosable[]): Set<Topic> {
   return new Set(cards.map(topicOf));
 }
 
-/** `topics` with `topic` turned on or off, in the catalog's order; the last topic left on stays on */
+/** The topic every learner keeps: the expressions any executive meets (decision 0451) */
+export const ALWAYS_ON_TOPIC: Topic = 'general';
+
+/** `topics` with `topic` turned on or off, in the catalog's order; General always stays on (decision 0451) */
 export function withTopic(topics: readonly Topic[], topic: Topic, on: boolean): Topic[] {
-  const chosen = TOPICS.filter((t) => (t === topic ? on : topics.includes(t)));
-  return chosen.length ? chosen : [...topics];
+  return TOPICS.filter((t) => t === ALWAYS_ON_TOPIC || (t === topic ? on : topics.includes(t)));
+}
+
+/**
+ * The known topics a backup or an older version saved, once each and in the catalog's order, with General on;
+ * every topic when it saved none
+ */
+export function keptTopics(saved: unknown): Topic[] {
+  if (!Array.isArray(saved)) return [...TOPICS];
+  return TOPICS.filter((t) => t === ALWAYS_ON_TOPIC || saved.includes(t));
 }
 
 /**

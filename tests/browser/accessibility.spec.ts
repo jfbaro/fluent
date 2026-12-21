@@ -204,7 +204,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Hear meaning now' }).click();
     await page.locator('.example').waitFor();
     expect(await violations(page), 'Listen revealed').toEqual([]);
-    await page.getByRole('button', { name: '10 s to think' }).click();
+    await page.getByRole('button', { name: '5 s to think' }).click();
     await wait(400);
     expect(await violations(page), 'Listen options sheet').toEqual([]);
     await page.keyboard.press('Escape');
@@ -212,11 +212,11 @@ for (const scheme of ['light', 'dark'] as const) {
     await wait(400);
     expect(await violations(page), 'Listening list sheet').toEqual([]);
     await page.getByRole('dialog').getByRole('listitem').last().getByRole('button').click();
-    await page.getByText('12 of 12 expressions').waitFor();
+    await page.getByText('Expression 12 of 12').waitFor();
     await page.getByRole('button', { name: 'Listening list' }).click();
-    await page.getByRole('dialog').locator('.played').first().waitFor();
+    await page.getByRole('dialog').locator('.earlier').first().waitFor();
     await wait(400);
-    expect(await violations(page), 'Listening list with played expressions').toEqual([]);
+    expect(await violations(page), 'Listening list with earlier expressions').toEqual([]);
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Back', exact: true }).click();
     await page.getByRole('button', { name: 'Start from the beginning' }).waitFor();

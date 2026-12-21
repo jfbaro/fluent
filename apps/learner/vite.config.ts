@@ -17,7 +17,8 @@ const SHARED = [
   // The study state and what it reads at launch, which Listen and the screens loaded on demand also import
   /\/lib\/study\/study\.svelte\.ts$/,
   /\/lib\/(api|study\/level)\.ts$/,
-  /\/components\/(Icon|TopBar)\.svelte/,
+  // Keep the ring in the existing shared download. Both Listen screens use it (0426).
+  /\/components\/(Icon|TopBar|ProgressRing)\.svelte/,
   /\/packages\/shared\/src\/(fit-text|fsrs-settings|languages|typeset)\.ts$/,
   /\/packages\/shared\/src\/components\/Segmented\.svelte/
 ];

@@ -8,6 +8,7 @@ import type { UserDb } from './storage/db.ts';
 import { transactionDone } from './storage/idb.ts';
 import { changeAt, queue, queued, settingChange, winningSettings, type SettingTimes } from './progress/progress-log.ts';
 import { DEFAULT_LAYOUT, readSavedLayout, type SwipeLayout } from './study/gestures.ts';
+import { keptTopics } from './study/new-card-choice.ts';
 import {
   assistedLanguageFor,
   ownLanguageFor,
@@ -16,7 +17,8 @@ import {
 } from './i18n/interface-language.ts';
 import {
   SPEED_CHOICES,
-  THINK_CHOICES,
+  DEFAULT_THINK,
+  savedThinkTime,
   type Guidance,
   type ListenSpeed,
   type ThinkSeconds
@@ -122,7 +124,7 @@ const DEFAULTS: Preferences = {
   bulkOnMobileData: false,
   downloadAll: false,
   shareUsage: true,
-  listenThink: 10,
+  listenThink: DEFAULT_THINK,
   listenSpeed: 1,
   listenGuidance: 'auto',
   listenIntroHeard: false,
@@ -134,15 +136,14 @@ const DEFAULTS: Preferences = {
 
 const fresh = (): Preferences => ({ ...DEFAULTS, gestures: { ...DEFAULT_LAYOUT }, topics: [...TOPICS], syncAt: {} });
 
-/** Keeps the known topics a backup or an older version saved, once each; every topic when none is left */
+/** Keeps the known topics a backup or an older version saved, with General always on (decision 0451) */
 function validTopics(p: Preferences): void {
-  const known = TOPICS.filter((topic) => Array.isArray(p.topics) && p.topics.includes(topic));
-  p.topics = known.length ? known : [...TOPICS];
+  p.topics = keptTopics(p.topics);
 }
 
 /** Puts back the default of any Listen choice a backup or an older version saved in another form */
 function validListen(p: Preferences): void {
-  if (!THINK_CHOICES.includes(p.listenThink)) p.listenThink = DEFAULTS.listenThink;
+  p.listenThink = savedThinkTime(p.listenThink);
   if (!SPEED_CHOICES.includes(p.listenSpeed)) p.listenSpeed = DEFAULTS.listenSpeed;
   if (!['auto', 'guided', 'minimal'].includes(p.listenGuidance)) p.listenGuidance = DEFAULTS.listenGuidance;
   if (typeof p.listenShuffle !== 'boolean') p.listenShuffle = DEFAULTS.listenShuffle;

@@ -1049,7 +1049,7 @@ test(
     for (const z of [2, 3]) {
       await scale(z);
       expect(
-        await page.locator('.tally .n').evaluateAll((items) =>
+        await page.locator('.count .tally').evaluateAll((items) =>
           items.every((el) => {
             const range = document.createRange();
             range.selectNodeContents(el);

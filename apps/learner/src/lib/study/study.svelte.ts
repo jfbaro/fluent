@@ -75,9 +75,11 @@ interface Plan {
   more?: number;
   /** The learner chose Keep going today: rounds of new cards then come on their own while there is room (0110) */
   extra?: boolean;
+  /** The size of the completed plan before the first voluntary round (0426). */
+  goal?: number;
 }
 
-/** Today's answers by what they did, for the counter at the top (decision 0111): each answer counts, each hide too */
+/** Today's answers by what they did, in the plan and the round summary (0426): each answer counts, each hide too */
 export type Answers = Record<Outcome | 'hide', number>;
 
 const NO_ANSWERS: Answers = { missed: 0, knew: 0, known: 0, hide: 0 };
@@ -96,8 +98,11 @@ class Study {
   progress = $state({ done: 0, total: 0, again: 0 });
   /** Today's answers and hides, by what they did (decision 0111) */
   answers = $state<Answers>({ ...NO_ANSWERS });
-  /** Today's plan is done: every card answered and none left to come back, or Keep going chosen (decision 0110) */
-  planDone = $state(false);
+  /** Older plans stored the number of extra cards but did not keep the original target. */
+  get goal(): number {
+    const { total } = this.progress;
+    return this.plan.goal ?? Math.max(0, total - (this.plan.more ?? 0));
+  }
   nextDueAt = $state<number | null>(null);
   /** Whether another round can bring a new card (0148) */
   canKeepGoing = $state(false);
@@ -311,7 +316,7 @@ class Study {
         now,
         more
       });
-      this.plan = { day, ids: [...new Set([...finished, ...planned])], more, ...(extra && { extra }) };
+      this.plan = { day, ids: [...new Set([...finished, ...planned])], more, ...(extra && { extra, goal: this.goal }) };
     } else {
       this.plan = { ...this.plan, ids: extendPlan(this.plan.ids, this.states, now) };
     }
@@ -376,6 +381,7 @@ class Study {
     this.plan = {
       ...this.plan,
       extra: true,
+      goal: this.goal,
       ids: [...this.plan.ids, ...fresh],
       more: (this.plan.more ?? 0) + fresh.length
     };
@@ -440,7 +446,6 @@ class Study {
     // A missed card that cannot come back yet waits for a later visit, so All done never shows cards to come back
     this.progress = next.kind === 'card' ? progress : { ...progress, again: 0 };
     this.answers = this.countAnswers(now);
-    this.planDone = !!this.plan.extra || (next.kind === 'done' && progress.total > 0);
     if (next.kind === 'card') {
       if (this.currentId !== next.id) {
         this.currentId = next.id;
@@ -708,7 +713,6 @@ class Study {
     if (!this.plan.ids.includes(action.cardId)) this.plan.ids.push(action.cardId);
     this.progress = countProgress(this.plan.ids, this.states, Date.now(), this.rated);
     this.answers = this.countAnswers(Date.now());
-    this.planDone = !!this.plan.extra;
     this.currentId = action.cardId;
     this.face = action.face;
     this.checked = action.checked;
