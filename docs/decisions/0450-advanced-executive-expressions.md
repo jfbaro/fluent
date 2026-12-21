@@ -33,3 +33,6 @@ advanced and very advanced level.
 new cards cannot be published until their English is recorded (0092): the test that every card front has a recording
 fails until the recordings are made and the manifests updated in the same pull request. The pt-BR and es meanings for
 Listen follow in the same run; French Listen stays dormant.
+
+**Follow-up (21 Dec 2026).** The owner, an advanced speaker, did not know "cut back on", so it passes the first test
+and joins as card 3,189: medium, priority 1, general topic, recorded in the same voice and settings.

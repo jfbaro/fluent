@@ -141,7 +141,7 @@ then does it insert the next generation. A rollback republishes an older HTML ob
 | Cache spec | Where |
 | --- | --- |
 | 3 Resource model and headers | `worker/src/index.ts`, `http.ts` (`edgePolicy`), `objects.ts`, `learner-page.ts` |
-| 3.2 Content addressing | `tools/catalog/build-content.mjs`, `tools/release/assemble-release.mjs`, Vite file names |
+| 3.2 Content addressing | `tools/catalog/build-content.mjs`, `tools/release/assemble-release.mjs`, Vite file names and the import check in `tools/release/learner-scripts.mjs` |
 | 4 Manifests | `packages/shared/src/release.ts` |
 | 5 Local storage | `apps/learner/src/lib/storage/db.ts`, `sw/service-worker.ts` |
 | 6 Startup and routing | `sw/service-worker.ts` (`navigate`, `immutable`) |

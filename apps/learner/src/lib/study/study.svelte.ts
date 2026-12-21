@@ -777,7 +777,7 @@ class Study {
    */
   async relevel(db: UserDb): Promise<void> {
     if (this.db !== db || !catalogGraded(catalogCards())) return;
-    const { levelFromStore } = await import('../progress/progress-merge.ts');
+    const { levelFromStore } = await import('../progress/progress-sync.ts');
     for (let attempt = 0; attempt < READ_TRIES; attempt++) {
       const ratings = this.ratingsSaved;
       const level = await levelFromStore(db, (id) => contentCard(id)?.d);

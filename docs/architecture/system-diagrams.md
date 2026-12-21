@@ -66,6 +66,7 @@ flowchart TD
   Active -->|Otherwise| Page
   Page --> Local[Local account and catalog]
   Local --> Card[Show Study before background requests]
+  Card -->|Open another section| Section[Load its verified scripts from the same release]
   Card --> Ack[Confirm healthy boot]
   Ack --> Check[Check public HTML in background]
   Check -->|New snapshot| Verify[Verify manifest, index and required files]

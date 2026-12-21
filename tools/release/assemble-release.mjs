@@ -21,6 +21,7 @@ import { LAUNCH_SCREENS, LAUNCH_THEMES, launchFile, launchMedia } from '../desig
 import { previewBlock } from '../../packages/shared/src/link-preview.ts';
 import { LOCAL_DATA_SCHEMA } from '../../packages/shared/src/release.ts';
 import { LINK_PREVIEWS, ROBOTS_TXT, linkPreviewTags } from './link-preview.mjs';
+import { checkLaunch } from './learner-scripts.mjs';
 
 const LEARNER = join(ROOT, 'build/learner');
 const CONTENT = join(ROOT, 'build/content');
@@ -90,6 +91,7 @@ function addObject(key, bytes, { required = true, kind, forPhones = true } = {})
 
 // 1. Vite learner output (index.html is the template, everything else is hashed already)
 if (!existsSync(join(LEARNER, 'index.html'))) throw new Error('build/learner is missing: run npm run build:learner');
+checkLaunch(JSON.parse(readFileSync(join(LEARNER, '.vite/manifest.json'), 'utf8')));
 for (const file of walk(join(LEARNER, 'assets'))) {
   addObject(relative(LEARNER, file).split('\\').join('/'), readFileSync(file));
 }

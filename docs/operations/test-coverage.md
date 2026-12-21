@@ -1,6 +1,6 @@
 # What Fluent tests
 
-On 20 December 2026 each project listed **641 cases in 26 files**.
+On 20 December 2026 each project listed **642 cases in 26 files**.
 Of those, 29 carry `@smoke`. Light runs those and R207, a file restored
 on a second phone, for 30 per browser. Full runs four parts per browser
 and a separate update rehearsal for each listed production generation.
@@ -114,6 +114,7 @@ R144 covers loss of connectivity in Admin.
 
 The catalog detail keeps Copy ID visible after a second font measurement
 (R241). A Settings row reached before the first frame keeps focus (R242).
+R428 opens Account offline with the Settings code absent from Study’s first load.
 
 ## Learner
 
@@ -126,7 +127,7 @@ The catalog detail keeps Copy ID visible after a second font measurement
 | Library | library (30), share (8). Search and filters, Mine, details, hidden cards, add, edit, draft, notes, matching, sharing, editor consent and submissions | Check private fields separately at the Worker boundary |
 | Progress | progress (16). Counts, periods, charts, estimates, difficult cards, drill down, return, large text with history and the whole report in both themes | Offline navigation in both themes and all three widths also runs in phone-matrix |
 | Listening | listen (46), audio (22). Check pause, reopen, resume with just the missing files and the completion announcement (R364). One buffer snapshot per trace entry. Locked and ready lists, French fallback, playback, thinking time, speed, pause, queue, navigation, shuffle, restart, resume, media controls, audio ranges, cache, downloads and reconnect | R54 holds two requests on a local server in both browsers. Check actual lock screen and headphones by hand |
-| Settings | settings (39), support (3), link-preview (7). Language, appearance, explanations, voice, downloads, plan, topics, swipes, reminders, listening, account, avatar, privacy, About and its update result (R373, R374), issue link, Pix, support and sharing metadata | External links and payment destinations are not real transactions |
+| Settings | settings (40), support (3), link-preview (7). Language, appearance, explanations, voice, downloads, plan, topics, swipes, reminders, listening, account, avatar, privacy, About and its update result (R373, R374), issue link, Pix, support and sharing metadata | External links and payment destinations are not real transactions |
 | Progress and backup | account-progress (13), data (13). Save now, automatic save, sharing off, reconnect, two devices, restore, merge, invalid file, privacy, sign out and first offline setup | Light adds the file round trip (R207) to the account sync smoke check |
 | Updates | updates (14). Check a new manifest even after a previous run (R375). Keep the local Worker running during assembly (R300), keep Listen available offline (R290, R295), download only changes, interruptions, rollback, old worker, refused release, retry, out of space, activation on navigation and rescue | Light exercises one update. Full also starts from each production base in both browsers |
 | Usage and failures | usage (16). Issue attempts after an offline restart and with sharing off, consent, daily counters, upload, faults, return from background and Admin visibility | Real page termination remains a Chrome control |
@@ -184,7 +185,7 @@ See [Playwright service worker routing](https://playwright.dev/docs/service-work
 
 ## Release evidence and gaps
 
-- Lighthouse already gates scores and timings in `tools/quality/budgets.json`. Quality also checks compressed size, PWA installability, headers and a local site check. A fresh Chromium profile must confirm that the active worker at `/sw.js` controls the page with root scope (R313, 0309). Frame pacing and long sync are reports. A simulator cannot establish phone performance.
+- Lighthouse checks scores and timings against `tools/quality/budgets.json`. Each signed-in sample reopens Chrome with the same profile and verifies the worker served the requested screen (R427, 0454). Quality also checks compressed size, PWA installability, headers and a local site check. A fresh Chromium profile must confirm that the active worker at `/sw.js` controls the page with root scope (R313, 0309). Frame pacing and long sync are reports. A simulator cannot establish phone performance.
 - Pull requests run dependency, signature, history, code and workflow checks.
   Full adds CodeQL, OSV, licence checks and the restricted
   [staging check](deploy.md#security-scope-and-cloudflare-waf). Review its
