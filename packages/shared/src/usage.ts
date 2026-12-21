@@ -204,8 +204,16 @@ export type CountedChoice = (typeof COUNTED_CHOICES)[number];
 /** Listen's counters, the only ones kept while Listen is open; no list, expression, position or size (decision 0064) */
 export type ListenCounter = 'opened' | 'locked' | 'started' | 'resumed' | 'finished' | 'playMs';
 
-/** A counter's name: a screen, or an area and an event (docs/decisions/0011-usage-statistics.md) */
-export const COUNTER_RE = /^(screen\.[a-z-]{1,24}|[a-z]{2,12}\.[a-zA-Z0-9.]{1,32})$/;
+/**
+ * A counter's name: a screen, a hot spot (decision 0483: a move from one screen to another, a tap on a named control of
+ * a screen, or the screen the app was put away on), or an area and an event (docs/decisions/0011-usage-statistics.md)
+ */
+export const COUNTER_RE =
+  /^((screen|exit)\.[a-z-]{1,24}|(path|tap)(\.[a-z-]{1,24}){2}|(?!(path|tap|exit)\.)[a-z]{2,12}\.[a-zA-Z0-9.]{1,32})$/;
+/** Hot spot counters (decision 0483): `path.<from>.<to>`, `tap.<screen>.<control>` and `exit.<screen>` */
+export const HOT_SPOT_RE = /^(path|tap|exit)\./;
+/** Distinct hot spots a day keeps; more of one already kept only add to its count (decision 0483) */
+export const HOT_SPOTS_PER_DAY = 64;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const RELEASE_RE = /^\d{1,9}·[a-f0-9]{1,16}$/;
 /** Swipe layout between decisions 0030 and 0130: the ratings of the left and right swipes (up and down never moved) */
@@ -236,8 +244,11 @@ export const RATING_COUNTERS = [
 export function ratingsIn(counters: Readonly<Record<string, number>>): number {
   return RATING_COUNTERS.reduce((n, name) => n + (counters[name] ?? 0), 0);
 }
-/** Distinct counters a day may hold; well above all that are defined, so a busy day is never rejected */
-const MAX_COUNTERS = 256;
+/**
+ * Distinct counters a day may hold; well above all that are defined plus the day's hot spots, so a busy day is never
+ * rejected
+ */
+const MAX_COUNTERS = 320;
 const MAX_COUNTER = 1e10;
 export const MAX_ERRORS = 10;
 /** Distinct faults a day keeps; more of one already kept only add to its count (decision 0116) */
@@ -284,8 +295,14 @@ export function bucketOf(name: HistogramName, value: number): number {
 }
 
 export function addCount(day: UsageDay, name: string, n = 1): void {
-  if (!Number.isFinite(n) || n <= 0) return;
+  if (!Number.isFinite(n) || n <= 0 || !roomFor(day.counters, name)) return;
   day.counters[name] = (day.counters[name] ?? 0) + n;
+}
+
+/** False for a new hot spot once a day holds HOT_SPOTS_PER_DAY of them (decision 0483) */
+function roomFor(counters: Record<string, number>, name: string): boolean {
+  const held = () => Object.keys(counters).filter((key) => HOT_SPOT_RE.test(key)).length;
+  return name in counters || !HOT_SPOT_RE.test(name) || held() < HOT_SPOTS_PER_DAY;
 }
 
 export function addTiming(day: UsageDay, name: HistogramName, ms: number): void {
@@ -395,7 +412,7 @@ export function sanitizeDay(input: unknown): UsageDay | null {
   if (counters.length > MAX_COUNTERS) return null;
   for (const [k, v] of counters) {
     if (!COUNTER_RE.test(k) || typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > MAX_COUNTER) continue;
-    out.counters[k] = Math.round(v);
+    if (roomFor(out.counters, k)) out.counters[k] = Math.round(v);
   }
 
   for (const name of HISTOGRAM_NAMES) {

@@ -397,7 +397,8 @@ Copy key button and QR code
   locks the profile without deleting it.
 - **Usage statistics** ([0011](../decisions/0011-usage-statistics.md),
   [0064](../decisions/0064-more-usage-statistics-and-listen-counts.md)): daily counts of sessions, ratings,
-  gestures, audio, screens, choices changed in Settings, how far the day's plan got, Listen use, speed, tap response
+  gestures, audio, screens, moves between screens, taps on named controls and where the app was put away
+  ([0483](../decisions/0483-hot-spots.md)), choices changed in Settings, how far the day's plan got, Listen use, speed, tap response
   and error counts, stored on the phone while offline and uploaded about once a day, at a moment drawn in the session (decision 0480). Never which card, card text, notes or answers. Settings › Account & data switches them off.
   The phone keeps 90 days for its local profile. Days marked local only stay private even
   after sharing resumes. The upload and named reporting window is 30 days. Scheduled cleanup

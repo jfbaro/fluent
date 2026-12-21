@@ -795,6 +795,7 @@
     {#snippet center()}
       <button
         class="count"
+        data-usage="plan"
         aria-label={reached ? planLabel : `${t('todaysPlan')}: ${planLabel}`}
         aria-haspopup="dialog"
         onclick={() => (planOpen = true)}
@@ -811,11 +812,16 @@
       <!-- While the gesture demonstration plays, Skip stands where More actions is, above the layer that takes every
            other touch (decision 0290) -->
       {#if demoOn}
-        <button class="btn-text nav skip-demo" aria-label={t('skipGestureDemo')} onclick={() => void demoView?.stop()}>
+        <button
+          class="btn-text nav skip-demo"
+          data-usage="skip-demo"
+          aria-label={t('skipGestureDemo')}
+          onclick={() => void demoView?.stop()}
+        >
           {t('skip')}
         </button>
       {:else}
-        <button class="icon-btn" aria-label={t('moreActions')} onclick={() => (menuOpen = true)}>
+        <button class="icon-btn" data-usage="more" aria-label={t('moreActions')} onclick={() => (menuOpen = true)}>
           <Icon name="more" size={26} />
         </button>
       {/if}
@@ -842,7 +848,7 @@
       <!-- The session can finish during the save. Keep the outgoing face until arriving() hands it over. -->
       {#if current}
         <!-- A tap on the card turns it over; this button does the same for the keyboard and screen readers. -->
-        <button class="turn" onclick={() => turnOver('button')}>
+        <button class="turn" data-usage="turn" onclick={() => turnOver('button')}>
           {shownFace === 'question' ? t('showMeaning') : t('showExpression')}
         </button>
         <!-- A face scrolls when it needs more room than the card has; the buttons stay pinned. -->
@@ -943,6 +949,7 @@
             <button
               class="slot slot-up whole-words"
               use:fitText={{ min: 0.4, parts: '.swipe-name', text: t(exitLabel(layout, 'up')) }}
+              data-usage="rate-{actionOf(layout, 'up')}"
               aria-keyshortcuts={keyOf(actionOf(layout, 'up'))}
               onclick={(e) => act(e, 'up')}
             >
@@ -959,6 +966,7 @@
               {#each SIDE_EXITS as way (way)}
                 <button
                   class="rating rating-{way}"
+                  data-usage="rate-{actionOf(layout, way)}"
                   aria-keyshortcuts={keyOf(actionOf(layout, way))}
                   onclick={(e) => act(e, way)}
                 >
@@ -969,6 +977,7 @@
             <button
               class="slot slot-down whole-words"
               use:fitText={{ min: 0.4, parts: '.swipe-name', text: t(exitLabel(layout, 'down')) }}
+              data-usage="rate-{actionOf(layout, 'down')}"
               aria-keyshortcuts={keyOf(actionOf(layout, 'down'))}
               onclick={(e) => act(e, 'down')}
             >
@@ -1003,23 +1012,25 @@
             {@render answerRows(TALLY_WAYS.filter((way) => kindOf(way) !== 'hide' || study.answers.hide > 0))}
           {/if}
           {#if study.missed}
-            <button class="btn-primary" onclick={() => study.reviewMissed()}>
+            <button class="btn-primary" data-usage="review-missed" onclick={() => study.reviewMissed()}>
               <ButtonLabel text={study.missed === 1 ? t('reviewMissedOne') : t('reviewMissed', { n: study.missed })} />
             </button>
           {/if}
           {#if study.canKeepGoing}
             <!-- The daily limit is a goal (0057). Another round stays available while new cards remain (0148). -->
-            <button class="btn-secondary" onclick={() => void study.keepGoing()}>
+            <button class="btn-secondary" data-usage="keep-going" onclick={() => void study.keepGoing()}>
               <Icon name="plus" size={20} /><ButtonLabel text={t('keepGoing')} />
             </button>
           {:else}
             {#if finished && !study.missed}<p class="state-body">{t('nothingTitle')}</p>{/if}
             {#if study.hiddenCount > 0}
-              <button class="btn-secondary" onclick={showHidden}><ButtonLabel text={t('seeHiddenCards')} /></button>
+              <button class="btn-secondary" data-usage="see-hidden" onclick={showHidden}>
+                <ButtonLabel text={t('seeHiddenCards')} />
+              </button>
             {/if}
           {/if}
           {#if done > 0}
-            <button class="btn-text see-progress" onclick={() => router.toTab('/progress')}>
+            <button class="btn-text see-progress" data-usage="see-progress" onclick={() => router.toTab('/progress')}>
               <ButtonLabel text={t('seeProgress')} />
             </button>
           {/if}
@@ -1138,13 +1149,14 @@
 <Sheet open={menuOpen} onclose={() => (menuOpen = false)} label={t('moreActions')} close>
   <ul class="rows menu">
     <li>
-      <button class="row" onclick={showGestures}>
+      <button class="row" data-usage="gestures" onclick={showGestures}>
         <Icon name="help" />{t(study.status === 'card' ? 'showGestures' : 'swipeGuide')}
       </button>
     </li>
     <li>
       <button
         class="row"
+        data-usage="undo"
         disabled={!study.canUndo}
         onclick={() => {
           menuOpen = false;

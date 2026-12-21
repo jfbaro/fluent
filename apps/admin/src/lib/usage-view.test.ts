@@ -3,6 +3,7 @@ import type { UsageReport } from '@fluent/shared/api';
 import {
   choicesChanged,
   dailySeries,
+  hotSpots,
   layoutName,
   planShares,
   scaleTop,
@@ -14,6 +15,21 @@ import {
 } from './usage-view.ts';
 
 describe('usage page', () => {
+  it('names hot spots by their screens and control, most counted first (0483)', () => {
+    const totals = {
+      counters: {
+        'path.study.library': 3,
+        'path.library.expression': 5,
+        'tap.study.see-progress': 2,
+        'screen.study': 9
+      },
+      timings: {} as never
+    };
+    expect(hotSpots(totals, 'path', 1)).toEqual([{ label: 'Library › Expression', value: 5, share: 1 }]);
+    expect(hotSpots(totals, 'tap', 10).map((r) => r.label)).toEqual(['Study › See progress']);
+    expect(hotSpots(totals, 'exit', 10)).toEqual([]);
+  });
+
   it('gives each entry its share of the group', () => {
     expect(
       shares([
