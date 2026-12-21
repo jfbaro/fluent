@@ -54,4 +54,4 @@ D1's fixed 10 GB.
 migration, no change on the learner's screens. A phone left open past its moment in the background on Android may send
 it a little later, when the page wakes.
 The drawn retry wait and Retry-After also run in the service worker's background upload, so its budget goes from 12 to
-12.1 KB gzipped and the learner scripts budget from 211.5 to 211.7 KB (about 50 and 100 bytes used).
+12.1 KB gzipped (about 50 bytes used).
