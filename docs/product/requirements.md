@@ -247,8 +247,13 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
 
 - Three slots per card: the expression, its English meaning and its English example
   ([0005](../decisions/0005-audio-scope-and-format.md)). The audio index selects a recording.
-  If it is unavailable, the phone may need a connection to fetch it. For text with no indexed
-  recording, Study can use an English voice installed on the phone (0006). Listen uses recordings only.
+  If the recording is missing offline, tapping Play asks the learner to reconnect.
+  For text without a recording, only a US English voice the browser identifies as installed
+  may read the line. If the phone offers speech but has no such voice, Play asks the learner
+  to install one ([0457](../decisions/0457-local-pronunciation.md)). Listen uses recordings only.
+- Leaving the screen or bringing a different card back with Undo stops the old pronunciation.
+  A failed tap leaves Undo available for the full five seconds before showing the message.
+  A retry clears the message. Automatic play stays quiet on failure.
 - Speeds 1×, 0.75× and 0.5× with the pitch kept. US accent; UK is parked, and Pronunciation offers no accent choice
   until it is published ([0105](../decisions/0105-no-accent-choice-before-uk-recordings.md)).
 - **Play automatically** (Settings › Pronunciation, both off by default, [0059](../decisions/0059-card-turns-both-ways.md)):

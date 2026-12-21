@@ -29,6 +29,19 @@
   }
 </script>
 
+<script lang="ts">
+  import { player } from '../lib/audio.svelte.ts';
+  import { t } from '../lib/i18n/i18n.svelte.ts';
+
+  // Give Undo its full five seconds. A retry or a change of card can clear the problem in the meantime.
+  const problem = $derived(message ? null : player.problem);
+  $effect(() => {
+    if (!problem) return;
+    const timeout = setTimeout(() => (player.problem = null), MESSAGE_MS);
+    return () => clearTimeout(timeout);
+  });
+</script>
+
 <div class="host" role="status" aria-atomic="true">
   {#if message}
     {#key message.id}
@@ -51,6 +64,8 @@
         {/if}
       </div>
     {/key}
+  {:else if problem}
+    <div class="toast"><span class="whole-words">{t(problem)}</span></div>
   {/if}
 </div>
 
