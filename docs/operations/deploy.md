@@ -492,9 +492,13 @@ Analytics' automatic setup is on for that zone, Cloudflare adds its beacon (`sta
 to every page at the edge. workers.dev does not get it. Fluent's Content Security Policy keeps that script out, on
 purpose, so Chrome logs a refusal, and the outside check would have counted it as a script error. It now skips that one
 refusal (the beacon script and nothing else) and prints a line saying so; any other script error, other refused script or
-other policy refusal still fails it. The lasting fix is in the dashboard: Web Analytics > the site > Manage site >
-Automatic setup > Disable. Do not widen the policy to let the beacon in: Fluent counts usage itself, with no tracker
-(decision 0011). See the amendment at the end of [0123](../decisions/0123-fluent-has-its-own-address-and-the-old-one-stays.md).
+other policy refusal still fails it.
+
+For staging, use a [Configuration Rule](https://developers.cloudflare.com/rules/configuration-rules/settings/)
+with only **Disable Real User Monitoring (RUM)** enabled. Match exactly
+`(http.host eq "staging.fluent.barolab.dev")`. Check the public HTML for the
+absence of the beacon and the console for refusals. Leave zone settings,
+compression and the script policy alone ([0456](../decisions/0456-staging-beacon.md)).
 
 **Moving a learner.** An existing installation keeps working on its original
 address. Use Account & data › Save now and verify confirmation. Keep a backup
