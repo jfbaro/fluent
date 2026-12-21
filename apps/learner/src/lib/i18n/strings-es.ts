@@ -70,6 +70,7 @@ const dictionary: Dictionary = {
   signIn: 'Iniciar sesión',
   resendCode: 'Reenviar código',
   changeEmail: 'Cambiar correo',
+  openMailApp: 'Abrir la app de {name}',
   quickGoogle: 'Ahora es más rápido entrar con Google.',
   slowCode: 'Tu código puede tardar unos minutos. Es válido durante 10 minutos desde que lo enviamos.',
   codeMinutes: 'Espera unos {n} min.',

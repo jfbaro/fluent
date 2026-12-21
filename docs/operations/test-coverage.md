@@ -123,6 +123,7 @@ The speech stand-in records which voice receives each line. The recording
 tests play real fixture audio in the browser.
 
 The provider shortcuts and staging link experiment have been retired. R135 in `sign-in.spec.ts` covers the same code form on five domains (0221).
+Since 0492, `sign-in.spec.ts` also proves who gets the Android mail app button (Gmail, Outlook, Yahoo Mail, Proton Mail on Android) and that an iPhone, iCloud and other domains get none; opening the app needs a real phone.
 
 In `data.spec.ts`, R236 opens an installed library with the old `mine` store offline. It checks
 the first card, the saved rating, the private expression and note, and the empty submission outbox.
