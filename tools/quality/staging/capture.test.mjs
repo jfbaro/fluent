@@ -140,3 +140,29 @@ it('both callers pass only the three named staging secrets to the protected job 
   }
   expect(required?.trimEnd().split('\n').sort()).toEqual(names.map((name) => '      ' + name + ': { required: true }'));
 });
+
+it('a failed staging read reports the role and HTTP status without private data (R485)', async () => {
+  const privateText = env.STAGING_ADMIN_SESSION;
+  for (const [reply, reason] of [
+    ...[401, 403, 429, 503].map((status) => [
+      () => new Response(privateText, { status, statusText: privateText }),
+      'HTTP ' + status
+    ]),
+    [
+      () => {
+        throw Error(privateText);
+      },
+      'no response'
+    ],
+    [() => ({ status: privateText }), 'invalid response'],
+    [() => new Response(privateText), 'unexpected content type'],
+    [() => new Response(privateText, { headers: { 'content-type': 'application/json' } }), 'invalid response'],
+    [() => Response.json({}, { headers: { 'cache-control': privateText } }), 'invalid response']
+  ]) {
+    const get = vi.fn().mockImplementationOnce(fixture).mockImplementationOnce(reply);
+    const failure = await capture(env, get).catch((error) => error);
+    expect(failure).toBeInstanceOf(Error);
+    expect(failure.message).toBe('Could not verify staging response for admin at /api/v1/me (' + reason + ').');
+    expect(get).toHaveBeenCalledTimes(2);
+  }
+});

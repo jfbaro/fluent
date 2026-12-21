@@ -205,7 +205,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0204](0204-permission-contracts.md) | Prove account boundaries in an isolated database | Accepted. See 0245 |
 | [0205](0205-full-repository-security.md) | Keep repository security results with Full | Accepted. See 0246 |
 | [0206](0206-full-command.md) | Dispatch one Full run and report every required job | Accepted |
-| [0207](0207-full-before-publish.md) | One complete Full run before either site changes | Accepted. See 0246 and 0486 |
+| [0207](0207-full-before-publish.md) | One complete Full run before either site changes | Accepted. See 0246 |
 | [0208](0208-list-journeys.md) | List journeys without a running Worker | Accepted |
 | [0209](0209-listen-values-only.md) | Only values in the Listen menus | Accepted |
 | [0210](0210-sign-in-keyboard.md) | Keep sign-in fields above the keyboard | Accepted |
@@ -329,7 +329,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0381](0381-cursor-behind-the-checkpoint.md) | Check a phone's cursor behind the checkpoint too | Accepted |
 | [0400](0400-health-from-day-totals.md) | Admin › Health reads one group a day, and the usage export comes in pages | Accepted |
 | [0401](0401-admin-lists-in-pages.md) | Admin lists come in pages: People searched on the server, Submissions (waiting oldest first), the audit log and the Usage learners by most recent report | Accepted |
-| [0423](0423-study-in-layers.md) | Reveal the next card as soon as the answer is saved | Accepted |
+| [0423](0423-study-in-layers.md) | Reveal the next card as soon as the answer is saved | Accepted; native pan retired by 0470 |
 | [0424](0424-give-space-back-to-the-swipe.md) | Give spare room below Play back to the swipe | Accepted |
 | [0425](0425-study-reading-width.md) | Fit the words and Play to the width of the card | Accepted |
 | [0426](0426-todays-cards.md) | Show today’s plan and keep the check through extra rounds | Accepted |
@@ -355,7 +355,8 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0461](0461-compiled-catalog.md) | Prepare the catalog, translations and Library order at build time | Accepted |
 | [0462](0462-private-issue-reports.md) | Send a private message from Settings and read it in Health | Accepted |
 | [0463](0463-compact-labels.md) | Use translation positions for literal keys in built scripts | Accepted |
-| [0464](0464-drag-from-card-buttons.md) | Drag from any button on the study card | Accepted |
+| [0464](0464-drag-from-card-buttons.md) | Drag from any button on the study card | Accepted; native pan retired by 0470 |
+| [0470](0470-the-card-moves-itself-and-comes-up-from-the-stack.md) | The card moves itself, and the next card comes up from the stack | Accepted |
 | [0480](0480-spread-usage-uploads.md) | Spread the daily statistics uploads, and let a busy site ask phones to wait | Accepted |
 | [0481](0481-fault-reports.md) | Fault reports: the stack, a cleaned message and the last actions, kept 7 days, with Clean up now | Accepted |
 | [0482](0482-person-last-7-days.md) | One person's last 7 days (counts and fault reports) in Admin › People | Accepted |
@@ -363,3 +364,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0484](0484-private-source-maps.md) | Private source maps: each learner script's map kept in R2 under maps/, read only by Admin to show a stack as source code | Accepted |
 | [0485](0485-basic-is-a-topic-that-starts-off.md) | Add Basic to Topics, off to start | Accepted |
 | [0486](0486-check-staging-steps.md) | Require each staging security step to pass before publication | Accepted |
+| [0487](0487-staging-read-failures.md) | Explain failed staging reads without exposing the response | Accepted |

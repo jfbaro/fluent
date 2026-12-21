@@ -161,27 +161,17 @@ async function touchSwipe(page: Page, selector: string, dx: number, dy = 0, redu
     await touch('touchMove', i);
     await wait(16);
   }
-  // Only the browser moves the face sideways. Vertical drags still use the card transform.
-  const pan = await page.locator('.rail').evaluate((el) => ({
-    travel: el.clientWidth - el.scrollLeft,
-    pose: el.querySelector('article')!.style.transform
-  }));
-  if (dy) {
-    expect(pan.travel).toBe(0);
-    await expect
-      .poll(() => page.locator('article.card').evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m42))
-      .toBeCloseTo(dy, 0);
-  } else if (reduced) {
-    expect(pan.travel).toBe(0);
-    expect(pan.pose).toBe('');
-  } else {
-    expect(pan.travel * Math.sign(dx)).toBeGreaterThan(80);
-    expect(pan.pose).toContain('translate3d(0px');
-  }
+  // The card itself follows the finger, by its own transform. Nothing around it scrolls (R480).
+  const held = () =>
+    page.locator('article.card').evaluate((el) => {
+      const m = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+      let scrolled = 0;
+      for (let up = el.parentElement; up; up = up.parentElement) scrolled += Math.abs(up.scrollLeft);
+      return { x: Math.round(m.m41), y: Math.round(m.m42), faded: Number(getComputedStyle(el).opacity) < 1, scrolled };
+    });
+  const expected = reduced ? { x: 0, y: 0, faded: true } : { x: dy ? 0 : dx, y: dy, faded: false };
+  await expect.poll(held, 'the card is under the finger').toEqual({ ...expected, scrolled: 0 });
   await touch('touchEnd', 12);
-  await expect
-    .poll(() => page.locator('.rail').evaluate((el) => Math.abs(el.scrollLeft - el.clientWidth)))
-    .toBeLessThan(1);
 }
 
 test.describe('faces', () => {
@@ -1184,6 +1174,32 @@ test.describe('rating', () => {
     await cardAtRest(page);
     expect(await savedGrades(page)).toEqual([]);
   });
+
+  test(
+    'a touch drag carries the card itself under the finger, and it leaves from where the finger let go (R480)',
+    { tag: '@regression' },
+    async ({ learner: { page }, browserName }) => {
+      test.skip(browserName !== 'chromium', 'real touch input needs the Chrome DevTools protocol');
+      await cardAtRest(page);
+      const term = await heroText(page);
+      await page.evaluate(() => {
+        const animate = Element.prototype.animate;
+        Element.prototype.animate = function (this: Element, ...args: Parameters<Element['animate']>) {
+          const first = Array.isArray(args[0]) ? String(args[0][0]?.transform ?? '') : '';
+          if (this.matches('.stage .card') && first.startsWith('translate3d')) document.body.dataset.flight ??= first;
+          return animate.apply(this, args);
+        };
+      });
+      await touchSwipe(page, 'article.card .hero', 200);
+      await expect(toast(page)).toContainText('Knew it');
+      expect(await heroText(page)).not.toBe(term);
+      const flight = await page.evaluate(() => document.body.dataset.flight ?? '');
+      expect(Number(/translate3d\((-?[\d.]+)px/.exec(flight)?.[1]), 'the flight starts under the finger').toBeCloseTo(
+        200,
+        0
+      );
+    }
+  );
 
   test('a sideways touch swipe that starts on the expression rates the card', async ({
     learner: { page },

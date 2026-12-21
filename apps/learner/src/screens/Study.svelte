@@ -828,7 +828,11 @@
     {/snippet}
   </TopBar>
 
-  {#snippet studyCard()}
+  <div class="stage">
+    <!-- The card beneath: the next card comes up from where it lies (decision 0470) -->
+    {#if current}
+      <div class="under-card" aria-hidden="true" inert bind:this={turn.stack}></div>
+    {/if}
     <article
       class="card"
       class:text-scrolls={readingScrolls}
@@ -1076,13 +1080,6 @@
         </div>
       {/if}
     </article>
-  {/snippet}
-
-  <div class="stage">
-    {#if current}
-      <div class="under-card" aria-hidden="true" inert></div>
-    {/if}
-    <div class="rail">{@render studyCard()}</div>
     <SwipeResult bind:this={resultLayer} />
   </div>
   {#if demoOn && Demo && cardEl}
@@ -1220,48 +1217,26 @@
     min-height: 0;
     margin: 0 var(--inset) calc(var(--inset) + var(--below, env(safe-area-inset-bottom)));
   }
-  /* A single paper edge. The actual next face can change with this answer (0423). */
+  /*
+   * The card beneath (decision 0470): a blank card the size of the live one, smaller and a step lower, so its edge
+   * shows under the card at rest. A drag lifts it toward the top, and the next card comes up from wherever it lies,
+   * opaque, so the two never show through each other. Its face is blank: which card comes next is only known once the
+   * answer is saved (0423).
+   */
   .under-card {
     position: absolute;
-    inset: var(--grid) calc(3 * var(--grid)) calc(-1 * var(--grid));
+    inset: 0;
     border-radius: var(--radius-surface);
-    background: var(--chip);
-    box-shadow: inset 0 0 0 var(--hairline) var(--line);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
     pointer-events: none;
+    transform: translate3d(0, calc(2.5% + var(--grid)), 0) scale(0.95);
     transition: transform var(--dur) var(--ease-out);
   }
   @media (prefers-reduced-motion: no-preference) {
     .stage:has(article:global([data-swipe]:not([data-swipe='']))) .under-card {
-      transform: translateY(calc(-2 * var(--grid))) scaleX(1.025);
+      transform: translate3d(0, 1.5%, 0) scale(0.97);
     }
-  }
-  .rail {
-    display: contents;
-  }
-  /* The centre cell is the stage. Room above and below lets the vertical toss clear the screen.
-     Only the real article accepts a touch. The fixed snap point never follows the tilt (0423). */
-  .rail:global(.pan) {
-    position: absolute;
-    inset: -100% calc(-1 * var(--inset));
-    display: grid;
-    grid-template: repeat(3, 1fr) / repeat(3, 100%);
-    overflow: scroll hidden;
-    scrollbar-width: none;
-    overscroll-behavior-x: none;
-    scroll-snap-type: x mandatory;
-    pointer-events: none;
-  }
-  .rail:global(.pan)::before {
-    content: '';
-    grid-area: 2 / 2;
-    scroll-snap-align: center;
-  }
-  .rail:global(.pan) .card {
-    grid-area: 2 / 2 / 3 / 3;
-    inset: 0 var(--inset);
-  }
-  .rail:global(.pan) article {
-    pointer-events: auto;
   }
   /* Keep the same stacking contexts as the drag starts and its release label appears (R297). */
   .card,
@@ -1290,13 +1265,6 @@
   .card,
   .reading {
     touch-action: pinch-zoom;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .rail:global(.pan) article:not(.text-scrolls):has(.reading),
-    .rail:global(.pan) article:not(.text-scrolls) .reading {
-      touch-action: pan-x pinch-zoom;
-      overscroll-behavior-x: auto;
-    }
   }
   /* Text that needs more room keeps up and down for scrolling; their actions are then their buttons */
   .card.text-scrolls,
@@ -1585,11 +1553,6 @@
   .stage :global(.card-copy) {
     pointer-events: none;
     backface-visibility: hidden;
-  }
-  .stage :global(.departing) {
-    box-shadow:
-      0 0 0 var(--hairline) var(--line),
-      var(--menu-shadow);
   }
 
   /*

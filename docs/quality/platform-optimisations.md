@@ -57,7 +57,7 @@ authors own the evidence; release reviewers own revalidation. Exact affected ver
 
 | ID | Source and hypothesis | Standard fallback and retirement condition |
 | --- | --- | --- |
-| PWA-01 | [Safari 60 FPS experiment, 20 Nov 2026](https://rida.dev/blog/bypassing-ios-safari-60-fps-limit), [WebKit frame-rate explainer](https://webkit.github.io/explainers/animation-frame-rate/): distinguish callbacks, compositor presentation and panel refresh. Investigate native asynchronous scrolling and timelines before unconventional techniques. | Reviewed 18 December 2026 in [0295](../decisions/0295-motion-on-both-phones.md). Keep stable stacking contexts on the Study card and release label (R297). Current Pointer Events/rAF/WAAPI engine; no busy polling or forced power-policy circumvention. Revalidate each iOS/WebKit release; retire when standard rendering is equivalent or benefit/energy/correctness fails. |
+| PWA-01 | [Safari 60 FPS experiment, 20 Nov 2026](https://rida.dev/blog/bypassing-ios-safari-60-fps-limit), [WebKit frame-rate explainer](https://webkit.github.io/explainers/animation-frame-rate/): distinguish callbacks, compositor presentation and panel refresh. Investigate native asynchronous scrolling and timelines before unconventional techniques. | Reviewed 18 December 2026 in [0295](../decisions/0295-motion-on-both-phones.md). Keep stable stacking contexts on the Study card and release label (R297). Current Pointer Events/rAF/WAAPI engine; no busy polling or forced power-policy circumvention. The native pan tried in 0423 was retired by 0470 (see below). |
 | PWA-02 | [React Aria swipeable sheet](https://react-aria.adobe.com/blog/sheet): native scroll snap and timelines may avoid per-frame JS. | Current sheet and card semantics; test focus, nested scrolling, cancellation, keyboard and reduced motion. Retire special cases when standard primitives suffice. |
 | PWA-03 | [Pointer Events Level 3](https://www.w3.org/TR/pointerevents3/): coalesced and predicted input may improve tracking. | Current sampling; prediction visual only, never authoritative. Retire if jitter, energy or latency worsens. |
 | PWA-04 | [CSS @property](https://developer.mozilla.org/en-US/docs/Web/CSS/@property): local non-inheriting properties or direct opacity may reduce invalidation. | Existing --swipe behaviour; measure style and compositor work. Remove if engine improvements make simpler code equivalent. |
@@ -66,28 +66,16 @@ authors own the evidence; release reviewers own revalidation. Exact affected ver
 | PWA-07 | [Navigation preload](https://developer.mozilla.org/en-US/docs/Web/API/NavigationPreloadManager): may help network fallback. | Existing healthy offline snapshot path; no unnecessary network request. Retire if no net benefit. |
 | PWA-08 | [Compression Dictionary Transport](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Compression_dictionary_transport): potential incremental transfer gains. | Ordinary compression and immutable delta downloads; verify CDN/browser support and cache correctness. Reject if savings do not justify complexity. |
 
-### PWA-01 Study, 20 December 2026
+### PWA-01 Study, 20 December 2026, retired 21 December 2026
 
-The release reviewer owns [0423](../decisions/0423-study-in-layers.md).
-Reviewed and adopted on macOS 15.7.3 with Playwright 1.66.0, Chromium
-160.0.8195.19 and WebKit 27.2. In `lib/platform/platform.ts`,
-`canPanCard` checks for touch, horizontal panning with zoom and snap.
-`Study.svelte` centres the real card. `lib/study/swipe.ts` continues the
-contact through the browser’s pointer cancellation. JavaScript supplies
-the tilt. Keep the pointer path for scrolling text, mouse, Reduce Motion
-and browsers missing those capabilities. No new requests or stored data.
-
-R297 also checks the steady stacking context of the edge under the card.
-R411 checks one accessible set of actions during an offline handoff and
-Undo. R412 checks the same downward drag in both engines. Chromium touch
-input also checks native displacement without double translation, switching
-to Reduce Motion and cancelling a drag. Both engines check tap and resize.
-[Timing and visual checks](../design/reviews/0423) cover the common path.
-
-Before release, and when a browser or OS changes, check touch, spoken
-controls, installed mode, frame delivery and energy on iPhone and Android.
-Those phone results remain open. Retire the pan if it impairs reading,
-input or power use, or the pointer path gives equivalent presentation.
+[0423](../decisions/0423-study-in-layers.md) let the browser pan the study card sideways on touch screens while
+script supplied the tilt. Its own exit rule applied on the first phone check: on staging 34 the owner found the
+gesture unnatural and saw flicker on an iPhone. Filmed frame by frame in Chromium, the next card stood off to one
+side for several frames after each release, then jumped into place.
+[0470](../decisions/0470-the-card-moves-itself-and-comes-up-from-the-stack.md) retires the pan:
+`canPanCard`, the scroll rail and the passive touch tracking are gone. Touch and mouse share the pointer path again.
+R480 checks that no scroll container carries the card. Do not bring the pan back without a physical-phone trace
+that shows the card and its tilt in the same frame, before and after a release.
 
 ## Existing input adaptations
 

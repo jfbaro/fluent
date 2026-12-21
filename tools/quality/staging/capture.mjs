@@ -58,6 +58,7 @@ export async function capture(env, get = fetch) {
     throw Error('Check the staging marker and both session values.');
   const entries = [];
   async function read(role, path) {
+    let reason = 'no response';
     try {
       const reply = await get(STAGING_ORIGIN + path, {
         method: 'GET',
@@ -65,9 +66,16 @@ export async function capture(env, get = fetch) {
         signal: AbortSignal.timeout(10000),
         headers: { 'x-fluent-scan': marker, cookie: '__Host-fluent_session=' + sessions[role] }
       });
+      if (reply.status !== 200) {
+        const status = reply.status;
+        reason = Number.isInteger(status) && status >= 100 && status <= 599 ? 'HTTP ' + status : 'invalid response';
+        throw Error();
+      }
+      reason = 'unexpected content type';
       const json = path.startsWith('/api/');
       const type = reply.headers.get('content-type')?.split(';')[0];
-      if (reply.status !== 200 || type !== (json ? 'application/json' : 'text/html')) throw Error();
+      if (type !== (json ? 'application/json' : 'text/html')) throw Error();
+      reason = 'invalid response';
       const record = entry(role, path, reply.headers);
       if (
         record.response.headers.some(({ value }) =>
@@ -81,7 +89,7 @@ export async function capture(env, get = fetch) {
       return reply.headers.get('x-fluent-publication');
     } catch {
       // Neither a server error nor a JSON parser message belongs in a public job log.
-      throw Error('Could not verify staging response for ' + role + ' at ' + path);
+      throw Error('Could not verify staging response for ' + role + ' at ' + path + ' (' + reason + ').');
     }
   }
 
