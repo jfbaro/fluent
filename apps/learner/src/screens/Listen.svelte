@@ -201,6 +201,7 @@
     const id = at.cards[at.i];
     return {
       term: id ? card(id)?.t : undefined,
+      percent: (100 * (at.i + 1)) / Math.max(1, at.cards.length),
       place: t('listenPlace', { i: formatNumber(at.i + 1), n: formatNumber(at.cards.length) })
     };
   });
@@ -226,15 +227,6 @@
 
   /** No pass has played yet: the choices show once here, then live in Settings › Listen (decision 0144) */
   const firstUse = $derived(!settings.prefs.listenStarted);
-  /** How far into the pass the place is, as a share of its list */
-  const placeShare = $derived(
-    listen.resumable
-      ? (listen.track + 1) / Math.max(1, listen.list.length)
-      : view.kind === 'ready' && !view.order.fresh
-        ? (view.order.from + 1) / Math.max(1, view.order.cards.length)
-        : 0
-  );
-
   const starting = $derived(listen.stage === 'starting');
   /** Why the list cannot play: found on opening, or when Play tried to start it */
   const problem = $derived(
@@ -336,7 +328,7 @@
               <p class="paused caption">{t('listenPausedOn')}</p>
               <ExpressionTitle text={resumeAt.term} />
             {/if}
-            <ProgressBar thin percent={placeShare * 100} label={resumeAt.place} />
+            <ProgressBar thin percent={resumeAt.percent} label={resumeAt.place} />
             <p class="fact">{resumeAt.place}</p>
           </div>
         {/if}
