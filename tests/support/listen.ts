@@ -38,7 +38,7 @@ export async function cardTerms(page: Page, ids: readonly string[]): Promise<str
 
 /**
  * Saves one missed rating (Missed it, grade 1) for each card, `daysAgo` days back (one per card, oldest first
- * so the first card is the least recent miss). Reload the page afterwards.
+ * so the first card is the least recent miss), and turns Basic on. Reload the page afterwards.
  */
 export async function saveMisses(page: Page, ids: readonly string[], daysAgo = 1): Promise<void> {
   await page.evaluate(
@@ -75,6 +75,17 @@ export async function saveMisses(page: Page, ids: readonly string[], daysAgo = 1
             durationMs: 4000
           });
         });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+      // The test recordings are mostly of basic cards, which Listen leaves out unless Basic is on (0485)
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction('meta', 'readwrite');
+        const get = tx.objectStore('meta').get('settings');
+        get.onsuccess = () => {
+          const saved = get.result ?? {};
+          tx.objectStore('meta').put({ ...saved, topics: ['general', 'operations', 'legal', 'basic'] }, 'settings');
+        };
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error);
       });

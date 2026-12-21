@@ -382,6 +382,8 @@ export const en = {
   topicGeneral: 'Business communication',
   topicOperations: 'Supply chain & operations',
   topicLegal: 'Contracts and legal matters',
+  topicBasic: 'Basic expressions',
+  topicBasicNote: 'Off to start: everyday expressions most professionals already use.',
   extraStudy: 'Even at zero, you can choose “{action}” while new cards remain.',
   topicsNote:
     'These topics shape your daily plan and what plays after missed expressions in Listen. Your reviews stay the same. Extra rounds can use other topics when these run out.',

@@ -384,6 +384,9 @@ const dictionary: Dictionary = {
   topicGeneral: 'Communication professionnelle',
   topicOperations: 'Chaîne logistique et opérations',
   topicLegal: 'Contrats et questions juridiques',
+  topicBasic: 'Expressions de base',
+  topicBasicNote:
+    'Désactivé au départ\u00a0: expressions du quotidien que la plupart des professionnels connaissent déjà.',
   extraStudy: 'Même à zéro, vous pouvez choisir « {action} » s’il reste des cartes à découvrir.',
   topicsNote:
     'Ces thèmes déterminent les nouvelles cartes du jour. Dans Écouter, ils viennent après les expressions manquées. Vos révisions ne changent pas. Les séries supplémentaires peuvent inclure d’autres thèmes au besoin.',

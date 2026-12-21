@@ -352,3 +352,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0458](0458-usage-on-the-answer.md) | Read a usage note on the answer | Accepted |
 | [0459](0459-progress-local-days.md) | Count activity on the calendar of the phone showing Progress | Accepted |
 | [0460](0460-admin-session-checks.md) | Confirm leaving Admin and retry an unanswered session check | Accepted |
+| [0485](0485-basic-is-a-topic-that-starts-off.md) | Add Basic to Topics, off to start | Accepted |

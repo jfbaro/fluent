@@ -1,5 +1,5 @@
 /** Learner preferences, persisted in the account database and applied immediately. */
-import { TOPICS, type Topic } from '@fluent/shared/catalog';
+import { DEFAULT_TOPIC_CHOICES, type TopicChoice } from '@fluent/shared/catalog';
 import { SCHEDULER_DEFAULTS } from '@fluent/shared/fsrs-settings';
 import type { SettingChange } from '@fluent/shared/progress-sync';
 import { SYNCED_SETTINGS, type SyncedSetting } from '@fluent/shared/synced-settings';
@@ -50,7 +50,7 @@ export interface Preferences {
   autoPlayMeaning: boolean;
   newPerDay: number;
   /** The topics new catalog cards come from, at least one (decision 0082) */
-  topics: Topic[];
+  topics: TopicChoice[];
   confirmHide: boolean;
   /** Save asks before an expression goes to the editor, until Don't ask me again (decision 0184) */
   confirmShare: boolean;
@@ -112,7 +112,7 @@ const DEFAULTS: Preferences = {
   autoPlayExpression: false,
   autoPlayMeaning: false,
   newPerDay: SCHEDULER_DEFAULTS.newCardsPerDay,
-  topics: [...TOPICS],
+  topics: [...DEFAULT_TOPIC_CHOICES],
   confirmHide: true,
   confirmShare: true,
   swipeFeedback: true,
@@ -134,7 +134,12 @@ const DEFAULTS: Preferences = {
   syncAt: {}
 };
 
-const fresh = (): Preferences => ({ ...DEFAULTS, gestures: { ...DEFAULT_LAYOUT }, topics: [...TOPICS], syncAt: {} });
+const fresh = (): Preferences => ({
+  ...DEFAULTS,
+  gestures: { ...DEFAULT_LAYOUT },
+  topics: [...DEFAULT_TOPIC_CHOICES],
+  syncAt: {}
+});
 
 /** Keeps the known topics a backup or an older version saved, with General always on (decision 0451) */
 function validTopics(p: Preferences): void {

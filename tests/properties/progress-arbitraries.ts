@@ -3,7 +3,7 @@
  * expressions and close times, so two changes often meet on the same thing at the same millisecond.
  */
 import * as fc from 'fast-check';
-import { TOPICS } from '../../packages/shared/src/catalog.ts';
+import { TOPIC_CHOICES } from '../../packages/shared/src/catalog.ts';
 import { DAY_MS, utcDay } from '../../packages/shared/src/time.ts';
 import type {
   HideChange,
@@ -103,7 +103,7 @@ export const setting: fc.Arbitrary<SettingChange> = fc.oneof(
     k: fc.constant('setting'),
     key: fc.constant('topics'),
     at: time,
-    value: fc.subarray([...TOPICS], { minLength: 1 })
+    value: fc.subarray([...TOPIC_CHOICES], { minLength: 1 })
   })
 ) as fc.Arbitrary<SettingChange>;
 

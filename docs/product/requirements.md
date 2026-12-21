@@ -184,8 +184,9 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
   level ([0082](../decisions/0082-new-cards-at-the-learners-level.md)): an Elo (1PL IRT) rating that starts at the
   top and moves only with each card's first answer (10 general cards place the learner) chooses a difficulty band
   for each new card from the chosen topics; General is always one of them
-  ([0451](../decisions/0451-general-topic-always-on.md)). Above Basic, the regular plan skips new Basic cards.
-  Existing reviews stay. Extra rounds can reach the last Basic cards (0189).
+  ([0451](../decisions/0451-general-topic-always-on.md)). Basic expressions are a fourth choice in Topics and start off; with it off, no new
+  Basic card comes, in the plan or in extra rounds ([0485](../decisions/0485-basic-is-a-topic-that-starts-off.md)).
+  Existing reviews stay.
   Within a band, cards come in the learner's own shuffled order: the same on every visit and device, each card once,
   priority 1 before priority 2, never two of one category in a row while another can go between
   ([0070](../decisions/0070-a-round-then-the-missed-cards.md)). Reviews follow FSRS alone.
