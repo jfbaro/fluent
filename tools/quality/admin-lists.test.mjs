@@ -3,8 +3,9 @@
 import { beforeEach, expect, it } from 'vitest';
 import { d1, migratedDatabase } from './support/d1-sqlite.mjs';
 import { DAY_MS, utcDay } from '../../packages/shared/src/time.ts';
-import { listAudit, listPeople, listSubmissions } from '../../worker/src/admin-lists.ts';
+import { listAudit, listPeople, listSubmissions } from '../../worker/src/admin/admin-lists.ts';
 import { learnerPage } from '../../worker/src/usage/usage-counts.ts';
+import { healthReport } from '../../worker/src/usage/health.ts';
 
 const NOW = Date.parse('2026-12-20T12:00:00Z');
 let db, env, plans;
@@ -104,6 +105,33 @@ it('a cursor that is not one starts the list again', async () => {
       page.users.map((u) => u.id),
       before
     ).toEqual(['a']);
+  }
+});
+
+it('Health keeps the latest messages and taps without sorting the whole period (R466)', async () => {
+  const now = Date.now();
+  user('a', 'a@example.com', now);
+  const day = Date.parse(utcDay(now));
+  const add = db.prepare('INSERT INTO issue_attempts(id, attempted_at, user_id, details) VALUES(?,?,?,?)');
+  for (let i = 0; i < 140; i++) {
+    add.run('report:' + i, day - 500 + i, 'a', JSON.stringify({ message: 'Message ' + i }));
+    add.run('tap' + i, day - 150 + i, 'a', '{}');
+  }
+  for (let i = 0; i < 7; i++) add.run('anon' + i, day, null, null);
+  const response = await healthReport(env, new URL('https://fixture.invalid/api/v1/admin/health'));
+  const { attempts, reports } = await response.json();
+  expect(reports).toHaveLength(100);
+  expect(reports[0].message).toBe('Message 139');
+  expect(reports.at(-1).message).toBe('Message 40');
+  expect(attempts).toHaveLength(100);
+  expect(attempts[0]).toEqual({ at: day, email: null, details: null, total: 7 });
+  expect(attempts[1].at).toBe(day - 11);
+  expect(attempts.at(-1).at).toBe(day - 109);
+  const lookups = plans.filter(({ sql }) => sql.includes('issue_attempts'));
+  expect(lookups.length).toBeGreaterThan(0);
+  for (const { sql, plan } of lookups) {
+    expect(plan, sql).not.toContain('TEMP B-TREE');
+    expect(plan, sql).toContain('issue_attempts_by_attempted_at');
   }
 });
 

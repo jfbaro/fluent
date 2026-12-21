@@ -7,6 +7,7 @@
 </script>
 
 <script lang="ts">
+  import { pause } from '@fluent/shared/time';
   import { untrack } from 'svelte';
   import ButtonLabel from '../components/ButtonLabel.svelte';
   import Offer from '../components/Offer.svelte';
@@ -14,7 +15,7 @@
   import DontAskAgain from '../components/DontAskAgain.svelte';
   import Icon from '../components/Icon.svelte';
   import TopBar from '../components/TopBar.svelte';
-  import ProgressRing from '../components/ProgressRing.svelte';
+  import ProgressBar from '../components/ProgressBar.svelte';
   import AudioRow from '../components/AudioRow.svelte';
   import ExpressionTitle from '../components/ExpressionTitle.svelte';
   import MiniPlay from '../components/MiniPlay.svelte';
@@ -24,13 +25,13 @@
   import { SCHEDULER_DEFAULTS, type Outcome } from '@fluent/shared/fsrs-settings';
   import { app } from '../lib/app.svelte.ts';
   import { player } from '../lib/audio.svelte.ts';
-  import { card as cardById } from '../lib/study/content.ts';
+  import { card as cardById, exampleParts } from '../lib/study/content.ts';
   import { LANGUAGE_NAMES, t, uiLanguage, when } from '../lib/i18n/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings, translateLanguage, type TwoRatingsNote } from '../lib/settings.svelte.ts';
   import { study, type Answers, type Face } from '../lib/study/study.svelte.ts';
   import { swipe, type MotionResult, type SwipeNode } from '../lib/study/swipe.ts';
-  import { highlight, meaningOf, translations } from '../lib/i18n/translations.svelte.ts';
+  import { meaningOf, translations } from '../lib/i18n/translations.svelte.ts';
   import { frameProbe } from '../lib/usage/frames.ts';
   import { sw } from '../lib/release/sw-client.svelte.ts';
   import { whenIdle } from '../lib/platform/idle.ts';
@@ -105,6 +106,8 @@
 
   let menuOpen = $state(false);
   let planOpen = $state(false);
+  // Mount the usage sheet on request. Keep its text while it slides away.
+  let usageOpen = $state<boolean>();
   let hideOpen = $state(false);
   let dontAsk = $state(false);
   let hideResolve: ((ok: boolean) => void) | null = null;
@@ -113,8 +116,10 @@
   let noteKind = $state<TwoRatingsNote>('none');
 
   const current = $derived(shownId ? cardById(shownId) : undefined);
+  // A personal expression stores its private note in the same field.
+  const usageCard = $derived(current?.n && !current.personal ? current : null);
   const meaning = $derived(current ? meaningOf(current, settings.prefs.explanations) : null);
-  const parts = $derived(current ? highlight(current.x, current.t) : null);
+  const parts = $derived(exampleParts(current));
   /** The language Translate shows; null when the learner has none, and then the card has no Translate (0093, 0118) */
   const translateTo = $derived(translateLanguage());
   /**
@@ -130,33 +135,31 @@
   );
   /** The back offers Translate: a catalog card, a language to show and, in place, its translation ready to swap in */
   const translatable = $derived(!!translateTo && !!current && !current.personal && (!inPlace || !!translation));
-  const ratio = $derived(study.progress.total ? study.progress.done / study.progress.total : 0);
-
-  /**
-   * The counter at the top (decision 0111): today's answers by gesture, in the order the swipes point (left, up,
-   * right, down), each under the arrow of its swipe in the learner's layout. What a swipe did flies into its count,
-   * which goes up as it lands.
-   */
+  // The plan counts distinct cards. Its detail and the round summary count every answer.
   const TALLY_WAYS: readonly Exit[] = ['left', 'up', 'right', 'down'];
   const kindOf = (way: Exit): keyof Answers => actionOf(layout, way);
   const tallyName = (kind: keyof Answers) => (kind === 'hide' ? t('hiddenToday') : t(RATING_LABELS[kind]));
-  const tallyEls: Partial<Record<keyof Answers, HTMLElement>> = $state({});
-  // Reserve the visible count before the save can publish a new number (0149).
-  // Each flight holds its own ceiling, so Undo can cancel just the latest one.
-  type Pending = { kind: keyof Answers; before: number };
+  let tallyEl: HTMLSpanElement | undefined = $state();
+  // Hold the visible plan still until the oldest dot lands, even if a second card is already saved (0149).
+  type Pending = { kind: keyof Answers; before: number; goal: number };
   let flights = $state.raw<Pending[]>([]);
   let leavingResult: Pending | undefined;
-  function shownCount(kind: keyof Answers): number {
-    return Math.min(study.answers[kind], flights.find((f) => f.kind === kind)?.before ?? Infinity);
-  }
+  const shownDone = $derived(flights[0]?.before ?? study.progress.done);
+  const goal = $derived(flights[0]?.goal ?? study.goal);
+  const reached = $derived(goal > 0 && shownDone >= goal);
+  const suffix = $derived(
+    reached || !goal
+      ? t(shownDone === 1 ? 'cardToday' : 'cardsToday')
+      : t(goal === 1 ? 'ofOneCard' : 'ofCards', { n: goal })
+  );
 
   function releaseFlight(flight: Pending): void {
     flights = flights.filter((f) => f !== flight);
   }
   const planLabel = $derived(
     [
-      study.planDone && t('planDone'),
-      t('progressCount', { done: study.progress.done, total: study.progress.total }),
+      reached && t('planDone'),
+      `${shownDone} ${suffix}`,
       study.progress.again && t('comingBack', { n: study.progress.again })
     ]
       .filter(Boolean)
@@ -167,8 +170,8 @@
   function landed(flight: Pending): void {
     if (!flights.includes(flight)) return;
     releaseFlight(flight);
-    const { kind } = flight;
-    tallyEls[kind]?.animate(
+    if (flight.before === shownDone) return;
+    tallyEl?.animate(
       [{ transform: 'scale(1)' }, { transform: 'scale(1.3)', offset: 0.35 }, { transform: 'scale(1)' }],
       { duration: DUR_BUMP_MS, easing: EASE_OUT }
     );
@@ -247,6 +250,13 @@
       const still = prefersReducedMotion();
       area.scrollTo({ top: area.scrollTop + top - 12, behavior: still ? 'auto' : 'smooth' });
     });
+  });
+
+  // Each face starts with Usage closed. Resizing the reading area keeps it open.
+  $effect(() => {
+    void shownId;
+    void shownFace;
+    usageOpen = undefined;
   });
 
   // A new card or face starts at the top of its reading area.
@@ -343,7 +353,7 @@
   }
 
   const active = () =>
-    study.status === 'card' && !!shownId && !hideOpen && !menuOpen && !noteOpen && !planOpen && !demoOn;
+    study.status === 'card' && !!shownId && !hideOpen && !menuOpen && !noteOpen && !planOpen && !usageOpen && !demoOn;
 
   /** How the card moves: it turns like a coin between its faces (decision 0127) and slides away when rated (0072) */
   const turn = new CardTurn();
@@ -443,8 +453,8 @@
       undoOnLanding = false;
       return false;
     }
-    if (settings.prefs.swipeFeedback && resultLayer && !prefersReducedMotion() && tallyEls[action]) {
-      leavingResult = { kind: action, before: study.answers[action] };
+    if (settings.prefs.swipeFeedback && resultLayer && !prefersReducedMotion() && tallyEl) {
+      leavingResult = { kind: action, before: study.progress.done, goal: study.goal };
       flights = [...flights, leavingResult];
     }
     const ok = action === 'hide' ? await study.hide() : await study.rate(action);
@@ -476,20 +486,23 @@
     via = 'swipe';
   }
 
-  function flown(exit: Exit): void {
+  function arriving(): void {
     autoPlayed.id = '';
     arrivals++;
     demoReplay.cardId = null;
     shownId = study.currentId;
     shownFace = study.face;
     translationOpen = false;
+  }
+
+  function flown(exit: Exit): void {
     animating = false;
     const result = actionOf(layout, exit);
     // What the swipe did flies into its count (decision 0111); with Reduce Motion it fades where it is
     const flight = leavingResult;
     leavingResult = undefined;
     if (settings.prefs.swipeFeedback && resultLayer) {
-      resultLayer.show(exit, result, flight ? { to: () => tallyEls[result], landed: () => landed(flight) } : undefined);
+      resultLayer.show(exit, result, flight ? { to: () => tallyEl, landed: () => landed(flight) } : undefined);
     } else if (flight) releaseFlight(flight);
     toast(result === 'hide' ? t('cardHidden') : t(RATING_LABELS[result]), {
       label: t('undo'),
@@ -529,7 +542,7 @@
     const asks = settings.prefs.confirmHide;
     if (!(await confirmHide())) return;
     // The card leaves once the sheet has gone, so it never departs under a half-closed sheet
-    if (asks) await new Promise((r) => setTimeout(r, prefersReducedMotion() ? 0 : SHEET_CLOSE_MS));
+    if (asks) await pause(prefersReducedMotion() ? 0 : SHEET_CLOSE_MS);
     via = source;
     await cardEl.swipeRun(exitOf(layout, 'hide'));
   }
@@ -561,11 +574,13 @@
     } finally {
       undoing = false;
     }
-    if (!restored) {
+    if (!restored || restored === 'restore') {
       leaving.remove();
+      if (restored) toast(t('restored'));
       return;
     }
-    // Whichever way Undo came (toast, Z, More actions), the toast for the action it took back goes with it.
+    // Undo replaces the visible card. Stop its sound along with the notice for the last answer.
+    player.stop();
     dismissToast();
     const cancelled = flights.findLast((f) => f.kind === restored);
     if (cancelled) releaseFlight(cancelled);
@@ -752,6 +767,7 @@
     tap: () => void turnOver('tap'),
     turn,
     commit,
+    arriving,
     flown,
     lockedUntil: () => lockedUntil,
     motionStart,
@@ -778,49 +794,35 @@
 <div class="screen study">
   <TopBar>
     {#snippet center()}
-      <!--
-        The ring is today's plan: due reviews and the day's new cards, each answered card counting (decision 0070); a
-        check once it is done, while extra cards go on (0110). Beside it, today's answers by gesture (0111). A tap opens
-        Today's plan, which says in words what the ring and the counts mean (design audit E05).
-      -->
       <button
         class="count"
+        data-usage="plan"
+        aria-label={reached ? planLabel : `${t('todaysPlan')}: ${planLabel}`}
         aria-haspopup="dialog"
         onclick={() => (planOpen = true)}
-        use:fitText={{ min: 0.6, text: TALLY_WAYS.map((way) => shownCount(kindOf(way))).join(' ') }}
       >
-        <!-- The button's name is the plan in words; the counts are named in the sheet it opens, one tap away -->
-        <span class="visually-hidden">{study.planDone ? planLabel : `${t('todaysPlan')}: ${planLabel}`}</span>
-        <span class="plan" class:done={study.planDone} role="img" aria-label={planLabel} aria-hidden="true">
-          {#if study.planDone}<Icon name="check" size={18} stroke={2.8} />{:else}<ProgressRing
-              value={ratio}
-              size={26}
-            />{/if}
+        <span class="plan" use:fitText={{ min: 0.6, wrapMin: 0.4, text: planLabel }}>
+          {#if reached}<Icon name="check" size={20} stroke={2.6} />{/if}
+          <span class="tally" bind:this={tallyEl}>{shownDone}</span>
+          {suffix}
         </span>
-        {#each TALLY_WAYS as way (way)}
-          {@const kind = kindOf(way)}
-          <span
-            class="tally"
-            data-kind={kind}
-            role="img"
-            aria-label={`${tallyName(kind)}: ${shownCount(kind)}`}
-            aria-hidden="true"
-            bind:this={tallyEls[kind]}
-          >
-            <Icon name={SWIPE_ICONS[way]} size={18} stroke={2.6} /><span class="n">{shownCount(kind)}</span>
-          </span>
-        {/each}
+        {#if goal}<ProgressBar thin percent={(100 * shownDone) / goal} label="" />{/if}
       </button>
     {/snippet}
     {#snippet right()}
       <!-- While the gesture demonstration plays, Skip stands where More actions is, above the layer that takes every
            other touch (decision 0290) -->
       {#if demoOn}
-        <button class="btn-text nav skip-demo" aria-label={t('skipGestureDemo')} onclick={() => void demoView?.stop()}>
+        <button
+          class="btn-text nav skip-demo"
+          data-usage="skip-demo"
+          aria-label={t('skipGestureDemo')}
+          onclick={() => void demoView?.stop()}
+        >
           {t('skip')}
         </button>
       {:else}
-        <button class="icon-btn" aria-label={t('moreActions')} onclick={() => (menuOpen = true)}>
+        <button class="icon-btn" data-usage="more" aria-label={t('moreActions')} onclick={() => (menuOpen = true)}>
           <Icon name="more" size={26} />
         </button>
       {/if}
@@ -828,6 +830,10 @@
   </TopBar>
 
   <div class="stage">
+    <!-- The card beneath: the next card comes up from where it lies (decision 0470) -->
+    {#if current}
+      <div class="under-card" aria-hidden="true" inert bind:this={turn.stack}></div>
+    {/if}
     <article
       class="card"
       class:text-scrolls={readingScrolls}
@@ -844,9 +850,10 @@
         </span>
       {/each}
 
-      {#if study.status === 'card' && current}
+      <!-- The session can finish during the save. Keep the outgoing face until arriving() hands it over. -->
+      {#if current}
         <!-- A tap on the card turns it over; this button does the same for the keyboard and screen readers. -->
-        <button class="turn" onclick={() => turnOver('button')}>
+        <button class="turn" data-usage="turn" onclick={() => turnOver('button')}>
           {shownFace === 'question' ? t('showMeaning') : t('showExpression')}
         </button>
         <!-- A face scrolls when it needs more room than the card has; the buttons stay pinned. -->
@@ -900,18 +907,25 @@
                     {/if}
                   </div>
                 {/key}
-                {#if translatable}
-                  <button
-                    class="translate"
-                    aria-keyshortcuts={TRANSLATE_KEY}
-                    aria-expanded={inPlace ? undefined : translationOpen}
-                    onclick={toggleTranslation}
-                  >
-                    <Icon name="translate" size={22} /><span class="whole-words">
-                      {translationOpen ? t('hideTranslation') : t('translate')}
-                    </span>
-                  </button>
-                {/if}
+                <div class="hints">
+                  {#if translatable}
+                    <div>
+                      <button
+                        class="translate"
+                        aria-keyshortcuts={TRANSLATE_KEY}
+                        aria-expanded={inPlace ? undefined : translationOpen}
+                        onclick={toggleTranslation}
+                      >
+                        <Icon name="translate" size={22} /><span class="whole-words">
+                          {translationOpen ? t('hideTranslation') : t('translate')}
+                        </span>
+                      </button>
+                    </div>
+                  {/if}
+                  {#if usageCard}
+                    <button aria-haspopup="dialog" onclick={() => (usageOpen = true)}>{t('usage')}</button>
+                  {/if}
+                </div>
                 {#if translationOpen && translateTo && !inPlace}
                   <div class="translation" lang={translateTo} bind:this={translationEl}>
                     <p class="lang" lang={translateTo}>{LANGUAGE_NAMES[translateTo]}</p>
@@ -940,6 +954,7 @@
             <button
               class="slot slot-up whole-words"
               use:fitText={{ min: 0.4, parts: '.swipe-name', text: t(exitLabel(layout, 'up')) }}
+              data-usage="rate-{actionOf(layout, 'up')}"
               aria-keyshortcuts={keyOf(actionOf(layout, 'up'))}
               onclick={(e) => act(e, 'up')}
             >
@@ -956,6 +971,7 @@
               {#each SIDE_EXITS as way (way)}
                 <button
                   class="rating rating-{way}"
+                  data-usage="rate-{actionOf(layout, way)}"
                   aria-keyshortcuts={keyOf(actionOf(layout, way))}
                   onclick={(e) => act(e, way)}
                 >
@@ -966,6 +982,7 @@
             <button
               class="slot slot-down whole-words"
               use:fitText={{ min: 0.4, parts: '.swipe-name', text: t(exitLabel(layout, 'down')) }}
+              data-usage="rate-{actionOf(layout, 'down')}"
               aria-keyshortcuts={keyOf(actionOf(layout, 'down'))}
               onclick={(e) => act(e, 'down')}
             >
@@ -997,26 +1014,28 @@
                 : t(study.canKeepGoing ? 'nextRound' : 'nothingBody')}
           </p>
           {#if done > 0}
-            {@render answerRows(TALLY_WAYS.filter((way) => kindOf(way) !== 'hide' || shownCount('hide') > 0))}
+            {@render answerRows(TALLY_WAYS.filter((way) => kindOf(way) !== 'hide' || study.answers.hide > 0))}
           {/if}
           {#if study.missed}
-            <button class="btn-primary" onclick={() => study.reviewMissed()}>
+            <button class="btn-primary" data-usage="review-missed" onclick={() => study.reviewMissed()}>
               <ButtonLabel text={study.missed === 1 ? t('reviewMissedOne') : t('reviewMissed', { n: study.missed })} />
             </button>
           {/if}
           {#if study.canKeepGoing}
             <!-- The daily limit is a goal (0057). Another round stays available while new cards remain (0148). -->
-            <button class="btn-secondary" onclick={() => void study.keepGoing()}>
+            <button class="btn-secondary" data-usage="keep-going" onclick={() => void study.keepGoing()}>
               <Icon name="plus" size={20} /><ButtonLabel text={t('keepGoing')} />
             </button>
           {:else}
             {#if finished && !study.missed}<p class="state-body">{t('nothingTitle')}</p>{/if}
             {#if study.hiddenCount > 0}
-              <button class="btn-secondary" onclick={showHidden}><ButtonLabel text={t('seeHiddenCards')} /></button>
+              <button class="btn-secondary" data-usage="see-hidden" onclick={showHidden}>
+                <ButtonLabel text={t('seeHiddenCards')} />
+              </button>
             {/if}
           {/if}
           {#if done > 0}
-            <button class="btn-text see-progress" onclick={() => router.toTab('/progress')}>
+            <button class="btn-text see-progress" data-usage="see-progress" onclick={() => router.toTab('/progress')}>
               <ButtonLabel text={t('seeProgress')} />
             </button>
           {/if}
@@ -1085,17 +1104,24 @@
       <li class="row" data-kind={kind}>
         <Icon name={SWIPE_ICONS[way]} size={22} stroke={2.4} />
         <span class="answer-name whole-words">{tallyName(kind)}</span>
-        <span class="answer-count">{shownCount(kind)}</span>
+        <span class="answer-count">{study.answers[kind]}</span>
       </li>
     {/each}
   </ul>
 {/snippet}
 
+{#if usageOpen !== undefined && usageCard}
+  <Sheet open={usageOpen} onclose={() => (usageOpen = false)} label={t('usage')} close textOnly>
+    <h2 class="sheet-title" lang="en">{usageCard.t}</h2>
+    <p class="sheet-body" lang="en">{usageCard.n}</p>
+  </Sheet>
+{/if}
+
 <Sheet open={planOpen} onclose={() => (planOpen = false)} label={t('todaysPlan')}>
   <h2 class="sheet-title">{t('todaysPlan')}</h2>
   <p class="sheet-body">{planLabel}.</p>
   {@render answerRows(TALLY_WAYS)}
-  <p class="sheet-body">{t('todaysPlanNote', { missed: t('missedIt') })}</p>
+  <p class="sheet-body">{t('todaysPlanNote')}</p>
   <button class="btn-primary sheet-cta" onclick={() => (planOpen = false)}>{t('gotIt')}</button>
 </Sheet>
 
@@ -1121,13 +1147,14 @@
 <Sheet open={menuOpen} onclose={() => (menuOpen = false)} label={t('moreActions')} close>
   <ul class="rows menu">
     <li>
-      <button class="row" onclick={showGestures}>
+      <button class="row" data-usage="gestures" onclick={showGestures}>
         <Icon name="help" />{t(study.status === 'card' ? 'showGestures' : 'swipeGuide')}
       </button>
     </li>
     <li>
       <button
         class="row"
+        data-usage="undo"
         disabled={!study.canUndo}
         onclick={() => {
           menuOpen = false;
@@ -1141,51 +1168,49 @@
 </Sheet>
 
 <style>
-  /* Three-digit counts on a 320 pt phone, or with large text, are set up to 40% smaller to stay whole (0048) */
+  .study :global(header.bar) {
+    grid-template-columns: 0 minmax(0, 1fr) auto;
+  }
   .count {
     display: flex;
     align-items: center;
     min-width: 0;
+    width: 100%;
     min-height: var(--tap);
-    padding: 0 var(--text-gap);
-    border-radius: var(--radius-pill);
-    background: var(--surface);
-    color: inherit;
-    gap: calc(12px * var(--fit, 1));
-    font-size: calc(var(--fs-row) * var(--fit, 1));
-    font-weight: 600;
-    letter-spacing: normal;
-    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    gap: var(--text-gap);
+    text-align: start;
   }
   .plan {
-    display: grid;
-    place-items: center;
-    width: 26px;
-    height: 26px;
+    margin-left: var(--grid);
+    min-width: 45%;
+    white-space: nowrap;
+    font-size: calc(var(--fs-subhead) * var(--fit, 1));
+    font-weight: 600;
+    letter-spacing: var(--track-small);
+    font-variant-numeric: tabular-nums;
   }
-  /* The plan's check, in a filled ring of the accent */
-  .plan.done {
-    border-radius: 50%;
-    color: var(--on-accent);
-    background: var(--accent);
+  .plan :global(svg) {
+    vertical-align: -0.2em;
+    color: var(--accent-text);
+    margin-right: var(--grid);
+  }
+  /* Two lines must still clear Undo at triple text, even when the plan has four digits. */
+  .plan:global([data-overfull]) {
+    line-height: 1.1;
+    max-height: 2lh;
+    white-space: normal;
+    text-wrap: balance;
+  }
+  .count :global(.bar.thin) {
+    flex: 1 0 var(--tap);
+    height: var(--grid);
+    background: var(--track);
   }
   .tally {
-    --tone: var(--act-knew);
-    display: inline-flex;
-    align-items: center;
-    gap: var(--grid);
-    color: var(--tone);
+    display: inline-block;
     /* Keep this context when the count finishes growing during the next swipe (0342). */
     isolation: isolate;
-  }
-  .n {
-    color: var(--ink);
-  }
-  .tally[data-kind='missed'] {
-    --tone: var(--act-missed);
-  }
-  .tally[data-kind='hide'] {
-    --tone: var(--act-hide);
   }
   .stage {
     position: relative;
@@ -1193,8 +1218,30 @@
     min-height: 0;
     margin: 0 var(--inset) calc(var(--inset) + var(--below, env(safe-area-inset-bottom)));
   }
+  /*
+   * The card beneath (decision 0470): a blank card the size of the live one, smaller and a step lower, so its edge
+   * shows under the card at rest. A drag lifts it toward the top, and the next card comes up from wherever it lies,
+   * opaque, so the two never show through each other. Its face is blank: which card comes next is only known once the
+   * answer is saved (0423).
+   */
+  .under-card {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-surface);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+    pointer-events: none;
+    transform: translate3d(0, calc(2.5% + var(--grid)), 0) scale(0.95);
+    transition: transform var(--dur) var(--ease-out);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .stage:has(article:global([data-swipe]:not([data-swipe='']))) .under-card {
+      transform: translate3d(0, 1.5%, 0) scale(0.97);
+    }
+  }
   /* Keep the same stacking contexts as the drag starts and its release label appears (R297). */
   .card,
+  .under-card,
   .label-armed {
     isolation: isolate;
   }
@@ -1218,12 +1265,12 @@
    */
   .card,
   .reading {
-    touch-action: none;
+    touch-action: pinch-zoom;
   }
   /* Text that needs more room keeps up and down for scrolling; their actions are then their buttons */
   .card.text-scrolls,
   .card.text-scrolls .reading {
-    touch-action: pan-y;
+    touch-action: pan-y pinch-zoom;
   }
   .reading {
     flex: 1;
@@ -1249,15 +1296,19 @@
     flex-direction: column;
     min-height: 100%;
   }
-  /* Let short faces breathe. Tall ones start at the top and keep the last line above the fade (R91, 0324). */
+  /* Leave room for Undo above both faces and the round total. Keep the last line above the fade (0324). */
   .head,
-  .body {
+  .body,
+  .state {
     flex: none;
     margin-block: auto;
     padding: var(--topbar) var(--pad) var(--section-gap);
   }
-  .head {
-    padding-bottom: calc(11 * var(--grid));
+  /* Give the front its extra space below Play only when it fits. Empty space must
+     never make a downward swipe scroll instead of moving the card (R412). */
+  .card:not(.together) .reading:has(.head) {
+    display: grid;
+    grid-template: minmax(min-content, 1fr) minmax(0, calc(4 * var(--grid))) / minmax(0, 1fr);
   }
   .player {
     margin-top: calc(10 * var(--grid));
@@ -1266,7 +1317,7 @@
     padding: var(--grid) calc(5 * var(--grid)) var(--grid) var(--grid);
   }
   .player :global(.audio),
-  .translate {
+  .hints button {
     border-radius: var(--radius-pill);
     background: var(--field);
   }
@@ -1303,6 +1354,10 @@
     transition:
       opacity var(--dur) var(--ease-out) var(--dur-fast),
       transform var(--dur) var(--ease-out) var(--dur-fast);
+  }
+  /* This grid cell keeps the line breaks stable. The English play buttons underneath it take the taps. */
+  .in-translation {
+    pointer-events: none;
   }
   .in-translation .line,
   .translated .original .line:not(.kept) {
@@ -1349,17 +1404,31 @@
     font-size: var(--fs-row);
     line-height: 1.45;
   }
+  .hints {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(2 * var(--grid));
+    font-size: var(--fs-subhead);
+  }
+  /* Choose one row or two before Translate changes its label (0118). */
+  .hints > div {
+    flex: 1 1 11em;
+    min-width: 0;
+  }
+  .slot,
+  .hints button {
+    min-height: var(--tap);
+    color: var(--accent-text);
+    padding: 0 var(--text-gap);
+    font-weight: 600;
+  }
   .translate {
     display: inline-grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     max-width: 100%;
     gap: calc(2 * var(--grid));
-    min-height: var(--tap);
-    color: var(--accent-text);
-    font-size: var(--fs-subhead);
-    padding: 0 calc(4 * var(--grid));
-    font-weight: 600;
   }
   /* Reserve both lines of the longer label so it stays above the fade (0301). */
   :global([data-large-text]) .translate {
@@ -1460,11 +1529,7 @@
     align-items: center;
     justify-content: center;
     gap: 10px;
-    min-height: var(--tap);
-    padding: 0 var(--text-gap);
-    color: var(--accent-text);
     font-size: max(var(--fs-action-min), calc(var(--fs-subhead) * var(--fit, 1)));
-    font-weight: 600;
     text-align: center;
   }
   .slot .swipe-name {
@@ -1489,19 +1554,6 @@
   .stage :global(.card-copy) {
     pointer-events: none;
     backface-visibility: hidden;
-  }
-
-  /* Short screens: tighter vertical rhythm first, so most cards fit without scrolling */
-  @media (max-height: 700px) {
-    .player {
-      margin-top: calc(5 * var(--grid));
-    }
-    .foot {
-      padding-block: var(--grid);
-    }
-    .rating {
-      min-height: 52px;
-    }
   }
 
   /*
@@ -1558,12 +1610,10 @@
 
   /* All done with an offer can be taller than a small phone's card: it scrolls, by finger too, rather than cut off */
   .state {
-    margin: auto 0;
     max-height: 100%;
     overflow-y: auto;
     overscroll-behavior: contain;
     touch-action: pan-y;
-    padding: 24px var(--pad);
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
@@ -1573,7 +1623,6 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    margin-bottom: 8px;
     color: var(--accent-text);
     font-size: var(--fs-row);
     font-weight: 600;
@@ -1585,7 +1634,7 @@
     flex: none;
   }
   .state-body {
-    margin: 0 0 8px;
+    margin: 0;
     font-size: var(--fs-row);
     line-height: 1.45;
     color: var(--ink-2);
@@ -1635,5 +1684,26 @@
   .skip-demo {
     position: relative;
     z-index: 32;
+  }
+
+  /* Leave room for the next action on short screens, even at the end of a round. */
+  @media (max-height: 700px) {
+    .player {
+      margin-top: calc(5 * var(--grid));
+    }
+    .foot {
+      padding-block: var(--grid);
+    }
+    .rating {
+      min-height: 52px;
+    }
+    .state {
+      gap: var(--grid);
+    }
+    /* The answer counts are static. Keep full touch targets when the title and date both wrap. */
+    .state .row {
+      min-height: 0;
+      padding-block: var(--grid);
+    }
   }
 </style>

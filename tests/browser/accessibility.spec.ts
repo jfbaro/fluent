@@ -12,6 +12,7 @@ import {
   nextCode,
   openTab,
   OWNER,
+  planOnly,
   screenSettled,
   settled,
   showGestureDemo,
@@ -43,6 +44,7 @@ const SCREENS = [
   '/settings/swipe-guide',
   '/settings/study',
   '/settings/about',
+  '/settings/report-issue',
   '/settings/reminders',
   '/settings/listen',
   '/listen'
@@ -103,6 +105,34 @@ for (const [scheme, width] of [
     expect(await violations(page), 'study menu').toEqual([]);
   });
 }
+
+test(
+  'a keyboard can read the full usage note at triple text (R447)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await planOnly(page, 'en-d11e4750b6ffe034');
+    await page.goto('/');
+    await cardAtRest(page);
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '300%';
+    });
+    await settled(page);
+    await showMeaning(page);
+    const usage = page.getByRole('button', { name: 'Usage', exact: true });
+    await usage.focus();
+    await page.keyboard.press('Enter');
+    const sheet = page.getByRole('dialog', { name: 'Usage' });
+    await expect(sheet).toBeVisible();
+    const content = sheet.locator('.content');
+    expect(await content.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+    expect.soft(await violations(page)).toEqual([]);
+    await page.keyboard.press('PageDown');
+    await expect.poll(() => content.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    await page.keyboard.press('Escape');
+    await expect(usage).toBeFocused();
+  }
+);
 
 test(
   'a keyboard can scroll Offline downloads after the last button disappears (R265)',
@@ -204,7 +234,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Hear meaning now' }).click();
     await page.locator('.example').waitFor();
     expect(await violations(page), 'Listen revealed').toEqual([]);
-    await page.getByRole('button', { name: '10 s to think' }).click();
+    await page.getByRole('button', { name: '5 s to think' }).click();
     await wait(400);
     expect(await violations(page), 'Listen options sheet').toEqual([]);
     await page.keyboard.press('Escape');
@@ -212,11 +242,11 @@ for (const scheme of ['light', 'dark'] as const) {
     await wait(400);
     expect(await violations(page), 'Listening list sheet').toEqual([]);
     await page.getByRole('dialog').getByRole('listitem').last().getByRole('button').click();
-    await page.getByText('12 of 12 expressions').waitFor();
+    await page.getByText('Expression 12 of 12').waitFor();
     await page.getByRole('button', { name: 'Listening list' }).click();
-    await page.getByRole('dialog').locator('.played').first().waitFor();
+    await page.getByRole('dialog').locator('.earlier').first().waitFor();
     await wait(400);
-    expect(await violations(page), 'Listening list with played expressions').toEqual([]);
+    expect(await violations(page), 'Listening list with earlier expressions').toEqual([]);
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Back', exact: true }).click();
     await page.getByRole('button', { name: 'Start from the beginning' }).waitFor();

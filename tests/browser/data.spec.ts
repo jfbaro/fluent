@@ -271,7 +271,7 @@ test.describe('backup', () => {
     await page.goto('/');
     if (personal) expect(await heroText(page)).toBe('plan ahead');
     await knewIt(page, 2);
-    await expect(page.locator('.count .plan')).toHaveAttribute('aria-label', '2 of 10 cards done today');
+    await expect(page.locator('button.count')).toHaveAttribute('aria-label', 'Today’s plan: 2 of 10 cards');
     const file = await saveBackup(page);
 
     const phone = await browser.newContext({
@@ -284,7 +284,7 @@ test.describe('backup', () => {
     await quietPrompts(phone);
     const other = await phone.newPage();
     await signIn(other, email);
-    await expect(other.locator('.count .plan')).toHaveAttribute('aria-label', '0 of 10 cards done today');
+    await expect(other.locator('button.count')).toHaveAttribute('aria-label', 'Today’s plan: 0 of 10 cards');
     await other.goto('/settings/account');
     await other.setInputFiles('input[type=file]', file);
     const sheet = other.locator('dialog[open]');
@@ -294,7 +294,7 @@ test.describe('backup', () => {
     await sheet.getByRole('button', { name: 'Restore' }).click();
     await expect(other.locator('.toast')).toContainText('Backup restored.');
     await other.goto('/');
-    await expect(other.locator('.count .plan')).toHaveAttribute('aria-label', '2 of 10 cards done today');
+    await expect(other.locator('button.count')).toHaveAttribute('aria-label', 'Today’s plan: 2 of 10 cards');
     await phone.close();
   }
 

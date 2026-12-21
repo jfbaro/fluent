@@ -80,8 +80,8 @@ const BRIDGES = [
 /** Recorded session summaries: "In this session, you heard N expressions in English." */
 export const SUMMARY_MAX = 30;
 
-/** The wait announcement for a number of seconds */
-export const waitCue = (seconds: ThinkSeconds) => `wait.${seconds}`;
+/** Two seconds has a countdown but no recorded announcement (0427). */
+const waitCue = (seconds: ThinkSeconds) => (seconds === 2 ? null : `wait.${seconds}`);
 
 /**
  * The landmark before each position (1-based) of a pass, or none. Highest priority first: the last expression, three
@@ -114,7 +114,10 @@ function leadIn(input: ScriptInput, index: number, first: boolean, marks: (strin
   const { cards, guidance, has } = input;
   const size = cards.length;
   const pos = index + 1;
-  if (first && input.announceWait) return has(waitCue(input.think)) ? waitCue(input.think) : null;
+  if (first && input.announceWait) {
+    const cue = waitCue(input.think);
+    return cue && has(cue) ? cue : null;
+  }
   // No bridge on the first expression or straight after a jump.
   if (first || pos === 1) return null;
   if (guidance === 'minimal') {
@@ -174,29 +177,20 @@ function openingPieces(input: ScriptInput): Piece[] {
   const { opening, guidance, has } = input;
   if (opening === 'none') return [];
   const lines: string[] = [];
-  if (opening === 'welcome') {
-    if (guidance === 'guided') {
-      lines.push(
-        // The pass plays the hardest first, so "we'll save the hardest ones for last" is not said (0071).
-        input.cards.length === 1 ? 'intro.single' : 'intro.focus',
-        'instruction.recall',
-        'instruction.sequence',
-        'instruction.handsFree',
-        waitCue(input.think)
-      );
-    } else {
-      lines.push('intro.short');
-      if (input.announceWait) lines.push(waitCue(input.think));
-    }
-  } else {
-    lines.push(opening);
-    // A new playthrough in Guided says the wait once, as a first start does.
-    if (guidance === 'guided' && (opening === 'resume.replay' || opening === 'resume.restart'))
-      lines.push(waitCue(input.think));
-    else if (input.announceWait) lines.push(waitCue(input.think));
-  }
+  const welcome = opening === 'welcome';
+  const starting = welcome || opening === 'resume.replay' || opening === 'resume.restart';
+  if (welcome && guidance === 'guided') {
+    lines.push(
+      input.cards.length === 1 ? 'intro.single' : 'intro.focus',
+      'instruction.recall',
+      'instruction.sequence',
+      'instruction.handsFree'
+    );
+  } else lines.push(welcome ? 'intro.short' : opening);
+  const wait = waitCue(input.think);
+  if (wait && ((starting && guidance === 'guided') || input.announceWait)) lines.push(wait);
   const out: Piece[] = [];
-  if (opening === 'welcome' || opening === 'resume.replay' || opening === 'resume.restart')
+  if (starting)
     out.push({ kind: 'sound', sound: 'open', phase: 'opening' }, { kind: 'beat', ms: GAP.lead, phase: 'opening' });
   for (const cue of lines.filter(has))
     out.push({ kind: 'cue', cue, phase: 'opening' }, { kind: 'beat', ms: GAP.sentence, phase: 'opening' });
@@ -243,6 +237,7 @@ export function buildScript(input: ScriptInput): Script {
  * script and the published indexes, so this change needs no new recordings and no new download.
  */
 const RETIRED_CUES = [
+  'wait.15',
   'intro.hello',
   'intro.order',
   'progress.half',
@@ -271,7 +266,7 @@ export function spokenCues(): string[] {
     'instruction.recall',
     'instruction.sequence',
     'instruction.handsFree',
-    ...THINK_CHOICES.map(waitCue),
+    ...THINK_CHOICES.map(waitCue).filter((cue) => cue !== null),
     ...BRIDGES,
     'guide.meaningA',
     'guide.meaningB',

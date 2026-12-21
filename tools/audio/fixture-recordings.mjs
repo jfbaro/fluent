@@ -21,7 +21,7 @@ import { ROOT } from '../local-files.mjs';
 const folders = audioFolders(ROOT, fixtureEnv(ROOT));
 const VOICE = 'fixture-tones';
 const FORMAT = 'mp3 mono 64 kbps 24 kHz';
-/** The cards with recordings: the last twelve of the catalog, far from the cards a new learner sees first */
+/** Keep the list long enough for two-digit positions, with one compound for the large text check (R326). */
 const CARD_COUNT = 12;
 
 /** A soft sine tone; each kind of clip has its own pitch and length, so a person can tell them apart */
@@ -49,12 +49,15 @@ function tone({ hz, seconds }) {
   return { sha256, bytes: bytes.length };
 }
 
+const catalog = parseCsv(readFileSync(join(ROOT, 'content/catalog/catalog.csv'), 'utf8'));
+const compound = catalog.find((card) => card.term === 'cutting-edge');
+if (!compound) throw new Error('Choose a catalog compound for R326 before regenerating test recordings.');
+const cards = [compound, ...catalog.filter((card) => card !== compound).slice(1 - CARD_COUNT)];
+
 rmSync(folders.clips, { recursive: true, force: true });
 mkdirSync(folders.clips, { recursive: true });
 const files = Object.fromEntries(Object.entries(TONES).map(([kind, spec]) => [kind, tone(spec)]));
 
-const catalog = parseCsv(readFileSync(join(ROOT, 'content/catalog/catalog.csv'), 'utf8'));
-const cards = catalog.slice(-CARD_COUNT).map((r) => ({ id: r.id, term: r.term }));
 const sortById = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
 const studyClips = cards

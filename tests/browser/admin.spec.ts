@@ -23,6 +23,21 @@ function fact(page: Page, label: string) {
   return page.locator('.facts > div', { has: page.getByRole('term').filter({ hasText: label }) });
 }
 
+/** Let a request leave the page. Send an empty success reply only when the test releases it. */
+async function holdAnswer(page: Page, path: string) {
+  let answer: () => void = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await page.route(
+    path,
+    async (route) => {
+      await held;
+      await route.fulfill({ json: {} });
+    },
+    { times: 1 }
+  );
+  return { requested: page.waitForRequest(path), answer };
+}
+
 // A person's action includes their address, which can itself contain “invite” (0183).
 const inviteButton = (page: Page) => page.getByRole('button', { name: 'Invite', exact: true });
 
@@ -48,6 +63,130 @@ test('the owner signs in with Google; the console offers no email code @smoke', 
   await expect(fact(page, 'Human check').getByRole('definition')).toHaveText('On');
   await expect(fact(page, 'Google sign‑in').getByRole('definition')).toHaveText('On');
 });
+
+test(
+  'the admin can retry Sign out after going offline (R457)',
+  { tag: '@regression' },
+  async ({ admin: { page, call } }) => {
+    await page.reload();
+    const signOut = page.getByRole('button', { name: 'Sign out', exact: true });
+    await expect(signOut).toBeVisible();
+    await page.context().setOffline(true);
+    await signOut.click();
+    await expect(page.getByRole('alert')).toContainText('You may still be signed in.');
+    await expect(page.getByRole('navigation')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toHaveCount(0);
+
+    await page.context().setOffline(false);
+    expect((await call('GET', '/api/v1/me')).status).toBe(200);
+    await expect(signOut).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+    expect((await call('GET', '/api/v1/me')).status).toBe(401);
+  }
+);
+
+test(
+  'Sign out hides the workspace while waiting and needs a confirmed reply (R458)',
+  { tag: '@regression' },
+  async ({ admin: { page, call } }) => {
+    await page.reload();
+    const path = '**/api/v1/auth/logout';
+    const { requested, answer } = await holdAnswer(page, path);
+    try {
+      await page.getByRole('button', { name: 'Sign out' }).click();
+      await requested;
+      await expect(page.getByRole('status')).toHaveText('Signing out…');
+      await expect(page.getByRole('navigation')).toHaveCount(0);
+      await expect(page.getByText(OWNER, { exact: true })).toHaveCount(0);
+      await expect(page.getByRole('button')).toHaveCount(0);
+    } finally {
+      answer();
+    }
+
+    await expect(page.getByRole('alert')).toContainText('You may still be signed in.');
+    expect((await call('GET', '/api/v1/me')).status).toBe(200);
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+    expect((await call('GET', '/api/v1/me')).status).toBe(401);
+  }
+);
+
+test(
+  'an unavailable session check offers Reload on the same admin section (R459)',
+  { tag: '@regression' },
+  async ({ admin: { page } }) => {
+    await page.goto('/admin/#users');
+    const path = '**/api/v1/me';
+    await page.route(path, (route) => route.fulfill({ status: 503, json: { error: 'SESSION_UNAVAILABLE' } }));
+    await page.reload();
+    const reload = page.getByRole('button', { name: 'Reload' });
+    await expect(page.getByRole('alert')).toContainText('We couldn’t check your session.');
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toHaveCount(0);
+    await expect(page.getByRole('navigation')).toHaveCount(0);
+    await expect(reload).toBeFocused();
+    await page.unroute(path);
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: 'People', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('alert')).toHaveCount(0);
+  }
+);
+
+for (const [title, expired] of [
+  ['an invitation confirmation with an address leaves with the admin (R460)', false],
+  ['an invitation confirmation disappears when the admin session expires (R462)', true]
+] as const) {
+  test(title, { tag: '@regression' }, async ({ admin: { page } }) => {
+    await page.goto('/admin/#users');
+    await page.reload();
+    if (expired) {
+      await page.route('**/api/v1/admin/usage?*', (route) =>
+        route.fulfill({ status: 401, json: { error: 'SIGNED_OUT' } })
+      );
+    }
+    const email = uniqueEmail('confirmation');
+    await page.getByRole('textbox', { name: 'Email address' }).fill(email);
+    await inviteButton(page).click();
+    const notice = page.getByText(`${email} can now sign in.`);
+    await expect(notice).toBeVisible();
+    if (expired) {
+      await page.getByRole('button', { name: 'Usage', exact: true }).click();
+    } else {
+      await page.getByRole('button', { name: 'Sign out' }).click();
+    }
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+    // Check at once, before the usual confirmation timeout.
+    expect(await notice.count()).toBe(0);
+  });
+}
+
+test(
+  'a late invitation reply cannot reopen People after Sign out (R463)',
+  { tag: '@regression' },
+  async ({ admin: { page } }) => {
+    await page.goto('/admin/#users');
+    await page.reload();
+    const path = '**/api/v1/admin/users';
+    const { requested, answer } = await holdAnswer(page, path);
+    await page.getByRole('textbox', { name: 'Email address' }).fill(uniqueEmail('late'));
+    await inviteButton(page).click();
+    await requested;
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+
+    const reads: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes('/api/v1/admin/')) reads.push(request.method());
+    });
+    const sent = page.waitForResponse(path);
+    answer();
+    await (await sent).finished();
+    await page.waitForTimeout(500);
+    expect(reads).toEqual([]);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(page.getByRole('status')).toHaveCount(0);
+  }
+);
 
 test.describe('break glass', () => {
   test.afterEach(() => {

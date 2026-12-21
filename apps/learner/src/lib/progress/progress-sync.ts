@@ -19,6 +19,9 @@ import { onQueued } from './progress-log.ts';
 import { readSaveState, syncRound, type MergeHooks } from './progress-merge.ts';
 import { MINUTE_MS, HOUR_MS } from '@fluent/shared/time';
 
+// The level is rebuilt after a merge. One lazy entry keeps both operations in the same download (0455).
+export { levelFromStore } from './progress-merge.ts';
+
 export const SYNC_TIMES = {
   afterStart: 3_000,
   /** A change waits at most this long to go out: with the request, within the 5-minute recovery point */

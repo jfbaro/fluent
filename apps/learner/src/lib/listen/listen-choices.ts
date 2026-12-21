@@ -5,10 +5,16 @@
 
 export type Guidance = 'guided' | 'minimal';
 /** Seconds to recall a meaning before it plays */
-export type ThinkSeconds = 5 | 10 | 15;
+export const THINK_CHOICES = [2, 5, 10] as const;
+export type ThinkSeconds = (typeof THINK_CHOICES)[number];
+export const DEFAULT_THINK: ThinkSeconds = 5;
 export type ListenSpeed = 0.5 | 0.75 | 1;
-export const THINK_CHOICES: ThinkSeconds[] = [5, 10, 15];
 export const SPEED_CHOICES: ListenSpeed[] = [0.5, 0.75, 1];
+
+/** Keep a chosen pause when it is still offered, including on a restored phone. */
+export function savedThinkTime(value: unknown): ThinkSeconds {
+  return THINK_CHOICES.find((seconds) => seconds === value) ?? DEFAULT_THINK;
+}
 
 /** The narration a new session uses: an explicit choice, else Guided until the first introduction was heard */
 export function guidanceFor(choice: 'auto' | Guidance, introHeard: boolean): Guidance {

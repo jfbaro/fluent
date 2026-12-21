@@ -4,6 +4,7 @@
  */
 import { mailLoad } from '../mail/mail.ts';
 import type { Env } from '../env.ts';
+import { afterAnswer } from '../http.ts';
 
 // The Worker can wrap the same site's bindings in a fresh environment for each request.
 // Only sign-in and Admin need a fresh value. Other paths have no launch-time dependency.
@@ -19,7 +20,7 @@ export function backgroundLoad(env: Env, ctx: ExecutionContext) {
   const last = recent.get(env.LEARNERS ?? env);
   if (last && last.until > now) return last.active;
   recent.set(env.LEARNERS ?? env, { active: false, until: now + 5000 });
-  ctx.waitUntil?.(currentLoad(env, now).catch(() => undefined));
+  afterAnswer(ctx, currentLoad(env, now));
   return last?.active ?? false;
 }
 

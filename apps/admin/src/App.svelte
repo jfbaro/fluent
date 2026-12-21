@@ -53,6 +53,10 @@
     again?.();
   }
 
+  function focusRetry(button: HTMLButtonElement) {
+    button.focus();
+  }
+
   /**
    * Keeps the open section's tab in view where the tabs scroll sideways across a phone's top, centred so the tabs on
    * either side show too. Only the row scrolls: the page stays where it is.
@@ -90,8 +94,24 @@
   });
 </script>
 
-{#if session.checking}
-  <div class="loading meta" role="status">Loading…</div>
+{#if session.step === 'checking' || session.step === 'signingOut'}
+  <main class="loading meta"><p role="status">{session.step === 'checking' ? 'Loading…' : wording.signingOut}</p></main>
+{:else if session.step}
+  {@const leaving = session.step === 'signOutFailed'}
+  <main class="alone">
+    <section class="panel">
+      <h1 class="panel-title">Fluent Admin</h1>
+      <p class="note" role="alert" id="session-error">{wording[session.step]}</p>
+      <button
+        class="button primary"
+        aria-describedby="session-error"
+        use:focusRetry
+        onclick={leaving ? signOut : startSession}
+      >
+        {leaving ? wording.signOut : wording.reload}
+      </button>
+    </section>
+  </main>
 {:else if needsSignIn()}
   <SignIn />
 {:else if session.me?.role !== 'admin'}
@@ -102,7 +122,7 @@
         <EmailAddress address={session.me?.email ?? ''} /> is a learner account. Open Fluent at
         <a href="/">the learner app</a>.
       </p>
-      <button class="button" onclick={signOut}>Sign out</button>
+      <button class="button" onclick={signOut}>{wording.signOut}</button>
     </section>
   </main>
 {:else}
@@ -125,7 +145,7 @@
       </nav>
       <div class="account">
         <span class="meta"><EmailAddress address={session.me.email} /></span>
-        <button class="link" onclick={signOut}>Sign out</button>
+        <button class="link" onclick={signOut}>{wording.signOut}</button>
       </div>
     </header>
     <main class="main">
@@ -148,7 +168,7 @@
 {/if}
 
 <div class="toast-host" aria-live="polite">
-  {#if feedback.notice}<p class="toast" role="status">{feedback.notice}</p>{/if}
+  {#if session.access && feedback.notice}<p class="toast" role="status">{feedback.notice}</p>{/if}
 </div>
 
 <style>

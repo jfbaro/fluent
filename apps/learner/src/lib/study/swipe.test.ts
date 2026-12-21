@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { axisOf, COMMIT_SHARE, releaseActs, releaseVelocity, RELEASE_IDLE_MS, wayOf } from './swipe.ts';
+import { axisOf, COMMIT_SHARE, outsideTap, releaseActs, releaseVelocity, RELEASE_IDLE_MS, wayOf } from './swipe.ts';
 
 /** A finger moving 69 px left in six quick steps, from t=0 to t=60 */
 const flick = Array.from({ length: 7 }, (_, i) => ({ x: 200 - i * 11.5, y: 300, t: i * 10 }));
@@ -22,6 +22,13 @@ describe('release speed', () => {
 });
 
 describe('axis lock', () => {
+  it('allows finger jitter but rules out a tap before a diagonal chooses a direction', () => {
+    expect(outsideTap(5, -8)).toBe(false);
+    expect(outsideTap(-6, 8)).toBe(true);
+    expect(outsideTap(12, 12)).toBe(true);
+    expect(axisOf(12, 12)).toBeNull();
+  });
+
   it('waits on a near-diagonal drag instead of choosing vertical', () => {
     expect(axisOf(12, 12)).toBeNull();
     expect(axisOf(14, -13)).toBeNull();

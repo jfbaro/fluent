@@ -1,5 +1,5 @@
 /** Read anonymous groups from 0014. Identifiable lists never enter Analytics Engine. */
-import { cursorOf, pageOf } from '../admin-pages.ts';
+import { cursorOf, pageOf } from '../admin/admin-pages.ts';
 import type { UsageReport, UsageSummary, UsageCohort, StoppedLearner, PlanReach } from '@fluent/shared/api';
 import { DAY_MS, utcDay, utcWeek } from '@fluent/shared/time';
 import {

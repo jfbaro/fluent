@@ -1,7 +1,5 @@
-/**
- * Writes the one-page summary of a Full run (decision 0198) from every job's result, for the release record.
- */
-import { isGeneration } from './staging/capture.mjs';
+/** Report the evidence for each release check, including an unconfigured staging sample (0246). */
+import { isGeneration } from '../release/checked-publication.mjs';
 import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 const groups = {

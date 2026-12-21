@@ -7,7 +7,7 @@ import { requestLanguage } from './sign-in/request-language.ts';
 const pages = {
   en: {
     title: 'Fluent privacy policy',
-    updated: 'Updated 18 December 2026',
+    updated: 'Updated 21 December 2026',
     open: 'Open Fluent',
     sections: [
       [
@@ -23,12 +23,13 @@ const pages = {
       ],
       [
         'Usage statistics',
-        'You can turn off sharing in Account & data. Unsent statistics then stay on your phone. When sharing is on, Fluent receives daily counts and timings, general settings, device type, browser and system versions and any fault type, name and location in our code. These summaries contain no card identifiers, card text, private notes, typed text or error messages.',
+        'You can turn off sharing in Account & data. Unsent statistics then stay on your phone. When sharing is on, Fluent receives daily counts and timings, including which screens you open, in what order, and which buttons you tap, general settings, device type, browser and system versions and any fault type, name and location in our code. These summaries contain no card identifiers, card text, private notes or typed text.',
+        'When something fails, the first report of each fault in a day arrives at once: the places in our code, the error message with quoted text, addresses, links and numbers removed, and the names of your last 20 actions in the app, such as which screen opened. Administrators see these reports with your account. Scheduled cleanup deletes them after 7 days.',
         'The upload window is 30 days. The phone keeps local summaries for 90 days for your profile. After an extra day for late uploads, scheduled cleanup removes server records older than 31 days. Anonymous daily totals stay for 13 months. The account keeps the dates you first returned after one, seven and 30 days, your latest reported study day and the number of study days.'
       ],
       [
         'Reporting an issue',
-        'Report an issue opens GitHub. Fluent records the tap even if you send nothing. A random key prevents duplicate counts. With sharing on, administrators see your account, the time, version, language, device, browser and up to five recent faults. With sharing off, they see only an anonymous daily count. Fluent clears these records after three calendar months. GitHub manages any report you submit there.'
+        'Fluent records a tap on Report an issue even if you send nothing. A random key prevents duplicate counts. With sharing on, Fluent sends usage statistics right away. Administrators see your account, the time, version, language, device, browser and up to five recent faults when diagnostics are on. With sharing off, the tap is an anonymous daily count. In either case, choosing Send report shares your message and account email privately with Fluent administrators. Cloudflare stores reports and taps for three calendar months. Deleting your account removes its linked reports.'
       ],
       [
         'Other services and your choices',
@@ -39,7 +40,7 @@ const pages = {
   },
   'pt-BR': {
     title: 'Política de privacidade do Fluent',
-    updated: 'Atualizada em 18 de dezembro de 2026',
+    updated: 'Atualizada em 21 de dezembro de 2026',
     open: 'Abrir o Fluent',
     sections: [
       [
@@ -55,12 +56,13 @@ const pages = {
       ],
       [
         'Estatísticas de uso',
-        'Você pode desativar o compartilhamento nos ajustes de conta e dados. As estatísticas ainda não enviadas ficam no celular. Com o compartilhamento ativo, o Fluent recebe contagens e tempos diários, ajustes gerais, tipo de aparelho, versões do navegador e do sistema e, se houver falha, o tipo, o nome e o local no código. Os resumos não incluem os cartões, seus identificadores, notas, textos digitados ou mensagens de erro.',
+        'Você pode desativar o compartilhamento nos ajustes de conta e dados. As estatísticas ainda não enviadas ficam no celular. Com o compartilhamento ativo, o Fluent recebe contagens e tempos diários, inclusive quais telas você abre, em que ordem e quais botões toca, ajustes gerais, tipo de aparelho, versões do navegador e do sistema e, se houver falha, o tipo, o nome e o local no código. Os resumos não incluem os cartões, seus identificadores, notas ou textos digitados.',
+        'Quando algo falha, o primeiro relatório de cada falha no dia chega na hora: os locais no nosso código, a mensagem de erro sem textos entre aspas, endereços, links e números, e os nomes das suas últimas 20 ações no app, como qual tela abriu. Os administradores veem esses relatórios com a sua conta. A limpeza programada os apaga depois de 7 dias.',
         'O prazo de envio é de 30 dias. Para compor seu perfil, o aparelho guarda resumos locais por 90 dias. Após um dia extra para envios atrasados, a limpeza automática remove do servidor os registros com mais de 31 dias. Os totais diários anônimos ficam por 13 meses. A conta guarda a primeira data de retorno depois de um, sete e 30 dias, o último dia de estudo informado e o número de dias de estudo.'
       ],
       [
         'Relatar um problema',
-        'O link abre o GitHub. O Fluent registra o toque mesmo que você não envie nada. Uma chave aleatória evita duplicações. Com o compartilhamento ativo, a administração vê sua conta, o horário, a versão, o idioma, o aparelho, o navegador e até cinco falhas recentes. Com ele desativado, vê só uma contagem diária anônima. O Fluent apaga esses registros após três meses. O GitHub administra os relatos enviados por lá.'
+        'O Fluent registra o toque em Relatar um problema mesmo sem envio. Uma chave aleatória evita duplicações. Com o compartilhamento ativo, o Fluent envia as estatísticas na hora. A administração vê sua conta, horário, versão, idioma, aparelho, navegador e, se o diagnóstico estiver ativo, até cinco falhas recentes. Com o compartilhamento desativado, só o toque entra na contagem diária anônima. Em ambos os casos, ao escolher Enviar relato, você compartilha a mensagem e o e-mail da conta em particular com a administração do Fluent. A Cloudflare guarda relatos e toques por três meses. Excluir a conta apaga os relatos vinculados a ela.'
       ],
       [
         'Outros serviços e suas escolhas',
@@ -71,7 +73,7 @@ const pages = {
   },
   es: {
     title: 'Política de privacidad de Fluent',
-    updated: 'Actualizada el 18 de diciembre de 2026',
+    updated: 'Actualizada el 21 de diciembre de 2026',
     open: 'Abrir Fluent',
     sections: [
       [
@@ -87,12 +89,13 @@ const pages = {
       ],
       [
         'Estadísticas de uso',
-        'Si desactivas el envío en los ajustes de cuenta y datos, las estadísticas pendientes se quedan en el teléfono. Si lo activas, Fluent recibe recuentos y tiempos diarios, ajustes generales, tipo de dispositivo, versiones del navegador y del sistema y el tipo, nombre y ubicación de los fallos en nuestro código. Estos resúmenes no incluyen identificadores ni textos de tarjetas, notas, texto que escribas ni mensajes de error.',
+        'Si desactivas el envío en los ajustes de cuenta y datos, las estadísticas pendientes se quedan en el teléfono. Si lo activas, Fluent recibe recuentos y tiempos diarios, incluidas las pantallas que abres, en qué orden y qué botones tocas, ajustes generales, tipo de dispositivo, versiones del navegador y del sistema y el tipo, nombre y ubicación de los fallos en nuestro código. Estos resúmenes no incluyen identificadores ni textos de tarjetas, notas ni texto que escribas.',
+        'Cuando algo falla, el primer informe de cada fallo del día llega al momento: los lugares de nuestro código, el mensaje de error sin texto entre comillas, direcciones, enlaces ni números, y los nombres de tus últimas 20 acciones en la app, como qué pantalla se abrió. Los administradores ven estos informes con tu cuenta. La limpieza programada los elimina a los 7 días.',
         'El plazo de envío es de 30 días. El teléfono guarda resúmenes locales durante 90 días para tu perfil. Tras un día adicional para envíos pendientes, la limpieza automática elimina del servidor los registros de más de 31 días. Conservamos los totales diarios anónimos durante 13 meses. La cuenta guarda las fechas de tu primera vuelta tras uno, siete y 30 días, el último día de estudio comunicado y el número de días de estudio.'
       ],
       [
         'Informar de un problema',
-        'El enlace abre GitHub. Fluent registra la pulsación aunque no envíes nada. Una clave aleatoria evita duplicados. Si compartes estadísticas, los administradores ven tu cuenta, la hora, la versión, el idioma, el dispositivo, el navegador y hasta cinco fallos recientes. Si no las compartes, solo ven un recuento diario anónimo. Fluent borra estos registros al cabo de tres meses. GitHub gestiona los informes que envíes allí.'
+        'Fluent registra el toque en Informar de un problema aunque no envíes nada. Una clave aleatoria evita duplicados. Si compartes estadísticas, Fluent las envía al instante. Los administradores ven tu cuenta, hora, versión, idioma, dispositivo, navegador y hasta cinco fallos recientes si el diagnóstico está activo. Si no compartes estadísticas, el toque solo se suma al recuento diario anónimo. En ambos casos, al pulsar Enviar informe compartes tu mensaje y el correo de tu cuenta en privado con los administradores de Fluent. Cloudflare guarda informes y toques durante tres meses. Al eliminar tu cuenta se borran los informes asociados.'
       ],
       [
         'Otros servicios y tus opciones',
@@ -103,7 +106,7 @@ const pages = {
   },
   fr: {
     title: 'Politique de confidentialité de Fluent',
-    updated: 'Mise à jour le 18 décembre 2026',
+    updated: 'Mise à jour le 21 décembre 2026',
     open: 'Ouvrir Fluent',
     sections: [
       [
@@ -119,12 +122,13 @@ const pages = {
       ],
       [
         'Statistiques d’utilisation',
-        'Si vous désactivez le partage dans les réglages du compte et des données, les statistiques en attente restent sur votre téléphone. Sinon, Fluent reçoit des décomptes et des durées par jour, les réglages généraux, le type d’appareil, les versions du navigateur et du système, ainsi que le type, le nom et l’emplacement des erreurs dans notre code. Les résumés ne contiennent ni identifiant ni texte de carte, ni note, ni saisie, ni message d’erreur.',
+        'Si vous désactivez le partage dans les réglages du compte et des données, les statistiques en attente restent sur votre téléphone. Sinon, Fluent reçoit des décomptes et des durées par jour, y compris les écrans ouverts, leur ordre et les boutons touchés, les réglages généraux, le type d’appareil, les versions du navigateur et du système, ainsi que le type, le nom et l’emplacement des erreurs dans notre code. Les résumés ne contiennent ni identifiant ni texte de carte, ni note, ni saisie.',
+        'En cas d’erreur, le premier rapport de chaque erreur de la journée arrive aussitôt : les emplacements dans notre code, le message d’erreur sans texte entre guillemets, adresses, liens ni nombres, et le nom de vos 20 dernières actions dans l’app, par exemple l’écran ouvert. Les administrateurs voient ces rapports avec votre compte. Le nettoyage programmé les supprime au bout de 7 jours.',
         'Le délai d’envoi est de 30 jours. Le téléphone garde les résumés 90 jours pour votre profil. Après un jour supplémentaire pour les envois tardifs, le nettoyage automatique efface du serveur les données de plus de 31 jours. Les totaux quotidiens anonymes sont conservés 13 mois. Le compte garde les dates de votre premier retour après un, sept et 30 jours, la dernière journée d’étude signalée et le nombre de jours d’étude.'
       ],
       [
         'Signaler un problème',
-        'Le lien ouvre GitHub. Fluent comptabilise l’appui même sans envoi. Une clé aléatoire évite les doublons. Si vous partagez vos statistiques, les administrateurs voient votre compte, l’heure, la version, la langue, l’appareil, le navigateur et jusqu’à cinq erreurs récentes. Sinon, seul un total quotidien anonyme apparaît. Fluent efface ces données après trois mois. GitHub gère les signalements que vous lui envoyez.'
+        'Fluent compte les appuis sur Signaler un problème, même sans envoi. Une clé aléatoire évite les doublons. Si le partage est activé, les statistiques partent immédiatement. Les administrateurs voient votre compte, l’heure, la version, la langue, l’appareil, le navigateur et jusqu’à cinq erreurs récentes si le diagnostic est activé. Sinon, sans partage, seul le total quotidien anonyme des appuis est visible. Dans les deux cas, avec Envoyer le signalement, vous transmettez votre message et l’adresse e-mail du compte en privé aux administrateurs de Fluent. Cloudflare conserve les signalements et les appuis trois mois. La suppression du compte efface ses signalements.'
       ],
       [
         'Autres services et vos choix',
