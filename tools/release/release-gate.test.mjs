@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   fullJobProblems,
@@ -8,6 +9,8 @@ import {
   stagingProblems,
   upgradeBases
 } from './release-gate.mjs';
+
+const workflow = (name) => readFileSync(new URL('../../.github/workflows/' + name + '.yml', import.meta.url), 'utf8');
 
 describe('staging before production', () => {
   const commit = 'a'.repeat(40);
@@ -99,9 +102,7 @@ it('requires a successful manual CI run on main for this very commit', () => {
   expect(fullRunPassed(undefined, 'a')).toBe(false);
 });
 
-it('runs smoke on PRs and all release jobs only by manual dispatch', async () => {
-  const { readFileSync } = await import('node:fs');
-  const workflow = (name) => readFileSync(new URL('../../.github/workflows/' + name + '.yml', import.meta.url), 'utf8');
+it('runs smoke on PRs and all release jobs only by manual dispatch', () => {
   const ci = workflow('ci');
   expect(ci).toContain('  workflow_dispatch:');
   expect(ci).not.toMatch(/  push:|inputs\.grep/);
@@ -116,11 +117,9 @@ it('runs smoke on PRs and all release jobs only by manual dispatch', async () =>
   }
 });
 
-it('keeps the first phone’s trace and Worker log inside the uploaded workspace (R418)', async () => {
-  const { readFileSync } = await import('node:fs');
-  const workflow = readFileSync(new URL('../../.github/workflows/rehearsal.yml', import.meta.url), 'utf8');
+it('keeps the first phone’s trace and Worker log inside the uploaded workspace (R418)', () => {
   const run = readFileSync(new URL('./rehearse-upgrade.mjs', import.meta.url), 'utf8');
-  const upload = workflow.split('uses: actions/upload-artifact')[1];
+  const upload = workflow('rehearsal').split('uses: actions/upload-artifact')[1];
   expect(upload).not.toContain('runner.temp');
   for (const path of ['build/rehearsal-base', 'build/rehearsal-base.log']) {
     expect(upload.split('\n').map((line) => line.trim())).toContain(path);
@@ -142,11 +141,11 @@ it('the local build command refuses remote publication before reading credential
   expect(result.stderr).toContain('local Worker only');
 });
 
-it('one Full attempt must contain every gate, both browsers and all bases', () => {
+function fullJobs() {
   const names = [
     'Format, types, unused code, unit tests, build',
     'Quality / Lighthouse, installability, security headers, bundle size',
-    'Staging security',
+    'Staging security / Authenticated headers',
     'Dependency licences',
     'Action cost budgets',
     'Full release summary',
@@ -162,7 +161,27 @@ it('one Full attempt must contain every gate, both browsers and all bases', () =
       'Update rehearsal / ' + b + ' from generation 9'
     ])
   ];
-  const jobs = names.map((name, id) => ({ name, id, status: 'completed', conclusion: 'success' }));
+  return names.map((name, id) => ({ name, id, status: 'completed', conclusion: 'success' }));
+}
+
+it('Full requires exactly one staging result under the name GitHub reports (R430)', () => {
+  const [caller, child] = ['ci', 'staging-security'].map((name) => {
+    return workflow(name)
+      .split('\n  staging:\n')[1]
+      .match(/^    name: (.+)$/m)[1];
+  });
+  const name = caller + ' / ' + child;
+  const jobs = fullJobs();
+  const staging = jobs.find((job) => job.name === name);
+  expect(staging).toBeDefined();
+  expect(fullJobProblems(jobs, [9])).toEqual([]);
+  expect(fullJobProblems([...jobs, staging], [9])).toContain(name + ' must pass once in Full');
+  staging.name = caller;
+  expect(fullJobProblems(jobs, [9])).toContain(name + ' must pass once in Full');
+});
+
+it('one Full attempt must contain every gate, both browsers and all bases', () => {
+  const jobs = fullJobs();
   expect(fullJobProblems(jobs, [9])).toEqual([]);
   for (const job of jobs) {
     const rest = jobs.filter((other) => other !== job);
