@@ -22,7 +22,8 @@ import {
   turnOnTranslationAssistance,
   uniqueEmail,
   useInterface,
-  wait
+  wait,
+  WHOLE_IPHONE_15
 } from '../support/fluent.ts';
 import type { localNetwork } from '../support/local-network.ts';
 import { expect, test } from './fixtures.ts';
@@ -216,6 +217,115 @@ test.describe('Play automatically (decision 0059)', () => {
     await showMeaning(page);
     await expect.poll(() => asked(page)).toBe(1);
   });
+});
+
+test.describe('dragging from a card button', () => {
+  test.use({ viewport: WHOLE_IPHONE_15 });
+
+  for (const [selector, way, dx, dy, result, grade] of [
+    ['.audio .play', 'up', 0, -148, 'Mastered', 4],
+    ['.original .mini', 'left', -152, 0, 'Missed it', 1],
+    ['.rating-left', 'right', 152, 0, 'Knew it', 3],
+    ['.slot-up', 'down', 0, 130, 'Hide card', 0]
+  ] as const) {
+    test(
+      `hold ${selector} and drag ${way} to ${result} without pressing the button (R469)`,
+      { tag: '@regression' },
+      async ({ page, browserName }) => {
+        await recordPlays(page);
+        await signIn(page, uniqueEmail('hold'));
+        await recordedPair(page);
+        if (way === 'left') await showMeaning(page);
+        const card = page.locator('article.card');
+        await expect(card).not.toHaveClass(/text-scrolls/);
+        const term = await heroText(page);
+        const start = (await card.boundingBox())!;
+        const box = (await card.locator(selector).first().boundingBox())!;
+        const x = box.x + box.width / 2;
+        const y = box.y + box.height / 2;
+        const plays = await asked(page);
+        const grades = async () => (await accountRecords<{ grade: number }>(page, 'reviews')).map((r) => r.grade);
+        const cdp = browserName === 'chromium' ? await page.context().newCDPSession(page) : null;
+        if (cdp) await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+        else {
+          await page.mouse.move(x, y);
+          await page.mouse.down();
+        }
+        await wait(650);
+        expect(await asked(page)).toBe(plays);
+        for (let step = 1; step <= 10; step++) {
+          const point = { x: x + (dx * step) / 10, y: y + (dy * step) / 10 };
+          if (cdp) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point] });
+          else await page.mouse.move(point.x, point.y);
+          await wait(16);
+        }
+        await expect(card).toHaveAttribute('data-swipe', way, { timeout: 2000 });
+        await expect(card).toHaveAttribute('data-armed', 'true');
+        const moved = (await card.boundingBox())!;
+        const travel = dx ? moved.x - start.x : moved.y - start.y;
+        expect(travel * Math.sign(dx || dy), 'the card follows the held button before release').toBeGreaterThan(20);
+        expect(await grades()).toEqual([]);
+        await expect(page.locator('dialog[open]')).toHaveCount(0);
+        if (cdp) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        else await page.mouse.up();
+        if (grade) {
+          await expect(page.locator('.toast')).toContainText(result);
+          expect(await grades()).toEqual([grade]);
+          await cardAtRest(page);
+          await page.keyboard.press('z');
+          await expect(card.locator('.hero')).toHaveText(term);
+        } else {
+          await page.locator('dialog[open]').getByRole('button', { name: 'Cancel' }).click();
+        }
+        await cardAtRest(page);
+        expect(await asked(page)).toBe(plays);
+        expect(await grades()).toEqual([]);
+        expect(await heroText(page)).toBe(term);
+      }
+    );
+  }
+
+  test(
+    'a short diagonal out and back over Play stays silent until a fresh tap (R470)',
+    { tag: '@regression' },
+    async ({ page }) => {
+      await recordPlays(page);
+      await signIn(page, uniqueEmail('return'));
+      await recordedPair(page);
+      const play = page.locator('article.card .audio');
+      const box = (await play.boundingBox())!;
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      const count = await asked(page);
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + 13, y + 13);
+      await page.mouse.move(x, y);
+      await page.mouse.up();
+      await cardAtRest(page);
+      expect(await asked(page)).toBe(count);
+      // Losing the window while still over Play must not be interpreted as a tap on return.
+      await page.mouse.down();
+      await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+      await page.mouse.up();
+      expect(await asked(page)).toBe(count);
+      await play.focus();
+      await page.keyboard.press('Enter');
+      await expect.poll(() => asked(page)).toBe(count + 1);
+      await expect(play).toHaveAttribute('aria-pressed', 'true');
+      await play.tap();
+      await expect(play).toHaveAttribute('aria-pressed', 'false');
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await wait(650);
+      expect(await asked(page)).toBe(count + 1);
+      await page.mouse.move(x + 2, y - 3);
+      await page.mouse.up();
+      await expect.poll(() => asked(page)).toBe(count + 2);
+      await expect(page.locator('article.card')).toHaveAttribute('data-face', 'question');
+      expect(await accountRecords(page, 'reviews')).toEqual([]);
+    }
+  );
 });
 
 test.describe('recordings', () => {
