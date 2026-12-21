@@ -33,3 +33,23 @@ it('only a WebKit probe beyond a playing WAV accounts for one console message (R
   ])
     expect(await replay(change)).toEqual([failure, failure, 'another error']);
 });
+
+it('checking each expression in Shuffle can account for the WebKit end probe only once (R471)', async () => {
+  const page = new EventEmitter();
+  const check = watchWavEnd(page, 'webkit');
+  const errors = [failure, failure];
+  // Full 50795273131. A 3,426,508 byte WAV ends at byte 3,426,507.
+  page.emit('response', {
+    url: () => wav,
+    status: () => 200,
+    headers: () => ({ 'content-type': 'audio/wav', 'content-length': '3426508' })
+  });
+  page.emit('requestfailed', { url: () => wav, headers: () => ({ range: 'bytes=3426508-' }) });
+  page.evaluate = async () => wav + '-previous';
+  await check(errors);
+  expect(errors).toEqual([failure, failure]);
+  page.evaluate = async () => wav;
+  await check(errors);
+  await check(errors);
+  expect(errors).toEqual([failure]);
+});
