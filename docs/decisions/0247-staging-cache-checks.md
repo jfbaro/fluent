@@ -1,5 +1,7 @@
 # 0247 Check the cache policy in the same staging sample
 
+**Current scope.** [0432](0432-weekly-security.md) also requires this evidence for the weekly review.
+
 Accepted on 18 December 2026. Extends 0246.
 
 Use Nuclei's file protocol on the authenticated API response headers from

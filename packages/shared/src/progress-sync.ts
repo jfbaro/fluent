@@ -7,7 +7,7 @@
  * merges the same changes into the same result, whatever order they arrive in and however often, by one rule (0115):
  * an answer is kept once and never changed, and for everything else the most recent change wins.
  */
-import { TOPICS, type Topic } from './catalog.ts';
+import { TOPIC_CHOICES, type TopicChoice } from './catalog.ts';
 import type { SyncedSetting, SyncedSettings } from './synced-settings.ts';
 import { DAY_MS } from './time.ts';
 
@@ -252,8 +252,8 @@ function parseSetting(key: unknown, value: unknown): SettingChange['value'] | un
     case 'retention':
       return num(value, 0.5, 0.99) ? value : undefined;
     case 'topics': {
-      if (!Array.isArray(value) || !value.length || value.length > TOPICS.length) return undefined;
-      const known = value.filter((t): t is Topic => TOPICS.includes(t as Topic));
+      if (!Array.isArray(value) || !value.length || value.length > TOPIC_CHOICES.length) return undefined;
+      const known = value.filter((t): t is TopicChoice => TOPIC_CHOICES.includes(t as TopicChoice));
       return known.length === value.length && new Set(known).size === known.length ? known : undefined;
     }
     default:

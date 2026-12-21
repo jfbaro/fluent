@@ -31,7 +31,6 @@ import {
   type Card
 } from './study/content.ts';
 import { whenIdle } from './platform/idle.ts';
-import { preloadHighlight } from './i18n/translations.svelte.ts';
 import { watchForReleases } from './release/release-watch.ts';
 import { googleCancelled, signUpPaused } from './sign-in/sign-in-outcome.ts';
 import { SIGN_IN_CHECKED_KEY, confirmSignIn, signInCheckDue } from './sign-in/sign-in-check.ts';
@@ -279,8 +278,7 @@ class AppState {
         void this.flushOutbox();
         void this.refreshSubmissions();
         void sw.persist();
-        whenIdle(() => void alphabeticalCatalog(), 4000);
-        whenIdle(() => void preloadHighlight(), 2000);
+        whenIdle(alphabeticalCatalog, 4000);
         whenIdle(() => void this.refreshProfile(), 8000);
         setTimeout(() => {
           void usage.upload();

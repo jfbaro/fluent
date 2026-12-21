@@ -3,12 +3,12 @@
  * first screen reads this list without loading the format and its checks (progress-sync.ts), which only the Worker
  * and the sync code loaded after the first card use.
  */
-import type { Topic } from './catalog.ts';
+import type { TopicChoice } from './catalog.ts';
 
 /** The study settings that shape every phone's plan and schedule. The rest stay on each phone. */
 export interface SyncedSettings {
   newPerDay: number;
-  topics: Topic[];
+  topics: TopicChoice[];
   retention: number;
   maxInterval: number;
 }

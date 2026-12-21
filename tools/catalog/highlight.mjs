@@ -1,5 +1,5 @@
 /**
- * Splits an example around the expression so the view can emphasize it. An example rarely repeats the expression
+ * At build time, find the words the learner will see in bold. An example rarely repeats the expression
  * word for word: verbs change ("take the plunge", "we took the plunge"; "carry", "carries"), "not" becomes "isn't",
  * and the stand-ins of a dictionary entry ("your", "someone", "a", "be") become other words or none ("kept his
  * cool", "show the new analyst the ropes", "the business is in the black"). Each of those is allowed here (R77).
@@ -32,23 +32,23 @@ const IRREGULAR = new Map(
     .split('|')
     .map((entry) => {
       const [base, forms = ''] = entry.split(':');
-      return [base, forms.split(' ')] as const;
+      return [base, forms.split(' ')];
     })
 );
 
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** Either apostrophe: the catalog and learners type both */
-const apostrophes = (s: string) => escape(s).replace(/['’]/g, "['’]");
+const apostrophes = (s) => escape(s).replace(/['’]/g, "['’]");
 /** A particle that can sit after the object: "take apart", "took the proposed architecture apart" */
 const PARTICLES = new Set(
   'apart along aside away back down forward in into off on out over through together up as'.split(' ')
 );
 /** Between two words of the expression: spaces or punctuation, and up to n more words */
-const gap = (n: number) => `[\\s\\-,;:/]+(?:[\\w'’\\-]+[\\s\\-,;:/]+){0,${n}}?`;
+const gap = (n) => `[\\s\\-,;:/]+(?:[\\w'’\\-]+[\\s\\-,;:/]+){0,${n}}?`;
 const END = '(?![\\w])';
 
 /** A word and its regular forms: act, acts, acted, acting; cut, cutting; carry, carries; take, taking */
-function regular(w: string): string {
+function regular(w) {
   // dry, dries, dried, drying
   if (w.length <= 3 && /[^aeiou]y$/i.test(w)) return `${apostrophes(w.slice(0, -1))}(?:y|ies|ied|ying)${END}`;
   if (w.length <= 3) return `${apostrophes(w)}(?:s|es|ed|d|ing|[bdgklmnprt](?:ed|ing))?${END}`;
@@ -56,7 +56,7 @@ function regular(w: string): string {
   return `${apostrophes(stem.length >= 3 ? stem : w)}[\\w'’]*`;
 }
 
-function word(w: string): string {
+function word(w) {
   // "doesn't", "can't": any word that ends in n't
   if (w === 'vs') return 'vs[.]?';
   if (/n['’]t$/i.test(w)) return `\\w+n['’]t${END}`;
@@ -67,7 +67,7 @@ function word(w: string): string {
   return `(?:${regular(w)}|(?:${irregular.join('|')})${END})`;
 }
 
-function find(example: string, term: string): { before: string; match: string; after: string } | null {
+function find(example, term) {
   // "not so much ... as ...": the dots stand for any words, and every word around them is part of the expression
   const dotted = term.includes('...');
   const words = term
@@ -120,7 +120,7 @@ const ALTERNATIVES = new Map([
   ['go cold turkey', 'cold turkey']
 ]);
 
-export function highlight(example: string, term: string): { before: string; match: string; after: string } | null {
+export function highlight(example, term) {
   if (!example || !term) return null;
   // "warehouse management system (WMS)": the example may use either the words or the letters
   const short = /\(([^)]*)\)/.exec(term)?.[1];

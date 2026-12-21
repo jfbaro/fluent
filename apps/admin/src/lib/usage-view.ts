@@ -6,13 +6,31 @@ import type { PlanReach, UsageReport, UsageSummary, UsageTiming } from '@fluent/
 import { DAY_MS, utcDay } from '@fluent/shared/time';
 import { META_SEPARATOR } from '@fluent/shared/typeset';
 import { COUNTED_CHOICES, type CountedChoice } from '@fluent/shared/usage';
-import { formatBucket } from './format.ts';
+import { formatBucket, formatLabel } from './format.ts';
 
 export interface Share {
   label: string;
   value: number;
   /** 0 to 1 of the group's total */
   share: number;
+}
+
+/** A screen's or control's name in words: `see-progress` is "See progress" */
+const words = (name: string) => formatLabel(name.replaceAll('-', ' '));
+
+/**
+ * The most counted hot spots of one family (decision 0483): `path.<from>.<to>`, `tap.<screen>.<control>` or
+ * `exit.<screen>`, each named by its screens and control in words, joined by ›
+ */
+export function hotSpots(s: UsageSummary | undefined, family: 'path' | 'tap' | 'exit', most: number): Share[] {
+  const prefix = `${family}.`;
+  return shares(
+    Object.entries(s?.counters ?? {})
+      .filter(([name]) => name.startsWith(prefix))
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, most)
+      .map(([name, n]): [string, number] => [name.slice(prefix.length).split('.').map(words).join(' › '), n])
+  );
 }
 
 /** A counter of a summary, 0 when it was never counted */

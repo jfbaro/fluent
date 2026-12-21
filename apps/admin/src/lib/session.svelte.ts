@@ -5,16 +5,27 @@
 import { pause } from '@fluent/shared/time';
 import type { GoogleHandoff, GoogleStart, MeResponse } from '@fluent/shared/api';
 import { beginHandoff, clearHandoff, pendingHandoff } from '@fluent/shared/google-sign-in';
-import { api, ApiFailure } from './api.ts';
+import { api, ApiFailure, discardPendingReplies, PreviousWorkspace } from './api.ts';
 import { errorMessage } from './errors.ts';
-import { feedback, showError } from './feedback.svelte.ts';
+import { clearError, feedback, showError } from './feedback.svelte.ts';
 import { currentScreen } from './screen.ts';
 
-export const session = $state<{ me: MeResponse['user'] | null; access: boolean; checking: boolean }>({
+type SessionStep = 'checking' | 'checkFailed' | 'signingOut' | 'signOutFailed';
+
+export const session = $state<{ me: MeResponse['user'] | null; access: boolean; step: SessionStep | null }>({
   me: null,
   access: false,
-  checking: true
+  step: 'checking'
 });
+
+/** Do not carry an address, a confirmation or a Reload action across accounts. */
+function leaveWorkspace(): void {
+  discardPendingReplies();
+  session.me = null;
+  session.access = false;
+  feedback.notice = '';
+  clearError();
+}
 
 /**
  * Says why a request failed; an expired session, or one the admin does not take, goes back to sign in. `reload` is
@@ -22,8 +33,9 @@ export const session = $state<{ me: MeResponse['user'] | null; access: boolean; 
  * loading again is the way to see what is true now (design audit D08). A refusal in words needs no button.
  */
 export function fail(err: unknown, reload?: () => unknown): void {
+  if (err instanceof PreviousWorkspace) return;
   const known = err instanceof ApiFailure;
-  if (known && err.status === 401) session.me = null;
+  if (known && err.status === 401) leaveWorkspace();
   if (known && err.code === 'ADMIN_NEEDS_GOOGLE') session.access = false;
   // A section left while its request was out (R316): a read of it means nothing here, and its Reload would load a
   // section no longer on screen. A change it asked for still says what happened, if nothing else is shown.
@@ -43,13 +55,21 @@ export function needsSignIn(): boolean {
 
 /** Reads the session, and collects a Google sign-in this page started when the browser comes back from Google */
 export async function startSession(): Promise<void> {
+  leaveWorkspace();
+  session.step = 'checking';
+  let signedOut = false;
   try {
-    const res = await api<MeResponse>('/api/v1/me');
-    session.me = res.user;
-    session.access = !!res.adminAccess;
-  } catch {
-    session.me = null;
-    session.access = false;
+    const { user, adminAccess } = await api<MeResponse>('/api/v1/me');
+    if (
+      user?.id &&
+      user.email &&
+      (user.role === 'learner' || (user.role === 'admin' && typeof adminAccess === 'boolean'))
+    ) {
+      session.me = user;
+      session.access = adminAccess === true;
+    }
+  } catch (err) {
+    signedOut = err instanceof ApiFailure && err.status === 401 && err.code === 'SIGNED_OUT';
   }
   if (needsSignIn()) {
     const user = await finishGoogle();
@@ -58,7 +78,7 @@ export async function startSession(): Promise<void> {
       session.access = user.role === 'admin';
     }
   }
-  session.checking = false;
+  session.step = session.me || signedOut ? null : 'checkFailed';
 }
 
 /** Sign in with Google (decision 0022): leave for Google's account chooser; it sends the admin back here */
@@ -76,10 +96,10 @@ export async function startGoogle(): Promise<void> {
   }
 }
 
-/** Collects the session of a Google sign-in this page started, back from Google */
 /** How long the admin waits before asking again whether Google has answered */
 const COLLECT_AGAIN_MS = 1500;
 
+/** Collects the session of a Google sign-in this page started, back from Google */
 async function finishGoogle(): Promise<MeResponse['user'] | null> {
   const handoff = pendingHandoff('admin');
   if (!handoff) return null;
@@ -106,7 +126,9 @@ async function finishGoogle(): Promise<MeResponse['user'] | null> {
 }
 
 export async function signOut(): Promise<void> {
-  await api('/api/v1/auth/logout', { method: 'POST' }).catch(() => undefined);
-  session.me = null;
-  session.access = false;
+  leaveWorkspace();
+  session.step = 'signingOut';
+  // Repeating this request is safe even if the first answer was lost after the session ended.
+  const result = await api<{ signedOut: boolean }>('/api/v1/auth/logout', { method: 'POST' }).catch(() => null);
+  session.step = result?.signedOut === true ? null : 'signOutFailed';
 }

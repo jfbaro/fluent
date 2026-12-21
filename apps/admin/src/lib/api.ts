@@ -6,6 +6,15 @@ import { REQUEST_TIMEOUT_MS } from '@fluent/shared/api';
 import { errorMessage, unansweredCode } from './errors.ts';
 import { currentScreen } from './screen.ts';
 
+/** A change can finish on the server after Sign out. Its reply belongs to the previous workspace. */
+let workspace = 0;
+
+export function discardPendingReplies(): void {
+  workspace++;
+}
+
+export class PreviousWorkspace extends Error {}
+
 /**
  * A request that failed. `screen` is the section on screen when it was sent (`currentScreen()`), and `change` says
  * it asked the server to change something.
@@ -35,23 +44,23 @@ export async function api<T>(
 ): Promise<T> {
   const method = init.method ?? (init.body !== undefined ? 'POST' : 'GET');
   const asked = { screen: currentScreen(), change: method !== 'GET' && !init.safeToRepeat };
-  let res: Response;
-  try {
-    res = await fetch(path, {
-      method,
-      credentials: 'same-origin',
-      headers: init.body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
-      body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
-    });
-  } catch {
+  const startedIn = workspace;
+  const res = await fetch(path, {
+    method,
+    credentials: 'same-origin',
+    headers: init.body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+    body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+  }).catch(() => null);
+  const data = (await res?.json().catch(() => ({}))) as T & { error?: string; message?: string };
+  if (startedIn !== workspace) throw new PreviousWorkspace();
+  if (!res) {
     const code = unansweredCode(asked.change, navigator.onLine);
     throw new ApiFailure(0, code, errorMessage(0, code), asked);
   }
-  const data = (await res.json().catch(() => ({}))) as T & { error?: string; message?: string };
   if (!res.ok) {
-    const code = data.error ?? 'HTTP';
-    throw new ApiFailure(res.status, code, errorMessage(res.status, code, data.message), asked);
+    const code = data?.error ?? 'HTTP';
+    throw new ApiFailure(res.status, code, errorMessage(res.status, code, data?.message), asked);
   }
   return data;
 }

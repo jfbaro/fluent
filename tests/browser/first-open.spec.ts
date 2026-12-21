@@ -153,7 +153,7 @@ test.describe('someone new on Android who put off installation', () => {
     await page.getByRole('button', { name: 'Start studying' }).click();
     await page.waitForURL((url) => url.pathname === '/');
     await expect(page.locator('article.card .hero')).toBeVisible();
-    await expect(page.locator('.count .plan')).toHaveAttribute('aria-label', /^0 of 20 cards done today/);
+    await expect(page.locator('button.count')).toHaveAttribute('aria-label', /^Today’s plan: 0 of 20 cards/);
     await settingsSaved(page, { explanations: 'en', newPerDay: 20, choicesMade: true });
     await expect.poll(() => localCount(page, 'yourWay.chosen')).toBe(1);
 
@@ -172,7 +172,7 @@ test.describe('someone new on Android who put off installation', () => {
     await page.getByRole('button', { name: 'Skip', exact: true }).click();
     await page.waitForURL((url) => url.pathname === '/');
     await expect(page.locator('article.card .hero')).toBeVisible();
-    await expect(page.locator('.count .plan')).toHaveAttribute('aria-label', /^0 of 10 cards done today/);
+    await expect(page.locator('button.count')).toHaveAttribute('aria-label', /^Today’s plan: 0 of 10 cards/);
     await settingsSaved(page, { choicesMade: true });
     await expect.poll(() => localCount(page, 'yourWay.skipped')).toBe(1);
   });

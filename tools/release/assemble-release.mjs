@@ -9,6 +9,7 @@
  *  - writes the release inventory (releases/manifest.<sha>.json) listing every object with its SHA-256,
  *  - writes the HTML template (html/learner.<sha>.html) that points at that inventory,
  *  - lays out every immutable object under build/release/objects/<key> for publishing,
+ *  - sets the scripts' private source maps aside under build/release/maps/ (decision 0484), outside the inventory,
  *  - copies the admin build into the Worker static assets under /admin.
  * The publication generation is assigned by the Worker when the release is committed.
  */
@@ -19,8 +20,9 @@ import { writeObject, ROOT } from '../local-files.mjs';
 import { INSTALL_SCREENSHOTS, INSTALL_SCREENSHOT_SIZE } from '../design/install-screenshots.mjs';
 import { LAUNCH_SCREENS, LAUNCH_THEMES, launchFile, launchMedia } from '../design/launch-screens.mjs';
 import { previewBlock } from '../../packages/shared/src/link-preview.ts';
-import { LOCAL_DATA_SCHEMA } from '../../packages/shared/src/release.ts';
+import { LOCAL_DATA_SCHEMA, sourceMapKey } from '../../packages/shared/src/release.ts';
 import { LINK_PREVIEWS, ROBOTS_TXT, linkPreviewTags } from './link-preview.mjs';
+import { checkLaunch } from './learner-scripts.mjs';
 
 const LEARNER = join(ROOT, 'build/learner');
 const CONTENT = join(ROOT, 'build/content');
@@ -90,7 +92,21 @@ function addObject(key, bytes, { required = true, kind, forPhones = true } = {})
 
 // 1. Vite learner output (index.html is the template, everything else is hashed already)
 if (!existsSync(join(LEARNER, 'index.html'))) throw new Error('build/learner is missing: run npm run build:learner');
+checkLaunch(JSON.parse(readFileSync(join(LEARNER, '.vite/manifest.json'), 'utf8')));
+// A script's source map stays out of the inventory: phones never download it and the Worker never serves it
+// (decision 0484). It is published beside the release under maps/, for Admin › Health's stacks.
+const maps = [];
+mkdirSync(join(OUT, 'maps'), { recursive: true });
 for (const file of walk(join(LEARNER, 'assets'))) {
+  if (file.endsWith('.map')) {
+    const script = basename(file).slice(0, -'.map'.length);
+    if (!script.endsWith('.js') || !existsSync(join(dirname(file), script))) continue;
+    const bytes = readFileSync(file);
+    const key = sourceMapKey(script);
+    writeObject(join(OUT, key), bytes);
+    maps.push({ key, sha256: sha(bytes), bytes: bytes.length });
+    continue;
+  }
   addObject(relative(LEARNER, file).split('\\').join('/'), readFileSync(file));
 }
 
@@ -223,7 +239,7 @@ addObject(htmlKey, htmlBytes);
 
 writeFileSync(
   join(OUT, 'release.json'),
-  JSON.stringify({ releaseId, htmlKey, manifestKey, manifestSha, requiredBytes, objects }, null, 2)
+  JSON.stringify({ releaseId, htmlKey, manifestKey, manifestSha, requiredBytes, objects, maps }, null, 2)
 );
 
 // 6. Worker static assets: stable service worker (built separately) and the admin app under /admin

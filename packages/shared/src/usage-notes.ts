@@ -136,7 +136,7 @@ export const COUNTER_NOTES: Record<string, string> = {
   'share.cancelled': 'Share sheet closed without sharing',
   'share.copied': 'Link copied where the phone has no share sheet',
   'share.failed': 'Neither the share sheet nor copying worked; the address was shown to copy by hand',
-  'report.opened': 'Report an issue opened from Settings › About (a new GitHub issue)',
+  'report.opened': 'Report an issue opened from Settings › About, including visits without a message',
   'suggestion.shown': 'Progress offered a different number of new cards per day (counted once per visit)',
   'suggestion.accepted': 'The suggested number of new cards per day taken from Progress',
   'suggestion.dismissed': 'The suggestion on Progress put off with Not now (it stays away two weeks)'
@@ -184,6 +184,15 @@ for (const kind of FRAME_KINDS) {
   COUNTER_NOTES[`frames.${kind}.severe`] = `Frames longer than 50 ms during ${kind} animations`;
 }
 for (const hz of [60, 90, 120]) COUNTER_NOTES[`display.hz${hz}`] = `Measured animations on a ${hz} Hz display`;
+
+// Families named by screen (route names) and by control, as Admin › Usage shows them (decision 0483)
+Object.assign(COUNTER_NOTES, {
+  'screen.<screen>': 'A screen opened, by its route name',
+  'path.<from>.<to>':
+    'A move from one screen to the next, Listen included; at most 64 different hot spots (moves, taps, put away) a day',
+  'tap.<screen>.<control>': 'A tap on a named control of a screen: a tab, a button or a sheet’s close, never its text',
+  'exit.<screen>': 'The app put away (another app, the Home Screen, the phone locked) while this screen was open'
+});
 
 /** What each kind of fault means (decision 0116), for the admin's Health page */
 export const FAULT_NOTES: Record<FaultKind, string> = {

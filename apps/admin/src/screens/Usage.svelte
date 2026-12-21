@@ -37,6 +37,7 @@
     PLATFORM_NAMES,
     choicesChanged,
     counter as c,
+    hotSpots,
     dailySeries,
     layoutName,
     planShares,
@@ -625,6 +626,14 @@
             {report.learners.length ? text.more : issues.showLearners}
           </button>
         {/if}
+      </Panel>
+
+      <Panel title={issues.hotSpots} note={issues.hotSpotsNote}>
+        <div class="share-grid">
+          <Shares title={issues.paths} rows={hotSpots(totals, 'path', 10)} />
+          <Shares title={issues.taps} rows={hotSpots(totals, 'tap', 10)} />
+          <Shares title={issues.exits} rows={hotSpots(totals, 'exit', 8)} />
+        </div>
       </Panel>
 
       <Panel title="Phones and settings">

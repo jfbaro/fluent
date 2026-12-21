@@ -14,7 +14,13 @@
 </script>
 
 {#if player.available(cardId, slot, meaningLanguage)}
-  <button class="mini" aria-label={label} aria-pressed={playing} onclick={() => player.play(cardId, slot)}>
+  <button
+    class="mini"
+    data-usage="play"
+    aria-label={label}
+    aria-pressed={playing}
+    onclick={() => player.play(cardId, slot)}
+  >
     <span class="disc"><Icon name={playing ? 'pause' : 'play'} size={17} /></span>
   </button>
 {/if}

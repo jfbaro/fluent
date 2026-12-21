@@ -5,12 +5,20 @@
    * that release's own scripts (file:line:column), the screen a crash happened on, or the kind of file that was
    * missing. docs/operations/health.md says how to read it and what to do.
    */
-  import { HEALTH_PROBLEMS, type HealthProblem, type HealthReport, type HealthRow } from '@fluent/shared/api';
+  import {
+    HEALTH_PROBLEMS,
+    type FaultExample,
+    type HealthFault,
+    type HealthProblem,
+    type HealthReport,
+    type HealthRow
+  } from '@fluent/shared/api';
   import Segmented from '@fluent/shared/components/Segmented.svelte';
   import type { FaultKind } from '@fluent/shared/usage';
   import { FAULT_NOTES } from '@fluent/shared/usage-notes';
   import OwnerAlerts from '../components/OwnerAlerts.svelte';
   import Facts from '../components/Facts.svelte';
+  import FaultReports from '../components/FaultReports.svelte';
   import PageHeader from '../components/PageHeader.svelte';
   import Panel from '../components/Panel.svelte';
   import ScrollTable from '../components/ScrollTable.svelte';
@@ -51,6 +59,9 @@
   let report = $state<HealthReport | null>(null);
   let loading = $state(false);
   let notesOpen = $state(false);
+  /** Each fault's reports, once asked for (decision 0481) */
+  let examples = $state<Record<string, FaultExample[] | 'loading'>>({});
+  let cleaning = $state(false);
 
   async function load(period: number) {
     loading = true;
@@ -72,7 +83,7 @@
   async function switchDetails(on: boolean) {
     const question = on
       ? 'Switch fault details on?\n\nPhones record each fault with its name and place in the code again, and send a day with a fault within the hour.'
-      : 'Switch fault details off?\n\nThe server drops fault details at once and phones stop recording them at their next upload. Error counts in usage statistics go on.';
+      : 'Switch fault details off?\n\nThe server drops fault details and reports at once, and phones stop recording them at their next upload. Error counts in usage statistics go on. Reports already kept go after 7 days.';
     if (!confirm(question)) return;
     try {
       await api('/api/v1/admin/settings', { method: 'PATCH', body: { diagnostics: on ? 'on' : 'off' } });
@@ -80,6 +91,41 @@
       await load(days);
     } catch (err) {
       fail(err, () => load(days));
+    }
+  }
+
+  const faultKey = (f: HealthFault) => `${f.kind}|${f.name}|${f.where}`;
+
+  /** Shows or hides the newest reports of one fault (decision 0481) */
+  async function toggleExamples(f: HealthFault) {
+    const key = faultKey(f);
+    if (examples[key]) {
+      delete examples[key];
+      return;
+    }
+    examples[key] = 'loading';
+    try {
+      const query = new URLSearchParams({ kind: f.kind, name: f.name, where: f.where });
+      examples[key] = (await api<{ examples: FaultExample[] }>(`/api/v1/admin/fault-reports?${query}`)).examples;
+    } catch (err) {
+      delete examples[key];
+      fail(err, () => toggleExamples(f));
+    }
+  }
+
+  /** Clean up now (decision 0481): the daily cleanup's work at once, a few slices; the daily run does the rest */
+  async function cleanUpNow() {
+    cleaning = true;
+    try {
+      const run = await api<{ slices: number; finished: boolean; busy: boolean }>('/api/v1/admin/cleanup', {
+        method: 'POST'
+      });
+      flash(run.busy ? issues.cleanNowBusy : run.finished ? issues.cleanNowDone : issues.cleanNowMore);
+      await load(days);
+    } catch (err) {
+      fail(err, cleanUpNow);
+    } finally {
+      cleaning = false;
     }
   }
 
@@ -139,6 +185,17 @@
   </ScrollTable>
 {/snippet}
 
+{#snippet exampleList(list: FaultExample[] | 'loading')}
+  {#if list === 'loading'}
+    <p class="meta" role="status">…</p>
+  {:else if !list.length}
+    <p class="empty">{issues.noExamples}</p>
+  {:else}
+    <p class="meta">{issues.examplesNote}</p>
+    <FaultReports reports={list} />
+  {/if}
+{/snippet}
+
 {#if report}
   <div class="stack" class:refreshing={loading}>
     {#if report.alerts}<OwnerAlerts alerts={report.alerts} />{/if}
@@ -146,7 +203,7 @@
       {@const run = report.cleanup}
       {#if run.finishedAt}
         {@const total = Object.values(run.deleted).reduce((a, b) => a + b, 0)}
-        {@const { usage_days = 0, issue_attempts = 0, sessions = 0 } = run.deleted}
+        {@const { usage_days = 0, issue_attempts = 0, sessions = 0, fault_reports = 0 } = run.deleted}
         <details class="meta">
           <summary>
             {issues.cleanup} · {wrappingDate(run.finishedAt)} · {issues.removed}
@@ -154,15 +211,29 @@
             {#if run.overdue}<strong>{issues.late}</strong>{/if}
           </summary>
           {issues.usage}
-          {formatCount(usage_days)} · {issues.title}
+          {formatCount(usage_days)} · {issues.records}
           {formatCount(issue_attempts)} ·
           {issues.sessions}
-          {formatCount(sessions)} · {issues.other}
-          {formatCount(total - usage_days - issue_attempts - sessions)}
+          {formatCount(sessions)} · {issues.faultReports}
+          {formatCount(fault_reports)} · {issues.other}
+          {formatCount(total - usage_days - issue_attempts - sessions - fault_reports)}
         </details>
       {:else}<div class="meta">{issues.pending}</div>{/if}
+      <div>
+        <button class="button" onclick={cleanUpNow} disabled={cleaning}>{issues.cleanNow}</button>
+      </div>
     {/if}
     {#if report.days > 30}<div class="meta">{issues.recent}</div>{/if}
+    {#if report.reports}
+      <Panel title={issues.reports} note={report.reports.length ? issues.reportsNote : issues.empty}>
+        {#each report.reports as item (item)}
+          <details class="message">
+            <summary>{wrappingDate(item.at)} · <bdi>{item.email}</bdi></summary>
+            <p dir="auto">{item.message}</p>
+          </details>
+        {/each}
+      </Panel>
+    {/if}
     {#if report.attempts?.length}
       <Panel title={issues.title} note={issues.note}>
         <ScrollTable label={issues.title} class="records">
@@ -219,7 +290,7 @@
       </Panel>
     {/if}
     {#if !report.releases.length}
-      <Panel title="No reports yet">
+      <Panel title="No usage statistics yet">
         <p class="note">
           Phones send their days about once a day, and a day with a fault within the hour. Learners who switched usage
           statistics off in Settings › Account & data never appear here.
@@ -250,10 +321,12 @@
                 <th scope="col" class="num">Phone-days</th>
                 <th scope="col">Releases</th>
                 <th scope="col">Browsers</th>
+                <th scope="col"><span class="visually-hidden">{issues.examples}</span></th>
               </tr>
             </thead>
             <tbody>
               {#each report.faults as f (f.kind + f.name + f.where)}
+                {@const shown = examples[faultKey(f)]}
                 <tr>
                   <th scope="row" class="nowrap" title={FAULT_NOTES[f.kind]}>{KIND_NAMES[f.kind]}</th>
                   <td class="nowrap">{f.name || '–'}</td>
@@ -262,7 +335,17 @@
                   <td class="num">{formatCount(f.phones)}</td>
                   <td class="nowrap">{f.generations.map((g) => g || '?').join(', ')}</td>
                   <td class="nowrap">{f.platforms.slice(0, 3).join(', ')}{f.platforms.length > 3 ? ', …' : ''}</td>
+                  <td>
+                    <button class="link" aria-expanded={!!shown} onclick={() => toggleExamples(f)}>
+                      {shown ? issues.hideExamples : issues.examples}
+                    </button>
+                  </td>
                 </tr>
+                {#if shown}
+                  <tr>
+                    <td colspan="8">{@render exampleList(shown)}</td>
+                  </tr>
+                {/if}
               {/each}
             </tbody>
           </ScrollTable>
@@ -308,7 +391,7 @@
     <Panel
       title="Fault details"
       note={diagnostics
-        ? 'On: phones record each fault with the error’s name and where it happened, never its message, and send a day with a fault within the hour.'
+        ? 'On: phones record each fault with the error’s name and where it happened, and send a day with a fault within the hour. The first of each fault of a day also comes at once as a report: its message without the learner’s words, the places in Fluent’s code and the last actions, kept 7 days.'
         : 'Off: the server drops fault details and phones stop recording them at their next upload. Error counts go on.'}
     >
       {#snippet action()}
@@ -332,6 +415,19 @@
 {/if}
 
 <style>
+  .message {
+    overflow-wrap: anywhere;
+  }
+  .message summary {
+    min-height: var(--tap);
+    padding: 12px 0;
+    cursor: pointer;
+    border-top: 1px solid var(--line);
+  }
+  .message p {
+    margin: 0 0 16px;
+    white-space: pre-wrap;
+  }
   code {
     font-size: var(--fs-footnote);
   }

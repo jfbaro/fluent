@@ -190,6 +190,41 @@ describe('copying the release staging serves to production', () => {
     expect(production.live.generation).toBe(0);
   });
 
+  describe('private source maps (decision 0484)', () => {
+    const mapOf = (r) => {
+      const script = [...r.objects.keys()].find((key) => key.startsWith('assets/index'));
+      return `maps/${script.slice('assets/'.length)}.map`;
+    };
+
+    it('copies the map of each script production lacks, and keeps one production already has', async () => {
+      const { r, staging, production } = setup();
+      const key = mapOf(r);
+      staging.objects.set(key, Buffer.from('{"version":3,"mappings":"AAAA"}'));
+      await copyRelease({ from: staging.api, to: production.api, clips: [], expect: r.manifestKey, log: () => {} });
+      expect(production.objects.get(key)).toEqual(staging.objects.get(key));
+
+      const again = setup();
+      again.staging.objects.set(key, Buffer.from('{"version":3,"mappings":"AACA"}'));
+      again.production.objects.set(key, Buffer.from('{"version":3,"mappings":"AAAA"}'));
+      await copyRelease({
+        from: again.staging.api,
+        to: again.production.api,
+        clips: [],
+        expect: again.r.manifestKey,
+        log: () => {}
+      });
+      expect(again.staging.calls).not.toContain(`GET /api/v1/publish/objects/${key}`);
+      expect(again.production.objects.get(key).toString()).toContain('AAAA');
+    });
+
+    it('publishes the release when staging has no map for a script', async () => {
+      const { r, staging, production } = setup();
+      await copyRelease({ from: staging.api, to: production.api, clips: [], expect: r.manifestKey, log: () => {} });
+      expect(production.live.generation).toBe(1);
+      expect(production.objects.has(mapOf(r))).toBe(false);
+    });
+  });
+
   describe('library packs (decision 0351)', () => {
     /** Staging's packs for the release, stored as the publisher builds them: the clips in pack order */
     const withPacks = async (
