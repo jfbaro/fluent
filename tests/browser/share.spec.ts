@@ -142,57 +142,60 @@ test.describe('Settings', () => {
   );
 });
 
-test('Report an issue stays in Fluent and shares diagnostics before any message is sent', async ({
-  context,
-  learner: { page, email },
-  admin
-}) => {
-  await page.goto('/settings');
-  const reports: string[] = [];
-  context.on('request', (request) => {
-    if (request.url().endsWith('/issue-reports') || request.url().includes('github.com')) reports.push(request.url());
-  });
-  const stats = page.waitForRequest(
-    (request) => request.url().endsWith('/api/v1/usage') && !!request.postData()?.includes('report.opened')
-  );
-  const row = page.getByRole('button', { name: 'Report an issue' });
-  await row.click();
-  await expect(page).toHaveURL(/\/settings\/report-issue$/);
-  const field = page.getByRole('textbox', { name: 'What happened?' });
-  await expect(field).toHaveAccessibleDescription(/Only Fluent administrators/);
-  const submit = page.getByRole('button', { name: 'Send report' });
-  await expect(submit).toBeDisabled();
-  await field.fill('  \n ');
-  await expect(submit).toBeDisabled();
-  // A long paste stays intact while the writer decides which part to shorten.
-  const long = 'x'.repeat(1601);
-  await field.fill(long);
-  await expect(field).toHaveValue(long);
-  await expect(page.getByRole('alert')).toContainText('1600');
-  await expect(submit).toBeDisabled();
-  await field.fill('This draft stays here');
-  await expect(submit).toBeEnabled();
-  expect((await stats).postData()).not.toContain('This draft stays here');
-  const health = async () => (await admin.call('GET', '/api/v1/admin/health')).json();
-  await expect
-    .poll(async () => (await health()).attempts.find((a: { email: string }) => a.email === email)?.details)
-    .toMatchObject({
-      release: expect.stringMatching(/^\d+·[0-9a-f]{8}$/),
-      browser: expect.any(String),
-      platform: expect.stringMatching(/^(ios|android)$/),
-      standalone: false
+test(
+  'Report an issue stays in Fluent even when a local link mentions GitHub (R467)',
+  { tag: '@regression' },
+  async ({ context, learner: { page, email }, admin }) => {
+    const origin = new URL(BASE).origin;
+    const unexpected: string[] = [];
+    context.on('request', (request) => {
+      const url = new URL(request.url());
+      if (url.origin !== origin || url.pathname === '/api/v1/issue-reports') unexpected.push(url.origin + url.pathname);
     });
-  await expect.poll(() => localCount(page, 'report.opened')).toBe(1);
-  await page.getByRole('button', { name: 'Back' }).click();
-  await page.getByRole('button', { name: 'Keep editing' }).click();
-  await expect(field).toHaveValue('This draft stays here');
-  await page.goBack();
-  await page.getByRole('button', { name: 'Discard', exact: true }).click();
-  await expect(row).toBeFocused();
-  expect(context.pages()).toHaveLength(1);
-  expect(reports).toEqual([]);
-  expect(JSON.stringify(await health())).not.toContain('This draft stays here');
-});
+    // Someone following a link from the repository still opens Settings on Fluent.
+    await page.goto('/settings?source=github.com');
+    const stats = page.waitForRequest(
+      (request) => request.url().endsWith('/api/v1/usage') && !!request.postData()?.includes('report.opened')
+    );
+    const row = page.getByRole('button', { name: 'Report an issue' });
+    await row.click();
+    await expect(page).toHaveURL(/\/settings\/report-issue$/);
+    const field = page.getByRole('textbox', { name: 'What happened?' });
+    await expect(field).toHaveAccessibleDescription(/Only Fluent administrators/);
+    const submit = page.getByRole('button', { name: 'Send report' });
+    await expect(submit).toBeDisabled();
+    await field.fill('  \n ');
+    await expect(submit).toBeDisabled();
+    // A long paste stays intact while the writer decides which part to shorten.
+    const long = 'x'.repeat(1601);
+    await field.fill(long);
+    await expect(field).toHaveValue(long);
+    await expect(page.getByRole('alert')).toContainText('1600');
+    await expect(submit).toBeDisabled();
+    await field.fill('This draft stays here');
+    await expect(submit).toBeEnabled();
+    expect((await stats).postData()).not.toContain('This draft stays here');
+    const health = async () => (await admin.call('GET', '/api/v1/admin/health')).json();
+    await expect
+      .poll(async () => (await health()).attempts.find((a: { email: string }) => a.email === email)?.details)
+      .toMatchObject({
+        release: expect.stringMatching(/^\d+·[0-9a-f]{8}$/),
+        browser: expect.any(String),
+        platform: expect.stringMatching(/^(ios|android)$/),
+        standalone: false
+      });
+    await expect.poll(() => localCount(page, 'report.opened')).toBe(1);
+    await page.getByRole('button', { name: 'Back' }).click();
+    await page.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(field).toHaveValue('This draft stays here');
+    await page.goBack();
+    await page.getByRole('button', { name: 'Discard', exact: true }).click();
+    await expect(row).toBeFocused();
+    expect(context.pages()).toHaveLength(1);
+    expect(unexpected).toEqual([]);
+    expect(JSON.stringify(await health())).not.toContain('This draft stays here');
+  }
+);
 
 test('Report an issue keeps an offline draft and one private message after a lost acknowledgement', async ({
   context,

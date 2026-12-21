@@ -148,6 +148,8 @@ native touch travel, cancellation and the change to Reduce Motion. Both engines 
 R301 and R302 check that Translate stays under the finger on a long example and clear of the fade at double size.
 R176 checks every catalog word across the source and all translations, plus the four dictionaries.
 R240 covers the narrowest phone at double type with long examples in every language.
+R467 checks the origin of requests while reporting an issue. The editor stays on Fluent and the draft stays
+on the phone until the learner sends it, even when the link to Settings mentions another site.
 
 ## Admin
 
