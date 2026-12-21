@@ -163,8 +163,9 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
   iPhone (iOS 18 or later) a light haptic tick marks the point where releasing acts.
 - No Coin animations switch (decisions 0100 and 0127). Reduce Motion fades every motion of the card where it is.
   Only transform and opacity move.
-- A drag that starts on the meaning or the example moves the card too; while the text scrolls, a drag up or down
-  scrolls it.
+- A drag can start anywhere on either face, including Play, Translate, Usage and the four action buttons.
+  A button acts on release if the finger stayed within tap range. Moving away and back cancels the tap.
+  When the text needs to scroll, vertical drags still scroll it ([0464](../decisions/0464-drag-from-card-buttons.md)).
 - **Hints.** The gesture demonstration (see First open) takes the place of the one-line hints. A learner who
   used the four swipes from before 0030 sees a short note about the ratings once.
 - **Swipe layout.** Settings › Study › Swipe guide explains the four swipes and lets the learner choose the action of each:

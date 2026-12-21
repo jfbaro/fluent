@@ -354,3 +354,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0460](0460-admin-session-checks.md) | Confirm leaving Admin and retry an unanswered session check | Accepted |
 | [0462](0462-private-issue-reports.md) | Send a private message from Settings and read it in Health | Accepted |
 | [0463](0463-compact-labels.md) | Use translation positions for literal keys in built scripts | Accepted |
+| [0464](0464-drag-from-card-buttons.md) | Drag from any button on the study card | Accepted |

@@ -1,6 +1,6 @@
 # What Fluent tests
 
-On 21 December 2026 each project listed **678 cases in 26 files**.
+On 21 December 2026 each project listed **683 cases in 26 files**.
 Of those, 29 carry `@smoke`. Light runs those and R207, a file restored
 on a second phone, for 30 per browser. Full runs four parts per browser
 and a separate update rehearsal for each listed production generation.
@@ -130,7 +130,7 @@ R428 opens Account offline with the Settings code absent from Study’s first lo
 | Study | study (85). Front and back, meaning, usage and translation, ratings, hide, restore, schedule, topics, plan, counts, extra rounds, review order, rollover and undo | Long histories also covered by scheduler and progress tests. Real touch needs a phone |
 | Library | library (36), share (9). Search and filters, Mine, details, hidden cards, Undo across tabs and accounts, add, edit, draft, notes, matching, sharing, editor consent and submissions | Check private fields separately at the Worker boundary |
 | Progress | progress (21). Counts, periods, charts, clock changes, return after midnight or a month away, estimates, difficult cards, drill down, return, large text with history and the whole report in both themes | Switching zones with the report open needs Chrome (R455). Both engines cover the spring and autumn clock changes and offline navigation in both themes at all three widths |
-| Listening | listen (46), audio (29). Check pause, reopen, resume with just the missing files and the completion announcement (R364). One buffer snapshot per trace entry. Locked and ready lists, French fallback, playback, thinking time, speed, pause, queue, navigation, shuffle, restart, resume, media controls, audio ranges, cache, downloads and reconnect | R54 holds two requests on a local server in both browsers. Check actual lock screen and headphones by hand |
+| Listening | listen (46), audio (34). Check pause, reopen, resume with just the missing files and the completion announcement (R364). One buffer snapshot per trace entry. Locked and ready lists, French fallback, playback, thinking time, speed, pause, queue, navigation, shuffle, restart, resume, media controls, audio ranges, cache, downloads and reconnect | R54 holds two requests on a local server in both browsers. Check actual lock screen and headphones by hand |
 | Settings | settings (40), support (3), link-preview (7). Language, appearance, explanations, voice, downloads, plan, topics, swipes, reminders, listening, account, avatar, privacy, About and its update result (R373, R374), private issue editor, Pix, support and sharing metadata | External links and payment destinations are not real transactions |
 | Progress and backup | account-progress (14), data (13). Save now, automatic save, sharing off, reconnect, two devices, live updates to Progress, restore, merge, invalid file, privacy, sign out and first offline setup | Light adds the file round trip (R207) to the account sync smoke check |
 | Updates | updates (14). Check a new manifest even after a previous run (R375). Keep the local Worker running during assembly (R300), keep Listen available offline (R290, R295), download only changes, interruptions, rollback, old worker, refused release, retry, out of space, activation on navigation and rescue | Light exercises one update. Full also starts from each production base in both browsers |
@@ -139,6 +139,8 @@ R428 opens Account offline with the Settings code absent from Study’s first lo
 
 R306 checks the first frame with Reduce Motion. R305 tracks both forms while the email keyboard closes and checks that Back keeps the address. R311 and R312 cover short and narrow phones with a disabled submit button.
 R303 and R412 check that real overflow scrolls but spare padding gives way to the drag.
+R469 drags in all four directions after holding a card button. R470 checks a diagonal return, interruption,
+keyboard use and a fresh tap. Chromium sends touch input for R469 and WebKit exercises the pointer path.
 R413 keeps the expression and audio inside a 320 pt card as text grows and returns to normal.
 R443 and R445 keep the daily count and the round total clear of Undo.
 R448, R449 and R465 keep the next round button in view when the heading and date wrap on a short phone.

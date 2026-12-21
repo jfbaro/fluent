@@ -1285,9 +1285,6 @@
       touch-action: pan-x pinch-zoom;
       overscroll-behavior-x: auto;
     }
-    .rail:global(.pan) article:not(.text-scrolls):has(.reading) :global(button:not([data-swipe])) {
-      touch-action: pinch-zoom;
-    }
   }
   /* Text that needs more room keeps up and down for scrolling; their actions are then their buttons */
   .card.text-scrolls,
