@@ -11,23 +11,30 @@ export const libraryPages = loadOnce(() => import('./library-pages.ts'));
 export const listenScreens = loadOnce(() => import('./listen-screens.ts'));
 export const settingsPages = loadOnce(() => import('./settings-pages.ts'));
 
-const SECTION: Record<Tab, (() => Promise<unknown>) | null> = {
-  '/': null,
-  '/listen': listenScreens,
-  '/library': libraryPages,
-  '/progress': libraryPages,
-  '/settings': settingsPages
-};
+/** The code a tab's first screen needs, or null for Study, which comes with the first download */
+function sectionOf(tab: Tab): Promise<unknown> | null {
+  switch (tab) {
+    case '/listen':
+      return listenScreens();
+    case '/library':
+    case '/progress':
+      return libraryPages();
+    case '/settings':
+      return settingsPages();
+    default:
+      return null;
+  }
+}
 
 /**
  * Resolves once `tab`'s first screen can be drawn whole: its code is here, or failed to come (the screen then says
  * so), or a slow first download took longer than a sheet takes to open, so the tap never looks ignored.
  */
 export function tabReady(tab: Tab): Promise<void> {
-  const load = SECTION[tab];
-  if (!load) return Promise.resolve();
+  const code = sectionOf(tab);
+  if (!code) return Promise.resolve();
   return Promise.race([
-    load().then(
+    code.then(
       () => undefined,
       () => undefined
     ),
