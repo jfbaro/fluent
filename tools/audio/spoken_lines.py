@@ -157,14 +157,15 @@ TERM_HINTS = {
 
 # Slashes that belong to a name, read as a pause; any other slash between words is read as "or"
 SLASH_NAMES = {"PR/FAQ": "PR FAQ", "lockout/tagout": "lockout, tagout"}
-# Abbreviations a voice reads as some other word, said in full instead. In December 2026, Whisper heard Google's
-# Portuguese voice read "EUA" as "eu há"; its Spanish voices already say "EE. UU." as "Estados Unidos".
+# Abbreviations and phrases a voice reads as some other word, said in full instead. In December 2026, Whisper heard
+# Google's Portuguese voice read "EUA" as "eu há"; its Spanish voices already say "EE. UU." as "Estados Unidos".
+# The owner heard the Portuguese voice read "4PL" as "4 petalitros" and swallow the "a" of "apetite a risco" (R498).
 SAID_IN_FULL = {
     "en": {
         "4PL": "4-P-L", "ARR": "A-R-R", "TTM": "T-T-M", "$10M": "10 million dollars", "$40M": "40 million dollars",
         "Friend-shoring": "Friendshoring",
     },
-    "pt-BR": {"EUA": "Estados Unidos"},
+    "pt-BR": {"EUA": "Estados Unidos", "4PL": "4-P-L", "Apetite a risco": "Apetite à risco"},
 }
 SENTENCE_END = re.compile(r"[.!?…][\"”’»)]*$")
 
