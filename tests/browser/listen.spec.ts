@@ -355,28 +355,35 @@ test.describe('playing', () => {
     await expect(page.getByText(/^12 expressions\s· /)).toBeVisible();
   });
 
-  test('plays every expression missed lately, hardest first, more than ten of them', async ({ learner: { page } }) => {
-    const ids = await recordedCards(page);
-    expect(ids.length).toBe(12);
-    await saveMisses(page, ids);
-    // Missed on two days, the first card is the hardest; of the rest, the latest miss comes first.
-    await saveMisses(page, ids.slice(0, 1), 2);
-    await page.reload();
-    await page.waitForSelector('article.card');
-    await openTab(page, 'Listen');
-    await expect(page.getByText(/^12 expressions\s· /)).toBeVisible();
-    await expect(page.getByText('12 missed expressions play first.')).toBeVisible();
-    await page.getByRole('button', { name: 'Play my list' }).click();
-    await page.getByRole('button', { name: 'Skip intro' }).click();
-    await expect(positionOf(page, 1)).toBeVisible();
-    const terms = await cardTerms(page, [ids[0]!, ids[11]!, ids[10]!]);
-    await expect(page.locator('.hero')).toHaveText(terms[0]!);
-    await page.getByRole('button', { name: 'Listening list' }).click();
-    const rows = page.getByRole('dialog').getByRole('listitem');
-    await expect(rows).toHaveCount(12);
-    await expect(rows.nth(1)).toContainText(terms[1]!);
-    await expect(rows.nth(2)).toContainText(terms[2]!);
-  });
+  test(
+    'plays all twelve recent misses with the hardest compound first (R426)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      const ids = await recordedCards(page);
+      expect(ids.length).toBe(12);
+      const terms = await cardTerms(page, ids);
+      const hardest = terms.indexOf('cutting‑edge');
+      expect(hardest).toBeGreaterThanOrEqual(0);
+      await saveMisses(page, ids);
+      // Miss the compound twice, wherever it sits in the catalog. The other misses follow, newest first.
+      await saveMisses(page, [ids[hardest]!], 2);
+      await page.reload();
+      await page.waitForSelector('article.card');
+      await openTab(page, 'Listen');
+      await expect(page.getByText(/^12 expressions\s· /)).toBeVisible();
+      await expect(page.getByText('12 missed expressions play first.')).toBeVisible();
+      await page.getByRole('button', { name: 'Play my list' }).click();
+      await page.getByRole('button', { name: 'Skip intro' }).click();
+      await expect(positionOf(page, 1)).toBeVisible();
+      await expect(page.locator('.hero')).toHaveText(terms[hardest]!);
+      await page.getByRole('button', { name: 'Listening list' }).click();
+      const rows = page.getByRole('dialog').getByRole('listitem');
+      await expect(rows).toHaveCount(12);
+      const others = terms.filter((_, index) => index !== hardest).reverse();
+      await expect(rows.nth(1)).toContainText(others[0]!);
+      await expect(rows.nth(2)).toContainText(others[1]!);
+    }
+  );
 
   test(
     'the two Listen menus show only three values and one checkmark (R227)',
