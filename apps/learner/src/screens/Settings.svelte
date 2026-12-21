@@ -31,6 +31,8 @@
   /** What the account card says about the progress kept in the account (decisions 0114 and 0145) */
   const accountLine = $derived.by(() => {
     if (syncStatus.running) return t('savingNow');
+    // The server refused this phone's session: saving works again after signing in (R493)
+    if (syncStatus.problem === 'signedOut') return t('signInAgainTitle');
     if (syncStatus.problem && syncStatus.problem !== 'offline') return t('accountCardProblem');
     if (syncStatus.pending || syncStatus.problem === 'offline') {
       if (!p.autoSync) return t(app.online ? 'manualPending' : 'manualOffline');

@@ -366,6 +366,22 @@ test.describe('progress in your account', () => {
     await page.waitForURL(/\/sign-in/);
   });
 
+  test(
+    'when the session has ended, Settings says to sign in again, not that saving failed (R493)',
+    { tag: '@regression' },
+    async ({ learner: { page }, context }) => {
+      const line = page.locator('.account');
+      await knewIt(page, 1);
+      await page.goto('/settings/account');
+      await context.clearCookies();
+      await page.getByRole('button', { name: 'Save now' }).click();
+      await expect(page.locator('.problem')).toContainText('Sign in again to save your progress to your account.');
+      await page.getByRole('button', { name: 'Back' }).click();
+      await expect(line).toContainText('Sign in again');
+      await expect(line).not.toContainText('Couldn’t save to your account');
+    }
+  );
+
   test('a new phone waits at most 15 seconds for the account, says so when it is slow, then studies, and the progress follows', async ({
     learner: { page, email },
     browser
