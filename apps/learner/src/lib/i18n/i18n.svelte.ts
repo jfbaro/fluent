@@ -3,7 +3,7 @@
  * number, date and language-name formats in that language.
  */
 import { languageNameIn } from '@fluent/shared/languages';
-import { en, readDictionary, type Dictionary, type StringKey } from './strings.ts';
+import { en, readDictionary, stringKey, type Dictionary, type StringKey } from './strings.ts';
 import type { PersonalStatus } from '../storage/db.ts';
 import { interfaceOf, type InterfaceLanguage } from './interface-language.ts';
 import { settings } from '../settings.svelte.ts';
@@ -77,7 +77,8 @@ export function uiLanguage(): InterfaceLanguage {
 }
 
 /** Translate a key with {placeholders}. Reactive: reads settings.prefs.interface. */
-export function t(key: StringKey, params?: Record<string, string | number>): string {
+export function t(label: StringKey, params?: Record<string, string | number>): string {
+  const key = stringKey(label);
   let text = (loaded[uiLanguage()] ?? loaded[shown])?.[key] ?? en[key];
   if (params) for (const [k, v] of Object.entries(params)) text = text.replaceAll(`{${k}}`, String(v));
   return text;

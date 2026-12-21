@@ -1,5 +1,8 @@
 # 0150 Show attempts to report an issue in Health
 
+**Amended by [0462](0462-private-issue-reports.md).** A private message can now follow a tap.
+The rules here still apply to the tap, including the anonymous count. The GitHub form is retired.
+
 **Decision.** Keep the GitHub form and the report.opened counter (0044). The owner needs to notice
 a problem even when the form never opens. Record a tap separately, never claim a report was filed.
 Health shows the 100 most recent rows in the selected period.

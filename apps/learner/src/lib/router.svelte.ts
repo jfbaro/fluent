@@ -29,6 +29,7 @@ export type RouteName =
   | 'settings-study'
   | 'invitations'
   | 'about'
+  | 'report-issue'
   | 'reminders'
   | 'listen'
   | 'listen-player'
@@ -67,6 +68,7 @@ const TABLE: [RegExp, RouteName][] = [
   [/^\/settings\/study$/, 'settings-study'],
   [/^\/settings\/invitations$/, 'invitations'],
   [/^\/settings\/about$/, 'about'],
+  [/^\/settings\/report-issue$/, 'report-issue'],
   [/^\/settings\/reminders$/, 'reminders'],
   [/^\/settings\/listen$/, 'settings-listen'],
   [/^\/listen$/, 'listen'],
@@ -79,7 +81,7 @@ export type Tab = (typeof TABS)[number];
 
 /**
  * The tab a screen belongs to; null for the screens with no tab bar: signing in, Your way, Add expression and its
- * editing, the player
+ * editing, Report an issue and the player
  */
 export function tabOf(route: Route): Tab | null {
   switch (route.name) {
