@@ -44,7 +44,8 @@ import {
   edgePolicy,
   REVALIDATE,
   IMMUTABLE,
-  notFound
+  notFound,
+  afterAnswer
 } from './http.ts';
 import type { MeResponse, SignInOptions } from '@fluent/shared/api';
 import { isObjectPath, serveObject } from './release/objects.ts';
@@ -83,7 +84,7 @@ async function handleApi(request: Request, env: Env, url: URL, ctx?: ExecutionCo
       await requirePublisher(request, env);
       const { passed } = await readJson(request);
       if (typeof passed !== 'boolean') throw new HttpError(400, 'INVALID_RESULT');
-      ctx?.waitUntil?.(signal(env, { deploy: passed ? 0 : 1 }, Date.now()).catch(() => undefined));
+      afterAnswer(ctx, signal(env, { deploy: passed ? 0 : 1 }, Date.now()));
       return json({ ok: true });
     }
     if (path === '/api/v1/publish/reset-check-account' && method === 'POST')
@@ -224,9 +225,9 @@ export default {
     } catch (err) {
       // A site asking phones to come back later (BUSY, decision 0480) is working as meant, not failing
       if (!(err instanceof HttpError) || (err.status >= 500 && err.code !== 'BUSY')) {
-        ctx?.waitUntil?.(countEvent(env, 'server.error').catch(() => undefined));
+        afterAnswer(ctx, countEvent(env, 'server.error'));
         if (err instanceof Error && /D1_ERROR|SQLITE_BUSY|SQLITE_FULL/.test(err.message))
-          ctx?.waitUntil?.(signal(env, { database: 1 }, Date.now()).catch(() => undefined));
+          afterAnswer(ctx, signal(env, { database: 1 }, Date.now()));
       }
       if (err instanceof HttpError) return withSecurityHeaders(fail(err.status, err.code, err.message, err.retryAfter));
       // The error itself, so Workers Logs keeps its stack and groups it under Issues (decision 0116)

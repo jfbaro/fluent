@@ -3,6 +3,7 @@
  * kept. A tab waits for its section's code before it switches, so its first visit never shows an empty screen for a
  * frame (R483, decision 0470).
  */
+import { pause } from '@fluent/shared/time';
 import { loadOnce } from '../lib/load-once.ts';
 import { DUR_SLOW_MS } from '../lib/motion.ts';
 import type { Tab } from '../lib/router.svelte.ts';
@@ -38,6 +39,6 @@ export function tabReady(tab: Tab): Promise<void> {
       () => undefined,
       () => undefined
     ),
-    new Promise<void>((done) => setTimeout(done, DUR_SLOW_MS))
+    pause(DUR_SLOW_MS)
   ]);
 }

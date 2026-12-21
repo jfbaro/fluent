@@ -1,10 +1,11 @@
-import { UNDO_DEPTH } from '@fluent/shared/study-limits';
 /**
  * The study session: today's plan, the visible card and face, transactional ratings, hiding and Undo.
  * Every rating writes the card state, the review event and the learner's level in one IndexedDB transaction before
  * the session advances (study-writes.ts); progress sync sends it from there. A failed write keeps the answer on
  * screen for retry. Cards that another phone's progress changed (decision 0115) are read again from disk.
  */
+import { pause } from '@fluent/shared/time';
+import { UNDO_DEPTH } from '@fluent/shared/study-limits';
 import type { TopicChoice } from '@fluent/shared/catalog';
 import { OUTCOMES, SCHEDULER_DEFAULTS, type Outcome } from '@fluent/shared/fsrs-settings';
 import { transactionDone } from '../storage/idb.ts';
@@ -63,6 +64,8 @@ type Action =
 
 /** Tries at a read from disk that ratings saved meanwhile keep overtaking (adopt, relevel) */
 const READ_TRIES = 3;
+/** How long a read that a rating overtook waits before it reads the history again */
+const READ_AGAIN_MS = 500;
 
 interface Forecast {
   topics: string;
@@ -813,7 +816,7 @@ class Study {
       const level = await levelFromStore(db, (id) => contentCard(id)?.d);
       if (this.db !== db) return;
       if (this.busy || ratings !== this.ratingsSaved) {
-        await new Promise((resolve) => setTimeout(resolve, 500));
+        await pause(READ_AGAIN_MS);
         continue;
       }
       this.level = level;

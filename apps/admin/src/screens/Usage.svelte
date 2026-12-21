@@ -19,7 +19,8 @@
   import Shares from '../components/Shares.svelte';
   import { issues } from '../lib/strings.ts';
   import { api } from '../lib/api.ts';
-  import { exportUsage, saveFile } from '../lib/usage-export.ts';
+  import { exportUsage } from '../lib/usage-export.ts';
+  import { saveFile } from '@fluent/shared/save-file';
   import { clearError } from '../lib/feedback.svelte.ts';
   import {
     formatCount,
