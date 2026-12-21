@@ -264,7 +264,7 @@ class AppState {
       this.db = await UserDb.open(account.id);
       // The account starts as new since this phone last looked: its old copy goes before anything reads it (0402)
       if (signIn?.erasedProgress)
-        await (await import('./progress/progress-erase.ts')).eraseCopy(this.db, account.id, signIn.erasedProgress);
+        await (await import('./progress/progress-sync.ts')).eraseCopy(this.db, account.id, signIn.erasedProgress);
       await settings.load(this.db);
       // The learner's interface language loads beside the content, never after it (decision 0083)
       const copy = prepareInterface();
