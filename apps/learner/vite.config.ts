@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 import { componentScope } from '../../tools/release/component-scope.ts';
-import { compactTranslations } from './compact-translations.ts';
+import { compactLabels, compactTranslations } from './compact-translations.ts';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 
 /**
@@ -22,7 +22,11 @@ const SHARED = [
 // Content-addressed output: every emitted file name carries a hash of its bytes, so unchanged code keeps
 // its URL across releases (docs/architecture/cache-offline-release-spec.md, section 3.2).
 export default defineConfig({
-  plugins: [compactTranslations, svelte({ compilerOptions: { discloseVersion: false, cssHash: componentScope() } })],
+  plugins: [
+    compactTranslations,
+    svelte({ compilerOptions: { discloseVersion: false, cssHash: componentScope() } }),
+    compactLabels
+  ],
   base: '/',
   build: {
     outDir: '../../build/learner',

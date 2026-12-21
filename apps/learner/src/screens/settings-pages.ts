@@ -8,5 +8,6 @@ export { default as Choice } from './Choice.svelte';
 export { default as StudySettings } from './StudySettings.svelte';
 export { default as Topics } from './Topics.svelte';
 export { default as About } from './About.svelte';
+export { default as ReportIssue } from './ReportIssue.svelte';
 export { default as Invitations } from './Invitations.svelte';
 export { default as Settings } from './Settings.svelte';
