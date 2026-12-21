@@ -254,16 +254,25 @@ account, the owner's session, a Google credential or a publish token.
   Without it Weekly security fails as **INCOMPLETE** and Full reports
   **Skipped**. The authenticated job makes no request or tool download.
 - `STAGING_LEARNER_SESSION` and `STAGING_ADMIN_SESSION` are the session values
-  for two dedicated staging test accounts. Use only the value of each
-  `__Host-fluent_session` cookie. The administrator must sign in with Google.
-  Treat these as account access. Revoke both sessions after use, then rotate
-  the values before the next check. Never paste them into logs or issues.
+  for two dedicated test accounts. Each grants account access. Keep the test
+  administrator separate from the owner. Revoke access if exposed or retired.
 
-Use separate browser profiles so both accounts stay signed in through the
-check. Signing out revokes that session. If `/api/v1/me` returns 401, sign
-in again and replace only the affected role's secret. For 403, check access
-and firewall events. For 429 or a server error, check service health before
-retrying. A missing or invalid response does not establish that a session expired.
+**Set up a hosted session** ([0489](../decisions/0489-weekly-staging-sessions.md)).
+On the trusted Mac, use the same private account file as above. From current
+main run `npm run setup:weekly -- learner` or `npm run setup:weekly -- admin`
+for the role that needs access. Choose the matching test account in Google.
+Wait for the terminal to confirm the new session. The command starts its own
+Fluent sign-in. It checks the account and its renewal before saving just that
+role's secret. No browser cookies or Google credentials are copied.
+
+To verify hosted access, start **Weekly security** on main with the sample
+field empty. Confirm both roles, the two offline checks, the reports and a
+passing summary. A manual run tests the hosted path, not the Monday trigger.
+The schedule needs no Mac. Weekly use renews the same session. There is no
+secret to replace on each run. Signing out everywhere, blocking and 180 days
+without use still end access. For a 401 on `/api/v1/me`, repeat setup for
+only the affected role. For 403, check access and firewall events. For 429
+or a server error, check service health before retrying.
 
 **Cloudflare WAF skip rule.** Leave it disabled. A
 [Skip action](https://developers.cloudflare.com/waf/custom-rules/skip/) can remove

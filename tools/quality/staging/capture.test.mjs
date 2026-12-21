@@ -144,6 +144,22 @@ it('both callers pass only the named staging secrets to the protected job (R429)
   expect(required?.trimEnd().split('\n').sort()).toEqual(names.map((name) => '      ' + name + ': { required: true }'));
 });
 
+it('recommends a new hosted sign-in only for the rejected profile', async () => {
+  for (const role of ['learner', 'admin']) {
+    for (const status of [401, 403, 429, 500]) {
+      const read = vi.fn((url, options) =>
+        options.headers.cookie.endsWith(env['STAGING_' + role.toUpperCase() + '_SESSION'])
+          ? new Response('private', { status })
+          : fixture(url, options)
+      );
+      const problem = await capture(env, read).catch((error) => error);
+      expect(problem).toBeInstanceOf(Error);
+      expect(problem.loginRole).toBe(status === 401 ? role : undefined);
+      expect(read).toHaveBeenCalledTimes(role === 'admin' ? 2 : 1);
+    }
+  }
+});
+
 it('a failed staging read reports the role and HTTP status without private data (R485)', async () => {
   const privateText = env.STAGING_ADMIN_SESSION;
   for (const [reply, reason] of [

@@ -19,4 +19,4 @@ A High finding, a failed check or incomplete evidence stops Full.
 
 Record the observed generation. It can predate the candidate. These
 passive checks complement the candidate tests in 0245 and cannot assess
-other endpoints or actions. The owner must rotate the test sessions.
+other endpoints or actions. [0489](0489-weekly-staging-sessions.md) covers setup and recovery of the dedicated sessions.

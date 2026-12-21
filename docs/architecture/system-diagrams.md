@@ -449,13 +449,17 @@ flowchart LR
   Stores --> Verify
 ```
 
-### Staging security checks (0246, 0247, 0432 and 0488)
+### Staging security checks (0246, 0247, 0432, 0488 and 0489)
 
 ```mermaid
 flowchart LR
   Mac[Full or weekly command on clean main] --> Profiles[Two private Chrome profiles]
   Profiles -->|Five marked reads| WAF
-  Full[Direct Full from Actions] --> Capture[Dedicated hosted sessions]
+  Setup[Set up one hosted account] --> Google[Fresh Google sign-in on staging]
+  Google --> Account[Verify address, access and renewal]
+  Account -->|One role only| Protected[Protected environment on main]
+  Protected --> Capture[Dedicated hosted sessions]
+  Full[Direct Full from Actions] --> Capture
   Weekly[Monday review on main] --> Capture
   Weekly --> Public[Public release and policies]
   Weekly --> Local[Repository and isolated account checks]

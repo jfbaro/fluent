@@ -52,6 +52,9 @@ evidence and report privacy. Weekly security requires authenticated evidence on 
 The Mac checks both profiles before dispatch. Tests cover a single signed-out role,
 wrong accounts, stale evidence, private data and a changed release. A direct hosted
 skip cannot authorise publication. See [0488](../decisions/0488-staging-browser-checks.md).
+R490 checks separate setup for each hosted role. The permission tests simulate
+53 weeks of reads with unchanged sessions, local sign-out, revocation and expiry
+([0489](../decisions/0489-weekly-staging-sessions.md)).
 The access tests read the [route table](../architecture/worker-routes.md),
 check literal router paths and Admin sections, and exercise applicable
 origin, session, publisher and role boundaries locally. Keep nested dispatch

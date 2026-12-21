@@ -30,6 +30,7 @@
     "test": "vitest run",
     "test:browser": "playwright test -c tests/browser/playwright.config.ts",
     "check:staging": "node tools/quality/staging/prepare.mjs",
+    "setup:weekly": "node tools/quality/staging/setup-weekly.mjs",
     "test:weekly": "node tools/quality/run-full.mjs --weekly",
     "test:full": "node tools/quality/run-full.mjs",
     "test:browser:chrome": "playwright test -c tests/browser/playwright.config.ts --project=chrome",

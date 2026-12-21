@@ -104,7 +104,9 @@ export async function readAccounts(read, marker, accounts, privateValues = []) {
       if (typeFor(path) === 'application/json') body = await reply.json();
       else await reply.body?.cancel();
     } catch {
-      throw Error('Could not verify staging response for ' + role + ' at ' + path + ' (' + reason + ').');
+      const failure = Error('Could not verify staging response for ' + role + ' at ' + path + ' (' + reason + ').');
+      if (reason === 'HTTP 401' && path === '/api/v1/me') failure.loginRole = role;
+      throw failure;
     }
     if (
       path === '/api/v1/me' &&

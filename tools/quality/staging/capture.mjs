@@ -38,7 +38,19 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     env.GITHUB_REPOSITORY !== 'jfbaro/fluent'
   )
     throw Error('Staging checks require a trusted review on main.');
-  const result = await capture(env);
+  const result = await capture(env).catch((error) => {
+    if (!env.STAGING_SAMPLE_ID && ['learner', 'admin'].includes(error.loginRole)) {
+      const note =
+        'The hosted ' +
+        error.loginRole +
+        ' session returned 401. On the trusted Mac run `npm run setup:weekly -- ' +
+        error.loginRole +
+        '`.';
+      appendFileSync(env.GITHUB_STEP_SUMMARY, note + '\n');
+      console.error(note);
+    }
+    throw error;
+  });
   if (result) {
     const dir = join(env.RUNNER_TEMP, 'fluent-staging');
     mkdirSync(dir, { mode: 0o700 });

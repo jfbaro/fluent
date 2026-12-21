@@ -297,7 +297,7 @@ Pull requests run the first five checks, security and smoke journeys in Chrome a
 Use [Light between batches and Full before publishing](../operations/deploy.md#testing-between-batches-and-before-release).
 See the [journey inventory](../operations/test-coverage.md) for remaining device checks.
 The [Mac command](../decisions/0488-staging-browser-checks.md) keeps both staging profiles local. Full records the [staging security check](../operations/deploy.md#security-scope-and-cloudflare-waf). [Weekly security](../decisions/0432-weekly-security.md) requires it to pass.
-The job runs separately from the repository scans and has no deployment permissions.
+The job runs separately from the repository scans and has no deployment permissions. The Monday review uses [separate staging sessions](../decisions/0489-weekly-staging-sessions.md) set up with `npm run setup:weekly -- learner` or `npm run setup:weekly -- admin`.
 
 | Command | What it proves |
 | --- | --- |

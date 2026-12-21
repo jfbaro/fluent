@@ -366,3 +366,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0486](0486-check-staging-steps.md) | Require each staging security step to pass before publication | Accepted |
 | [0487](0487-staging-read-failures.md) | Explain failed staging reads without exposing the response | Accepted |
 | [0488](0488-staging-browser-checks.md) | Keep interactive staging sessions on the Mac | Accepted |
+| [0489](0489-weekly-staging-sessions.md) | Give the hosted review its own staging sessions | Accepted |
