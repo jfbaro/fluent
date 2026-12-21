@@ -178,7 +178,7 @@ See [Playwright service worker routing](https://playwright.dev/docs/service-work
 
 ## Release evidence and gaps
 
-- Lighthouse already gates scores and timings in `tools/quality/budgets.json`. Quality also checks compressed size, PWA installability, headers and a local site check. A fresh Chromium profile must confirm that the active worker at `/sw.js` controls the page with root scope (R313, 0309). Frame pacing and long sync are reports. A simulator cannot establish phone performance.
+- Lighthouse checks scores and timings against `tools/quality/budgets.json`. Each signed-in sample reopens Chrome with the same profile and verifies the worker served the requested screen (R427, 0454). Quality also checks compressed size, PWA installability, headers and a local site check. A fresh Chromium profile must confirm that the active worker at `/sw.js` controls the page with root scope (R313, 0309). Frame pacing and long sync are reports. A simulator cannot establish phone performance.
 - Pull requests run dependency, signature, history, code and workflow checks.
   Full adds CodeQL, OSV, licence checks and the restricted
   [staging check](deploy.md#security-scope-and-cloudflare-waf). Review its
