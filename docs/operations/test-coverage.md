@@ -1,8 +1,8 @@
 # What Fluent tests
 
-On 21 December 2026 each project listed **688 cases in 26 files**.
-Of those, 29 carry `@smoke`. Light runs those and R207, a file restored
-on a second phone, for 30 per browser. Full runs four parts per browser
+On 21 December 2026 each project listed **706 cases in 28 files**.
+Of those, 30 carry `@smoke`. Light runs those and R207, a file restored
+on a second phone, for 31 per browser. Full runs four parts per browser
 and a separate update rehearsal for each listed production generation.
 Only a run report establishes which cases actually passed.
 
@@ -76,6 +76,19 @@ rows are then checked exactly. Reports are in
 run in CI and never reaches a site. Real phones, Cloudflare's own latency and
 a real inbox stay outside it.
 
+## Learners in every state
+
+[0490](../decisions/0490-learners-in-every-state.md) follows people instead of features. `learners.spec.ts` takes someone who
+has never seen Fluent from the welcome to the end of a first round with nothing answered for them, then opens every
+main screen, online and offline, for each learner named in [`learners.ts`](../../tests/support/learners.ts): just signed
+in, in the middle of a round, finished today, with their own expressions, with a month of history, back after a month
+away, with every card met or hidden, and with answers given offline. `random-days.spec.ts` draws days nobody planned
+and checks the saved study after every step, then on a new phone. Run it for longer on the Mac:
+
+```bash
+FLUENT_WALK_MINUTES=120 npm run test:browser -- tests/browser/random-days.spec.ts --project=chrome
+```
+
 ## Rules checked on generated cases
 
 [0380](../decisions/0380-property-tests.md) adds property tests in
@@ -140,7 +153,7 @@ R428 opens Account offline with the Settings code absent from Study’s first lo
 | Progress | progress (21). Counts, periods, charts, clock changes, return after midnight or a month away, estimates, difficult cards, drill down, return, large text with history and the whole report in both themes | Switching zones with the report open needs Chrome (R455). Both engines cover the spring and autumn clock changes and offline navigation in both themes at all three widths |
 | Listening | listen (46), audio (34). Check pause, reopen, resume with just the missing files and the completion announcement (R364). One buffer snapshot per trace entry. Locked and ready lists, French fallback, playback, thinking time, speed, pause, queue, navigation, shuffle, restart, resume, media controls, audio ranges, cache, downloads and reconnect | R54 holds two requests on a local server in both browsers. Check actual lock screen and headphones by hand |
 | Settings | settings (40), support (3), link-preview (7). Language, appearance, explanations, voice, downloads, plan, topics, swipes, reminders, listening, account, avatar, privacy, About and its update result (R373, R374), private issue editor, Pix, support and sharing metadata | External links and payment destinations are not real transactions |
-| Progress and backup | account-progress (15), data (13). Save now, automatic save, sharing off, reconnect, two devices, live updates to Progress, restore, merge, invalid file, privacy, sign out, first offline setup and an account that starts as new (0402) | Light adds the file round trip (R207) to the account sync smoke check |
+| Progress and backup | account-progress (16), data (13). Save now, automatic save, sharing off, reconnect, two devices, live updates to Progress, restore, merge, invalid file, privacy, sign out, first offline setup and an account that starts as new (0402) | Light adds the file round trip (R207) to the account sync smoke check |
 | Updates | updates (14). Check a new manifest even after a previous run (R375). Keep the local Worker running during assembly (R300), keep Listen available offline (R290, R295), download only changes, interruptions, rollback, old worker, refused release, retry, out of space, activation on navigation and rescue | Light exercises one update. Full also starts from each production base in both browsers |
 | Usage and failures | usage (19). Private issue messages with sharing off, anonymous taps, offline restarts, consent, daily counters, upload, faults, return from background and Admin visibility | Real page termination remains a Chrome control |
 | Cross-cutting | layout (78), typography (8), accessibility (12). Four languages, small phones, text size, whole words, tap areas, keyboard, focus, motion, contrast, axe and sheets | Axe samples Day at 320 and 390, Night at 390. The phone matrix supplements axe with layout checks |

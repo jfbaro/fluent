@@ -5,8 +5,9 @@
  * browser lists Portuguese after English, unless a test sets `languages`.
  */
 import { localNetwork } from '../support/local-network.ts';
-import { test as base, expect, type ConsoleMessage, type Page } from '@playwright/test';
+import { test as base, expect, type Browser, type ConsoleMessage, type Page } from '@playwright/test';
 import {
+  ENGLISH_AND_PORTUGUESE,
   adminSession,
   fakeHumanCheck,
   quietPrompts,
@@ -28,6 +29,22 @@ const EXPECTED =
 const offlineUpdateCheck = (m: ConsoleMessage) =>
   m.text().includes('WebKit encountered an internal error') && m.location().url.endsWith('/sw.js');
 
+/** Every console error of the page that no test expects, as it happens */
+function pageErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('console', (m) => {
+    if (m.type() !== 'error' || EXPECTED.test(m.text()) || offlineUpdateCheck(m)) return;
+    // A resource that failed to load is named, so the error says which one.
+    const resource = m.text().startsWith('Failed to load resource') && m.location().url;
+    errors.push(resource ? `${m.text()} (${resource})` : m.text());
+  });
+  page.on('pageerror', (e) => errors.push(String(e)));
+  return errors;
+}
+
+/** How each browser makes a context before the `browser` fixture answers the first-use screens in it */
+const untouched = new WeakMap<Browser, Browser['newContext']>();
+
 interface Fixtures {
   network: Awaited<ReturnType<typeof localNetwork>>;
   networkPage: Page;
@@ -41,6 +58,8 @@ interface Fixtures {
   languages: readonly string[] | null;
   consoleErrors: string[];
   learner: { page: Page; email: string };
+  /** The phone of someone who has never seen Fluent: no prompt answered, no demonstration seen (decision 0490) */
+  newcomer: Page;
   admin: { page: Page; call: Call };
 }
 
@@ -50,6 +69,7 @@ export const test = base.extend<Fixtures>({
   browser: [
     async ({ browser }, use) => {
       const newContext = browser.newContext.bind(browser);
+      untouched.set(browser, newContext);
       browser.newContext = async (options) => {
         const context = await newContext(options);
         await seenGestureDemo(context);
@@ -73,14 +93,7 @@ export const test = base.extend<Fixtures>({
   },
   consoleErrors: [
     async ({ page }, use) => {
-      const errors: string[] = [];
-      page.on('console', (m) => {
-        if (m.type() !== 'error' || EXPECTED.test(m.text()) || offlineUpdateCheck(m)) return;
-        // A resource that failed to load is named, so the error says which one.
-        const resource = m.text().startsWith('Failed to load resource') && m.location().url;
-        errors.push(resource ? `${m.text()} (${resource})` : m.text());
-      });
-      page.on('pageerror', (e) => errors.push(String(e)));
+      const errors = pageErrors(page);
       await use(errors);
       expect(errors, 'console errors on the learner page').toEqual([]);
     },
@@ -102,6 +115,28 @@ export const test = base.extend<Fixtures>({
     const email = uniqueEmail(testInfo.title);
     await signIn(page, email);
     await use({ page, email });
+  },
+  newcomer: async (
+    { browser, baseURL, viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, locale, timezoneId },
+    use
+  ) => {
+    const context = await untouched.get(browser)!({
+      baseURL,
+      viewport,
+      userAgent,
+      deviceScaleFactor,
+      isMobile,
+      hasTouch,
+      locale,
+      timezoneId
+    });
+    await fakeHumanCheck(context);
+    await speaks(context, ENGLISH_AND_PORTUGUESE);
+    const page = await context.newPage();
+    const errors = pageErrors(page);
+    await use(page);
+    expect(errors, 'console errors on the newcomer’s phone').toEqual([]);
+    await context.close();
   },
   admin: async ({ browser }, use) => {
     const session = await adminSession(browser);
