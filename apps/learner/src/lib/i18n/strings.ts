@@ -661,10 +661,16 @@ export const en = {
 export type StringKey = keyof typeof en;
 export type Dictionary = Partial<Record<StringKey, string>>;
 
+/** Only the production build can pass a position instead of a key (0463). */
+export const STRING_KEYS = Object.keys(en) as StringKey[];
+export function stringKey(value: StringKey | number): StringKey {
+  return typeof value === 'number' ? STRING_KEYS[value]! : value;
+}
+
 /** A production language file holds the values in English key order. Development uses the source dictionary. */
 export function readDictionary(copy: Dictionary | string[]): Dictionary {
   if (!Array.isArray(copy)) return copy;
-  return Object.fromEntries(Object.keys(en).map((key, index) => [key, copy[index]]));
+  return Object.fromEntries(STRING_KEYS.map((key, index) => [key, copy[index]]));
 }
 
 /** Only used when rendering shared links (0211). */
