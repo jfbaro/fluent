@@ -18,7 +18,7 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { typeset } from '../../packages/shared/src/typeset.ts';
-import { compareCards } from '../../packages/shared/src/library-order.ts';
+import { compareCards, normalize } from '../../packages/shared/src/library-order.ts';
 import { audioFolders } from '../audio/audio-folders.mjs';
 import { parseCsv } from './csv.mjs';
 import { highlight } from './highlight.mjs';
@@ -160,6 +160,7 @@ export function buildContent({
     const parts = highlight(card.x, card.t);
     if (!parts) throw new Error(`No emphasis for ${card.i}: ${card.t}`);
     card.h = [parts.before.length, parts.before.length + parts.match.length];
+    if (normalize(card.t) !== card.t.toLowerCase() || normalize(card.m) !== card.m.toLowerCase()) card.fold = 1;
     const note = display(r.note);
     if (note) card.n = note;
     const ipa = clean(r.ipa_us);

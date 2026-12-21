@@ -9,7 +9,7 @@ import { exampleParts } from '../../apps/learner/src/lib/study/content.ts';
 import { highlight } from './highlight.mjs';
 import { TOPICS } from '../../packages/shared/src/catalog.ts';
 import { typeset } from '../../packages/shared/src/typeset.ts';
-import { compareCards } from '../../packages/shared/src/library-order.ts';
+import { compareCards, keysOf, normalize } from '../../packages/shared/src/library-order.ts';
 import { buildContent, EDITORIAL_TRACKS, LISTEN_LOCALES, listenShards, VOICE_ID } from './build-content.mjs';
 import { parseCsv } from './csv.mjs';
 
@@ -37,6 +37,9 @@ describe('content build', () => {
     const rows = new Map(catalogRows().map((row) => [row.id, row]));
     const display = (s) => typeset(s.replace(/\s+/g, ' ').trim());
     const { cards, order, library } = read('catalog');
+    expect(cards.map((c) => [keysOf(c).term, keysOf(c).meaning])).toEqual(
+      cards.map((c) => [normalize(c.t), normalize(c.m)])
+    );
     expect(library.map((i) => cards[i].i)).toEqual([...cards].sort(compareCards).map((c) => c.i));
     expect(cards.map(exampleParts)).toEqual(cards.map((c) => highlight(c.x, c.t)));
     expect(order).toBe(

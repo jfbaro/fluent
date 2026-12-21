@@ -26,6 +26,8 @@ export interface CardRecord {
   x: string;
   /** Start and exclusive end of the emphasized text in x, in UTF-16 code units. */
   h?: [number, number];
+  /** The term or meaning needs more than lowercasing for search. */
+  fold?: 1;
   /** Category index */
   c: number;
   /** Editorial priority, 1 is highest */

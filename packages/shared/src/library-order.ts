@@ -23,11 +23,13 @@ export function normalize(text: string): string {
     .trim();
 }
 
-export function keysOf(c: CardRecord): CardKeys {
+export function keysOf(c: CardRecord & { personal?: boolean }): CardKeys {
   let k = keyCache.get(c);
   if (!k) {
-    const term = normalize(c.t);
-    k = { term, sort: term.replace(ARTICLE, ''), meaning: normalize(c.m) };
+    // Only published text has been checked by the catalog build.
+    const fold = c.personal || c.fold;
+    const term = fold ? normalize(c.t) : c.t.toLowerCase();
+    k = { term, sort: term.replace(ARTICLE, ''), meaning: fold ? normalize(c.m) : c.m.toLowerCase() };
     keyCache.set(c, k);
   }
   return k;

@@ -8,6 +8,7 @@ import {
   locale,
   mergeOrdered,
   registerPersonal,
+  search,
   translation,
   unregisterPersonal,
   type Card
@@ -41,9 +42,11 @@ it('matches translations by the editorial positions of this release and isolates
   expect(translation(pt, 'en-z')).toEqual(entries[0]);
   expect(translation(pt, 'en-a')).toEqual(entries[1]);
   expect(translation(undefined, 'en-z')).toBeNull();
-  const own = { ...cards[0]!, i: 'u-1', t: 'the en-m', personal: true };
+  const own = { ...cards[0]!, i: 'u-1', t: 'the én-m', m: 'someone’s', personal: true };
   registerPersonal([own]);
   expect(mergeOrdered([own], alphabeticalCatalog())).toEqual([cards[1], own, cards[0]]);
+  expect(search('en-m', [own])).toEqual([own]);
+  expect(search("someone's", [own])).toEqual([own]);
   expect(catalogCards()).toEqual(cards);
   expect(card(own.i)).toBe(own);
   expect(translation(pt, own.i)).toBeNull();
