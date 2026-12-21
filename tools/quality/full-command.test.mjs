@@ -34,7 +34,7 @@ it('requires every group even when the rest pass', () => {
     for (const result of ['failure', 'skipped', 'cancelled', undefined])
       expect(summary({ ...jobs, [key]: { result } }, 'refs/heads/main', '1').passed).toBe(false);
 });
-it('follows its own run and refuses a moved or dirty checkout without deploying', () => {
+it('follows its own run and refuses a moved or dirty checkout without deploying', async () => {
   const calls = [];
   const answers = {
     'rev-parse': 'abc',
@@ -49,14 +49,14 @@ it('follows its own run and refuses a moved or dirty checkout without deploying'
     calls.push([program, ...args]);
     return answers[args[0] === 'run' ? args[1] : args[0]];
   }
-  expect(full(mock)).toBe(answers.workflow);
+  expect(await full(mock, () => 'c'.repeat(64))).toBe(answers.workflow);
   expect(calls.at(-1).slice(0, 4)).toEqual(['gh', 'run', 'watch', '42']);
   expect(calls.at(-1)).toContain('--exit-status');
   answers.view = answers.view.replace('abc', 'def');
-  expect(() => full(mock)).toThrow(/does not match/);
+  await expect(full(mock, () => 'c'.repeat(64))).rejects.toThrow(/does not match/);
   calls.length = 0;
   answers.status = ' M changed';
-  expect(() => full(mock)).toThrow(/clean checkout/);
+  await expect(full(mock, () => 'c'.repeat(64))).rejects.toThrow(/clean checkout/);
   expect(calls.some(([cmd]) => cmd === 'gh')).toBe(false);
 });
 
@@ -71,4 +71,44 @@ it('a green job without authenticated staging evidence cannot approve Full (R423
     results.staging.outputs = { review };
     expect(summary(results, 'refs/heads/main', '1').passed).toBe(false);
   }
+});
+
+it('checks both staging profiles before Full and never dispatches with a stale session (R486)', async () => {
+  const calls = [];
+  const responses = {
+    'rev-parse': 'a'.repeat(40),
+    branch: 'main',
+    status: '',
+    'ls-remote': 'a'.repeat(40) + ' refs/heads/main',
+    remote: 'https://github.com/jfbaro/fluent.git',
+    workflow: 'https://github.com/jfbaro/fluent/actions/runs/84',
+    view: JSON.stringify({ headSha: 'a'.repeat(40), headBranch: 'main', event: 'workflow_dispatch' })
+  };
+  const run = (name, args) => {
+    calls.push([name, ...args]);
+    return responses[args[0] === 'run' ? args[1] : args[0]];
+  };
+  await expect(
+    full(run, () => {
+      throw Error('Admin HTTP 401');
+    })
+  ).rejects.toThrow('Admin HTTP 401');
+  expect(calls.some(([name]) => name === 'gh')).toBe(false);
+  const sample = 'b'.repeat(64);
+  expect(
+    await full(run, (sha, workflow) => {
+      expect(sha).toBe(responses['rev-parse']);
+      expect(workflow).toBe('CI');
+      return sample;
+    })
+  ).toBe(responses.workflow);
+  expect(calls.find(([, command]) => command === 'workflow')).toContain('staging_sample=' + sample);
+  calls.length = 0;
+  await expect(
+    full(run, async () => {
+      responses.branch = 'other';
+      return sample;
+    })
+  ).rejects.toThrow(/clean checkout/);
+  expect(calls.some(([name]) => name === 'gh')).toBe(false);
 });

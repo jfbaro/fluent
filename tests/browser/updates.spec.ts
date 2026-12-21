@@ -147,9 +147,10 @@ test(
       'content shards are reused'
     ).toHaveLength(0);
     const assets = fetched.filter((l) => l.includes('/assets/'));
-    // A change to shared app state also changes the files that import it (0455).
+    // A change to shared app state also changes the files that import it (0455), the fault report module that loads at
+    // the first fault among them (0481).
     expect(assets.length).toBeGreaterThanOrEqual(1);
-    expect(assets.length).toBeLessThanOrEqual(11);
+    expect(assets.length).toBeLessThanOrEqual(12);
     expect(
       assets.filter((l) => /vendor-|\.css|\.woff2|icon/.test(l)),
       'unchanged files are reused'

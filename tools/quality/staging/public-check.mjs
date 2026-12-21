@@ -2,7 +2,7 @@
 import { appendFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { readPublication, requirePublication } from '../../release/checked-publication.mjs';
-import { STAGING_ORIGIN } from './capture.mjs';
+import { STAGING_ORIGIN } from './policies.mjs';
 
 const release = await readPublication(STAGING_ORIGIN);
 try {

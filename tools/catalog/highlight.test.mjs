@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { highlight } from './highlight.ts';
+import { highlight } from './highlight.mjs';
 
-const match = (example: string, term: string) => highlight(example, term)?.match;
+const match = (example, term) => highlight(example, term)?.match;
 
 describe('highlight', () => {
   it('matches alternate forms without inventing words in the example', () => {

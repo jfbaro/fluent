@@ -6,18 +6,22 @@ import {
   emptyDay,
   sanitizeDay,
   USAGE_FAULT_UPLOAD_INTERVAL_MS,
-  USAGE_UPLOAD_INTERVAL_MS
+  USAGE_UPLOAD_INTERVAL_MS,
+  USAGE_UPLOAD_SPREAD_MS
 } from '@fluent/shared/usage';
 import { utcDay } from '@fluent/shared/time';
 import {
   addDelta,
   addUnclaimed,
+  backoff,
   clearAccount,
   getKv,
   keepLocal,
   prune,
   records,
+  holdUpload,
   setKv,
+  spreadDelay,
   takeUnclaimed,
   uploadIfDue
 } from './usage-store.ts';
@@ -38,7 +42,7 @@ function withFault(day: string) {
   return d;
 }
 
-function server(status = 200) {
+function server(status = 200, headers: Record<string, string> = {}) {
   const bodies: { days: { day: string; revision: number }[] }[] = [];
   const fetchFn = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
     const body = JSON.parse(String(init?.body));
@@ -47,7 +51,7 @@ function server(status = 200) {
       JSON.stringify({
         accepted: body.days.map((d: { day: string; revision: number }) => ({ day: d.day, revision: d.revision }))
       }),
-      { status }
+      { status, headers }
     );
   });
   return { fetchFn: fetchFn as unknown as typeof fetch, bodies, calls: fetchFn };
@@ -101,6 +105,65 @@ describe('usage store', () => {
     expect(api.bodies).toHaveLength(2);
     expect(api.bodies[1]?.days).toHaveLength(1);
     expect(api.bodies[1]?.days[0]?.revision).toBe(2);
+  });
+
+  it('waits for a moment drawn in the session before a returning phone sends its day (0480)', async () => {
+    const now = Date.now();
+    const api = server();
+    await addDelta(ACCOUNT, delta(utcDay(now)));
+    // A first upload goes at once: new phones are spread already
+    expect(await holdUpload(ACCOUNT, now)).toBe(0);
+    await uploadIfDue({ accountId: ACCOUNT, now, fetchFn: api.fetchFn, online: true });
+    await addDelta(ACCOUNT, delta(utcDay(now)));
+    // Not due yet: nothing to hold
+    expect(await holdUpload(ACCOUNT, now + 1000)).toBe(0);
+    const later = now + USAGE_UPLOAD_INTERVAL_MS;
+    const wait = await holdUpload(ACCOUNT, later);
+    expect(wait).toBeGreaterThanOrEqual(USAGE_UPLOAD_SPREAD_MS[0]);
+    expect(wait).toBeLessThanOrEqual(USAGE_UPLOAD_SPREAD_MS[1]);
+    // The same moment holds through the session, and then the day goes
+    expect(await holdUpload(ACCOUNT, later + 1000)).toBe(wait - 1000);
+    expect(await holdUpload(ACCOUNT, later + wait)).toBe(0);
+    expect(await uploadIfDue({ accountId: ACCOUNT, now: later + wait, fetchFn: api.fetchFn, online: true })).toBe(
+      'sent'
+    );
+    expect(api.bodies).toHaveLength(2);
+  });
+
+  it('draws a new moment in a later session rather than send as the app opens (0480)', async () => {
+    const now = Date.now();
+    const api = server();
+    await addDelta(ACCOUNT, delta(utcDay(now)));
+    await uploadIfDue({ accountId: ACCOUNT, now, fetchFn: api.fetchFn, online: true });
+    await addDelta(ACCOUNT, delta(utcDay(now)));
+    const later = now + USAGE_UPLOAD_INTERVAL_MS;
+    expect(await holdUpload(ACCOUNT, later)).toBeGreaterThan(0);
+    // That session ended before its moment; the next one, hours later, waits again
+    const next = later + 3 * 3_600_000;
+    expect(await holdUpload(ACCOUNT, next)).toBeGreaterThanOrEqual(USAGE_UPLOAD_SPREAD_MS[0]);
+    // Put away (or the service worker): the upload itself never waits
+    expect(await uploadIfDue({ accountId: ACCOUNT, now: next, fetchFn: api.fetchFn, online: true })).toBe('sent');
+  });
+
+  it('draws the waits so phones that failed together come back apart (0480)', () => {
+    expect(backoff(1, 0)).toBe(60_000);
+    expect(backoff(1, 1)).toBe(120_000);
+    expect(backoff(20, 0)).toBe(3 * 3_600_000);
+    expect(backoff(20, 1)).toBe(6 * 3_600_000);
+    expect(spreadDelay(0)).toBe(USAGE_UPLOAD_SPREAD_MS[0]);
+    expect(spreadDelay(1)).toBe(USAGE_UPLOAD_SPREAD_MS[1]);
+  });
+
+  it('comes back when a busy Worker asks, never sooner than its own drawn wait (0480)', async () => {
+    const now = Date.now();
+    await addDelta(ACCOUNT, delta(utcDay(now)));
+    const busy = server(503, { 'Retry-After': '3600' });
+    expect(await uploadIfDue({ accountId: ACCOUNT, now, fetchFn: busy.fetchFn, online: true })).toBe('failed');
+    const state = await getKv<{ nextAttemptAt: number }>(`upload:${ACCOUNT}`);
+    expect(state!.nextAttemptAt).toBe(now + 3_600_000);
+    expect(await uploadIfDue({ accountId: ACCOUNT, now: now + 3_599_000, fetchFn: busy.fetchFn, online: true })).toBe(
+      'not-due'
+    );
   });
 
   it('backs off after a failure and keeps the data', async () => {

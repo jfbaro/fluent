@@ -2,8 +2,9 @@
  * Which catalog cards a learner gets as new cards (docs/decisions/0082-new-cards-at-the-learners-level.md).
  *
  * Each new card first draws a difficulty band from a bell centred on the learner's level (lib/study/level.ts), so most new
- * cards sit at the level and some just above or below it. Basic cards come new only to a learner whose level is basic
- * (decision 0189): Fluent is for advanced speakers, and the Library still holds them.
+ * cards sit at the level and some just above or below it. Basic cards come new only when the learner switched Basic on
+ * in Settings > Topics (decision 0485, which replaces the level rule of 0189): Fluent is for advanced speakers, and the
+ * Library still holds them.
  * Then it takes the next card of that band in the learner's own order: priority 1 before priority 2, shuffled with
  * the account as the seed (decision 0070), and not of the category just shown while another one can come. A band
  * with nothing left gives way to the nearest band that has cards. While the first answers still place the learner,
@@ -12,31 +13,49 @@
  * The draws use seeded numbers keyed by the account and the number of first answers, so a plan made again with the
  * same level gives the same cards, and an answer that moves the level changes the cards still to come.
  */
-import { TOPICS, topicOf, type CardRecord, type Topic } from '@fluent/shared/catalog';
+import {
+  DEFAULT_TOPIC_CHOICES,
+  TOPICS,
+  TOPIC_CHOICES,
+  topicOf,
+  type CardRecord,
+  type Topic,
+  type TopicChoice
+} from '@fluent/shared/catalog';
 import type { CardState } from '../storage/db.ts';
-import { BANDS, LEVEL_RULES, shownBand, type Band, type Level } from './level.ts';
+import { BANDS, LEVEL_RULES, type Band, type Level } from './level.ts';
 import { hash32, seededUnit } from '../seeded.ts';
 
 /** The numbers of decision 0082 for choosing bands */
 export const NEW_CARD_RULES = {
   /** The width of the bell, in rating points */
-  spread: 180
+  spread: 180,
+  /** The least share of new cards that are basic once the learner has Basic on (decision 0485) */
+  basicFloor: 0.1
 } as const;
 
 export type Choosable = Pick<CardRecord, 'i' | 'p' | 'c' | 'd' | 'k'>;
 
 /**
  * The chance of each band for a learner at `rating`: `exp(-0.5 * ((anchor - rating) / spread) ** 2)`, made to add up
- * to 1. Basic is 0 unless the learner's level is basic (decision 0189).
+ * to 1. Basic is 0 unless the learner has Basic on; then it has at least `basicFloor`, so the switch shows for a
+ * learner far above basic (decision 0485).
  */
-export function bandWeights(rating: number): Record<Band, number> {
-  const basicLevel = shownBand(rating) === 1;
+export function bandWeights(rating: number, basicOn: boolean): Record<Band, number> {
   const raw = BANDS.map((b) =>
-    b === 1 && !basicLevel ? 0 : Math.exp(-0.5 * ((LEVEL_RULES.anchors[b] - rating) / NEW_CARD_RULES.spread) ** 2)
+    b === 1 && !basicOn ? 0 : Math.exp(-0.5 * ((LEVEL_RULES.anchors[b] - rating) / NEW_CARD_RULES.spread) ** 2)
   );
   const total = raw.reduce((sum, w) => sum + w, 0);
   const [basic, medium, difficult, veryDifficult] = raw.map((w) => w / total);
-  return { 1: basic!, 2: medium!, 3: difficult!, 4: veryDifficult! };
+  if (!basicOn || basic! >= NEW_CARD_RULES.basicFloor)
+    return { 1: basic!, 2: medium!, 3: difficult!, 4: veryDifficult! };
+  const scale = (1 - NEW_CARD_RULES.basicFloor) / (1 - basic!);
+  return {
+    1: NEW_CARD_RULES.basicFloor,
+    2: medium! * scale,
+    3: difficult! * scale,
+    4: veryDifficult! * scale
+  };
 }
 
 /** The band that `draw`, a number from 0 to 1, falls in */
@@ -51,8 +70,8 @@ export function drawBand(weights: Record<Band, number>, draw: number): Band {
 
 /**
  * Where to look for a card of `band`: the band itself, then the others nearest first (the more likely of two at the
- * same distance first), and last the cards the catalog does not grade (0). A band that cannot be drawn (basic, for a
- * learner above it) is never looked in.
+ * same distance first), and last the cards the catalog does not grade (0). A band that cannot be drawn (basic, with
+ * Basic off) is never looked in.
  */
 export function bandsToTry(band: Band, weights: Record<Band, number>): (Band | 0)[] {
   const others = BANDS.filter((b) => b !== band && weights[b] > 0).sort(
@@ -94,18 +113,35 @@ export function catalogTopics(cards: readonly Choosable[]): Set<Topic> {
 /** The topic every learner keeps: the expressions any executive meets (decision 0451) */
 export const ALWAYS_ON_TOPIC: Topic = 'general';
 
-/** `topics` with `topic` turned on or off, in the catalog's order; General always stays on (decision 0451) */
-export function withTopic(topics: readonly Topic[], topic: Topic, on: boolean): Topic[] {
-  return TOPICS.filter((t) => t === ALWAYS_ON_TOPIC || (t === topic ? on : topics.includes(t)));
+/** The choice that starts off: the cards graded basic, of any topic (decision 0485) */
+export const BASIC_CHOICE: TopicChoice = 'basic';
+
+/** `topics` with `topic` turned on or off, in the order of Settings; General always stays on (decision 0451) */
+export function withTopic(topics: readonly TopicChoice[], topic: TopicChoice, on: boolean): TopicChoice[] {
+  return TOPIC_CHOICES.filter((t) => t === ALWAYS_ON_TOPIC || (t === topic ? on : topics.includes(t)));
 }
 
 /**
- * The known topics a backup or an older version saved, once each and in the catalog's order, with General on;
- * every topic when it saved none
+ * The known choices a backup or an older version saved, once each and in the order of Settings, with General on;
+ * the default choices (every topic, Basic off) when it saved none. A version before Basic saved no `basic`, so it
+ * stays off for them.
  */
-export function keptTopics(saved: unknown): Topic[] {
-  if (!Array.isArray(saved)) return [...TOPICS];
-  return TOPICS.filter((t) => t === ALWAYS_ON_TOPIC || saved.includes(t));
+export function keptTopics(saved: unknown): TopicChoice[] {
+  if (!Array.isArray(saved)) return [...DEFAULT_TOPIC_CHOICES];
+  return TOPIC_CHOICES.filter((t) => t === ALWAYS_ON_TOPIC || saved.includes(t));
+}
+
+/** Whether Basic is on among `topics` */
+export function basicOn(topics: readonly TopicChoice[]): boolean {
+  return topics.includes(BASIC_CHOICE);
+}
+
+/**
+ * Whether `card` is in the learner's `topics`: its own topic is on, and when it is graded basic, Basic is on too
+ * (decision 0485). New cards and Listen use the same rule.
+ */
+export function inTopics(card: Pick<CardRecord, 'k' | 'd'>, topics: readonly TopicChoice[]): boolean {
+  return topics.includes(topicOf(card)) && (card.d !== 1 || basicOn(topics));
 }
 
 /**
@@ -129,8 +165,8 @@ export interface NewCardChoice {
   /** Whose order the cards come in: the account */
   seed: string;
   level: Level;
-  /** The topics the learner chose; at least one */
-  topics: readonly Topic[];
+  /** The topics the learner chose, and Basic when it is on; at least General */
+  topics: readonly TopicChoice[];
   states: ReadonlyMap<string, CardState>;
   count: number;
   /** Cards already in today's plan */
@@ -142,21 +178,21 @@ export interface NewCardChoice {
 /** The next `count` new catalog cards for this learner, never studied or hidden, fewer when the catalog runs out */
 export function chooseNewCards({ cards, seed, level, topics, states, count, skip, extra }: NewCardChoice): string[] {
   const { bands } = ladder(cards, seed);
-  const weights = bandWeights(level.rating);
-  const placementTopics: readonly Topic[] = topics.includes('general') ? ['general'] : topics;
+  const withBasic = basicOn(topics);
+  const weights = bandWeights(level.rating, withBasic);
+  const placementTopics: readonly TopicChoice[] = topics.includes('general') ? ['general'] : topics;
   const chosen: string[] = [];
   const taken = new Set<string>();
   let lastCategory = -1;
-  const pick = (band: Band, allowed: readonly Topic[], finalRound = false) => {
+  const pick = (band: Band, allowed: readonly TopicChoice[]) => {
     const fits = (card: Choosable) => {
       if (taken.has(card.i) || skip?.has(card.i) || !allowed.includes(topicOf(card))) return false;
+      // Basic cards come only with Basic on, also in a requested extra round (decision 0485)
+      if (card.d === 1 && !withBasic) return false;
       const state = states.get(card.i);
       return !state?.memory && !state?.hidden;
     };
-    const order = bandsToTry(band, weights);
-    // The voluntary round can still reach the last basic cards (0148).
-    if (finalRound && weights[1] === 0) order.push(1);
-    for (const b of order) {
+    for (const b of bandsToTry(band, weights)) {
       const card = firstFitting(bands[b]!, fits, lastCategory);
       if (card) return card;
     }
@@ -165,8 +201,7 @@ export function chooseNewCards({ cards, seed, level, topics, states, count, skip
   for (let n = 0; n < count; n++) {
     const band = drawBand(weights, seededUnit(`${seed}:new:${level.cardsRated}:${n}`));
     const placingNow = level.cardsRated + n < LEVEL_RULES.placementCards;
-    const card =
-      (placingNow && pick(band, placementTopics)) || pick(band, topics) || (extra && pick(band, TOPICS, true));
+    const card = (placingNow && pick(band, placementTopics)) || pick(band, topics) || (extra && pick(band, TOPICS));
     if (!card) break;
     chosen.push(card.i);
     taken.add(card.i);

@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '17 6 * * 1'
   workflow_dispatch:
+    inputs:
+      staging_sample:
+        description: Digest supplied by the Mac after checking both accounts
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -62,6 +67,7 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.repository == 'jfbaro/fluent'
     uses: $/.github/workflows/staging-security.yml
     secrets:
+      STAGING_BROWSER_SAMPLE: ${{ secrets.STAGING_BROWSER_SAMPLE }}
       SCAN_HEADER_SECRET: ${{ secrets.SCAN_HEADER_SECRET }}
       STAGING_ADMIN_SESSION: ${{ secrets.STAGING_ADMIN_SESSION }}
       STAGING_LEARNER_SESSION: ${{ secrets.STAGING_LEARNER_SESSION }}

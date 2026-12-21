@@ -3,6 +3,7 @@ name: Staging response policies
 on:
   workflow_call:
     secrets:
+      STAGING_BROWSER_SAMPLE: { required: true }
       SCAN_HEADER_SECRET: { required: true }
       STAGING_ADMIN_SESSION: { required: true }
       STAGING_LEARNER_SESSION: { required: true }
@@ -37,9 +38,11 @@ jobs:
       - name: Require both staging sessions and one generation
         id: capture
         env:
-          SCAN_HEADER_SECRET: ${{ secrets.SCAN_HEADER_SECRET }}
-          STAGING_LEARNER_SESSION: ${{ secrets.STAGING_LEARNER_SESSION }}
-          STAGING_ADMIN_SESSION: ${{ secrets.STAGING_ADMIN_SESSION }}
+          STAGING_SAMPLE_ID: ${{ github.event.inputs.staging_sample }}
+          STAGING_BROWSER_SAMPLE: ${{ github.event.inputs.staging_sample && secrets.STAGING_BROWSER_SAMPLE || '' }}
+          SCAN_HEADER_SECRET: ${{ !github.event.inputs.staging_sample && secrets.SCAN_HEADER_SECRET || '' }}
+          STAGING_LEARNER_SESSION: ${{ !github.event.inputs.staging_sample && secrets.STAGING_LEARNER_SESSION || '' }}
+          STAGING_ADMIN_SESSION: ${{ !github.event.inputs.staging_sample && secrets.STAGING_ADMIN_SESSION || '' }}
         run: node tools/quality/staging/capture.mjs
       - name: Check both roles with ZAP offline
         id: zap
@@ -54,8 +57,9 @@ jobs:
           echo "$SHA256  zap.tgz" | sha256sum -c -
           tar -xzf zap.tgz
           cd "$GITHUB_WORKSPACE"
+          # Scan the five responses in order, then the control, on one passive thread (R489).
           sh tools/quality/staging/offline.sh "$dir/ZAP_$VERSION/zap.sh" -cmd -silent \
-            -dir "$dir/state" -autorun "$dir/zap.yaml" > "$dir/zap.log" 2>&1
+            -config pscans.threads=1 -dir "$dir/state" -autorun "$dir/zap.yaml" > "$dir/zap.log" 2>&1
           node tools/quality/staging/report.mjs ZAP
       - name: Check both cache policies with Nuclei offline
         id: nuclei
@@ -74,7 +78,8 @@ jobs:
             -duc -ni -file -pt file -t "$PWD/tools/quality/staging/rules" -target "$dir/policies" \
             -jsonl -omit-raw -omit-template > "$dir/nuclei.jsonl" 2> "$dir/nuclei.log"
           node tools/quality/staging/report.mjs Nuclei
-      - uses: actions/upload-artifact@v7
+      - name: Upload staging security reports
+        uses: actions/upload-artifact@v7
         id: reports
         if: ${{ !cancelled() && steps.capture.outcome == 'success' }}
         with:

@@ -6,9 +6,13 @@ import type { ListenLocale, LocaleCode } from './release.ts';
 
 export interface CatalogShard {
   schema: 1;
+  /** Digest of the ordered IDs, shared with each translation. */
+  order: string;
   categories: string[];
   /** Sorted in editorial priority order; new cards are introduced in this order */
   cards: CardRecord[];
+  /** Positions in cards, in Library order. The original editorial order stays intact. */
+  library: number[];
 }
 
 export interface CardRecord {
@@ -20,6 +24,10 @@ export interface CardRecord {
   m: string;
   /** English example */
   x: string;
+  /** Start and exclusive end of the emphasized text in x, in UTF-16 code units. */
+  h?: [number, number];
+  /** The term or meaning needs more than lowercasing for search. */
+  fold?: 1;
   /** Category index */
   c: number;
   /** Editorial priority, 1 is highest */
@@ -47,16 +55,27 @@ export interface CardRecord {
 export const TOPICS = ['general', 'operations', 'legal'] as const;
 export type Topic = (typeof TOPICS)[number];
 
+/**
+ * What a learner can switch on in Settings > Topics: the catalog's topics, and Basic, the cards graded basic of any
+ * topic (decision 0485). Basic is the only choice that starts off.
+ */
+export const TOPIC_CHOICES = [...TOPICS, 'basic'] as const;
+export type TopicChoice = (typeof TOPIC_CHOICES)[number];
+
+/** The choices a new learner starts with: every topic, and not Basic */
+export const DEFAULT_TOPIC_CHOICES: readonly TopicChoice[] = TOPIC_CHOICES.filter((t) => t !== 'basic');
+
 /** A card's topic */
 export function topicOf(card: Pick<CardRecord, 'k'>): Topic {
   return TOPICS[card.k ?? 0];
 }
 
 export interface LocaleShard {
-  schema: 1;
+  schema: 2;
   locale: LocaleCode;
-  /** id -> [meaning, example] */
-  entries: Record<string, [string, string]>;
+  order: string;
+  /** [meaning, example] at each position in the same release's editorial order. */
+  entries: [string, string][];
 }
 
 export type ClipSlot = 'term' | 'meaning' | 'example';

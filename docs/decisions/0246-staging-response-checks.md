@@ -1,6 +1,6 @@
 # 0246 Check authenticated staging responses in Full
 
-**Current scope.** [0432](0432-weekly-security.md) requires evidence in both Full and Weekly security.
+**Current scope.** [0432](0432-weekly-security.md) requires evidence in both Full and Weekly security. [0488](0488-staging-browser-checks.md) adds local capture for commands on the Mac.
 
 Accepted on 18 December 2026. Extends 0198, 0205 and 0207.
 
@@ -19,4 +19,4 @@ A High finding, a failed check or incomplete evidence stops Full.
 
 Record the observed generation. It can predate the candidate. These
 passive checks complement the candidate tests in 0245 and cannot assess
-other endpoints or actions. The owner must rotate the test sessions.
+other endpoints or actions. [0489](0489-weekly-staging-sessions.md) covers setup and recovery of the dedicated sessions.

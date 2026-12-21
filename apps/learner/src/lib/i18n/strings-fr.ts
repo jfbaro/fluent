@@ -121,7 +121,17 @@ const dictionary: Dictionary = {
   separateListen: 'Les enregistrements d’Écouter se téléchargent séparément.',
   restoreUnreadable: 'Impossible de lire ce fichier. Vos données sont intactes.',
   chooseAnotherFile: 'Choisir un autre fichier',
-  reportPublic: 'Ouvre GitHub. Les signalements sont publics.',
+  reportPrivate: 'Message privé à Fluent',
+  whatHappened: 'Que s’est-il passé ?',
+  reportNote:
+    'Seuls les administrateurs de Fluent voient votre message et l’adresse e-mail de votre compte. Évitez les mots de passe et les informations personnelles.',
+  sendReport: 'Envoyer le signalement',
+  reportSent: 'Merci de nous avoir prévenus.',
+  discardReport: 'Supprimer ce signalement ?',
+  reportOffline: 'Vous pouvez continuer à écrire. Connectez-vous pour envoyer le message.',
+  reportFailed: 'Impossible de confirmer l’envoi. Réessayez.',
+  reportTooLong: 'Limitez le signalement à {n} caractères.',
+  reportLimit: 'Vous avez envoyé cinq signalements en 24 heures. Réessayez plus tard.',
   pixCopyFailed: 'Impossible de copier la clé. Maintenez le doigt dessus pour la sélectionner.',
   signInPrivacy:
     'Votre adresse e-mail identifie votre compte. Par défaut, Fluent y enregistre vos progrès quand vous êtes en ligne.',
@@ -384,6 +394,9 @@ const dictionary: Dictionary = {
   topicGeneral: 'Communication professionnelle',
   topicOperations: 'Chaîne logistique et opérations',
   topicLegal: 'Contrats et questions juridiques',
+  topicBasic: 'Expressions de base',
+  topicBasicNote:
+    'Désactivé au départ\u00a0: expressions du quotidien que la plupart des professionnels connaissent déjà.',
   extraStudy: 'Même à zéro, vous pouvez choisir « {action} » s’il reste des cartes à découvrir.',
   topicsNote:
     'Ces thèmes déterminent les nouvelles cartes du jour. Dans Écouter, ils viennent après les expressions manquées. Vos révisions ne changent pas. Les séries supplémentaires peuvent inclure d’autres thèmes au besoin.',
@@ -507,7 +520,7 @@ const dictionary: Dictionary = {
   mobileDataBody: 'Poursuivre le téléchargement sans Wi-Fi.',
   shareUsage: 'Partager les statistiques d’utilisation',
   shareUsageBody:
-    'Fluent envoie des statistiques, des temps de réponse et des erreurs environ une fois par jour. Jamais vos cartes, notes ou réponses. Si vous touchez Signaler un problème, l’administrateur voit votre compte et les données de votre appareil. Sans partage, seul ce geste est compté, de façon anonyme.',
+    'Fluent envoie des statistiques, des temps de réponse et des erreurs environ une fois par jour et à l’ouverture de Signaler un problème. L’envoi inclut le compte et l’appareil, jamais les cartes, notes ou réponses. Si vous désactivez le partage, seul l’appui est compté de façon anonyme.',
   checkForUpdates: 'Rechercher des mises à jour',
   upToDate: 'Fluent est à jour.',
   updateOffline: 'Hors ligne. Reconnectez-vous pour chercher des mises à jour.',
@@ -659,6 +672,8 @@ const dictionary: Dictionary = {
   audioInvalid: 'Impossible de vérifier l’audio. Réessayez le téléchargement.',
   audioStorage: 'Libérez de l’espace pour télécharger les enregistrements.',
   audioInterrupted: 'La lecture a été interrompue.',
+  offlineRecording: 'Reconnectez-vous pour écouter cet enregistrement.',
+  installVoice: 'Installez une voix en anglais américain sur ce téléphone.',
   audioNeedsTap: 'Touchez Lire pour continuer.',
   listFailed: 'Impossible de préparer l’audio. Réessayez.'
 };

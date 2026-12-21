@@ -1,5 +1,7 @@
 # 0432 Review security every week
 
+**Current scope.** [0488](0488-staging-browser-checks.md) adds a protected browser sample for Mac dispatches. The Monday schedule uses [dedicated sessions](0489-weekly-staging-sessions.md) that renew with use.
+
 Accepted on 20 December 2026. Amends 0025, 0205, 0246 and 0247.
 
 Require the two authenticated samples for a weekly pass. Missing access,

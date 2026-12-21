@@ -13,6 +13,7 @@ const entry = `
 import worker, { LearnerStore } from './worker/src/index.ts';
 import { adminCounts } from './worker/src/usage/admin-analytics.ts';
 import { listPeople } from './worker/src/admin-lists.ts';
+import { keepReport } from './worker/src/usage/fault-reports.ts';
 import { notify } from './worker/src/operations/alerts.ts';
 import { vapidKeys } from './worker/src/reminders/push-target.ts';
 import { sendPush } from './worker/src/reminders/web-push.ts';
@@ -26,7 +27,10 @@ export default {
     }
     if (pathname === '/telegram') await notify(env, { kind: 'server', count: 1, at: 0, active: true });
     else if (pathname === '/analytics') await adminCounts(env, 'overview');
-    else if (pathname === '/people') return Response.json(await listPeople(env, new URL(request.url).searchParams));
+    else if (pathname === '/fault-reports') {
+      const { reports } = await request.json();
+      await env.DB.batch(reports.map(([user, report]) => keepReport(env.DB, user, report, {}, Date.now())));
+    } else if (pathname === '/people') return Response.json(await listPeople(env, new URL(request.url).searchParams));
     else return worker.fetch(request, env, ctx);
     return new Response();
   }
@@ -151,4 +155,30 @@ it('Admin › People finds part of a long address on D1, whose LIKE patterns sto
   expect(await find(email.toUpperCase())).toEqual(['long']);
   expect(await find('%_%_@')).toEqual(['long']);
   expect(await find('%x')).toEqual([]);
+});
+
+it('keeps at most 20 reports of one fault a day on D1, and marks one sent again with Report an issue (0481)', async () => {
+  const people = Array.from({ length: 22 }, (_, i) => 'fault-' + i);
+  for (const id of people)
+    await db
+      .prepare(`INSERT INTO users(id,email,role,status,created_at,updated_at) VALUES(?,?,'learner','active',1,1)`)
+      .bind(id, id + '@example.com')
+      .run();
+  const report = { kind: 'script', name: 'TypeError', where: 'a.js:1:2', generation: 1, at: Date.now() };
+  const reports = { message: '', frames: [], trail: [] };
+  const send = (list) =>
+    call('/fault-reports', { reports: list.map(([id, more]) => [id, { ...report, ...reports, ...more }]) });
+  await send(people.slice(0, 21).map((id) => [id, {}]));
+  await send([
+    ['fault-21', { reported: true }],
+    ['fault-0', { reported: true }]
+  ]);
+  const { results } = await db.prepare('SELECT user_id,reported FROM fault_reports').all();
+  expect(results).toHaveLength(21);
+  expect(
+    results
+      .filter((r) => r.reported)
+      .map((r) => r.user_id)
+      .sort()
+  ).toEqual(['fault-0', 'fault-21']);
 });

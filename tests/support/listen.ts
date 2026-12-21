@@ -5,7 +5,6 @@
  */
 import { expect, type Page } from '@playwright/test';
 import { wholeWords } from '../../packages/shared/src/fit-text.ts';
-import { typeset } from '../../packages/shared/src/typeset.ts';
 
 /** Stay on the player. The other button, Pause and go back, leaves it (0187). */
 export async function pauseOnPlayer(page: Page) {
@@ -33,12 +32,12 @@ export async function cardTerms(page: Page, ids: readonly string[]): Promise<str
     const terms = new Map((catalog.cards as { i: string; t: string }[]).map((c) => [c.i, c.t]));
     return ids.map((id) => terms.get(id)!);
   }, ids);
-  return raw.map((term) => wholeWords(typeset(term)));
+  return raw.map((term) => wholeWords(term));
 }
 
 /**
  * Saves one missed rating (Missed it, grade 1) for each card, `daysAgo` days back (one per card, oldest first
- * so the first card is the least recent miss). Reload the page afterwards.
+ * so the first card is the least recent miss), and turns Basic on. Reload the page afterwards.
  */
 export async function saveMisses(page: Page, ids: readonly string[], daysAgo = 1): Promise<void> {
   await page.evaluate(
@@ -75,6 +74,17 @@ export async function saveMisses(page: Page, ids: readonly string[], daysAgo = 1
             durationMs: 4000
           });
         });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+      // The test recordings are mostly of basic cards, which Listen leaves out unless Basic is on (0485)
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction('meta', 'readwrite');
+        const get = tx.objectStore('meta').get('settings');
+        get.onsuccess = () => {
+          const saved = get.result ?? {};
+          tx.objectStore('meta').put({ ...saved, topics: ['general', 'operations', 'legal', 'basic'] }, 'settings');
+        };
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error);
       });
@@ -215,8 +225,17 @@ export async function failingRecordings(page: Page): Promise<(n: number, how?: R
     );
 }
 
+/** While the selected file loads, currentSrc can still name the previous one. */
+export function playingSelection(): string {
+  const audio = (window as unknown as { fluentAudio?: HTMLMediaElement }).fluentAudio;
+  return audio && audio.currentSrc === audio.src && !audio.paused && !audio.error && audio.currentTime > 0
+    ? audio.currentSrc
+    : '';
+}
+
 /** WebKit can ask for the first byte past a WAV. Only account for that probe if the same file plays (0258). */
 export function watchWavEnd(page: Page, browser: string) {
+  let accounted = false;
   const lengths = new Map<string, number>();
   const probes = new Set<string>();
   if (browser === 'webkit') {
@@ -233,13 +252,13 @@ export function watchWavEnd(page: Page, browser: string) {
     });
   }
   return async (errors: string[]) => {
-    if (!errors.length || !probes.size) return;
-    const playing = await page.evaluate(() => {
-      const audio = (window as unknown as { fluentAudio?: HTMLMediaElement }).fluentAudio;
-      return audio && !audio.paused && !audio.error && audio.currentTime > 0 ? audio.currentSrc : '';
-    });
+    if (accounted || !errors.length || !probes.size) return;
+    const playing = await page.evaluate(playingSelection);
     if (!probes.has(playing)) return;
     const index = errors.indexOf(`Failed to load resource (${playing})`);
-    if (index !== -1) errors.splice(index, 1);
+    if (index !== -1) {
+      errors.splice(index, 1);
+      accounted = true;
+    }
   };
 }
