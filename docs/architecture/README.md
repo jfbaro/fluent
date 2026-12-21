@@ -241,8 +241,10 @@ flowchart LR
 
 ```text
 Settings › Report an issue ──localStorage──> POST /api/v1/issue-attempts ──> D1 issue_attempts ──> Admin › Health (0150)
+first of each fault a day ──fault-reports.ts, localStorage──> POST /api/v1/fault-reports ──> D1 fault_reports, 7 days
+                           (stack places, cleaned message, last 20 counters) ──> Admin › Health › Examples (0481)
 
-screens, study, audio, swipe, error categories ──count()──> usage.ts (no messages or stacks)
+screens, study, audio, swipe, error categories ──count()──> usage.ts (no messages or stacks in the day)
 crashes, failed launches, saves, audio, worker ──fault()──┘ (kind, one-word name, place in Fluent's own code, release)
                                              │ every 2 s, or localStorage when the page hides
                                              ▼

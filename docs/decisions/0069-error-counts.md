@@ -1,6 +1,8 @@
 # 0069 Count errors without sharing exception text
 
-**Accepted 13 December 2026.** Amends the error list in [0011](0011-usage-statistics.md).
+**Accepted 13 December 2026.** Amends the error list in [0011](0011-usage-statistics.md). Amended by
+[0116](0116-faults-reach-admin-health.md) and [0481](0481-fault-reports.md): a fault report now carries the message,
+cleaned on the phone, and the places in Fluent's own scripts.
 
 An exception can contain a private note, a URL or a sign-in detail. Count script errors and
 unhandled promise rejections. Never collect their text, stack or file path. Omit old error

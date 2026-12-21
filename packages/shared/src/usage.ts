@@ -204,7 +204,8 @@ export type CountedChoice = (typeof COUNTED_CHOICES)[number];
 /** Listen's counters, the only ones kept while Listen is open; no list, expression, position or size (decision 0064) */
 export type ListenCounter = 'opened' | 'locked' | 'started' | 'resumed' | 'finished' | 'playMs';
 
-const COUNTER_RE = /^(screen\.[a-z-]{1,24}|[a-z]{2,12}\.[a-zA-Z0-9.]{1,32})$/;
+/** A counter's name: a screen, or an area and an event (docs/decisions/0011-usage-statistics.md) */
+export const COUNTER_RE = /^(screen\.[a-z-]{1,24}|[a-z]{2,12}\.[a-zA-Z0-9.]{1,32})$/;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const RELEASE_RE = /^\d{1,9}·[a-f0-9]{1,16}$/;
 /** Swipe layout between decisions 0030 and 0130: the ratings of the left and right swipes (up and down never moved) */
@@ -244,8 +245,24 @@ export const MAX_FAULTS = 20;
 
 /** An error's name: one word of letters, as every built-in error and every one of Fluent's own is named */
 export const FAULT_NAME_RE = /^[A-Z][A-Za-z]{0,39}$/;
+/** A frame's address and position, as Chrome ("at f (url:1:2)") and Safari ("f@url:1:2") both write them */
+export const FRAME_RE = /(https?:\/\/[^\s()@]+?):(\d{1,7}):(\d{1,7})(?=\)|\s|$)/g;
+
+/** The file name of one of Fluent's own scripts (the app's /assets/ files or /sw.js on `origin`), or '' */
+export function ownScript(url: string, origin: string): string {
+  if (!url.startsWith(`${origin}/`)) return '';
+  const path = url.slice(origin.length).split(/[?#]/)[0]!;
+  if (path === '/sw.js') return 'sw.js';
+  return /^\/assets\/([\w.-]{1,80}\.js)$/.exec(path)?.[1] ?? '';
+}
+
+/** Actions a fault report keeps, the latest last (decision 0481, fault-reports.ts) */
+export const FAULT_REPORT_TRAIL = 20;
+/** Where a phone keeps its fault reports until they are sent, in localStorage (decision 0481) */
+export const FAULT_REPORTS_KEY = 'fluent.faultReports';
+
 /** A place in one of Fluent's own scripts, file:line:column, or a word: a screen or a kind of file */
-const FAULT_WHERE_RE = /^([\w.-]{1,80}\.js:\d{1,7}:\d{1,7}|[a-z][a-z-]{0,23})$/;
+export const FAULT_WHERE_RE = /^([\w.-]{1,80}\.js:\d{1,7}:\d{1,7}|[a-z][a-z-]{0,23})$/;
 
 /** Part of the learner's local day, for when sessions start */
 export function daypart(hour: number): 'morning' | 'afternoon' | 'evening' | 'night' {

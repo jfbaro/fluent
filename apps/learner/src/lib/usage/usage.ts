@@ -20,6 +20,8 @@ import {
   addFault,
   addTiming,
   COUNTED_CHOICES,
+  FAULT_REPORT_TRAIL,
+  FAULT_REPORTS_KEY,
   daypart,
   emptyDay,
   mergeDay,
@@ -141,6 +143,8 @@ class UsageCollector {
   private faultTimer: ReturnType<typeof setTimeout> | null = null;
   /** The day's upload, waiting for the moment drawn in this session (decision 0480) */
   private spreadTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The last counters added and when, for a fault's report (decision 0481) */
+  private trail: [number, string][] = [];
 
   constructor() {
     settings.onChange((key) => this.choiceChanged(key));
@@ -216,11 +220,41 @@ class UsageCollector {
       if (!this.kept.has(key)) {
         this.kept.add(key);
         this.stash();
+        if (this.sharing) this.report(fault, err);
       }
       this.faultToSend();
     } catch {
       /* recording a fault must never become one */
     }
+  }
+
+  /**
+   * Keeps the report of a fault met for the first time on this page (decision 0481): its stack's places, its cleaned
+   * message and the last actions. The module that builds and sends reports loads only when a fault happens.
+   */
+  private report(fault: Omit<UsageFault, 'count'>, err: unknown): void {
+    const accountId = this.accountId!;
+    const at = Date.now();
+    const trail = this.trail.map(([t, name]): [number, string] => [Math.round((at - t) / 1000), name]);
+    void import('./fault-reports.ts')
+      .then((m) => m.keepReport(accountId, fault, err, trail, at))
+      .catch(() => undefined);
+  }
+
+  /** Sends the waiting fault reports, or drops them once sharing or fault details are off (decision 0481) */
+  private sendReports(): void {
+    const accountId = this.accountId;
+    if (!accountId || !readLocal(FAULT_REPORTS_KEY)) return;
+    const allowed = this.sharing && settings.prefs.shareUsage && this.diagnostics;
+    const context = {
+      release: releaseName('·') ?? undefined,
+      platform: platform(),
+      standalone: standalone(),
+      interfaceLanguage: settings.prefs.interface
+    };
+    void import('./fault-reports.ts')
+      .then((m) => (allowed ? void m.sendReports(accountId, context) : m.dropReports()))
+      .catch(() => undefined);
   }
 
   /** The release this page runs: the one loaded, else the one its page names */
@@ -306,6 +340,7 @@ class UsageCollector {
     this.sharing = on;
     if (!on) {
       this.retryAttempts();
+      this.sendReports();
       await keepLocal(id).catch(() => undefined);
     }
     await setActiveAccount(on ? id : null).catch(() => undefined);
@@ -328,8 +363,12 @@ class UsageCollector {
       await this.recover();
       await this.flush();
       await attachFaults(id, account).catch(() => undefined);
+      // The day's fault reports go again with the report, so the server keeps them whatever else it holds (0481)
+      if (readLocal(FAULT_REPORTS_KEY))
+        await import('./fault-reports.ts').then((m) => m.markReported(account)).catch(() => undefined);
     }
     this.retryAttempts();
+    this.sendReports();
   }
 
   private retryAttempts(): void {
@@ -362,8 +401,10 @@ class UsageCollector {
   }
 
   count(name: string, n = 1): void {
-    if (this.recording) addCount(this.today(), name, n);
-    else if (!this.accountId && name.startsWith('install.')) this.keepBeforeAccount(name, n);
+    if (this.recording) {
+      addCount(this.today(), name, n);
+      if (this.trail.push([Date.now(), name]) > FAULT_REPORT_TRAIL) this.trail.shift();
+    } else if (!this.accountId && name.startsWith('install.')) this.keepBeforeAccount(name, n);
   }
 
   /**
@@ -663,6 +704,7 @@ class UsageCollector {
    */
   upload(force = false, spread = true): Promise<UploadOutcome> {
     this.retryAttempts();
+    this.sendReports();
     if (!this.accountId || !this.sharing) return Promise.resolve('disabled');
     if (this.uploading) return this.uploading;
     const accountId = this.accountId;

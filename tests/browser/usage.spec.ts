@@ -502,6 +502,60 @@ test.describe('faults (decision 0116)', () => {
     await untilFound(page, (faults) => faults.some((f) => f.kind === 'offline' && f.where === 'page'));
   });
 
+  test('the first of a fault reaches Health › Examples with its stack and last actions, without the learner’s words (0481)', async ({
+    learner: { page, email },
+    admin
+  }) => {
+    const file = `index-${Date.now().toString(36)}r.js`;
+    await page.evaluate((file) => {
+      const url = `${location.origin}/assets/${file}`;
+      const err = new TypeError('Cannot read "my private note" from jean@example.com');
+      err.stack = `TypeError: x\n    at rate (${url}:1:2345)\n    at https://elsewhere.example/a.js:9:9\n    at ${url}:1:99`;
+      dispatchEvent(
+        new ErrorEvent('error', { error: err, message: err.message, filename: url, lineno: 1, colno: 2345 })
+      );
+    }, file);
+    // Cleaned on the phone before it is kept
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('fluent.faultReports') ?? '')).toContain(file);
+    const kept = await page.evaluate(() => localStorage.getItem('fluent.faultReports') ?? '');
+    expect(kept).not.toContain('private note');
+    expect(kept).not.toContain('jean@example.com');
+
+    const query = `/api/v1/admin/fault-reports?kind=script&name=TypeError&where=${encodeURIComponent(`${file}:1:2345`)}`;
+    await expect
+      .poll(
+        async () => {
+          await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+          return (await admin.call('GET', query)).json().examples?.length;
+        },
+        { timeout: 30_000, intervals: [1000] }
+      )
+      .toBe(1);
+    const [example] = (await admin.call('GET', query)).json().examples;
+    expect(example).toMatchObject({
+      email,
+      message: 'Cannot read <text> from <email>',
+      frames: [`${file}:1:2345`, `${file}:1:99`],
+      reported: false
+    });
+    expect(example.trail.length).toBeGreaterThan(0);
+    expect(example.context.browser).toMatch(/^[a-z][a-z-]+( \d+)?$/);
+
+    await admin.page.goto('/admin/#health');
+    await admin.page.reload();
+    const row = admin.page.getByRole('row').filter({ hasText: `${file}:1:2345` });
+    await row.getByRole('button', { name: 'Examples' }).click();
+    await expect(admin.page.getByText('Cannot read <text> from <email>')).toBeVisible();
+    await admin.page.getByText('Stack (2)').click();
+    await expect(admin.page.getByText(`${file}:1:99`)).toBeVisible();
+
+    // Clean up now runs the cleanup at once, whatever the hour
+    await admin.page.getByRole('button', { name: 'Clean up now' }).click();
+    await expect(
+      admin.page.getByText(/^(Cleanup finished\.|Part of it is clean\.|The daily cleanup is running\.)/)
+    ).toBeVisible();
+  });
+
   test(
     'with fault details switched off the server keeps none, and phones stop recording them (R298)',
     { tag: '@regression' },
