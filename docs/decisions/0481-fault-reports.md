@@ -48,6 +48,7 @@ change (private source maps).
 fault; launch scripts grow by about 0.2 KB (the last actions and the calls) and stay within their budget. All learner
 scripts go from 211.75 to 213.25 KB (about 1.5 KB used). The service worker grows by a few bytes and its budget goes
 from 12.1 to 12.15 KB. Admin labels come in four languages; admin scripts stay within their 77 KB (about 71.9 KB used).
+Health's examples sit beside the private messages of 0462, so admin styles go from 8.75 to 8.8 KB.
 
 **Consequences.** The privacy page says what a report holds, in its four languages. The learner's own Settings copy
 already says errors are sent. `docs/operations/health.md` says how to read a report.
