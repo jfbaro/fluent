@@ -22,23 +22,34 @@
     onclose,
     label,
     close = false,
+    textOnly = false,
     children
-  }: { open: boolean; onclose: () => void; label: string; close?: boolean; children: Snippet } = $props();
+  }: {
+    open: boolean;
+    onclose: () => void;
+    label: string;
+    close?: boolean;
+    textOnly?: boolean;
+    children: Snippet;
+  } = $props();
   let dialog: HTMLDialogElement | undefined = $state();
   let panel: HTMLDivElement | undefined = $state();
+  let content: HTMLDivElement | undefined = $state();
   let shown = $state(false);
   let closing: ReturnType<typeof setTimeout> | undefined;
 
   $effect(() => {
-    if (!dialog) return;
+    if (!dialog || !content) return;
     if (open) {
       // Reopened while still closing: keep this dialog open instead of letting the old timer close it
       clearTimeout(closing);
       closing = undefined;
       if (!dialog.open) {
         dialog.showModal();
-        // Start focus on the sheet itself, so no control shows a focus ring until the keyboard moves to it
-        panel?.focus({ preventScroll: true });
+        // Start at the title each time. Listen then brings the playing expression into view.
+        content.scrollTop = 0;
+        // Text alone needs a place for Page Down. Otherwise Tab leads to the first control.
+        (textOnly ? content : panel)?.focus({ preventScroll: true });
       }
       requestAnimationFrame(() => (shown = true));
     } else if (dialog.open && closing === undefined) {
@@ -125,7 +136,18 @@
     {#if close}<button class="close" type="button" aria-label={t('close')} onclick={onclose}>
         <Icon name="close" size={18} stroke={2.4} />
       </button>{/if}
-    <div class="content" class:closable={close}>{@render children()}</div>
+    <!-- With only text inside, the scroll area itself takes the keyboard (0256, R447). -->
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+    <div
+      bind:this={content}
+      class="content"
+      class:closable={close}
+      role={textOnly ? 'region' : undefined}
+      aria-label={textOnly ? label : undefined}
+      tabindex={textOnly ? 0 : undefined}
+    >
+      {@render children()}
+    </div>
   </div>
 </dialog>
 
@@ -185,6 +207,7 @@
   }
   .content {
     min-height: 0;
+    outline-offset: -4px;
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 5px var(--pad) calc(22px + env(safe-area-inset-bottom));

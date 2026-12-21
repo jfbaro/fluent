@@ -108,6 +108,9 @@ An existing member signs in without taking one. The invitation includes no learn
    English, and back; every card starts in English, and nothing on the card moves
    ([0118](../decisions/0118-translation-assistance-in-english.md)). It does not repeat the expression as a heading, so the meaning and example
    have the room; a screen reader still hears the expression first.
+   When the catalog has a usage note, Usage opens it below the example in a sheet
+   ([0458](../decisions/0458-usage-on-the-answer.md)). Closing it keeps the same answer
+   and translation. It works offline and never shows a personal expression’s private note.
 3. **Rate, from either face.** Both faces end with the actions where their swipes go: the action of up as a line of text above,
    the actions of left and right as two buttons side by side, and the action of down as a line of text below, as the swipe layout places them (by default Missed it, Knew it, Mastered and Hide card), each with its arrow while the swipe works. When the face scrolls, up and down keep their buttons without arrows
    and the gesture demonstration shows only the sideways swipes ([0176](../decisions/0176-available-swipe-hints.md)). A button, a swipe or a key rates the card in one
@@ -210,7 +213,8 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
   Each row shows the whole expression and the whole meaning
   ([0103](../decisions/0103-library-rows-show-whole-names-and-meanings.md)). Search ranks exact terms, then prefixes, then terms containing the query, then meanings.
 - An expression's page shows its meaning, example, translation (when there is a Translate language), category and
-  review state, and can hide or restore it. Hiding or restoring another expression keeps Study on the same
+  review state, and can hide or restore it. A catalog card also shows its English usage note when present.
+  Hiding or restoring another expression keeps Study on the same
   card and face. The plan and answer totals update at once. Undo skips a hide already reversed and an
   expression the learner deleted. Signing out clears Undo.
 - **Add an expression**: the English term is required; meaning and a private note are optional. Similar catalog

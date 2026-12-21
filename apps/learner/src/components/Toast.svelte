@@ -104,7 +104,7 @@
   /* Leave the first line and its Play button clear, even at triple text (0321, 0457). */
   .fitted {
     font-size: clamp(var(--fs-action-min), calc(var(--fs-subhead) * var(--fit, 1)), var(--tap));
-    line-height: 1.2;
+    line-height: 1.1;
   }
   .fitted:not([data-overfull]) {
     flex-wrap: nowrap;

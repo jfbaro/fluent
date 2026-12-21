@@ -404,3 +404,6 @@ commit, and put `(Rn)` at the end of the test name. `npm run test:regressions` r
 | R443 | At triple text the second line of the daily count ran behind Undo. Keep both lines above the notice. | this PR | `tests/browser/layout.spec.ts` › the daily count stays clear of Undo at triple text (R443) |
 | R444 | In Library, a screen reader could read the English usage note in the interface language. | this PR | `tests/browser/library.spec.ts` › the English usage note keeps its language on a Portuguese phone (R444) |
 | R445 | On a short phone Undo covered the total at the end of a round. Leave the same room above it as on the card. | this PR | `tests/browser/layout.spec.ts` › the round total is readable while Undo is available (R445) |
+| R446 | A sheet reopened at its last line, hiding the title and the start of the text. | this PR | `tests/browser/layout.spec.ts` › reopening today’s plan starts at the title after reading the last line (R446) |
+| R447 | With a keyboard the learner could close the new Usage sheet but could not scroll its text. | this PR | `tests/browser/accessibility.spec.ts` › a keyboard can read the full usage note at triple text (R447) |
+| R448 | Making room for Undo pushed Learn 10 more below the edge of a short phone. | this PR | `tests/browser/layout.spec.ts` › the first action at the end of a short round fits below the totals (R448) |

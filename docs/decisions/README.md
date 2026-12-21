@@ -349,3 +349,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0455](0455-smaller-launch.md) | Load screens when the learner opens them | Accepted |
 | [0456](0456-staging-beacon.md) | Keep the analytics script out of staging | Accepted |
 | [0457](0457-local-pronunciation.md) | Keep unrecorded words on the phone | Accepted |
+| [0458](0458-usage-on-the-answer.md) | Read a usage note on the answer | Accepted |
