@@ -22,7 +22,7 @@ the same with a dozen learners or a million. Learners who switched usage sharing
 already groups reports by fault.
 
 **Budgets.** The panel and its labels in four languages stay within the 77 KB of admin scripts (about 72.5 KB used)
-and take admin styles from 8.75 to 8.8 KB gzipped. The list of reports is one component that Health and People share.
+and take admin styles from 8.8 to 8.85 KB gzipped. The list of reports is one component that Health and People share.
 
 **Consequences.** People's lead says what an admin sees there. The daily rating counts in a usage day are not shown,
 only sessions, time and screens.
