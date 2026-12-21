@@ -131,14 +131,14 @@ export function translation(entries: LocaleShard['entries'] | undefined, id: str
   return index === undefined ? null : (entries?.[index] ?? null);
 }
 
-/** Warm the search keys during idle time so the first keystroke can reuse them. */
-export function prepareSearch(): void {
-  catalog.cards.forEach(keysOf);
-}
-
 /** The catalog's Library order arrives with the text. Only personal expressions need sorting on the phone. */
 export function alphabeticalCatalog(): readonly Card[] {
-  alphabetical ??= catalog.library.map((position) => catalog.cards[position]!);
+  // Warm search keys as we walk the list, including when Library opens before idle time.
+  alphabetical ??= catalog.library.map((position) => {
+    const item = catalog.cards[position]!;
+    keysOf(item);
+    return item;
+  });
   return alphabetical;
 }
 
