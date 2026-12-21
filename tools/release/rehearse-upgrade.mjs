@@ -50,11 +50,13 @@ const env = {
   REHEARSAL_ROLLBACK: rollback ? '1' : '',
   REHEARSAL_SETUP_CAN_STALL: SETUP_CAN_STALL.has(generation) ? '1' : ''
 };
-// Keep both halves' diagnostics in the checkout. The upload step cannot see a host-only temporary path.
+// Keep both halves' diagnostics in the checkout. The upload step cannot see a host-only temporary path. The base never
+// removes a browser it does not know, such as this commit's own (R497).
+const baseEnv = { ...env, WRANGLER_LOG: join(ROOT, 'build/rehearsal-base.log'), PLAYWRIGHT_SKIP_BROWSER_GC: '1' };
 const run = (cwd, cmd, args) =>
   execFileSync(cmd, args, {
     cwd,
-    env: cwd === base ? { ...env, WRANGLER_LOG: join(ROOT, 'build/rehearsal-base.log') } : env,
+    env: cwd === base ? baseEnv : env,
     stdio: 'inherit'
   });
 
@@ -77,6 +79,9 @@ rmSync(work, { recursive: true, force: true });
 mkdirSync(work, { recursive: true });
 run(ROOT, 'git', ['worktree', 'add', '--detach', base, values.from]);
 run(base, 'npm', ['ci', '--no-audit', '--no-fund']);
+// The container carries the browsers of this commit's Playwright release only. A base on an older release starts the
+// browser build of its own, so install that one beside them; for a base on the same release it is already there (R497).
+run(base, 'npx', ['playwright', 'install', values.project === 'safari' ? 'webkit' : 'chromium']);
 copyFileSync(join(ROOT, 'tests/upgrade/install-base.spec.ts'), join(base, 'tests/browser/upgrade-base.spec.ts'));
 copyFileSync(join(ROOT, 'tests/upgrade/install-base.config.ts'), join(base, 'tests/browser/install-base.config.ts'));
 copyFileSync(join(ROOT, 'tests/upgrade/phone.ts'), join(base, 'tests/browser/phone.ts'));
