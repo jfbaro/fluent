@@ -19,3 +19,12 @@ exactly 3,426,508 bytes. The last 1,325,260 bytes were served. Verify
 playback at each position in that journey too. Apply the same exact
 checks and one message limit across the entire journey, even if checked
 more than once (R471). No change to the player or to other journeys.
+
+Amended again on 21 December 2026. After Previous in R223, WebKit asked for
+byte 3,470,876 of a 3,470,876 byte WAV in Full 50804728180. The same URL
+served the final 1,369,628 bytes. Prove that Previous stays paused, play
+that selection and pause it again before opening the list. Apply the
+one-message rule to this journey too. For all three journeys the address
+actually playing must still be the selected address. A previous file can
+remain current while the selection loads (R474). A paused file, a media
+error or a clock still at zero cannot account for a failed request.
