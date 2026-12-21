@@ -5,7 +5,7 @@ import { lstatSync, mkdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
-import { STAGING_ORIGIN, readAccounts } from './policies.mjs';
+import { STAGING_ORIGIN, browserHeaders, readAccounts } from './policies.mjs';
 
 const ACCOUNT_FILE = '.fluent/staging-check-accounts.json';
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
@@ -92,7 +92,7 @@ export async function browserPolicies(accounts = accountsOnMac(), launch = open,
     }
     try {
       const status = reply.status();
-      const headers = new Headers(reply.headers());
+      const headers = browserHeaders(reply.headers());
       const body = status === 200 && url.includes('/api/') ? await reply.body() : null;
       return new Response(body, { status, headers });
     } finally {
