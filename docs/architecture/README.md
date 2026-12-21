@@ -349,8 +349,10 @@ The job runs separately from the repository scans and has no deployment permissi
 | `gestures.spec.ts` | Swipe assignments and reset, what each swipe did, edge swipe back on iPhone, haptics on iPhone and Android |
 | `library.spec.ts` | Order, filters, search, an expression's page, hiding and restoring, personal expressions, sharing with the editor |
 | `progress.spec.ts` | Estimate and its change, scheduled recall, reviews and new cards for Today, 7 and 30 days |
+| `random-days.spec.ts` | Days drawn at random, played in the real app: the phone keeps exactly what the learner did, and a new phone gets the same (0490) |
 | `settings.spec.ts` | Appearance, interface language, explanations and Translate, pronunciation, study choices, the Settings list |
 | `audio.spec.ts` | Installed voices, speed, playback through translation, Undo and navigation, range requests, offline downloads and recovery |
+| `learners.spec.ts` | Someone who has never seen Fluent, from the welcome to the end of a first round; then every main screen, online and offline, for learners in each state ([0490](../decisions/0490-learners-in-every-state.md)) |
 | `listen.spec.ts` | Listen locked until five expressions were missed, the hands-free playlist hardest first, moving between expressions, passes that start again, Resume and Start from the beginning, new misses joining, the wait, languages without recordings, refused recordings, offline |
 | `data.spec.ts` | Offline study, library and progress; the offline sign-in message; backup across phones and its refusals |
 | `account-progress.spec.ts` | Progress saved in the account: a D1 copy and checkpoint without the old phone, a new phone gets the answers, hidden cards, expressions and notes; Undo across phones; Save automatically off sends nothing; offline; a session that ended; a slow account |

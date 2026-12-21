@@ -76,6 +76,19 @@ rows are then checked exactly. Reports are in
 run in CI and never reaches a site. Real phones, Cloudflare's own latency and
 a real inbox stay outside it.
 
+## Learners in every state
+
+[0490](../decisions/0490-learners-in-every-state.md) follows people instead of features. `learners.spec.ts` takes someone who
+has never seen Fluent from the welcome to the end of a first round with nothing answered for them, then opens every
+main screen, online and offline, for each learner named in [`learners.ts`](../../tests/support/learners.ts): just signed
+in, in the middle of a round, finished today, with their own expressions, with a month of history, back after a month
+away, with every card met or hidden, and with answers given offline. `random-days.spec.ts` draws days nobody planned
+and checks the saved study after every step, then on a new phone. Run it for longer on the Mac:
+
+```bash
+FLUENT_WALK_MINUTES=120 npm run test:browser -- tests/browser/random-days.spec.ts --project=chrome
+```
+
 ## Rules checked on generated cases
 
 [0380](../decisions/0380-property-tests.md) adds property tests in
