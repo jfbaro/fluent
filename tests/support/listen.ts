@@ -226,6 +226,14 @@ export async function failingRecordings(page: Page): Promise<(n: number, how?: R
     );
 }
 
+/** While the selected file loads, currentSrc can still name the previous one. */
+export function playingSelection(): string {
+  const audio = (window as unknown as { fluentAudio?: HTMLMediaElement }).fluentAudio;
+  return audio && audio.currentSrc === audio.src && !audio.paused && !audio.error && audio.currentTime > 0
+    ? audio.currentSrc
+    : '';
+}
+
 /** WebKit can ask for the first byte past a WAV. Only account for that probe if the same file plays (0258). */
 export function watchWavEnd(page: Page, browser: string) {
   let accounted = false;
@@ -246,10 +254,7 @@ export function watchWavEnd(page: Page, browser: string) {
   }
   return async (errors: string[]) => {
     if (accounted || !errors.length || !probes.size) return;
-    const playing = await page.evaluate(() => {
-      const audio = (window as unknown as { fluentAudio?: HTMLMediaElement }).fluentAudio;
-      return audio && !audio.paused && !audio.error && audio.currentTime > 0 ? audio.currentSrc : '';
-    });
+    const playing = await page.evaluate(playingSelection);
     if (!probes.has(playing)) return;
     const index = errors.indexOf(`Failed to load resource (${playing})`);
     if (index !== -1) {

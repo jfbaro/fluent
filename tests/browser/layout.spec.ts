@@ -17,6 +17,8 @@ import {
   openTab,
   planOnly,
   cardAtRest,
+  fadesAtEnd,
+  footShowsEdge,
   screenSettled,
   settled,
   showMeaning,
@@ -124,6 +126,43 @@ for (const [label, width, zoom, regression] of [
     });
   }
 }
+
+test(
+  'a translation arriving during a resize keeps the hidden expression readable above Restore (R473)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 390, height: 640 });
+    const { hidden } = await seedDemoHistory(page);
+    await useInterface(page, 'Español', 'es');
+    await page.goto('/library/' + hidden);
+    const translation = page.locator('.explanation > .translation[lang="es"]');
+    await expect(translation).toBeAttached();
+    await page.evaluate(() => (document.documentElement.style.zoom = '1.3'));
+    await settled(page);
+
+    // Replay the late translation at the instant the last line is measured.
+    // The console fixture catches a second notification at the same depth.
+    await translation.evaluate(async (block) => {
+      const next = block.nextElementSibling!;
+      block.remove();
+      await new Promise(requestAnimationFrame);
+      await new Promise<void>((resolve) => {
+        const observer = new ResizeObserver(() => {
+          observer.disconnect();
+          next.before(block);
+          resolve();
+        });
+        observer.observe(next);
+      });
+    });
+    await settled(page);
+    await expect(translation).toBeAttached();
+    await expect.poll(() => fadesAtEnd(page)).toBe(true);
+    await expect.poll(() => footShowsEdge(page)).toBe(true);
+    await expect(page.locator('.surface > .foot button')).toBeInViewport();
+    expect(await overflowing(page)).toEqual([]);
+  }
+);
 
 test(
   'the Progress selection stays inside its control when French labels stack or return to one row (R268)',

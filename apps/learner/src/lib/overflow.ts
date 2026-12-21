@@ -37,13 +37,19 @@ export function overflows(node: HTMLElement, enabled = true) {
     show();
   };
   const sizes = new ResizeObserver(measure);
+  let frame = 0;
   const watchChildren = () => {
+    frame = 0;
     sizes.disconnect();
     sizes.observe(node);
     for (const child of node.children) sizes.observe(child);
     measure();
   };
-  const changes = new MutationObserver(watchChildren);
+  // A translation can arrive during resize delivery. Reattaching the same
+  // observers in that turn loses a notification in WebKit (R473).
+  const changes = new MutationObserver(() => {
+    if (!frame) frame = requestAnimationFrame(watchChildren);
+  });
   changes.observe(node, { childList: true });
   watchChildren();
   return {
@@ -52,6 +58,7 @@ export function overflows(node: HTMLElement, enabled = true) {
       show();
     },
     destroy() {
+      cancelAnimationFrame(frame);
       changes.disconnect();
       sizes.disconnect();
     }

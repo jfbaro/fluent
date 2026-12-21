@@ -1,20 +1,34 @@
 import { EventEmitter } from 'node:events';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { watchWavEnd } from '../../tests/support/listen.ts';
 
 const wav = 'blob:http://127.0.0.1:8787/recording';
 const failure = `Failed to load resource (${wav})`;
 
 // The second pass on WebKit in Full 50348609796. The audio element played the same address.
-async function replay({ browser = 'webkit', range = 'bytes=3601372-', playing = wav, type = 'audio/wav' } = {}) {
+async function replay({
+  browser = 'webkit',
+  range = 'bytes=3601372-',
+  playing = wav,
+  type = 'audio/wav',
+  bytes = 3601372
+} = {}) {
   const page = new EventEmitter();
-  page.evaluate = async () => playing;
+  page.evaluate = async (read) => {
+    const audio = typeof playing === 'string' ? { src: playing, currentSrc: playing, currentTime: 1 } : playing;
+    vi.stubGlobal('window', { fluentAudio: audio });
+    try {
+      return read();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  };
   const errors = [failure, failure, 'another error'];
   const check = watchWavEnd(page, browser);
   page.emit('response', {
     url: () => wav,
     status: () => 200,
-    headers: () => ({ 'content-type': type, 'content-length': '3601372' })
+    headers: () => ({ 'content-type': type, 'content-length': String(bytes) })
   });
   page.emit('requestfailed', { url: () => wav, headers: () => ({ range }) });
   await check(errors);
@@ -32,6 +46,15 @@ it('only a WebKit probe beyond a playing WAV accounts for one console message (R
     { type: 'text/plain' }
   ])
     expect(await replay(change)).toEqual([failure, failure, 'another error']);
+});
+
+it('a probe after Previous counts only when the same selection plays again (R474)', async () => {
+  const end = { bytes: 3470876, range: 'bytes=3470876-' };
+  const audio = { src: wav, currentSrc: wav, currentTime: 1, paused: false, error: null };
+  for (const state of [{ paused: true }, { currentTime: 0 }, { src: wav + '-next' }, { error: { code: 3 } }]) {
+    expect(await replay({ ...end, playing: { ...audio, ...state } })).toEqual([failure, failure, 'another error']);
+  }
+  expect(await replay({ ...end, playing: audio })).toEqual([failure, 'another error']);
 });
 
 it('checking each expression in Shuffle can account for the WebKit end probe only once (R471)', async () => {

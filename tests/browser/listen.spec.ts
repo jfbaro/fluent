@@ -30,6 +30,7 @@ import {
   recordedCards,
   saveMisses,
   traceMedia,
+  playingSelection,
   watchWavEnd
 } from '../support/listen.ts';
 import { expect, test } from './fixtures.ts';
@@ -292,11 +293,14 @@ test.describe('playing', () => {
   test(
     'Previous, Next, the list sheet and Pause move between expressions (R223)',
     { tag: '@regression' },
-    async ({ learner: { page } }) => {
+    async ({ learner: { page }, browserName, consoleErrors }) => {
+      const checkEnd = watchWavEnd(page, browserName);
       await openListen(page);
       await page.getByRole('button', { name: 'Play my list' }).click();
       await page.getByRole('button', { name: 'Skip intro' }).click();
       await expect(positionOf(page, 1)).toBeVisible();
+      await page.waitForFunction(playingSelection);
+      await checkEnd(consoleErrors);
 
       await pauseOnPlayer(page);
       await expect(page).toHaveURL(/\/listen\/player$/);
@@ -306,6 +310,13 @@ test.describe('playing', () => {
       await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
       await page.getByRole('button', { name: 'Previous expression' }).click();
       await expect(positionOf(page, 1)).toBeVisible();
+
+      // Previous keeps the selection paused. Prove that this exact recording plays (0258).
+      await page.getByRole('button', { name: 'Play', exact: true }).click();
+      await page.waitForFunction(playingSelection);
+      await expect(positionOf(page, 1)).toBeVisible();
+      await checkEnd(consoleErrors);
+      await pauseOnPlayer(page);
 
       await page.getByRole('button', { name: 'Listening list' }).click();
       const sheet = page.getByRole('dialog');
@@ -610,10 +621,7 @@ test.describe('playing', () => {
       await page.getByRole('button', { name: 'Next expression' }).click();
       await expect(positionOf(page, n)).toBeVisible();
       // The position can precede playback. Verify the same recording before leaving it (0258).
-      await page.waitForFunction(() => {
-        const el = (window as unknown as { fluentAudio: HTMLMediaElement }).fluentAudio;
-        return el.currentSrc === el.src && !el.paused && !el.error && el.currentTime > 0;
-      });
+      await page.waitForFunction(playingSelection);
       await checkEnd(consoleErrors);
     }
     await page.getByRole('button', { name: 'Shuffle missed expressions' }).click();
