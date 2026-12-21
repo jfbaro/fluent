@@ -8,12 +8,18 @@ import { completedLibrary } from '../perf/library-download.ts';
 import {
   cardAtRest,
   accountRecords,
+  addExpression,
+  heroText,
   keepLibraryForDownload,
   todaysPlan,
   offlineReady,
+  openTab,
+  planOnly,
   settingsSaved,
+  settled,
   showMeaning,
   signIn,
+  turnOnTranslationAssistance,
   uniqueEmail,
   useInterface,
   wait
@@ -27,30 +33,57 @@ interface Spoken {
   text: string;
   lang: string;
   rate: number;
+  voice: string | undefined;
 }
 
-/** Stands in for the phone's speech engine and records what it is asked to say */
-async function recordSpeech(page: Page): Promise<void> {
-  await page.context().addInitScript(() => {
-    const said: Spoken[] = [];
-    (window as unknown as { __said: Spoken[] }).__said = said;
-    Object.defineProperty(window, 'speechSynthesis', {
-      configurable: true,
-      value: {
-        speak: (u: SpeechSynthesisUtterance) => {
-          said.push({ text: u.text, lang: u.lang, rate: Math.round(u.rate * 100) / 100 });
-          setTimeout(() => u.onend?.(new Event('end') as SpeechSynthesisEvent), 50);
-        },
-        cancel: () => undefined,
-        getVoices: () => [],
-        addEventListener: () => undefined,
-        speaking: false
-      }
-    });
-  });
+interface Sounds {
+  __asked: string[];
+  __said: Spoken[];
+  voices: { name: string; lang: string; localService: boolean }[];
 }
 
-const said = (page: Page) => page.evaluate(() => (window as unknown as { __said: Spoken[] }).__said);
+/** A phone with a known voice list. Keep real media playback and log the silence that unlocks it only on request. */
+async function recordPlays(page: Page, { installed = true, unlock = false } = {}): Promise<void> {
+  await page.context().addInitScript(
+    ({ installed, unlock }) => {
+      const asked: string[] = [];
+      const said: Spoken[] = [];
+      const voices = [{ name: 'Remote', lang: 'en-US', localService: false }];
+      if (installed) voices.push({ name: 'Installed', lang: 'en_US', localService: true });
+      Object.assign(window, { __asked: asked, __said: said, voices });
+      const play = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function () {
+        if (!this.src.startsWith('blob:')) asked.push(this.src);
+        else if (unlock) asked.push('unlock');
+        return play.call(this);
+      };
+      Object.defineProperty(window, 'SpeechSynthesisUtterance', {
+        value: class {
+          text: string;
+          constructor(text: string) {
+            this.text = text;
+          }
+        }
+      });
+      Object.defineProperty(window, 'speechSynthesis', {
+        value: Object.assign(new EventTarget(), {
+          getVoices: () => voices,
+          cancel() {},
+          speak(u: SpeechSynthesisUtterance) {
+            if (u.text) asked.push(`say:${u.text}`);
+            said.push({ text: u.text, lang: u.lang, rate: Math.round(u.rate * 100) / 100, voice: u.voice?.name });
+            setTimeout(() => u.onend?.(new Event('end') as SpeechSynthesisEvent), 50);
+          }
+        })
+      });
+    },
+    { installed, unlock }
+  );
+}
+
+const said = (page: Page) => page.evaluate(() => (window as unknown as Sounds).__said);
+const requests = (page: Page) => page.evaluate(() => (window as unknown as Sounds).__asked);
+const asked = async (page: Page) => (await requests(page)).length;
 
 async function audioIndex(page: Page): Promise<Record<string, Record<string, [string, string, number]>>> {
   return page.evaluate(async () => {
@@ -82,11 +115,13 @@ test.describe('the phone’s own voice', () => {
       Object.keys(clips[await cardIdOf(page, term)] ?? {}).length > 0,
       'this card has recordings; the device voice is covered by a card without them'
     );
-    await recordSpeech(page);
+    await recordPlays(page);
     await page.reload();
     await page.waitForSelector('article.card .hero');
     await page.getByRole('button', { name: 'Play pronunciation' }).click();
-    await expect.poll(async () => (await said(page)).at(-1)).toEqual({ text: term, lang: 'en-US', rate: 0.95 });
+    await expect
+      .poll(async () => (await said(page)).at(-1))
+      .toEqual({ text: term, lang: 'en-US', rate: 0.95, voice: 'Installed' });
     await showMeaning(page);
     const meaning = spokenText((await page.locator('article.card .meaning').textContent())!);
     await page.getByRole('button', { name: 'Play meaning' }).click();
@@ -103,33 +138,6 @@ test.describe('the phone’s own voice', () => {
     await expect.poll(async () => (await said(page)).at(-1)?.rate).toBe(0.52);
   });
 });
-
-/**
- * Records what the app asks to play, as clip URLs and `say:` text for the phone's voice. The moment of silence a
- * first tap plays to let the phone make sound later is left out. Both are recorded on the prototypes: Safari may
- * collect the object behind `speechSynthesis` as garbage and hand the page a new one, which loses a `speak` set on
- * the old one, so the app spoke but the test heard nothing (seen in CI, PR 45).
- */
-async function recordPlays(page: Page): Promise<void> {
-  await page.context().addInitScript(() => {
-    const asked: string[] = [];
-    (window as unknown as { __asked: string[] }).__asked = asked;
-    const play = HTMLMediaElement.prototype.play;
-    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
-      if (!this.src.startsWith('blob:')) asked.push(this.src);
-      return play.call(this);
-    };
-    if ('speechSynthesis' in window) {
-      const speak = SpeechSynthesis.prototype.speak;
-      SpeechSynthesis.prototype.speak = function (this: SpeechSynthesis, u: SpeechSynthesisUtterance) {
-        if (u.text) asked.push(`say:${u.text}`);
-        speak.call(this, u);
-      };
-    }
-  });
-}
-
-const asked = (page: Page) => page.evaluate(() => (window as unknown as { __asked: string[] }).__asked.length);
 
 test.describe('Play automatically (decision 0059)', () => {
   const expressionSwitch = (page: Page) => page.getByRole('switch', { name: 'Expression on the front' });
@@ -182,33 +190,13 @@ test.describe('Play automatically (decision 0059)', () => {
       await expressionSwitch(page).click();
       await meaningSwitch(page).click();
       await settingsSaved(page, { autoPlayExpression: true, autoPlayMeaning: true });
-      // What the app plays, in order: 'unlock' for the moment of silence a tap plays so the phone allows sound later,
-      // and the clip's address for a recording or `say:` text for the phone's voice (the first card may have no
-      // recording). A phone refuses sound asked for before that silence.
-      await page.context().addInitScript(() => {
-        const log: string[] = [];
-        (window as unknown as { __log: string[] }).__log = log;
-        const play = HTMLMediaElement.prototype.play;
-        HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
-          log.push(this.src.startsWith('blob:') ? 'unlock' : this.src);
-          return play.call(this);
-        };
-        if ('speechSynthesis' in window) {
-          const speak = SpeechSynthesis.prototype.speak;
-          SpeechSynthesis.prototype.speak = function (this: SpeechSynthesis, u: SpeechSynthesisUtterance) {
-            if (u.text) log.push(`say:${u.text}`);
-            speak.call(this, u);
-          };
-        }
-      });
+      await recordPlays(page, { unlock: true });
       await page.goto('/settings/pronunciation');
       await expect(expressionSwitch(page)).toHaveAttribute('aria-checked', 'true');
       await page.getByRole('link', { name: 'Study' }).click();
       await page.waitForSelector('article.card .hero');
-      await expect
-        .poll(() => page.evaluate(() => (window as unknown as { __log: string[] }).__log.length))
-        .toBeGreaterThanOrEqual(2);
-      const log = await page.evaluate(() => (window as unknown as { __log: string[] }).__log);
+      await expect.poll(() => asked(page)).toBeGreaterThanOrEqual(2);
+      const log = await requests(page);
       expect(log[0], 'silence first, played inside the tap on Study’s tab').toBe('unlock');
       expect(log[1], 'then the expression of the first card').toMatch(/\/audio\/|^say:/);
     }
@@ -251,6 +239,242 @@ test.describe('recordings', () => {
     await context.setOffline(false);
   });
 });
+
+/** Two recorded cards in a known order. Keep the short test tones playing until the learner stops them. */
+async function recordedPair(page: Page) {
+  await offlineReady(page);
+  const clips = await audioIndex(page);
+  const [first, second] = Object.keys(clips);
+  if (!first || !second) throw Error('These tests need the fixture recordings');
+  await planOnly(page, first, second);
+  await page.addInitScript(() => {
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      this.loop = true;
+      (window as unknown as { studyClip: HTMLMediaElement }).studyClip = this;
+      return play.call(this);
+    };
+  });
+  await page.goto('/');
+  await cardAtRest(page);
+  return [clips[first]!, clips[second]!] as const;
+}
+
+const playing = (page: Page) =>
+  page.evaluate(() => {
+    const el = (window as unknown as { studyClip?: HTMLMediaElement }).studyClip;
+    return !!el && !el.paused && el.currentTime > 0;
+  });
+
+test(
+  'a tap plays the English line with translation assistance on, including after switching back offline (R436)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await turnOnTranslationAssistance(page);
+    await recordPlays(page);
+    const [card] = await recordedPair(page);
+    const urls = [card.m![0], card.x![0]];
+    await page.evaluate((paths) => Promise.all(paths.map(async (url) => (await fetch(url)).arrayBuffer())), urls);
+    await page.context().setOffline(true);
+    await showMeaning(page);
+    const translate = page.locator('article.card button.translate');
+    await expect(translate).toBeVisible();
+    for (const name of ['Play meaning', 'Play example']) {
+      const button = page.getByRole('button', { name });
+      await button.scrollIntoViewIfNeeded();
+      const box = (await button.boundingBox())!;
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      await expect(button).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('article.card')).toHaveAttribute('data-face', 'answer');
+      if (name === 'Play meaning') {
+        await translate.click();
+        await settled(page);
+        await expect(page.getByRole('button', { name: 'Play example' })).toHaveCount(0);
+        await translate.click();
+        await settled(page);
+      }
+    }
+    const paths = (await requests(page)).map((url) => new URL(url).pathname);
+    expect(paths).toEqual(urls);
+    expect(await accountRecords(page, 'reviews')).toHaveLength(0);
+  }
+);
+
+test(
+  'Undo stops the meaning of the card it takes off screen (R437)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    const [, second] = await recordedPair(page);
+    // Online the plan may replace an unstarted card. Keep this pair and its recording offline.
+    await page.evaluate(async (url) => (await fetch(url)).arrayBuffer(), second.m![0]);
+    await page.context().setOffline(true);
+    const first = await heroText(page);
+    await page.keyboard.press('2');
+    await expect(page.locator('.toast button')).toHaveText('Undo');
+    await showMeaning(page);
+    await page.getByRole('button', { name: 'Play meaning' }).click();
+    await expect.poll(() => playing(page)).toBe(true);
+    await page.keyboard.press('z');
+    await expect(page.locator('article.card .hero')).toHaveText(first);
+    await cardAtRest(page);
+    expect(await playing(page)).toBe(false);
+    expect(await accountRecords(page, 'reviews')).toHaveLength(0);
+  }
+);
+
+test(
+  'leaving Study stops its recording and returning keeps the answer quiet (R438)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await recordedPair(page);
+    await showMeaning(page);
+    const play = page.getByRole('button', { name: 'Play example' });
+    await play.click();
+    await expect.poll(() => playing(page)).toBe(true);
+    await openTab(page, 'Library');
+    await expect(page.locator('.entry').first()).toBeVisible();
+    expect(await playing(page)).toBe(false);
+    await openTab(page, 'Study');
+    await expect(play).toHaveAttribute('aria-pressed', 'false');
+    expect(await playing(page)).toBe(false);
+  }
+);
+
+test(
+  'a personal expression waits for an installed voice and never goes to a remote or unknown voice (R439)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await offlineReady(page);
+    await recordPlays(page, { installed: false });
+    await page.context().setOffline(true);
+    await addExpression(page, 'raise the bar privately', 'Set a higher standard internally', {
+      note: 'For my eyes only'
+    });
+    const term = page.getByRole('button', { name: 'Play pronunciation' });
+    const meaning = page.getByRole('button', { name: 'Play meaning' });
+    const spoken = async () => (await said(page)).map((u) => `${u.voice}:${u.text}`);
+    await term.click();
+    expect(await spoken()).toEqual([]);
+    await expect(page.locator('.toast')).toHaveText('Install a US English voice on this phone.');
+    await page.evaluate(() => {
+      (window as unknown as Sounds).voices.length = 0;
+      speechSynthesis.dispatchEvent(new Event('voiceschanged'));
+    });
+    await meaning.click();
+    expect(await spoken()).toEqual([]);
+    await page.evaluate(() => {
+      (window as unknown as Sounds).voices.push({
+        name: 'Installed',
+        lang: 'en_US',
+        localService: true
+      });
+      speechSynthesis.dispatchEvent(new Event('voiceschanged'));
+    });
+    await term.click();
+    await meaning.click();
+    expect(await spoken()).toEqual(['Installed:raise the bar privately', 'Installed:Set a higher standard internally']);
+    await expect(page.locator('.toast')).toHaveCount(0);
+  }
+);
+
+test(
+  'a missing recording offline explains how to hear it without taking Undo away (R440)',
+  { tag: '@regression' },
+  async ({ learner: { page }, consoleErrors }) => {
+    const [, second] = await recordedPair(page);
+    const url = second.t![0];
+    await page.evaluate(async (path) => (await fetch(path)).arrayBuffer(), url);
+    await page.context().setOffline(true);
+    // Simulate eviction after the download in this phone's disposable cache.
+    await page.evaluate(async (path) => {
+      for (const name of await caches.keys()) await (await caches.open(name)).delete(path, { ignoreVary: true });
+    }, url);
+    await page.reload();
+    await cardAtRest(page);
+    await page.keyboard.press('2');
+    const undo = page.locator('.toast button');
+    await expect(undo).toHaveText('Undo');
+    const play = page.getByRole('button', { name: 'Play pronunciation' });
+    const before = consoleErrors.length;
+    await play.click();
+    await page.waitForFunction(() => !!(window as unknown as { studyClip?: HTMLMediaElement }).studyClip?.error);
+    await expect(undo).toHaveText('Undo');
+    await expect(page.locator('.toast')).toHaveText('Reconnect to play this recording.', { timeout: 9000 });
+    // WebKit reports the deliberate offline miss for this file in the console as well as on the element.
+    const missing = new URL(url, page.url()).href;
+    const failure = 'FetchEvent.respondWith received an error: TypeError: Load failed';
+    const expected = [failure, `Cannot load ${missing}.`, `Failed to load resource: ${failure} (${missing})`];
+    for (const error of consoleErrors.splice(before)) expect(expected).toContain(error);
+    await page.context().setOffline(false);
+    await play.click();
+    await expect.poll(() => playing(page)).toBe(true);
+    await expect(page.locator('.toast')).toHaveCount(0);
+    await page.keyboard.press('z');
+    await expect(page.locator('button.count')).toHaveAccessibleName(/^Today’s plan: 0 of 2 cards/);
+    expect(await accountRecords(page, 'reviews')).toHaveLength(0);
+  }
+);
+
+test(
+  'a late cancellation cannot turn off the pause button of a restarted recording (R441)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await recordedPair(page);
+    await page.evaluate(() => {
+      const play = HTMLMediaElement.prototype.play;
+      let cancel: (() => void) | undefined;
+      HTMLMediaElement.prototype.play = function () {
+        if (!cancel)
+          return new Promise<void>((_, reject) => (cancel = () => reject(new DOMException('Stopped', 'AbortError'))));
+        cancel();
+        return play.call(this);
+      };
+    });
+    const button = page.getByRole('button', { name: 'Play pronunciation' });
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'false');
+    await button.click();
+    await expect.poll(() => playing(page)).toBe(true);
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await button.click();
+    expect(await playing(page)).toBe(false);
+  }
+);
+
+test(
+  'at triple text an offline notice leaves Play meaning visible and ready to retry (R442)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    const [first] = await recordedPair(page);
+    await page.evaluate(async (url) => (await fetch(url)).arrayBuffer(), first.m![0]);
+    await page.context().setOffline(true);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '48px';
+      const play = HTMLMediaElement.prototype.play;
+      // Only the first play fails. The next tap can already use the cached recording.
+      HTMLMediaElement.prototype.play = function () {
+        HTMLMediaElement.prototype.play = play;
+        return Promise.reject(new DOMException('Unavailable', 'NotSupportedError'));
+      };
+    });
+    await showMeaning(page);
+    const button = page.getByRole('button', { name: 'Play meaning' });
+    await button.tap();
+    const notice = page.locator('.toast');
+    await expect(notice).toHaveText('Reconnect to play this recording.');
+    await settled(page);
+    const box = (await button.boundingBox())!;
+    const feedback = (await notice.boundingBox())!;
+    expect(feedback.y + feedback.height).toBeLessThanOrEqual(box.y);
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    await expect.poll(() => playing(page)).toBe(true);
+    await expect(notice).toHaveCount(0);
+    await expect(page.locator('article.card')).toHaveAttribute('data-face', 'answer');
+  }
+);
 
 test.describe('offline downloads', () => {
   test(

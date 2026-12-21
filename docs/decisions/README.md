@@ -18,7 +18,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0003](0003-mockups-are-the-visual-authority.md) | The mockups decide visuals and copy; Night is derived from the paired study screens | Accepted, amended by 0012, 0052, 0059, 0095, 0100, 0111, 0127 and 0130 |
 | [0004](0004-lookahead-and-update-discovery.md) | Background release discovery and audio lookahead | Discovery amended by 0055. Lookahead superseded by 0148 and 0226 |
 | [0005](0005-audio-scope-and-format.md) | US audio for expression, meaning and example; content-addressed 64 kbps MP3 | Amended by 0046, 0092 and 0105 |
-| [0006](0006-device-voice-until-recordings-exist.md) | The device voice plays until a recorded clip exists | Accepted, amended by 0092 |
+| [0006](0006-device-voice-until-recordings-exist.md) | The device voice plays until a recorded clip exists | Accepted, amended by 0092 and clarified by 0457 |
 | [0007](0007-catalog-v8-1-0-is-the-published-source.md) | `candidates-v8.1.0.csv` is the published catalog | Superseded by 0085 |
 | [0008](0008-sign-in-code-delivery.md) | Email codes in the learner's language, with admin relay until a sending domain exists | Accepted, amended by 0014, 0076 and 0107 |
 | [0009](0009-meaning-language-and-translation.md) | Meaning language and Translate language are separate settings | Accepted, amended by 0093 and 0118 |
@@ -348,3 +348,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0454](0454-independent-installed-audits.md) | Measure each installed launch in a fresh browser | Accepted |
 | [0455](0455-smaller-launch.md) | Load screens when the learner opens them | Accepted |
 | [0456](0456-staging-beacon.md) | Keep the analytics script out of staging | Accepted |
+| [0457](0457-local-pronunciation.md) | Keep unrecorded words on the phone | Accepted |

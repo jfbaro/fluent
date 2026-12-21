@@ -649,6 +649,8 @@ const dictionary: Dictionary = {
   audioInvalid: 'No se pudo verificar el audio. Vuelve a descargarlo.',
   audioStorage: 'Libera espacio para descargar los audios.',
   audioInterrupted: 'Se interrumpió la reproducción.',
+  offlineRecording: 'Conéctate a internet para escuchar esta grabación.',
+  installVoice: 'Instala una voz en inglés de EE. UU. en este teléfono.',
   audioNeedsTap: 'Toca Reproducir para continuar.',
   listFailed: 'No se pudo preparar el audio. Vuelve a intentarlo.'
 };

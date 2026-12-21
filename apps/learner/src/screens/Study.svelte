@@ -567,7 +567,8 @@
       if (restored) toast(t('restored'));
       return;
     }
-    // Whichever way Undo came (toast, Z, More actions), the toast for the action it took back goes with it.
+    // Undo replaces the visible card. Stop its sound along with the notice for the last answer.
+    player.stop();
     dismissToast();
     const cancelled = flights.findLast((f) => f.kind === restored);
     if (cancelled) releaseFlight(cancelled);
@@ -1346,6 +1347,10 @@
     transition:
       opacity var(--dur) var(--ease-out) var(--dur-fast),
       transform var(--dur) var(--ease-out) var(--dur-fast);
+  }
+  /* This grid cell keeps the line breaks stable. The English play buttons underneath it take the taps. */
+  .in-translation {
+    pointer-events: none;
   }
   .in-translation .line,
   .translated .original .line:not(.kept) {

@@ -652,6 +652,8 @@ export const en = {
   audioInvalid: 'The audio couldn’t be verified. Try downloading it again.',
   audioStorage: 'Free up space to download audio.',
   audioInterrupted: 'Playback was interrupted.',
+  offlineRecording: 'Reconnect to play this recording.',
+  installVoice: 'Install a US English voice on this phone.',
   audioNeedsTap: 'Tap Play to continue.',
   listFailed: 'Couldn’t prepare the audio. Try again.'
 };
