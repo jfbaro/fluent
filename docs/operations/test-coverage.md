@@ -150,6 +150,7 @@ R176 checks every catalog word across the source and all translations, plus the 
 R240 covers the narrowest phone at double type with long examples in every language.
 R467 checks the origin of requests while reporting an issue. The editor stays on Fluent and the draft stays
 on the phone until the learner sends it, even when the link to Settings mentions another site.
+R468 checks that the report chevron is centred beside the label and its private recipient in all four languages.
 
 ## Admin
 

@@ -3,6 +3,10 @@
 Accepted on 20 December 2026. Refines the drawings in 0003 and the
 account row in 0145. Keeps 0152, 0260, 0271 and 0320.
 
+Amended on 21 December 2026 by [0462](0462-private-issue-reports.md).
+Report an issue now opens another screen in Fluent. Centre its navigation
+chevron beside the label and its note, like the account row.
+
 In a 390 point view, insets inside a grey box made a short address take
 two lines and pushed the saving status under the avatar. Give the
 account the full width. Start the address and status together. Let them
