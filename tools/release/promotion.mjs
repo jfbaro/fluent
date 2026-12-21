@@ -5,7 +5,7 @@
  * here, this records their digest on staging and gives GitHub the new copy, so the run on GitHub never deploys
  * settings older than the Mac's.
  */
-import { execFileSync } from 'node:child_process';
+import { setEnvironmentSecret } from './github-secret.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { REPOSITORY } from '../../packages/shared/src/repository.ts';
 import { sitePublisher } from './publisher.mjs';
@@ -77,10 +77,7 @@ export function promotionSetUp(root) {
 
 /** Puts a secret into GitHub's production environment through the GitHub CLI, the value on standard input */
 export function putGitHubSecret(name, value) {
-  execFileSync('gh', ['secret', 'set', name, '--env', ENVIRONMENT, '--repo', REPOSITORY], {
-    input: value,
-    stdio: ['pipe', 'inherit', 'inherit']
-  });
+  setEnvironmentSecret(ENVIRONMENT, name, value);
 }
 
 /**

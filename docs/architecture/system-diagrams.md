@@ -449,11 +449,13 @@ flowchart LR
   Stores --> Verify
 ```
 
-### Staging security checks (0246, 0247 and 0432)
+### Staging security checks (0246, 0247, 0432 and 0488)
 
 ```mermaid
 flowchart LR
-  Full[Manual Full on main] --> Capture[Staging response check]
+  Mac[Full or weekly command on clean main] --> Profiles[Two private Chrome profiles]
+  Profiles -->|Five marked reads| WAF
+  Full[Direct Full from Actions] --> Capture[Dedicated hosted sessions]
   Weekly[Monday review on main] --> Capture
   Weekly --> Public[Public release and policies]
   Weekly --> Local[Repository and isolated account checks]
@@ -462,7 +464,12 @@ flowchart LR
   Capture -->|Five labelled reads| WAF[Staging firewall]
   WAF --> Site[Staging Worker]
   Site --> Verify[Check roles and generation]
-  Verify --> Archive[Response policy headers only]
+  Verify -->|Hosted| Archive[Response policy headers only]
+  Verify -->|Mac| Filter[Check addresses and filter headers locally]
+  Filter --> Sample[Protected environment sample and digest in dispatch]
+  Sample --> Bind[Check digest, age, commit, workflow and live manifest]
+  Bind --> Archive
+  Bind -->|Incomplete| Stop
   Archive --> ZAP[ZAP passive checks offline]
   Archive -->|API cache directives| Nuclei[Nuclei file checks offline]
   ZAP --> Reports[HTML per tool and role]

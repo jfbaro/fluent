@@ -49,7 +49,9 @@ The fixtures use local SQLite. No live account, code delivery or firewall is inv
 `npm test -- tools/quality/staging` checks the restricted staging reads with
 synthetic responses, the ZAP and Nuclei controls, High findings, missing
 evidence and report privacy. Weekly security requires authenticated evidence on main.
-Full still reports a skip if the marker is missing. See [0432](../decisions/0432-weekly-security.md).
+The Mac checks both profiles before dispatch. Tests cover a single signed-out role,
+wrong accounts, stale evidence, private data and a changed release. A direct hosted
+skip cannot authorise publication. See [0488](../decisions/0488-staging-browser-checks.md).
 The access tests read the [route table](../architecture/worker-routes.md),
 check literal router paths and Admin sections, and exercise applicable
 origin, session, publisher and role boundaries locally. Keep nested dispatch

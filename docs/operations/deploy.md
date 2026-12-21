@@ -159,11 +159,11 @@ See the [journey inventory, gaps and Safari exceptions](test-coverage.md) and de
 | When | Command | GitHub Actions | Allow for planning |
 | --- | --- | --- | --- |
 | Between batches | `npm run test:light` | Light → Run workflow | About 5 to 10 minutes in parallel |
-| Before either site changes | `npm run test:full` | CI → Run workflow on main | About 30 to 60 minutes plus queue time |
+| Before either site changes | `npm run test:full` | CI on main, started by the Mac | About 30 to 60 minutes plus queue time |
 
 Use actual run times for scheduling. A Mac runs the browsers in sequence. After `npm ci`, install them once with `npx playwright install chromium webkit`. Light runs locally or on GitHub. It checks all `@smoke` journeys plus a backup file restored on a second phone (R207) in each browser, with retries disabled. It covers first open, sign-in, Study, Listen, Library, Progress, Settings, offline use, Admin and one new release. Light cannot authorise publication.
 
-Full starts the manual CI workflow on GitHub and follows the returned run ID. Use a clean checkout at the current tip of main. If the CLI cannot return the URL or stops watching, open Actions and check the run and commit before starting another. The [release gate](../../tools/release/release-gate.mjs) checks the latest manual
+Full [checks the two staging profiles](#security-scope-and-cloudflare-waf), starts the manual CI workflow on GitHub and follows the returned run ID. Use a clean checkout at the current tip of main. If the CLI cannot return the URL or stops watching, open Actions and check the run and commit before starting another. The [release gate](../../tools/release/release-gate.mjs) checks the latest manual
 CI run for that main commit, its first attempt, the required jobs and the commit's
 checks. The **Full release summary** must pass. Before publication, the gate also
 checks the [five staging security steps](../decisions/0486-check-staging-steps.md)
@@ -194,7 +194,44 @@ release to staging, not to the SHA of the workflow.
 
 The **Staging security** job reads the deployed generation. The weekly
 review requires authenticated evidence ([0432](../decisions/0432-weekly-security.md)).
-Manual Full still records a skip without a marker ([0246](../decisions/0246-staging-response-checks.md)).
+The Mac command requires a fresh check before dispatch ([0488](../decisions/0488-staging-browser-checks.md)).
+Only a direct hosted Full without a marker can report a skip. This cannot authorise publication.
+
+**On the trusted Mac.** Use Chrome and the GitHub CLI signed in with permission to
+set secrets in the main-only `staging-security` environment. In the ignored
+`.fluent/staging-check-accounts.json` file, set `learner` and `admin` to the two
+distinct staging email addresses. Keep that file private. Never put passwords,
+Google credentials or session values in it.
+
+1. Run `npm run check:staging` to check only the two accounts and generation.
+   The command starts no workflow and saves no evidence to GitHub.
+2. For a signed-out profile, sign in to Fluent in the new Chrome window.
+   Choose Google for Admin. Once the account is open, quit that separate Chrome
+   instance with Cmd+Q. Signing out of Fluent would revoke the session.
+   Chrome stores each profile in its own private folder under
+   `~/Library/Application Support/Fluent/Staging checks`. Never share those folders.
+3. Run `npm run test:full` on clean main, or `npm run test:weekly` for the
+   independent security review. Both include the account check. They use
+   the existing profiles and ask for sign-in again only after a 401 on
+   the opening account check. A wrong account or missing Admin access stops
+   dispatch. Use `npm run check:staging -- --login admin` or replace `admin` with
+   `learner` to reopen that profile and switch accounts. A firewall or service
+   failure requires investigation.
+
+The Mac verifies both email addresses, roles, Admin access and generation.
+[Chrome's request context](https://playwright.dev/docs/api/class-apirequestcontext)
+applies its own cookies. The [GitHub CLI](https://cli.github.com/manual/gh_secret_set)
+receives only approved policy headers and release metadata through standard
+input for the `STAGING_BROWSER_SAMPLE` environment secret. A dispatch carries
+only its digest. The protected capture step accepts that sample for up to 15
+minutes on the selected workflow, first attempt and commit. It checks the
+public generation and manifest again. Run these commands one at a time.
+If the evidence expires or changes, keep the failed run and start a fresh
+check. Never paste an old digest into the Actions form.
+
+**Direct hosted checks.** The Monday schedule and direct Actions runs without
+a browser sample cannot access the Mac. They require separately managed test
+sessions as described below. Never use the owner's session in GitHub.
 The candidate runs locally. Neither workflow deploys. Never run security
 tests against production.
 
@@ -208,8 +245,8 @@ Actions. Allow six hours for the scheduled run to finish. Manual runs
 cannot demonstrate that the scheduler is working.
 
 Use a separate [GitHub environment](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/deploy-to-environment)
-named `staging-security`. Restrict it to main before adding secrets. Keep all
-three in that environment only. Do not use a Worker binding, a production
+named `staging-security`. Restrict it to main before adding secrets. Keep the
+three direct-check secrets in that environment only. Do not use a Worker binding, a production
 account, the owner's session, a Google credential or a publish token.
 
 - `SCAN_HEADER_SECRET` is a dedicated random marker in printable ASCII without spaces.
@@ -235,7 +272,7 @@ Keep rate limits, authentication and managed protections in place on both
 sites. If a read is challenged, review the staging security event and HTTP
 status. A challenge stops the check. Never switch to another host.
 
-The capture step checks `/api/v1/me` for both roles, the learner page, the
+Both capture methods check `/api/v1/me` for both roles, the learner page, the
 Admin page and Admin Overview. GET only, no redirects. With the marker set,
 missing sessions, the wrong role, a changed generation or an incomplete
 response fail Full. The job passes only selected response headers to
