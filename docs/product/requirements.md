@@ -98,8 +98,7 @@ An existing member signs in without taking one. The invitation includes no learn
 
 ## Study
 
-1. **Question face.** The expression, a play button for its pronunciation and a progress ring with four
-   action counts. A tap on the card, Space or Enter turns the card over to its answer face, and another tap turns
+1. **Question face.** The expression, a play button for its pronunciation and the day’s progress above the card. A tap on the card, Space or Enter turns the card over to its answer face, and another tap turns
    it back ([0021](../decisions/0021-card-turns-over.md), [0059](../decisions/0059-card-turns-both-ways.md)). For
    the keyboard and screen readers a Show meaning button (Show expression on the back) does the same.
 2. **Answer face.** The meaning (with its own play button), an English example with the expression in bold
@@ -195,12 +194,11 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
   day; still missed, it comes back the next day ([0370](../decisions/0370-round-summary.md)). Studying never
   stops to wait ([0057](../decisions/0057-studying-never-stops-to-wait.md)): ratings given before a step is due are
   marked early and left out of scheduled recall.
-- At the top, a ring fills with the cards of today's plan answered today, whatever the rating, and turns into a check
-  once the plan is done; its label says how many missed cards come back today. Beside it, four counts say what
-  today's answers did, each under the arrow of its swipe in the learner's layout: left, up, right and down.
-  What a swipe did flies from where the card left into its count, which goes up as it lands; with Reduce
-  Motion, or "Show what each swipe did" off, the count just goes up
-  ([0111](../decisions/0111-a-counter-for-each-gesture.md)).
+- The header counts distinct cards answered today against the day’s plan. A miss counts. A repeat
+  or a hide adds nothing. A check and a full line show that the plan is complete. The count keeps
+  growing through extra rounds. Tap the header for all four answer totals and missed cards due back.
+  When the result flies, the number changes once on arrival. With Reduce Motion or feedback off,
+  it changes when saved ([0426](../decisions/0426-todays-cards.md)).
 - After 2 minutes in the background, a revealed card returns to its question face.
 
 ## Library and personal expressions

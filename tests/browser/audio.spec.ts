@@ -706,7 +706,7 @@ test(
     expect(await asked(page), 'reversing the drag is not a tap').toBe(before);
     await drag(168);
     await expect(page.locator('.toast')).toContainText('Knew it');
-    await expect(page.locator('.count [data-kind="knew"]')).toHaveText('1');
+    await expect(page.locator('.count .tally')).toHaveText('1');
     expect(await asked(page), 'a swipe is not a tap either').toBe(before);
   }
 );
