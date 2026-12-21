@@ -17,6 +17,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { typeset } from '../../packages/shared/src/typeset.ts';
 import { audioFolders } from '../audio/audio-folders.mjs';
 import { parseCsv } from './csv.mjs';
 import { ROOT } from '../local-files.mjs';
@@ -91,6 +92,7 @@ const EVERYDAY_TIERS = new Set(['everyday_p2', 'basic_optional']);
 
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 const clean = (s) => (s ?? '').replace(/\s+/g, ' ').trim();
+const display = (s) => typeset(clean(s));
 
 export function buildContent({
   catalogPath = CATALOG,
@@ -145,14 +147,14 @@ export function buildContent({
   const cards = ordered.map((r) => {
     const card = {
       i: r.id,
-      t: clean(r.term),
-      m: clean(r.meaning_en),
-      x: clean(r.example),
+      t: display(r.term),
+      m: display(r.meaning_en),
+      x: display(r.example),
       c: categories.indexOf(clean(r.category)),
       p: Number(r.priority) || 9,
       r: EVERYDAY_TIERS.has(clean(r.anki_tier)) ? 2 : 1
     };
-    const note = clean(r.note);
+    const note = display(r.note);
     if (note) card.n = note;
     const ipa = clean(r.ipa_us);
     if (ipa) card.u = ipa;
@@ -180,7 +182,7 @@ export function buildContent({
   const localeColumns = { 'pt-BR': 'pt', es: 'es', fr: 'fr' };
   for (const [locale, suffix] of Object.entries(localeColumns)) {
     const entries = {};
-    for (const r of ordered) entries[r.id] = [clean(r[`meaning_${suffix}`]), clean(r[`example_${suffix}`])];
+    for (const r of ordered) entries[r.id] = [display(r[`meaning_${suffix}`]), display(r[`example_${suffix}`])];
     emit(locale, 'text', { schema: 1, locale, entries });
   }
 

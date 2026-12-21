@@ -7,6 +7,7 @@ import { LISTEN_LOCALES as SHARED_LOCALES, VOICE_ID as SHARED_VOICE } from '../.
 import { allCues } from '../../apps/learner/src/lib/listen/listen-script.ts';
 import { highlight } from '../../apps/learner/src/lib/study/highlight.ts';
 import { TOPICS } from '../../packages/shared/src/catalog.ts';
+import { typeset } from '../../packages/shared/src/typeset.ts';
 import { buildContent, EDITORIAL_TRACKS, LISTEN_LOCALES, listenShards, VOICE_ID } from './build-content.mjs';
 import { parseCsv } from './csv.mjs';
 
@@ -26,6 +27,36 @@ describe('csv', () => {
 });
 
 describe('content build', () => {
+  it('publishes exactly the text the learner displays in all four languages', () => {
+    const outDir = mkdtempSync(join(tmpdir(), 'fluent-'));
+    const index = buildContent({ outDir, audioManifestPath: '/nonexistent', listenManifestPath: '/nonexistent' });
+    const read = (name) =>
+      JSON.parse(readFileSync(join(outDir, index.shards.find((s) => s.name === name).file), 'utf8'));
+    const rows = new Map(catalogRows().map((row) => [row.id, row]));
+    const display = (s) => typeset(s.replace(/\s+/g, ' ').trim());
+    const { cards } = read('catalog');
+    expect(cards.map(({ i, t, m, x, n }) => [i, t, m, x, n])).toEqual(
+      cards.map(({ i }) => {
+        const row = rows.get(i);
+        return [i, display(row.term), display(row.meaning_en), display(row.example), display(row.note) || undefined];
+      })
+    );
+    for (const [code, suffix] of [
+      ['pt-BR', 'pt'],
+      ['es', 'es'],
+      ['fr', 'fr']
+    ]) {
+      const { entries } = read(code);
+      expect(Object.keys(entries)).toHaveLength(cards.length);
+      expect(cards.map(({ i }) => entries[i])).toEqual(
+        cards.map(({ i }) => {
+          const row = rows.get(i);
+          return [display(row[`meaning_${suffix}`]), display(row[`example_${suffix}`])];
+        })
+      );
+    }
+  });
+
   it('turns the master catalog into deterministic shards', () => {
     const out1 = mkdtempSync(join(tmpdir(), 'fluent-'));
     const out2 = mkdtempSync(join(tmpdir(), 'fluent-'));

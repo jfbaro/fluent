@@ -1,6 +1,6 @@
 /**
  * Typographic punctuation for display: curly apostrophes and quotes, and a true ellipsis, so published text
- * reads like print ("Let’s", “quoted”). Applied once when content loads. Search folds them back
+ * reads like print ("Let’s", “quoted”). Applied at build time for published text and locally for personal text. Search folds them back
  * (`normalize` in the learner's lib/study/content.ts), so typing a straight apostrophe still finds a curly one.
  */
 export function typeset(text: string): string {

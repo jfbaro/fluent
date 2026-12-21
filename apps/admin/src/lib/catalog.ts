@@ -3,6 +3,7 @@
  * The admin only reads it; the catalog is edited in content/catalog and published with npm run deploy.
  */
 import type { AudioIndexShard, CardRecord, CatalogShard } from '@fluent/shared/catalog';
+import { plainQuotes } from '@fluent/shared/typeset';
 import type { ReleaseManifest } from '@fluent/shared/release';
 import { ApiFailure } from './api.ts';
 
@@ -30,8 +31,9 @@ export async function loadCatalog(): Promise<PublishedCatalog> {
 
 /** Cards whose expression or meaning holds the query, or whose ID is the query; every card for an empty query */
 export function searchCards(cards: CardRecord[], query: string): CardRecord[] {
-  const q = query.trim().toLowerCase();
-  return q ? cards.filter((c) => c.t.toLowerCase().includes(q) || c.m.toLowerCase().includes(q) || c.i === q) : cards;
+  const q = plainQuotes(query).trim().toLowerCase();
+  const matches = (text: string) => plainQuotes(text).toLowerCase().includes(q);
+  return q ? cards.filter((c) => matches(c.t) || matches(c.m) || c.i === q) : cards;
 }
 
 /** Recorded clips of a card, of the three it can have (expression, meaning, example) */

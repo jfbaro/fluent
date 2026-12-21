@@ -6,7 +6,7 @@
 import type { AudioIndexShard, CardRecord, CatalogShard, ClipRef, ClipSlot, LocaleShard } from '@fluent/shared/catalog';
 import { SLOT_KEY } from '@fluent/shared/catalog';
 import type { LocaleCode, ReleaseManifest } from '@fluent/shared/release';
-import { plainQuotes, typeset } from '@fluent/shared/typeset';
+import { plainQuotes } from '@fluent/shared/typeset';
 
 export interface Card extends CardRecord {
   /** Personal expression created on this device */
@@ -57,13 +57,7 @@ export async function loadContent(): Promise<Release> {
     getJson<AudioIndexShard>(manifest.content.audioIndex)
   ]);
   categories = catalog.categories;
-  ordered = catalog.cards.map((c) => ({
-    ...c,
-    t: typeset(c.t),
-    m: typeset(c.m),
-    x: typeset(c.x),
-    n: c.n ? typeset(c.n) : c.n
-  }));
+  ordered = catalog.cards;
   alphabetical = null;
   byId.clear();
   for (const c of ordered) byId.set(c.i, c);
@@ -116,12 +110,7 @@ export function locale(code: LocaleCode): Promise<LocaleShard> {
   if (!p) {
     const url = release?.manifest.content.locales[code];
     if (!url) return Promise.reject(new Error(`no ${code} content`));
-    p = getJson<LocaleShard>(url).then((shard) => ({
-      ...shard,
-      entries: Object.fromEntries(
-        Object.entries(shard.entries).map(([id, [m, x]]) => [id, [typeset(m), typeset(x)] as [string, string]])
-      )
-    }));
+    p = getJson<LocaleShard>(url);
     p.catch(() => locales.delete(code));
     locales.set(code, p);
   }
