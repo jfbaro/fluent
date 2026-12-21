@@ -210,7 +210,9 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
   Each row shows the whole expression and the whole meaning
   ([0103](../decisions/0103-library-rows-show-whole-names-and-meanings.md)). Search ranks exact terms, then prefixes, then terms containing the query, then meanings.
 - An expression's page shows its meaning, example, translation (when there is a Translate language), category and
-  review state, and can hide or restore it.
+  review state, and can hide or restore it. Hiding or restoring another expression keeps Study on the same
+  card and face. The plan and answer totals update at once. Undo skips a hide already reversed and an
+  expression the learner deleted. Signing out clears Undo.
 - **Add an expression**: the English term is required; meaning and a private note are optional. Similar catalog
   cards are suggested. Only an exact match is labelled Already in Fluent. Edit a personal expression
   in Mine without changing its ID, history or a submission already received by the editor (0189).

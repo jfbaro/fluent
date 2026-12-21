@@ -562,8 +562,9 @@
     } finally {
       undoing = false;
     }
-    if (!restored) {
+    if (!restored || restored === 'restore') {
       leaving.remove();
+      if (restored) toast(t('restored'));
       return;
     }
     // Whichever way Undo came (toast, Z, More actions), the toast for the action it took back goes with it.

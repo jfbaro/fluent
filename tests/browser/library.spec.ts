@@ -4,6 +4,7 @@ import {
   accountRecords,
   coverCatalog,
   addExpression,
+  cardAtRest,
   codeCount,
   fadesAtEnd,
   LANGUAGES,
@@ -11,9 +12,11 @@ import {
   nextCode,
   offlineReady,
   openTab,
+  planOnly,
   screenSettled,
   settingsSaved,
   settled,
+  showMeaning,
   signOutInApp,
   toCodeSignIn,
   toFirstCard,
@@ -32,6 +35,11 @@ const filter = (page: Page, name: 'All' | 'Mine' | 'Hidden') => page.getByRole('
 async function openLibrary(page: Page): Promise<void> {
   await openTab(page, 'Library');
   await expect(page.locator('.entry').first()).toBeVisible();
+}
+
+async function expectNoUndo(page: Page) {
+  await page.getByRole('button', { name: 'More actions' }).click();
+  await expect(page.locator('dialog[open]').getByRole('button', { name: 'Undo' })).toBeDisabled();
 }
 
 /** Names and meanings on screen that are cut: ended with an ellipsis, or running past their own box or their row's */
@@ -119,6 +127,79 @@ test('an expression’s page shows meaning, example, translation, category and r
   await expect(page.locator('.translation .lang').first()).toHaveText('Português');
   await expect(page.locator('.meta')).toContainText(/·\s*(Not studied yet|Next review)/);
 });
+
+/** Leave a meaning open in Study, then hide another expression in Library without a connection. */
+async function hideWhileReading(page: Page, other: string) {
+  await offlineReady(page);
+  await planOnly(page, 'en-d11e4750b6ffe034', 'en-2368a068696d5d3c');
+  await page.reload();
+  await expect(page.locator('article.card .hero')).toHaveText('with the greatest respect');
+  await expect(page.locator('button.count')).toHaveText('0 of 2 cards');
+  await page.context().setOffline(true);
+  await showMeaning(page);
+  const meaning = await page.locator('article.card .meaning').innerText();
+  await openLibrary(page);
+  await page.fill('input[type=search]', other);
+  await expect(page.locator('.entry .term').first()).toHaveText(other);
+  await page.locator('.entry').first().click();
+  await page.getByRole('button', { name: 'More actions' }).click();
+  await page.locator('dialog[open]').getByText('Hide from study').click();
+  await expect(page.getByText('Hidden from study')).toBeVisible();
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  return meaning;
+}
+
+test(
+  'Undo in Library keeps the open meaning and leaves an unrelated card out of the daily plan offline (R431)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    const meaning = await hideWhileReading(page, 'a right to win');
+    await page.locator('.toast').getByRole('button', { name: 'Undo' }).click();
+    await expect(page.getByText('Hidden from study')).toHaveCount(0);
+    await openTab(page, 'Study');
+    await expect(page.locator('article.card .meaning')).toHaveText(meaning);
+    await expect(page.locator('button.count')).toHaveText('0 of 2 cards');
+    expect(await accountRecords(page, 'reviews')).toEqual([]);
+  }
+);
+
+test(
+  'restoring a planned card in Library updates the totals and leaves no second Undo offline (R432)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    const meaning = await hideWhileReading(page, 'tough comps');
+    await page.getByRole('button', { name: 'Restore to study' }).click();
+    await expect(page.getByText('Hidden from study')).toHaveCount(0);
+    await openTab(page, 'Study');
+    await expect(page.locator('article.card .meaning')).toHaveText(meaning);
+    const count = page.locator('button.count');
+    await expect(count).toHaveText('0 of 2 cards');
+    await count.click();
+    const sheet = page.getByRole('dialog', { name: 'Today’s plan' });
+    await expect(sheet.locator('[data-kind=hide] .answer-count')).toHaveText('0');
+    await sheet.getByRole('button', { name: 'Got it' }).click();
+    await expect(sheet).toHaveCount(0);
+    await expectNoUndo(page);
+    expect(await accountRecords(page, 'reviews')).toEqual([]);
+  }
+);
+
+test(
+  'Z in Study undoes a Library hide without revealing the next answer (R435)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    const meaning = await hideWhileReading(page, 'tough comps');
+    await openTab(page, 'Study');
+    const count = page.locator('button.count');
+    await expect(count).toHaveText('0 of 1 card');
+    await page.locator('.toast').waitFor({ state: 'hidden' });
+    await page.keyboard.press('z');
+    await expect(count).toHaveText('0 of 2 cards');
+    await expect(page.locator('article.card .meaning')).toHaveText(meaning);
+    await expect(page.locator('.toast')).toHaveText('Restored to study');
+    await expectNoUndo(page);
+  }
+);
 
 test('hiding from the expression page, the Hidden filter, and restoring', async ({ learner: { page } }) => {
   await openLibrary(page);
@@ -409,15 +490,19 @@ test(
   }
 );
 
-test('deleting a personal expression removes it everywhere', async ({ learner: { page } }) => {
-  await addExpression(page, 'ballpark figure', 'A rough estimate');
+async function deleteExpression(page: Page, term: string) {
   await page.getByRole('button', { name: 'More actions' }).click();
   await page.locator('dialog[open]').getByText('Delete expression').click();
   await page
-    .getByRole('dialog', { name: 'Delete “ballpark figure”?' })
+    .getByRole('dialog', { name: `Delete “${term}”?` })
     .getByRole('button', { name: 'Delete expression' })
     .click();
   await page.waitForURL((u) => !/\/library\/u-/.test(u.pathname));
+}
+
+test('deleting a personal expression removes it everywhere', async ({ learner: { page } }) => {
+  await addExpression(page, 'ballpark figure', 'A rough estimate');
+  await deleteExpression(page, 'ballpark figure');
   await page.goto('/library');
   await filter(page, 'Mine');
   await expect(page.locator('.entry')).toHaveCount(0);
@@ -429,6 +514,53 @@ test('deleting a personal expression removes it everywhere', async ({ learner: {
 });
 
 test(
+  'Undo skips a personal expression that was rated and then deleted in Library (R433)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await addExpression(page, 'ballpark figure', 'A rough estimate');
+    await openTab(page, 'Study');
+    await expect(page.locator('article.card .hero')).toHaveText('ballpark figure');
+    await cardAtRest(page);
+    await page.keyboard.press('2');
+    await expect(page.locator('.toast button')).toHaveText('Undo');
+    await openLibrary(page);
+    await filter(page, 'Mine');
+    await page.locator('.entry').click();
+    await deleteExpression(page, 'ballpark figure');
+    await openTab(page, 'Study');
+    await expect(page.locator('article.card .hero')).toBeVisible();
+    await expectNoUndo(page);
+  }
+);
+
+/** Sign out inside the app, with no reload, and sign in as someone else in the same tab. */
+async function changeLearner(page: Page) {
+  await signOutInApp(page);
+  const other = uniqueEmail('library-second');
+  await toCodeSignIn(page);
+  await page.fill('#email', other);
+  await expect(page.locator('#email')).toHaveValue(other);
+  const seen = codeCount(other);
+  await page.click('button[type=submit]');
+  await page.waitForURL('**/sign-in/code');
+  await page.locator('.hidden-input').fill(await nextCode(other, seen));
+  await toFirstCard(page); // a new account answers Your way first
+  await wait(400);
+}
+
+test(
+  'Undo stays unavailable to the next learner until they rate or hide a card (R434)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await cardAtRest(page);
+    await page.keyboard.press('2');
+    await expect(page.locator('.toast button')).toHaveText('Undo');
+    await changeLearner(page);
+    await expectNoUndo(page);
+  }
+);
+
+test(
   'a search stays with its account: after sign-out the next learner sees an empty Library search (R12)',
   {
     tag: '@regression'
@@ -438,18 +570,7 @@ test(
     await page.fill('input[type=search]', 'first learner query');
     await expect(page.getByText('No expressions match', { exact: false })).toBeVisible();
     await openTab(page, 'Study');
-    // Sign out inside the app, with no reload, and sign in as someone else in the same tab
-    await signOutInApp(page);
-    const other = uniqueEmail('library-second');
-    await toCodeSignIn(page);
-    await page.fill('#email', other);
-    await expect(page.locator('#email')).toHaveValue(other);
-    const seen = codeCount(other);
-    await page.click('button[type=submit]');
-    await page.waitForURL('**/sign-in/code');
-    await page.locator('.hidden-input').fill(await nextCode(other, seen));
-    await toFirstCard(page); // a new account answers Your way first
-    await wait(400);
+    await changeLearner(page);
     await openLibrary(page);
     await expect(page.locator('input[type=search]')).toHaveValue('');
     await expect(page.getByText('first learner query', { exact: false })).toHaveCount(0);
