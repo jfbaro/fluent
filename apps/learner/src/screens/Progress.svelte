@@ -8,8 +8,7 @@
   import Segmented from '@fluent/shared/components/Segmented.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { app } from '../lib/app.svelte.ts';
-  import type { ReviewRecord, Snapshot } from '../lib/storage/db.ts';
-  import { hardest, type Difficulty } from '../lib/study/difficulty.ts';
+  import type { Snapshot } from '../lib/storage/db.ts';
   import { LEVEL_RULES, placing, shownBand, type Band } from '../lib/study/level.ts';
   import { catalogGraded } from '../lib/study/new-card-choice.ts';
   import type { StringKey } from '../lib/i18n/strings.ts';
@@ -17,7 +16,7 @@
   import { startOfDay } from '../lib/local-day.ts';
   import { offeredSuggestion, type DismissedSuggestion } from '../lib/progress/profile.ts';
   import { syncStatus } from '../lib/progress/sync-status.svelte.ts';
-  import { dueForecast, estimateChange, periodStats, type Period } from '../lib/progress/progress.ts';
+  import { dueForecast, estimateChange, periodStats, reportHistory, type Period } from '../lib/progress/progress.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
   import { study } from '../lib/study/study.svelte.ts';
@@ -34,8 +33,6 @@
   /** The level shows once the catalog grades its cards (decision 0082) */
   const graded = catalogGraded(catalogCards());
 
-  /** Expressions listed under Hardest for you */
-  const HARDEST_SHOWN = 5;
   const DISMISSED_KEY = 'suggestionDismissed';
 
   const returning = history.state?.report;
@@ -54,12 +51,11 @@
     });
     return { destroy: () => cancelAnimationFrame(frame) };
   }
-  // The report replaces each list in full. Individual ratings never need reactive wrappers.
-  let reviews = $state.raw<readonly ReviewRecord[]>([]);
-  let snapshots = $state.raw<readonly Snapshot[]>([]);
-  let estimate = $state<{ estimate: number; studied: number } | null>(null);
+  // Replace the report in full. Individual ratings never need reactive wrappers.
+  let report = $state.raw<ReturnType<typeof reportHistory>>();
+  let change = $state.raw<ReturnType<typeof estimateChange>>(null);
+  let estimate = $state.raw<{ estimate: number; studied: number } | null>(null);
   let dismissed = $state<DismissedSuggestion | null>(null);
-  let loaded = $state(false);
   let today = $state(startOfDay(Date.now()));
   let revision = $state(untrack(() => study.revision));
 
@@ -76,7 +72,7 @@
     const db = app.db;
     if (!db) return;
     void revision;
-    void today;
+    const day = today;
     let current = true;
     void Promise.all([
       db.allReviews(),
@@ -85,24 +81,22 @@
       db.meta<DismissedSuggestion>(DISMISSED_KEY)
     ]).then(([r, s, e, d]) => {
       if (!current) return;
-      reviews = r;
-      snapshots = s;
+      report = reportHistory(r, day, (id) => !!card(id) && !study.states.get(id)?.hidden);
+      change = estimateChange(s, e.estimate, day);
       estimate = e;
       dismissed = d ?? null;
-      loaded = true;
     });
     return () => {
       current = false;
     };
   });
 
-  const stats = $derived(periodStats(reviews, period, Date.now(), weekdayShort));
+  const stats = $derived(periodStats(report?.recent ?? [], period, Date.now(), weekdayShort));
   const activityTitle = $derived(period === 'today' ? t('hourlyReviews') : t('dailyReviews'));
   /** Which days the chart covers, so a dip can be matched to a week away (decision 0191) */
   const range = $derived(
     period === 'today' ? null : formatDayRange(stats.bars[0]!.date, stats.bars[stats.bars.length - 1]!.date)
   );
-  const change = $derived(estimate ? estimateChange(snapshots, estimate.estimate, Date.now(), 30) : null);
   // A one-card change and a one-day interval are independent. The first comparison is often both.
   const trend = $derived.by(() => {
     if (!change) return null;
@@ -132,18 +126,10 @@
 
   // Decision 0065: what the learner's own history says about their study, all from the phone.
   const suggestion = $derived(
-    loaded ? offeredSuggestion(app.profile?.suggestion, settings.prefs.newPerDay, dismissed, Date.now()) : null
+    report ? offeredSuggestion(app.profile?.suggestion, settings.prefs.newPerDay, dismissed, Date.now()) : null
   );
-  const coming = $derived.by(() => {
-    void revision;
-    return loaded ? dueForecast(study.states.values(), today, weekdayShort) : [];
-  });
+  const coming = $derived(report ? dueForecast(study.states.values(), today, weekdayShort) : []);
   const due = $derived(coming.reduce((n, b) => n + b.value, 0));
-  const hard = $derived.by((): Difficulty[] => {
-    void revision;
-    const visible = (id: string) => !!card(id) && !study.states.get(id)?.hidden;
-    return hardest(reviews, visible, HARDEST_SHOWN);
-  });
 
   let counted = false;
   $effect(() => {
@@ -175,9 +161,9 @@
   <!-- No shortcut to Settings here: it is a tab already, and sliders read as a filter for the numbers (0189) -->
   <TopBar title={t('progress')} />
   <div class="surface">
-    {#if !loaded}
+    {#if !report}
       <!-- Nothing until the phone's history is read, so a first day never flashes empty charts -->
-    {:else if !reviews.length}
+    {:else if !report.hasReviews}
       <!-- Decision 0090: before the first rating, one sentence instead of empty charts and dashes -->
       <div class="scroll first-day">
         <span class="state-mark" aria-hidden="true"><Icon name="chart" size={34} stroke={2.2} /></span>
@@ -279,20 +265,18 @@
           />
         {/if}
 
-        {#if loaded}
-          <h2 class="group-title">{t('comingUp')}</h2>
-          <p class="caption m-sub lead">
-            {due === 0 ? t('dueNextWeekNone') : due === 1 ? t('dueNextWeekOne') : t('dueNextWeek', { n: due })}
-          </p>
-          <BarChart bars={coming} caption={t('comingUp')} ahead />
-        {/if}
+        <h2 class="group-title">{t('comingUp')}</h2>
+        <p class="caption m-sub lead">
+          {due === 0 ? t('dueNextWeekNone') : due === 1 ? t('dueNextWeekOne') : t('dueNextWeek', { n: due })}
+        </p>
+        <BarChart bars={coming} caption={t('comingUp')} ahead />
 
-        {#if hard.length}
+        {#if report.hard.length}
           <!-- Decision 0104: why they are here, said once; each row says what its expression means -->
           <h2 class="group-title">{t('hardestForYou')}</h2>
           <p class="caption m-sub lead">{t('hardestLead')}</p>
           <ul class="rows hardest">
-            {#each hard as d (d.cardId)}
+            {#each report.hard as d (d.cardId)}
               {@const c = card(d.cardId)}
               <li>
                 <button class="row" use:restoreRow={d.cardId} onclick={(e) => openCard(e.currentTarget, d.cardId)}>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CardState, MemoryState, ReviewRecord } from '../storage/db.ts';
-import { dueForecast, estimateChange, periodStats, studyTime } from './progress.ts';
+import { dueForecast, estimateChange, periodStats, reportHistory, studyTime } from './progress.ts';
 import { dayKey } from '../local-day.ts';
 
 const NOW = new Date('2026-12-12T18:00:00').getTime();
@@ -26,6 +26,18 @@ const rev = (
 ): ReviewRecord => ({ cardId, grade, at, day: dayKey(at), before, early, durationMs: 1000 });
 
 describe('progress', () => {
+  it('keeps the hardest expressions from the full history and only the last 30 days for Activity', () => {
+    const start = new Date('2026-11-13T00:00:00').getTime();
+    const recent = rev('recent', 3, start, null);
+    const older = rev('older', 1, start - 1, null);
+    const hidden = rev('hidden', 1, start - 1, null);
+    const report = reportHistory([recent, older, hidden], NOW, (id) => id !== 'hidden');
+    expect(report.recent).toEqual([recent]);
+    expect(report.hard.map((r) => r.cardId)).toEqual(['older']);
+    expect(reportHistory([older], NOW, () => true)).toMatchObject({ hasReviews: true, recent: [] });
+    expect(reportHistory([], NOW, () => true)).toEqual({ hasReviews: false, recent: [], hard: [] });
+  });
+
   it('counts the first due review per card per day for scheduled recall', () => {
     const at = NOW - 3_600_000;
     const reviews = [

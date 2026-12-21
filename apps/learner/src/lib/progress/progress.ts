@@ -7,12 +7,15 @@
  * - Time and days studied, and reviews coming up (decisions 0065 and 0104).
  */
 import type { CardState, ReviewRecord, Snapshot } from '../storage/db.ts';
+import { hardest } from '../study/difficulty.ts';
 import { dayKey, endOfDay, startOfDay } from '../local-day.ts';
 import { NEW_SESSION_AFTER_MS } from '../usage/session.ts';
 import { HOUR_MS, DAY_MS } from '@fluent/shared/time';
 
 /** One card never counts for more than this, however long it stayed on screen */
 const CARD_MAX_MS = 120_000;
+/** Expressions listed under Hardest for you (0065). */
+const HARDEST_SHOWN = 5;
 
 export type Period = 'today' | '7' | '30';
 
@@ -43,6 +46,16 @@ function periodStart(period: Period, now: number): number {
   const d = new Date(today);
   d.setDate(d.getDate() - days);
   return d.getTime();
+}
+
+/** Rank from every rated day, then keep only the history Activity can show. */
+export function reportHistory(reviews: readonly ReviewRecord[], now: number, visible: (id: string) => boolean) {
+  const from = periodStart('30', now);
+  return {
+    hasReviews: reviews.length > 0,
+    recent: reviews.filter((r) => r.at >= from),
+    hard: hardest(reviews, visible, HARDEST_SHOWN)
+  };
 }
 
 export function periodStats(
