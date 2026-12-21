@@ -5,7 +5,7 @@ import { UNDO_DEPTH } from '@fluent/shared/study-limits';
  * the session advances (study-writes.ts); progress sync sends it from there. A failed write keeps the answer on
  * screen for retry. Cards that another phone's progress changed (decision 0115) are read again from disk.
  */
-import type { Topic } from '@fluent/shared/catalog';
+import type { TopicChoice } from '@fluent/shared/catalog';
 import { OUTCOMES, SCHEDULER_DEFAULTS, type Outcome } from '@fluent/shared/fsrs-settings';
 import { transactionDone } from '../storage/idb.ts';
 import { type CardState, type PersonalExpression, type ReviewRecord, type UserDb } from '../storage/db.ts';
@@ -331,7 +331,7 @@ class Study {
   }
 
   /** Changes the topics new cards come from and chooses today's new cards again (decision 0082) */
-  async setTopics(topics: Topic[]): Promise<void> {
+  async setTopics(topics: TopicChoice[]): Promise<void> {
     await settings.set('topics', topics);
     await this.replan();
   }

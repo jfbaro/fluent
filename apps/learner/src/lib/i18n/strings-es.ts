@@ -389,6 +389,8 @@ const dictionary: Dictionary = {
   topicGeneral: 'Comunicación empresarial',
   topicOperations: 'Cadena de suministro y operaciones',
   topicLegal: 'Contratos y asuntos legales',
+  topicBasic: 'Expresiones básicas',
+  topicBasicNote: 'Desactivado al empezar: expresiones del día a día que la mayoría de los profesionales ya usa.',
   extraStudy: 'Si quedan tarjetas nuevas, puedes elegir «{action}» aunque la meta sea cero.',
   topicsNote:
     'Estos temas determinan las tarjetas nuevas del día. En Escuchar, se usan después de las expresiones que fallaste. Tus repasos no cambian. Si se acaban las tarjetas, las rondas extra pueden incluir otros temas.',

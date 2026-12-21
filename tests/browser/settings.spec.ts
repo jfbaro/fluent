@@ -571,13 +571,22 @@ test.describe('Topics (decision 0082)', () => {
     await signIn(page, uniqueEmail('topics'));
     await page.goto('/settings/study');
     const row = page.getByRole('button', { name: /^Topics/ });
-    await expect(row).toContainText('All');
+    await expect(row).toContainText('3 of 4');
     await row.click();
     await page.waitForURL('**/settings/topics');
     const general = page.getByRole('switch', { name: 'Business communication' });
     const operations = page.getByRole('switch', { name: 'Supply chain & operations' });
     const legal = page.getByRole('switch', { name: 'Contracts and legal matters' });
+    const basic = page.getByRole('switch', { name: 'Basic expressions' });
     for (const topic of [general, operations, legal]) await expect(topic).toHaveAttribute('aria-checked', 'true');
+    // Basic is the one choice that starts off (decision 0485)
+    await expect(basic).toHaveAttribute('aria-checked', 'false');
+    await expect(basic).toBeEnabled();
+    await expect(
+      page
+        .locator('li.row', { has: basic })
+        .getByText('Off to start: everyday expressions most professionals already use.')
+    ).toBeVisible();
     await expect(
       page.getByText(
         'These topics shape your daily plan and what plays after missed expressions in Listen. Your reviews stay the same. Extra rounds can use other topics when these run out.'
@@ -602,7 +611,18 @@ test.describe('Topics (decision 0082)', () => {
       .toEqual(Array(10).fill(0));
 
     await page.goto('/settings/study');
-    await expect(row).toContainText('1 of 3');
+    await expect(row).toContainText('1 of 4');
+
+    // Basic switches on after the topics and is kept (decision 0485)
+    await row.click();
+    await page.waitForURL('**/settings/topics');
+    await expect(basic).toHaveAttribute('aria-checked', 'false');
+    await basic.click();
+    await expect(basic).toHaveAttribute('aria-checked', 'true');
+    await settingsSaved(page, { topics: ['general', 'basic'] });
+    await page.reload();
+    await expect(basic).toHaveAttribute('aria-checked', 'true');
+    await expect(general).toHaveAttribute('aria-checked', 'true');
   });
 });
 
