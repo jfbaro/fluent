@@ -12,7 +12,6 @@
 {#if recording || player.available(cardId, 'term')}
   <button
     class="audio"
-    data-swipe
     type="button"
     aria-pressed={playing}
     onclick={() => (recording ? player.playShipped(recording, key) : player.play(cardId, 'term'))}
