@@ -440,12 +440,16 @@ flowchart LR
   Stores --> Verify
 ```
 
-### Staging security checks (0246 and 0247)
+### Staging security checks (0246, 0247 and 0432)
 
 ```mermaid
 flowchart LR
   Full[Manual Full on main] --> Capture[Staging response check]
-  Capture -->|No marker| Skip[Record skip in Full summary]
+  Weekly[Monday review on main] --> Capture
+  Weekly --> Public[Public release and policies]
+  Weekly --> Local[Repository and isolated account checks]
+  Capture -->|Full, no marker| Skip[Record skip in Full summary]
+  Capture -->|Weekly, no marker| Stop[Incomplete review]
   Capture -->|Five labelled reads| WAF[Staging firewall]
   WAF --> Site[Staging Worker]
   Site --> Verify[Check roles and generation]
@@ -454,8 +458,14 @@ flowchart LR
   Archive -->|API cache directives| Nuclei[Nuclei file checks offline]
   ZAP --> Reports[HTML per tool and role]
   Nuclei --> Reports
-  Reports --> Gate[High or Critical stops Full]
-  Verify -->|Incomplete| Stop[Fail Full]
+  Reports --> Gate[Require complete evidence and no High or Critical]
+  Public --> Summary[Weekly summary and generation match]
+  Local --> Summary
+  Gate --> Summary
+  Gate --> FullResult[Full result for configured staging]
+  Verify -->|Incomplete| Stop
+  Stop --> Alert[Actions failure and optional Telegram]
+  Summary -->|Failure| Alert
 ```
 
 The staging check sees the deployed generation. The local tests above

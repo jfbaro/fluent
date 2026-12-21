@@ -338,6 +338,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0429](0429-observe-the-translation-switch.md) | Measure the translation when the lines switch | Accepted |
 | [0430](0430-old-phone-install.md) | Finish the old phone’s installation before leaving Study | Accepted |
 | [0431](0431-incomplete-audio-pack.md) | Treat a short library pack as an interrupted download | Accepted |
+| [0432](0432-weekly-security.md) | Review security every week and require authenticated evidence for a weekly pass | Accepted |
 | [0433](0433-wait-for-the-old-home-page.md) | Wait for the old home page before opening the phone | Accepted |
 | [0440](0440-every-card-earns-its-place.md) | Every catalog card earns its place for Fluent's learner: 876 basic, 46 joined, 164 removed | Accepted |
 | [0450](0450-advanced-executive-expressions.md) | 166 new advanced expressions from executive English, each passing the two tests of 0440 | Accepted |
