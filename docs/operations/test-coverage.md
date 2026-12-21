@@ -48,10 +48,10 @@ The fixtures use local SQLite. No live account, code delivery or firewall is inv
 
 `npm test -- tools/quality/staging` checks the restricted staging reads with
 synthetic responses, the ZAP and Nuclei controls, High findings, missing
-evidence and report privacy. Weekly security requires authenticated evidence on main.
+evidence and report privacy. Both manual Full and Weekly security require the same
+authenticated evidence on main. See [0432](../decisions/0432-weekly-security.md).
 The Mac checks both profiles before dispatch. Tests cover a single signed-out role,
-wrong accounts, stale evidence, private data and a changed release. A direct hosted
-skip cannot authorise publication. See [0488](../decisions/0488-staging-browser-checks.md).
+wrong accounts, stale evidence, private data and a changed release. See [0488](../decisions/0488-staging-browser-checks.md).
 R490 checks separate setup for each hosted role. The permission tests simulate
 53 weeks of reads with unchanged sessions, local sign-out, revocation and expiry
 ([0489](../decisions/0489-weekly-staging-sessions.md)).
@@ -215,7 +215,7 @@ See [Playwright service worker routing](https://playwright.dev/docs/service-work
 - Pull requests run dependency, signature, history, code and workflow checks.
   Full adds CodeQL, OSV, licence checks and the restricted
   [staging check](deploy.md#security-scope-and-cloudflare-waf). Review its
-  observed generation or explicit skip separately from the local candidate tests.
+  observed generation separately from the local candidate tests.
 - The [action budgets](../../tools/quality/action-budgets.json) cover 21 actions
   with synthetic accounts. They limit D1 rows, object operations, requests
   and local CPU. Compare Overview, People and Usage at the same population.
