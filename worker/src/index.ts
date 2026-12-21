@@ -63,6 +63,7 @@ import { handleSubmissions } from './submissions.ts';
 import { receiveKofi } from './support.ts';
 import { receiveAttempt } from './usage/issue-attempts.ts';
 import { receiveReport } from './usage/issue-reports.ts';
+import { receiveFaultReports } from './usage/fault-reports.ts';
 import { receiveUsage } from './usage/usage.ts';
 import { maintenance } from './operations/maintenance.ts';
 import { handleReminders } from './reminders/reminders.ts';
@@ -150,7 +151,8 @@ async function handleApi(request: Request, env: Env, url: URL, ctx?: ExecutionCo
   if (path.startsWith('/api/v1/submissions')) return handleSubmissions(request, env, path);
   if (path === '/api/v1/issue-attempts' && method === 'POST') return receiveAttempt(request, env);
   if (path === '/api/v1/issue-reports' && method === 'POST') return receiveReport(request, env);
-  if (path === '/api/v1/usage' && method === 'POST') return receiveUsage(request, env);
+  if (path === '/api/v1/usage' && method === 'POST') return receiveUsage(request, env, ctx);
+  if (path === '/api/v1/fault-reports' && method === 'POST') return receiveFaultReports(request, env, ctx);
   if (path === '/api/v1/progress/sync' && method === 'POST')
     return syncProgress(request, env, Date.now(), ctx ? backgroundLoad(env, ctx) : false);
   if (path === '/api/v1/push-key' || path === '/api/v1/push-subscriptions') return handleReminders(request, env, path);
@@ -220,7 +222,8 @@ export default {
       const url = new URL(request.url);
       return edgePolicy(url.pathname, attachRenewal(request, withSecurityHeaders(await route(request, env, url, ctx))));
     } catch (err) {
-      if (!(err instanceof HttpError) || err.status >= 500) {
+      // A site asking phones to come back later (BUSY, decision 0480) is working as meant, not failing
+      if (!(err instanceof HttpError) || (err.status >= 500 && err.code !== 'BUSY')) {
         ctx?.waitUntil?.(countEvent(env, 'server.error').catch(() => undefined));
         if (err instanceof Error && /D1_ERROR|SQLITE_BUSY|SQLITE_FULL/.test(err.message))
           ctx?.waitUntil?.(signal(env, { database: 1 }, Date.now()).catch(() => undefined));

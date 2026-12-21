@@ -37,12 +37,16 @@ export default defineConfig({
     modulePreload: { polyfill: false },
     manifest: true,
     assetsInlineLimit: 0,
+    // Private maps for Health's stacks (decision 0484): no comment in the scripts points to them, and the release
+    // publishes them under maps/, which the Worker never serves to phones
+    sourcemap: 'hidden',
     rollupOptions: {
       optimization: { inlineConst: true },
       output: {
         entryFileNames: 'assets/[name]-[hash].js',
         chunkFileNames: 'assets/[name]-[hash].js',
         assetFileNames: 'assets/[name]-[hash][extname]',
+        sourcemapExcludeSources: true,
         // Keep Svelte and the scheduler stable across app edits. Sync and merging load together after Study.
         codeSplitting: {
           groups: [

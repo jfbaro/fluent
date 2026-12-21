@@ -310,6 +310,63 @@ test('the admin sees who comes back by sign-up week, how far plans get, Listen a
   await expect(admin.page.getByRole('rowheader', { name: 'Tap to next frame' })).toBeVisible();
 });
 
+test('moves between screens, taps on named controls and where the app was put away reach Usage as hot spots (0483)', async ({
+  learner: { page },
+  admin
+}) => {
+  await page.getByRole('link', { name: 'Library' }).click();
+  await page.locator('button.row.entry').first().click();
+  await expect(page.locator('button.back')).toBeVisible();
+  // The app put away, as when the learner goes to the Home Screen, then back
+  await page.evaluate(() => {
+    for (const state of ['hidden', 'visible']) {
+      Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }
+  });
+  await expect.poll(() => localCount(page, 'exit.expression')).toBe(1);
+  for (const name of [
+    'path.study.library',
+    'path.library.expression',
+    'tap.study.tab-library',
+    'tap.library.expression'
+  ])
+    expect(await localCount(page, name), name).toBe(1);
+  // No card or text: the expression opened is only "expression"
+  const names = (await localUsageDays(page)).flatMap((d) => Object.keys(d.data.counters));
+  expect(names.filter((n) => /^(path|tap|exit)\./.test(n)).every((n) => /^[a-z.-]+$/.test(n))).toBe(true);
+
+  await uploadEverything(page);
+  const { totals } = (await admin.call('GET', '/api/v1/admin/usage?days=7')).json();
+  expect(totals.counters['path.library.expression']).toBeGreaterThanOrEqual(1);
+  await admin.page.goto('/admin/#usage');
+  await admin.page.reload();
+  const panel = admin.page.getByRole('region', { name: 'Hot spots' });
+  const group = (title: string) =>
+    panel.locator('.shares-group').filter({ has: admin.page.getByRole('heading', { name: title }) });
+  await expect(group('Moves between screens').getByText('Library › Expression')).toBeVisible();
+  await expect(group('Taps').getByText('Study › Tab library')).toBeVisible();
+  await expect(group('Put away on').getByText('Expression', { exact: true })).toBeVisible();
+});
+
+test('each published script has a private source map that Admin reads and the learner site never serves (0484)', async ({
+  learner: { page },
+  admin
+}) => {
+  const script = await page.evaluate(
+    () =>
+      [...document.scripts].map((s) => s.src.split('/').pop() ?? '').find((name) => /^index-[\w-]+\.js$/.test(name)) ??
+      ''
+  );
+  expect(script).not.toBe('');
+  const map = await admin.call('GET', `/api/v1/admin/source-maps/${script}`);
+  expect(map.status).toBe(200);
+  expect(map.json().sources.some((source: string) => source.includes('apps/learner/src/'))).toBe(true);
+  const open = await page.request.get(`/maps/${script}.map`);
+  expect(await open.text()).not.toContain('"mappings"');
+  expect((await page.request.get(`/assets/${script}.map`)).status()).toBe(404);
+});
+
 /** Every fault stored on the phone, from every day (decision 0116) */
 const localFaults = async (page: Page) => (await localUsageDays(page)).flatMap((d) => d.data.faults ?? []);
 
@@ -500,6 +557,80 @@ test.describe('faults (decision 0116)', () => {
     await page.reload();
     await expect(page.locator('article.card .hero')).toBeVisible();
     await untilFound(page, (faults) => faults.some((f) => f.kind === 'offline' && f.where === 'page'));
+  });
+
+  test('the first of a fault reaches Health › Examples and the person’s last 7 days, without the learner’s words (0481, 0482)', async ({
+    learner: { page, email },
+    admin
+  }) => {
+    const file = `index-${Date.now().toString(36)}r.js`;
+    await page.evaluate((file) => {
+      const url = `${location.origin}/assets/${file}`;
+      const err = new TypeError('Cannot read "my private note" from jean@example.com');
+      err.stack = `TypeError: x\n    at rate (${url}:1:2345)\n    at https://elsewhere.example/a.js:9:9\n    at ${url}:1:99`;
+      dispatchEvent(
+        new ErrorEvent('error', { error: err, message: err.message, filename: url, lineno: 1, colno: 2345 })
+      );
+    }, file);
+    // Cleaned on the phone before it is kept
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('fluent.faultReports') ?? '')).toContain(file);
+    const kept = await page.evaluate(() => localStorage.getItem('fluent.faultReports') ?? '');
+    expect(kept).not.toContain('private note');
+    expect(kept).not.toContain('jean@example.com');
+
+    const query = `/api/v1/admin/fault-reports?kind=script&name=TypeError&where=${encodeURIComponent(`${file}:1:2345`)}`;
+    await expect
+      .poll(
+        async () => {
+          await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+          return (await admin.call('GET', query)).json().examples?.length;
+        },
+        { timeout: 30_000, intervals: [1000] }
+      )
+      .toBe(1);
+    const [example] = (await admin.call('GET', query)).json().examples;
+    expect(example).toMatchObject({
+      email,
+      message: 'Cannot read <text> from <email>',
+      frames: [`${file}:1:2345`, `${file}:1:99`],
+      reported: false
+    });
+    expect(example.trail.length).toBeGreaterThan(0);
+    expect(example.context.browser).toMatch(/^[a-z][a-z-]+( \d+)?$/);
+
+    await admin.page.goto('/admin/#health');
+    await admin.page.reload();
+    const row = admin.page.getByRole('row').filter({ hasText: `${file}:1:2345` });
+    await row.getByRole('button', { name: 'Examples' }).click();
+    await expect(admin.page.getByText('Cannot read <text> from <email>')).toBeVisible();
+    // A script's private map (decision 0484) names each place in the source code; this made-up script gets one here
+    await admin.page.route(`**/api/v1/admin/source-maps/${file}`, (route) =>
+      route.fulfill({
+        json: {
+          version: 3,
+          sources: ['../../../apps/learner/src/lib/study/study.svelte.ts'],
+          names: ['rate'],
+          mappings: 'AAyCEA'
+        }
+      })
+    );
+    await admin.page.getByText('Stack (2)').click();
+    await expect(admin.page.getByText(`${file}:1:99`)).toBeVisible();
+    await expect(admin.page.getByText('apps/learner/src/lib/study/study.svelte.ts:42:3').first()).toBeVisible();
+
+    // Clean up now runs the cleanup at once, whatever the hour
+    await admin.page.getByRole('button', { name: 'Clean up now' }).click();
+    await expect(
+      admin.page.getByText(/^(Cleanup finished\.|Part of it is clean\.|The daily cleanup is running\.)/)
+    ).toBeVisible();
+    // The person's last 7 days show the same report (0482)
+    await admin.page.goto('/admin/#users');
+    await admin.page.reload();
+    await admin.page.getByLabel('Search people by email').fill(email);
+    const person = admin.page.getByRole('row').filter({ hasText: email });
+    await person.getByText('Last 7 days').first().click();
+    await expect(person.getByText('Cannot read <text> from <email>').first()).toBeVisible();
+    await expect(person.getByText(/Sessions \d+/).first()).toBeVisible();
   });
 
   test(

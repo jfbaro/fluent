@@ -40,10 +40,12 @@ have distinct [cache rules](cache-offline-release-spec.md).
 | POST | `/api/v1/submissions/:clientId/withdraw` | Session | Withdraw a shared expression |
 | POST | `/api/v1/issue-attempts` | Same origin, session for details | One retry key per tap, anonymous when sharing is off (0150) |
 | POST | `/api/v1/issue-reports` | Session | A private message, a retry key and the current account id. Up to 1,600 characters and five reports per 24 hours (0462) |
+| POST | `/api/v1/fault-reports` | Session, own account, 30 per day | Up to 5 fault reports (cleaned message, own-script places, last 20 counters), 32 KiB; nothing kept when the owner switched fault details off (0481) |
 | GET | `/api/v1/health` | Public, rate limited | Database probe. Only `{ok:true}` on success. |
 | POST | `/api/v1/publish/check` | Publisher token | Outside release check result, a boolean. Never grants a staging pass. |
 | POST, PUT, DELETE | `/api/v1/admin/alerts` | Google owner | Check, register or remove the supplied push endpoint. Never list devices. |
 | GET | `/api/v1/admin/health` | Admin | Release health from one group a day (0400), private messages, separate issue attempts, cleanup status and owner alerts |
+| GET | `/api/v1/admin/source-maps/:script` | Admin | The private source map of one learner script from R2 `maps/`, one read, kept by the browser (0484). No learner route serves `maps/`. |
 | POST | `/api/v1/progress/sync` | Session, own account only | Batches and format 2 checkpoint pages. The 280,000 byte limit also covers a checkpoint proposal. |
 | POST | `/api/v1/publish/reset-check-account` | Staging host and publish token | Clear only the designated staging test learner’s progress (0234). |
 | POST | `/api/v1/usage` | Session, 48 per day | Up to 14 daily summaries per request, up to 30 UTC days back. Returns accepted revisions and the diagnostics switch. |
@@ -52,6 +54,7 @@ have distinct [cache rules](cache-offline-release-spec.md).
 | GET | `/api/v1/admin/security` | Admin | Sign-up mode, invitation rules, waiting invitations, daily cap, account pace, High load mode, today's use and 14 days of sign-in events |
 | PATCH | `/api/v1/admin/settings` | Admin | Update `signUp` (open, paused or invitations), `dailyCap`, `invitationRules`, `signUpPace`, `highLoad` or `diagnostics` |
 | GET, POST, PATCH | `/api/v1/admin/users[/:id]` | Admin | People, invitations, roles, `status: 'blocked' \| 'active'`. GET takes `filter=all\|new\|blocked`, `q` (part of an address) and `before`, and answers 50 accounts newest first with `next` and `total` (0401) |
+| GET | `/api/v1/admin/users/:id/activity` | Admin | One person's last 7 days: each phone's day as counts and their fault reports, newest first, at most 60 (0482) |
 | GET | `/api/v1/admin/sign-in-codes` | Admin | Live codes in admin-relay mode only. Other modes return an empty list. |
 | GET, POST | `/api/v1/admin/submissions[/:id/resolve]` | Admin | Review shared expressions. GET takes `status` and `before`: 50 at a time, waiting ones oldest first, the others newest first (0401) |
 | GET, POST | `/api/v1/admin/publications[/:gen/republish]` | Admin | History and rollback |
@@ -60,6 +63,8 @@ have distinct [cache rules](cache-offline-release-spec.md).
 | GET | `/api/v1/admin/usage/export?days=7\|30\|90[&after=]` | Admin | Raw daily summaries, capped at 30 days, in pages of 1,000 oldest day first; pass `next` as `after` until it is null. The admin joins the pages into one file (0400) |
 | GET | `/api/v1/admin/support` | Admin | Ko-fi totals and latest supporters |
 | GET | `/api/v1/admin/audit?before=` | Admin | 100 administrative events at a time, newest first, with `next` (0401) |
+| GET | `/api/v1/admin/fault-reports?kind=&name=&where=` | Admin | The newest 20 reports of one fault over the last 7 days, with the account (0481) |
+| POST | `/api/v1/admin/cleanup` | Admin | Clean up now: up to 5 slices of the daily cleanup at once, recorded in the audit (0481) |
 | GET, POST | `/api/v1/admin/promotion` | Admin, staging only | Publish to production (decisions 0081, 0261): what staging serves, its pass, the checks and the last run; POST `{ commit }` asks GitHub to run the publish for that commit and its release once every check says yes. The owner approves the run on GitHub |
 | POST | `/api/v1/publish/missing` | Publish token | Which objects are not stored yet |
 | PUT | `/api/v1/publish/objects/<key>` | Publish token | Store one immutable object (digest checked, never overwritten) |

@@ -65,7 +65,7 @@ not send private progress to Admin, the editor, usage reports or Analytics Engin
 | Store | Holds | Never holds |
 | --- | --- | --- |
 | Worker Static Assets `ASSETS` | Stable `/sw.js`, Admin including `/admin/alerts.js` and supporting static files | Private account data |
-| R2 `OBJECTS` (`fluent-objects`) | Immutable HTML templates, release manifests, code, text shards and clips with digest metadata | Personal data |
+| R2 `OBJECTS` (`fluent-objects`) | Immutable HTML templates, release manifests, code, text shards and clips with digest metadata; private source maps under `maps/` that only Admin reads (0484) | Personal data |
 | Workers Cache | Eligible public assets, content and release manifests; the learner page per variant until a publication purges it (0306) | API responses, recordings and `/sw.js` |
 | Cache API `fluent-audio-v1` | Whole recordings after authorisation. Every access first checks the pass or session. | Session cookies |
 | D1 `DB` (`fluent-core`) | Accounts, roles, legacy sessions, code challenges, encrypted pending mail, permits, limits, invitations, visits, settings, push endpoints, alerts, Ko-fi tips, submissions, publications and audit. Frozen progress stays at least 30 days after verified transfer. | Supporter emails or a copy of new private saves |
@@ -244,8 +244,10 @@ flowchart LR
 ```text
 Settings › Report an issue ──localStorage──> POST /api/v1/issue-attempts ──> D1 issue_attempts ──> Admin › Health (0150)
                        Send report ──────> POST /api/v1/issue-reports ───> D1 issue_attempts ──> Admin › Health (0462)
+first of each fault a day ──fault-reports.ts, localStorage──> POST /api/v1/fault-reports ──> D1 fault_reports, 7 days
+                           (stack places, cleaned message, last 20 counters) ──> Admin › Health › Examples (0481)
 
-screens, study, audio, swipe, error categories ──count()──> usage.ts (no messages or stacks)
+screens, study, audio, swipe, error categories ──count()──> usage.ts (no messages or stacks in the day)
 crashes, failed launches, saves, audio, worker ──fault()──┘ (kind, one-word name, place in Fluent's own code, release)
                                              │ every 2 s, or localStorage when the page hides
                                              ▼

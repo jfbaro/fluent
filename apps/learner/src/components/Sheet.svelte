@@ -133,7 +133,7 @@
     >
       <div class="handle"></div>
     </div>
-    {#if close}<button class="close" type="button" aria-label={t('close')} onclick={onclose}>
+    {#if close}<button class="close" type="button" data-usage="sheet-close" aria-label={t('close')} onclick={onclose}>
         <Icon name="close" size={18} stroke={2.4} />
       </button>{/if}
     <!-- With only text inside, the scroll area itself takes the keyboard (0256, R447). -->
