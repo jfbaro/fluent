@@ -263,8 +263,7 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
 
 - The Listen tab plays, hands-free, one long pass: first every expression the learner missed recently and has not
   heard since, hardest first or shuffled, then the whole catalog of their topics, very difficult and difficult cards
-  first and easier ones coming in after the first 30%. Hidden cards and cards whose latest rating is Mastered stay out. Each expression is a soft cue, the English expression, a silent wait to recall its meaning (5, 10
-  or 15 s), then the meaning in the Meaning language, the English example and the expression once more.
+  first and easier ones coming in after the first 30%. Hidden cards and cards whose latest rating is Mastered stay out. Each expression is a soft cue, the English expression, a silent wait to recall its meaning (2, 5 or 10 seconds, initially 5), then the meaning in the Meaning language, the English example and the expression once more.
 - Offered once the release has Listen recordings. Opens after 5 different expressions have a recent miss; before
   that its tab opens a screen that explains the rule with the progress ("2 of 5 expressions"). Stays open once a
   list has played.
@@ -273,7 +272,8 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
   screen shows where the pass stopped, Resume and Start from the beginning. An icon in the top bar opens the
   choices in Settings › Listen ([0144](../decisions/0144-listen-shows-its-choices-on-first-use-only.md)). Restart preserves the saved place until playback begins. New
   expressions missed since then come right after the one playing, even if the pass played them already. At the end
-  of a pass the next one starts by itself in a new order; the list sheet marks the expressions played in this pass.
+  of a pass the next one starts by itself in a new order. The player and Resume show the expression’s
+  position. Earlier rows are muted because a jump may skip them ([0427](../decisions/0427-listen-place-and-recall.md)).
 - Previous, Play or Pause and Next, the list in a sheet, Hear meaning now and Skip intro.
   Speed and Time to think each offer three values with a checkmark. Tap a value or outside to dismiss
   ([0209](../decisions/0209-listen-values-only.md)). The lock screen controls the same list and shows the expression playing over the app icon

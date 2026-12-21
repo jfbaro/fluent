@@ -110,9 +110,7 @@
   <div class="surface">
     <div class="scroll now" use:overflows>
       <p class="position caption">
-        {intro
-          ? t('introduction')
-          : t('expressionPosition', { i: formatNumber(listen.track + 1), n: formatNumber(count) })}
+        {intro ? t('introduction') : t('listenPlace', { i: formatNumber(listen.track + 1), n: formatNumber(count) })}
       </p>
       {#if intro}
         <h2 class="state-title">{t('yourListeningList')}</h2>
@@ -227,7 +225,7 @@
       <li>
         <button
           class="row"
-          class:played={i < listen.furthest && i !== listen.track}
+          class:earlier={i < listen.track}
           aria-current={i === listen.track ? 'true' : undefined}
           onclick={() => {
             queueOpen = false;
@@ -236,9 +234,7 @@
         >
           <span class="n">{formatNumber(i + 1)}</span><span class="grow" lang="en">{card(id)?.t}</span>
           {#if i === listen.track}<Icon name={playing ? 'play' : 'pause'} size={18} />
-          {:else if i < listen.furthest}<Icon name="check" size={18} /><span class="visually-hidden">
-              {t('listenPlayed')}
-            </span>{/if}
+          {/if}
         </button>
       </li>
     {/each}
@@ -420,11 +416,8 @@
     color: var(--accent-text);
     font-weight: 600;
   }
-  .queue .played {
+  .queue .earlier {
     color: var(--ink-2);
-  }
-  .queue .played :global(svg) {
-    color: var(--ink-3);
   }
   /* Shuffle is on: the icon takes the accent, on a soft disc, as music players show it */
   .shuffle[aria-pressed='true'] {

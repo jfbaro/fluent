@@ -333,5 +333,9 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0424](0424-give-space-back-to-the-swipe.md) | Give spare room below Play back to the swipe | Accepted |
 | [0425](0425-study-reading-width.md) | Fit the words and Play to the width of the card | Accepted |
 | [0426](0426-todays-cards.md) | Show today’s plan and keep the check through extra rounds | Accepted |
+| [0427](0427-listen-place-and-recall.md) | Show the place in Listen and give five seconds to recall a meaning | Accepted |
 | [0428](0428-interrupt-the-pack-body.md) | Interrupt the library pack after the response starts | Accepted |
 | [0429](0429-observe-the-translation-switch.md) | Measure the translation when the lines switch | Accepted |
+| [0430](0430-old-phone-install.md) | Finish the old phone’s installation before leaving Study | Accepted |
+| [0431](0431-incomplete-audio-pack.md) | Treat a short library pack as an interrupted download | Accepted |
+| [0433](0433-wait-for-the-old-home-page.md) | Wait for the old home page before opening the phone | Accepted |
