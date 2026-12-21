@@ -2,6 +2,10 @@
 name: Staging response policies
 on:
   workflow_call:
+    secrets:
+      SCAN_HEADER_SECRET: { required: true }
+      STAGING_ADMIN_SESSION: { required: true }
+      STAGING_LEARNER_SESSION: { required: true }
     outputs:
       review:
         description: Generation observed on staging

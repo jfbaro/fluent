@@ -125,3 +125,18 @@ it('refuses redirects, expired or wrong roles, reflected secrets, malformed repl
     )
   ).rejects.toThrow(/admin session/);
 });
+
+it('both callers pass only the three named staging secrets to the protected job (R429)', () => {
+  const policy = readFileSync('.github/workflows/staging-security.yml', 'utf8');
+  const required = policy.split('\n    secrets:\n')[1]?.split('\n    outputs:')[0];
+  const names = Object.keys(env).sort();
+  const mappings = names.map((name) => '      ' + name + ': ${{ secrets.' + name + ' }}');
+  for (const caller of ['ci', 'weekly-security']) {
+    const workflow = readFileSync('.github/workflows/' + caller + '.yml', 'utf8');
+    const job = workflow.split('\n  staging:\n')[1].split(/\n  [\w-]+:/)[0];
+    expect(job).not.toContain('inherit');
+    expect(job.split('\n    secrets:\n')[1]?.trimEnd().split('\n').sort()).toEqual(mappings);
+    for (const name of names) expect(workflow.split('secrets.' + name)).toHaveLength(2);
+  }
+  expect(required?.trimEnd().split('\n').sort()).toEqual(names.map((name) => '      ' + name + ': { required: true }'));
+});

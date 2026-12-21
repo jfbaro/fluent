@@ -55,24 +55,33 @@ it('the scheduled review has no write permission, inherited secrets or publishin
   expect(workflow).toContain('needs: [security, contracts, public, staging]');
   expect(workflow).toContain('uses: $/.github/workflows/staging-security.yml');
   expect(workflow).toContain('uses: $/.github/workflows/security.yml');
-  expect(workflow).not.toMatch(/: write|secrets: inherit|deploy|STAGING_.*SESSION|pull_request/);
+  expect(workflow).not.toMatch(/: write|secrets: inherit|deploy|pull_request/);
+  const outsideStaging = workflow.replace(/\n  staging:\n[\s\S]*?\n  summary:/, '\n  summary:');
+  expect(outsideStaging).not.toMatch(/STAGING_.*SESSION|SCAN_HEADER_SECRET/);
   expect(workflow).toContain("always() && steps.report.outcome != 'success'");
-  expect(workflow.split('  summary:')[0]).not.toContain('secrets.');
+  expect(outsideStaging.split('  summary:')[0]).not.toContain('secrets.');
   expect(readFileSync('.github/workflows/security.yml', 'utf8')).not.toMatch(/^  schedule:/m);
 });
 
-it('a scheduled capture without credentials exits unsuccessfully and records incomplete evidence', () => {
+it.each([
+  ['schedule', 'Weekly security', 1, 'INCOMPLETE'],
+  ['workflow_dispatch', 'Weekly security', 1, 'INCOMPLETE'],
+  ['workflow_dispatch', 'CI', 1, 'INCOMPLETE'],
+  ['schedule', 'CI', 1, 'INCOMPLETE']
+])('records missing credentials for %s in %s', (event, workflow, status, message) => {
   const dir = mkdtempSync(join(tmpdir(), 'fluent-staging-check-'));
   try {
     const env = {
       ...trusted,
+      GITHUB_EVENT_NAME: event,
+      GITHUB_WORKFLOW: workflow,
       RUNNER_TEMP: dir,
       GITHUB_OUTPUT: join(dir, 'outputs'),
       GITHUB_STEP_SUMMARY: join(dir, 'summary')
     };
     const result = spawnSync(process.execPath, ['tools/quality/staging/capture.mjs'], { env, encoding: 'utf8' });
-    expect(result.status).toBe(1);
-    expect(readFileSync(env.GITHUB_STEP_SUMMARY, 'utf8')).toContain('INCOMPLETE');
+    expect(result.status).toBe(status);
+    expect(readFileSync(env.GITHUB_STEP_SUMMARY, 'utf8')).toContain(message);
     expect(readFileSync(env.GITHUB_OUTPUT, 'utf8')).toContain('review=unconfigured');
   } finally {
     rmSync(dir, { recursive: true, force: true });

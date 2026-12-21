@@ -70,6 +70,10 @@ jobs:
     name: Staging security
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'jfbaro/fluent'
     uses: $/.github/workflows/staging-security.yml
+    secrets:
+      SCAN_HEADER_SECRET: ${{ secrets.SCAN_HEADER_SECRET }}
+      STAGING_ADMIN_SESSION: ${{ secrets.STAGING_ADMIN_SESSION }}
+      STAGING_LEARNER_SESSION: ${{ secrets.STAGING_LEARNER_SESSION }}
 
   licences:
     name: Dependency licences
