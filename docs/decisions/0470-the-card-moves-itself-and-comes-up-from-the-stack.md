@@ -1,7 +1,9 @@
 # 0470 The card moves itself, and the next card comes up from the stack
 
 **Accepted** on 21 December 2026. Retires the native pan of [0423](0423-study-in-layers.md) (PWA-01) and keeps its
-early reveal. Amends [0072](0072-swipes-slide-away.md): the next card no longer fades in.
+early reveal. Amends [0072](0072-swipes-slide-away.md): the next card no longer fades in. Keeps
+[0464](0464-drag-from-card-buttons.md): a drag can still start on any button of the card, which keeps its click
+until the finger moves; only the native pan that 0464 preserved is gone.
 
 On staging 34 the owner found the card's gesture unnatural on an iPhone and saw a lot of flicker. Filming every
 frame of a touch swipe in Chrome showed three causes, all from 0423:
@@ -28,7 +30,7 @@ The same films showed one more flash outside Study: a section whose code loads o
 screen for a frame on its first visit. A tab now starts loading its section's code as the finger lands and switches
 once it is there, or after a sheet's opening time at most, so a slow first download never makes the tap look ignored.
 
-R470 checks that a touch drag moves the card itself and that no scroll container carries it. R471 checks that the
-next card comes up opaque from the stack's pose. R472 checks that the leaving face keeps its label and shadow. R473 checks every frame of a first visit to Library and
+R474 checks that a touch drag moves the card itself and that no scroll container carries it. R475 checks that the
+next card comes up opaque from the stack's pose. R476 checks that the leaving face keeps its label and shadow. R477 checks every frame of a first visit to Library and
 Settings for an empty screen.
 Clips of the same swipes before and after are in the pull request. A real iPhone still has to confirm the feel.

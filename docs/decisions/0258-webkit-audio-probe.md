@@ -12,3 +12,10 @@ recording length, the failed range and the playing address all agree.
 Keep every other error, including a failed read of the last valid byte.
 The player and all its playback checks stay as they are. Remove this
 exception when WebKit stops reporting the probe as a failed resource.
+
+Amended on 21 December 2026. In the last missed expression Shuffle journey,
+Full 50795273131 also saw the request start at 3,426,508 for a WAV of
+exactly 3,426,508 bytes. The last 1,325,260 bytes were served. Verify
+playback at each position in that journey too. Apply the same exact
+checks and one message limit across the entire journey, even if checked
+more than once (R471). No change to the player or to other journeys.

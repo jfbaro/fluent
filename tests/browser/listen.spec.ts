@@ -597,13 +597,24 @@ test.describe('playing', () => {
     await expect(shuffle).toHaveAttribute('aria-pressed', 'false');
   });
 
-  test('Shuffle on the last missed expression says there is nothing left to shuffle', async ({ learner: { page } }) => {
+  test('Shuffle on the last missed expression says there is nothing left to shuffle', async ({
+    learner: { page },
+    browserName,
+    consoleErrors
+  }) => {
+    const checkEnd = watchWavEnd(page, browserName);
     await openListen(page);
     await page.getByRole('button', { name: 'Play my list' }).click();
     await page.getByRole('button', { name: 'Skip intro' }).click();
     for (const n of [2, 3, 4, 5]) {
       await page.getByRole('button', { name: 'Next expression' }).click();
       await expect(positionOf(page, n)).toBeVisible();
+      // The position can precede playback. Verify the same recording before leaving it (0258).
+      await page.waitForFunction(() => {
+        const el = (window as unknown as { fluentAudio: HTMLMediaElement }).fluentAudio;
+        return el.currentSrc === el.src && !el.paused && !el.error && el.currentTime > 0;
+      });
+      await checkEnd(consoleErrors);
     }
     await page.getByRole('button', { name: 'Shuffle missed expressions' }).click();
     await settingsSaved(page, { listenShuffle: true });

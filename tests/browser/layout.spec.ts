@@ -47,6 +47,7 @@ const SCREENS = [
   '/settings/swipe-guide',
   '/settings/study',
   '/settings/about',
+  '/settings/report-issue',
   '/settings/reminders'
 ];
 
@@ -2028,6 +2029,24 @@ test.describe('a complete study round with large text', () => {
     'the first action at the end of a short round fits below the totals (R448)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
+      const more = await nextRoundOnScreen(page, 'Learn 10 more');
+      await more.tap();
+      await expect(page.locator('article.card .head')).toBeVisible();
+    }
+  );
+
+  test(
+    'the next round stays in view when the title and review date both wrap (R465)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      // Use the WCAG text spacing settings to exercise wider font metrics on every host.
+      await page.addInitScript(() => {
+        document.addEventListener('DOMContentLoaded', () => {
+          const style = document.createElement('style');
+          style.textContent = '.state-title, .state-body { letter-spacing: 0.12em; word-spacing: 0.16em; }';
+          document.head.append(style);
+        });
+      });
       const more = await nextRoundOnScreen(page, 'Learn 10 more');
       await more.tap();
       await expect(page.locator('article.card .head')).toBeVisible();

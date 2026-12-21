@@ -1085,7 +1085,7 @@ async function watchArrival(page: Page): Promise<() => Promise<{ arrivals: strin
 }
 
 test(
-  'the next card comes up from the stack fully opaque, from exactly where the card beneath it lay (R471)',
+  'the next card comes up from the stack fully opaque, from exactly where the card beneath it lay (R475)',
   { tag: '@regression' },
   async ({ learner: { page } }) => {
     await cardAtRest(page);
@@ -1105,7 +1105,7 @@ test(
 );
 
 test(
-  'a card let go past the threshold flies off still showing its label and its shadow (R472)',
+  'a card let go past the threshold flies off still showing its label and its shadow (R476)',
   { tag: '@regression' },
   async ({ learner: { page } }) => {
     await cardAtRest(page);

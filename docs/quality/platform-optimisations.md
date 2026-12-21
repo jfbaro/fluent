@@ -74,7 +74,7 @@ gesture unnatural and saw flicker on an iPhone. Filmed frame by frame in Chromiu
 side for several frames after each release, then jumped into place.
 [0470](../decisions/0470-the-card-moves-itself-and-comes-up-from-the-stack.md) retires the pan:
 `canPanCard`, the scroll rail and the passive touch tracking are gone. Touch and mouse share the pointer path again.
-R470 checks that no scroll container carries the card. Do not bring the pan back without a physical-phone trace
+R474 checks that no scroll container carries the card. Do not bring the pan back without a physical-phone trace
 that shows the card and its tilt in the same frame, before and after a release.
 
 ## Existing input adaptations
@@ -220,7 +220,7 @@ when the browser default follows Dynamic Type directly.
 ## Sign-in keyboard clearance, 17 December 2026
 
 The learner UI maintainer uses the [visual viewport](https://webkit.org/blog/9674/new-webkit-features-in-safari-13/)
-in `apps/learner/src/lib/sign-in/sign-in-keyboard.ts` ([0210](../decisions/0210-sign-in-keyboard.md)). It reads layout on
+in `apps/learner/src/lib/above-keyboard.ts` ([0210](../decisions/0210-sign-in-keyboard.md)). It also fits the issue editor (0462). It reads layout on
 focus and viewport changes, never the entered value. It leaves pinch zoom and native AutoFill alone. With no API,
 keep ordinary form scrolling. No additional requests.
 

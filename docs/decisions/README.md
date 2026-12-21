@@ -56,7 +56,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0041](0041-trunk-based-development.md) | Trunk-based development: small branches that live for hours and merge when green; unfinished work behind a flag | Amended by 0054, 0061 and 0178 |
 | [0042](0042-common-idioms-are-covered.md) | The catalog covers the common English idioms; a test keeps the audit list covered | Accepted, amended by 0085 and 0440 |
 | [0043](0043-scale-measure-before-changing.md) | Scale: measure now, change when a trigger is reached; the numbers live in `operations/scale.md` | Amended by 0234 and 0237. Local load test in 0244 |
-| [0044](0044-share-fluent.md) | Report an issue and share Fluent from Settings and All done | Amended by 0150, 0211 and 0214 |
+| [0044](0044-share-fluent.md) | Report an issue and share Fluent from Settings and All done | Amended by 0150, 0211, 0214 and 0462 |
 | [0045](0045-sign-up-red-button.md) | A red button pauses sign-ups; the person turned away is told kindly, in their language | Amended by 0076, 0157, 0212 and 0243 |
 | [0046](0046-recorded-voice.md) | Recorded audio from Google Chirp 3 HD on its free tier, one voice in four languages, every clip checked | Accepted, amended by 0053 and 0086 |
 | [0047](0047-link-previews.md) | Show a study card in shared link previews | English-only preview superseded by 0211 |
@@ -148,7 +148,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0147](0147-the-code-emails-header-and-tracking.md) | Send a labelled code on its own line with the OTP-Token header and no tracking | Accepted |
 | [0148](0148-extra-rounds.md) | Learn 10 more whenever new cards remain, with audio ahead | Accepted. See 0226 |
 | [0149](0149-tally-on-arrival.md) | Count a swipe when its result arrives | Accepted |
-| [0150](0150-issue-attempts.md) | Show attempts to report an issue in Admin Health | Accepted, amended by 0236 |
+| [0150](0150-issue-attempts.md) | Show attempts to report an issue in Admin Health | Accepted, amended by 0236 and 0462 |
 | [0151](0151-google-button.md) | A familiar Google sign-in button in Day and Night | Accepted |
 | [0152](0152-private-initials.md) | Optional initials in Settings stay on this phone | Accepted |
 | [0153](0153-email-and-code.md) | Full tap targets, six visible digits and a manual retry after losing the connection | Accepted. See 0210, 0264 |
@@ -352,4 +352,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0458](0458-usage-on-the-answer.md) | Read a usage note on the answer | Accepted |
 | [0459](0459-progress-local-days.md) | Count activity on the calendar of the phone showing Progress | Accepted |
 | [0460](0460-admin-session-checks.md) | Confirm leaving Admin and retry an unanswered session check | Accepted |
+| [0462](0462-private-issue-reports.md) | Send a private message from Settings and read it in Health | Accepted |
+| [0463](0463-compact-labels.md) | Use translation positions for literal keys in built scripts | Accepted |
+| [0464](0464-drag-from-card-buttons.md) | Drag from any button on the study card | Accepted; native pan retired by 0470 |
 | [0470](0470-the-card-moves-itself-and-comes-up-from-the-stack.md) | The card moves itself, and the next card comes up from the stack | Accepted |

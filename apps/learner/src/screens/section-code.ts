@@ -1,7 +1,7 @@
 /**
  * The code of the sections that are not in the first download (0455), each loaded once when first needed and then
  * kept. A tab waits for its section's code before it switches, so its first visit never shows an empty screen for a
- * frame (R473, decision 0470).
+ * frame (R477, decision 0470).
  */
 import { loadOnce } from '../lib/load-once.ts';
 import { DUR_SLOW_MS } from '../lib/motion.ts';

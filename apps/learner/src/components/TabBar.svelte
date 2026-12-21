@@ -38,7 +38,7 @@
         ?.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
       return;
     }
-    // The section's first screen is drawn whole: its code starts coming as the finger lands (R473)
+    // The section's first screen is drawn whole: its code starts coming as the finger lands (R477)
     void tabReady(tab).then(() => {
       if (asked === tab) router.toTab(tab);
     });
