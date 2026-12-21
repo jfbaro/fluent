@@ -58,8 +58,9 @@ jobs:
           echo "$SHA256  zap.tgz" | sha256sum -c -
           tar -xzf zap.tgz
           cd "$GITHUB_WORKSPACE"
+          # Scan the five responses in order, then the control, on one passive thread (R489).
           sh tools/quality/staging/offline.sh "$dir/ZAP_$VERSION/zap.sh" -cmd -silent \
-            -dir "$dir/state" -autorun "$dir/zap.yaml" > "$dir/zap.log" 2>&1
+            -config pscans.threads=1 -dir "$dir/state" -autorun "$dir/zap.yaml" > "$dir/zap.log" 2>&1
           node tools/quality/staging/report.mjs ZAP
       - name: Check both cache policies with Nuclei offline
         id: nuclei

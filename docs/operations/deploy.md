@@ -278,7 +278,10 @@ missing sessions, the wrong role, a changed generation or an incomplete
 response fail Full. The job passes only selected response headers to
 [ZAP's offline import](https://www.zaproxy.org/docs/desktop/addons/import-export/automation/).
 The [passive checks](https://www.zaproxy.org/docs/desktop/addons/passive-scanner/job-pscanwait/)
-must recognise a separate sample missing its content security policy.
+use one thread for the five responses and the final sample missing its content
+security policy. In [a failed review](https://github.com/jfbaro/fluent/actions/runs/50862022028/job/156986108997),
+parallel processing missed that control. A missing control still stops the review,
+even if ZAP reports other findings.
 
 [Nuclei](https://docs.projectdiscovery.io/templates/protocols/file) checks
 the same three authenticated API responses with two local file rules
