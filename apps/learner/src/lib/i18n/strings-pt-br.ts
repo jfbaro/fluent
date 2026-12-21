@@ -119,7 +119,16 @@ const dictionary: Dictionary = {
   separateListen: 'Os áudios de Ouvir são baixados separadamente.',
   restoreUnreadable: 'Não foi possível ler o arquivo. Seus dados continuam como estavam.',
   chooseAnotherFile: 'Escolher outro arquivo',
-  reportPublic: 'Abre o GitHub. Os relatos são públicos.',
+  reportPrivate: 'Mensagem privada para o Fluent',
+  whatHappened: 'O que aconteceu?',
+  reportNote: 'Só os administradores do Fluent verão seu relato e seu e-mail. Não inclua senhas ou dados pessoais.',
+  sendReport: 'Enviar relato',
+  reportSent: 'Recebemos seu relato. Obrigado!',
+  discardReport: 'Descartar este relato?',
+  reportOffline: 'Você pode continuar escrevendo. Conecte-se para enviar.',
+  reportFailed: 'Não foi possível confirmar o envio. Tente enviar de novo.',
+  reportTooLong: 'Reduza o relato para até {n} caracteres.',
+  reportLimit: 'Você enviou cinco relatos em 24 horas. Tente mais tarde.',
   pixCopyFailed: 'Não foi possível copiar. Toque e segure a chave para selecioná-la.',
   signInPrivacy:
     'Seu email identifica sua conta. Por padrão, o Fluent salva seu progresso nela quando você tem internet.',
@@ -380,6 +389,8 @@ const dictionary: Dictionary = {
   topicGeneral: 'Comunicação empresarial',
   topicOperations: 'Cadeia de suprimentos e operações',
   topicLegal: 'Contratos e questões jurídicas',
+  topicBasic: 'Expressões básicas',
+  topicBasicNote: 'Desligado no início: expressões do dia a dia que a maioria dos profissionais já usa.',
   extraStudy: 'Se ainda houver cartões novos, você pode tocar em “{action}” mesmo com a meta em zero.',
   topicsNote:
     'Estes temas definem os cartões novos do dia. No Ouvir, entram depois das expressões que você errou. As revisões não mudam. Se faltarem cartões, as rodadas extras podem incluir outros temas.',
@@ -498,7 +509,7 @@ const dictionary: Dictionary = {
   mobileDataBody: 'Continuar o download sem Wi-Fi.',
   shareUsage: 'Compartilhar estatísticas de uso',
   shareUsageBody:
-    'O Fluent envia contagens, tempos de resposta e erros cerca de uma vez por dia. Nunca envia cartões, notas ou respostas. Ao tocar em Relatar um problema, você compartilha a conta e dados do aparelho com o administrador. Com o compartilhamento desligado, só o toque é contado, sem identificação.',
+    'O Fluent envia contagens, tempos de resposta e erros cerca de uma vez por dia e ao abrir Relatar um problema. Inclui dados da conta e do aparelho. Nunca envia cartões, notas ou respostas. Com a opção desligada, só o toque é contado, sem identificação.',
   checkForUpdates: 'Procurar atualizações',
   upToDate: 'O Fluent está atualizado.',
   updateOffline: 'Sem internet. Conecte-se para procurar atualizações.',
@@ -649,6 +660,8 @@ const dictionary: Dictionary = {
   audioInvalid: 'Não foi possível verificar o áudio. Tente baixar de novo.',
   audioStorage: 'Libere espaço para baixar os áudios.',
   audioInterrupted: 'A reprodução foi interrompida.',
+  offlineRecording: 'Conecte-se à internet para ouvir esta gravação.',
+  installVoice: 'Instale uma voz em inglês dos EUA neste celular.',
   audioNeedsTap: 'Toque em Reproduzir para continuar.',
   listFailed: 'Não foi possível preparar o áudio. Tente de novo.'
 };

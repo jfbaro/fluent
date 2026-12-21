@@ -5,7 +5,7 @@
    * schedule (how sure to be of remembering, and the longest wait between reviews).
    */
   import Segmented from '@fluent/shared/components/Segmented.svelte';
-  import { TOPICS } from '@fluent/shared/catalog';
+  import { TOPIC_CHOICES } from '@fluent/shared/catalog';
   import Icon from '../components/Icon.svelte';
   import { overflows } from '../lib/overflow.ts';
   import NavRow from '../components/NavRow.svelte';
@@ -47,9 +47,9 @@
         {#if topicsOffered}
           <NavRow
             label={t('topics')}
-            value={p.topics.length === TOPICS.length
+            value={p.topics.length === TOPIC_CHOICES.length
               ? t('topicsAll')
-              : t('countOf', { n: p.topics.length, total: TOPICS.length })}
+              : t('countOf', { n: p.topics.length, total: TOPIC_CHOICES.length })}
             path="/settings/topics"
           />
         {/if}

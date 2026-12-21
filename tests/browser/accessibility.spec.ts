@@ -12,6 +12,7 @@ import {
   nextCode,
   openTab,
   OWNER,
+  planOnly,
   screenSettled,
   settled,
   showGestureDemo,
@@ -43,6 +44,7 @@ const SCREENS = [
   '/settings/swipe-guide',
   '/settings/study',
   '/settings/about',
+  '/settings/report-issue',
   '/settings/reminders',
   '/settings/listen',
   '/listen'
@@ -103,6 +105,34 @@ for (const [scheme, width] of [
     expect(await violations(page), 'study menu').toEqual([]);
   });
 }
+
+test(
+  'a keyboard can read the full usage note at triple text (R447)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await planOnly(page, 'en-d11e4750b6ffe034');
+    await page.goto('/');
+    await cardAtRest(page);
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '300%';
+    });
+    await settled(page);
+    await showMeaning(page);
+    const usage = page.getByRole('button', { name: 'Usage', exact: true });
+    await usage.focus();
+    await page.keyboard.press('Enter');
+    const sheet = page.getByRole('dialog', { name: 'Usage' });
+    await expect(sheet).toBeVisible();
+    const content = sheet.locator('.content');
+    expect(await content.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+    expect.soft(await violations(page)).toEqual([]);
+    await page.keyboard.press('PageDown');
+    await expect.poll(() => content.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    await page.keyboard.press('Escape');
+    await expect(usage).toBeFocused();
+  }
+);
 
 test(
   'a keyboard can scroll Offline downloads after the last button disappears (R265)',

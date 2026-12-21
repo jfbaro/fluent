@@ -30,6 +30,7 @@ import {
   recordedCards,
   saveMisses,
   traceMedia,
+  playingSelection,
   watchWavEnd
 } from '../support/listen.ts';
 import { expect, test } from './fixtures.ts';
@@ -292,11 +293,14 @@ test.describe('playing', () => {
   test(
     'Previous, Next, the list sheet and Pause move between expressions (R223)',
     { tag: '@regression' },
-    async ({ learner: { page } }) => {
+    async ({ learner: { page }, browserName, consoleErrors }) => {
+      const checkEnd = watchWavEnd(page, browserName);
       await openListen(page);
       await page.getByRole('button', { name: 'Play my list' }).click();
       await page.getByRole('button', { name: 'Skip intro' }).click();
       await expect(positionOf(page, 1)).toBeVisible();
+      await page.waitForFunction(playingSelection);
+      await checkEnd(consoleErrors);
 
       await pauseOnPlayer(page);
       await expect(page).toHaveURL(/\/listen\/player$/);
@@ -306,6 +310,13 @@ test.describe('playing', () => {
       await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
       await page.getByRole('button', { name: 'Previous expression' }).click();
       await expect(positionOf(page, 1)).toBeVisible();
+
+      // Previous keeps the selection paused. Prove that this exact recording plays (0258).
+      await page.getByRole('button', { name: 'Play', exact: true }).click();
+      await page.waitForFunction(playingSelection);
+      await expect(positionOf(page, 1)).toBeVisible();
+      await checkEnd(consoleErrors);
+      await pauseOnPlayer(page);
 
       await page.getByRole('button', { name: 'Listening list' }).click();
       const sheet = page.getByRole('dialog');
@@ -597,13 +608,21 @@ test.describe('playing', () => {
     await expect(shuffle).toHaveAttribute('aria-pressed', 'false');
   });
 
-  test('Shuffle on the last missed expression says there is nothing left to shuffle', async ({ learner: { page } }) => {
+  test('Shuffle on the last missed expression says there is nothing left to shuffle', async ({
+    learner: { page },
+    browserName,
+    consoleErrors
+  }) => {
+    const checkEnd = watchWavEnd(page, browserName);
     await openListen(page);
     await page.getByRole('button', { name: 'Play my list' }).click();
     await page.getByRole('button', { name: 'Skip intro' }).click();
     for (const n of [2, 3, 4, 5]) {
       await page.getByRole('button', { name: 'Next expression' }).click();
       await expect(positionOf(page, n)).toBeVisible();
+      // The position can precede playback. Verify the same recording before leaving it (0258).
+      await page.waitForFunction(playingSelection);
+      await checkEnd(consoleErrors);
     }
     await page.getByRole('button', { name: 'Shuffle missed expressions' }).click();
     await settingsSaved(page, { listenShuffle: true });
@@ -1176,15 +1195,26 @@ test.describe('privacy', () => {
     expect(requests.filter((r) => ids.some((id) => r.line.includes(id) || r.body.includes(id)))).toEqual([]);
     const posts = requests.filter((r) => !r.line.startsWith('GET '));
     expect(posts.map((r) => r.line).filter((l) => l !== 'POST /api/v1/usage')).toEqual([]);
-    // listenStartMs is Listen's one timing, a single number a start (decision 0128)
-    const ownCounters = /"(listen\.[a-zA-Z]+|setting\.listen[a-zA-Z]+|listenStartMs)"/g;
+    // listenStartMs is Listen's one timing, a single number a start (decision 0128). Hot spots (decision 0483) name
+    // only the moves into and out of Listen and the tab that opened it, never anything inside it.
+    const hotSpot = String.raw`path\.[a-z-]+\.listen|path\.listen\.[a-z-]+|tap\.[a-z-]+\.tab-listen`;
+    const hotSpots = new RegExp(`^(${hotSpot})$`);
+    const ownCounters = new RegExp(
+      String.raw`"(listen\.[a-zA-Z]+|setting\.listen[a-zA-Z]+|listenStartMs|${hotSpot})"`,
+      'g'
+    );
     expect(posts.filter((r) => /listen/i.test(r.body.replace(ownCounters, '')))).toEqual([]);
     // Counts reach the phone's usage store within two seconds.
     await page.waitForTimeout(2_500);
     const days = await idbAll<{ data: { counters: Record<string, number> } }>(page, 'fluent-usage', 'days');
     const counted = [...new Set(days.flatMap((d) => Object.keys(d.data.counters)))];
     expect(counted).toContain('screen.study');
-    expect(counted.filter((k) => /listen/i.test(k)).sort()).toEqual([
+    expect(counted.filter((k) => hotSpots.test(k)).sort()).toEqual([
+      'path.listen.study',
+      'path.study.listen',
+      'tap.study.tab-listen'
+    ]);
+    expect(counted.filter((k) => /listen/i.test(k) && !hotSpots.test(k)).sort()).toEqual([
       'listen.opened',
       'listen.playMs',
       'listen.started',

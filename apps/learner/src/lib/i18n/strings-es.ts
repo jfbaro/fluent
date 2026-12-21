@@ -119,7 +119,17 @@ const dictionary: Dictionary = {
   separateListen: 'Los audios de Escuchar se descargan por separado.',
   restoreUnreadable: 'No se pudo leer este archivo. Tus datos no han cambiado.',
   chooseAnotherFile: 'Elegir otro archivo',
-  reportPublic: 'Abre GitHub. Los informes son públicos.',
+  reportPrivate: 'Mensaje privado para Fluent',
+  whatHappened: '¿Qué ha pasado?',
+  reportNote:
+    'Solo los administradores de Fluent pueden ver tu mensaje y el correo de tu cuenta. Evita incluir contraseñas o datos personales.',
+  sendReport: 'Enviar informe',
+  reportSent: 'Gracias por avisarnos.',
+  discardReport: '¿Descartar este informe?',
+  reportOffline: 'Puedes seguir escribiendo. Conéctate para enviar el informe.',
+  reportFailed: 'No se pudo confirmar el envío. Inténtalo de nuevo.',
+  reportTooLong: 'Acorta el informe a un máximo de {n} caracteres.',
+  reportLimit: 'Ya has enviado cinco informes en 24 horas. Inténtalo más tarde.',
   pixCopyFailed: 'No se pudo copiar la clave. Mantenla pulsada para seleccionarla.',
   signInPrivacy: 'Tu correo identifica tu cuenta. Por defecto, Fluent guarda ahí tu progreso cuando tienes conexión.',
   emailSignInTitle: 'Entrar con tu correo',
@@ -379,6 +389,8 @@ const dictionary: Dictionary = {
   topicGeneral: 'Comunicación empresarial',
   topicOperations: 'Cadena de suministro y operaciones',
   topicLegal: 'Contratos y asuntos legales',
+  topicBasic: 'Expresiones básicas',
+  topicBasicNote: 'Desactivado al empezar: expresiones del día a día que la mayoría de los profesionales ya usa.',
   extraStudy: 'Si quedan tarjetas nuevas, puedes elegir «{action}» aunque la meta sea cero.',
   topicsNote:
     'Estos temas determinan las tarjetas nuevas del día. En Escuchar, se usan después de las expresiones que fallaste. Tus repasos no cambian. Si se acaban las tarjetas, las rondas extra pueden incluir otros temas.',
@@ -498,7 +510,7 @@ const dictionary: Dictionary = {
   mobileDataBody: 'Continuar la descarga sin wifi.',
   shareUsage: 'Compartir estadísticas de uso',
   shareUsageBody:
-    'Fluent envía recuentos, tiempos de respuesta y errores una vez al día aproximadamente. Nunca envía tarjetas, notas ni respuestas. Al tocar Informar de un problema, compartes tu cuenta y datos del dispositivo con el administrador. Si desactivas esta opción, solo se cuenta el toque de forma anónima.',
+    'Fluent envía recuentos, tiempos de respuesta y errores aproximadamente una vez al día y al abrir Informar de un problema. Incluye datos de tu cuenta y dispositivo. Nunca envía tarjetas, notas ni respuestas. Si desactivas esta opción, solo se cuenta el toque de forma anónima.',
   checkForUpdates: 'Buscar actualizaciones',
   upToDate: 'Fluent está actualizado.',
   updateOffline: 'Estás sin conexión. Conéctate para buscar actualizaciones.',
@@ -649,6 +661,8 @@ const dictionary: Dictionary = {
   audioInvalid: 'No se pudo verificar el audio. Vuelve a descargarlo.',
   audioStorage: 'Libera espacio para descargar los audios.',
   audioInterrupted: 'Se interrumpió la reproducción.',
+  offlineRecording: 'Conéctate a internet para escuchar esta grabación.',
+  installVoice: 'Instala una voz en inglés de EE. UU. en este teléfono.',
   audioNeedsTap: 'Toca Reproducir para continuar.',
   listFailed: 'No se pudo preparar el audio. Vuelve a intentarlo.'
 };

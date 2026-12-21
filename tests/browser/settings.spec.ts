@@ -571,13 +571,22 @@ test.describe('Topics (decision 0082)', () => {
     await signIn(page, uniqueEmail('topics'));
     await page.goto('/settings/study');
     const row = page.getByRole('button', { name: /^Topics/ });
-    await expect(row).toContainText('All');
+    await expect(row).toContainText('3 of 4');
     await row.click();
     await page.waitForURL('**/settings/topics');
     const general = page.getByRole('switch', { name: 'Business communication' });
     const operations = page.getByRole('switch', { name: 'Supply chain & operations' });
     const legal = page.getByRole('switch', { name: 'Contracts and legal matters' });
+    const basic = page.getByRole('switch', { name: 'Basic expressions' });
     for (const topic of [general, operations, legal]) await expect(topic).toHaveAttribute('aria-checked', 'true');
+    // Basic is the one choice that starts off (decision 0485)
+    await expect(basic).toHaveAttribute('aria-checked', 'false');
+    await expect(basic).toBeEnabled();
+    await expect(
+      page
+        .locator('li.row', { has: basic })
+        .getByText('Off to start: everyday expressions most professionals already use.')
+    ).toBeVisible();
     await expect(
       page.getByText(
         'These topics shape your daily plan and what plays after missed expressions in Listen. Your reviews stay the same. Extra rounds can use other topics when these run out.'
@@ -602,7 +611,18 @@ test.describe('Topics (decision 0082)', () => {
       .toEqual(Array(10).fill(0));
 
     await page.goto('/settings/study');
-    await expect(row).toContainText('1 of 3');
+    await expect(row).toContainText('1 of 4');
+
+    // Basic switches on after the topics and is kept (decision 0485)
+    await row.click();
+    await page.waitForURL('**/settings/topics');
+    await expect(basic).toHaveAttribute('aria-checked', 'false');
+    await basic.click();
+    await expect(basic).toHaveAttribute('aria-checked', 'true');
+    await settingsSaved(page, { topics: ['general', 'basic'] });
+    await page.reload();
+    await expect(basic).toHaveAttribute('aria-checked', 'true');
+    await expect(general).toHaveAttribute('aria-checked', 'true');
   });
 });
 
@@ -836,12 +856,12 @@ test(
 );
 
 test(
-  'the issue link identifies public reports and a denied Pix copy lets me select or retry (R193)',
+  'the issue row says who receives reports and a denied Pix copy lets me select or retry (R193)',
   { tag: '@regression' },
   async ({ learner: { page } }) => {
     await page.goto('/settings');
-    await expect(page.getByRole('link', { name: 'Report an issue' })).toHaveAccessibleDescription(
-      'Opens GitHub. Reports are public.',
+    await expect(page.getByRole('button', { name: 'Report an issue' })).toHaveAccessibleDescription(
+      'Private message to Fluent',
       { timeout: 2000 }
     );
     await page.evaluate(() => {
@@ -1008,47 +1028,54 @@ test('each side of a very long address can still wrap inside the account card', 
   expect(await address.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
 });
 
-test('at 390 points Settings aligns the address, saving status and navigation rows in every language', async ({
-  page
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  const email = uniqueEmail('ux');
-  await signIn(page, email);
-  await cardAtRest(page);
-  for (const [name, code] of LANGUAGES) {
-    if (code !== 'en') await useInterface(page, name, code);
-    await page.goto('/settings');
-    await expect(page.locator('.account .email')).toHaveText(email);
-    await page.evaluate(() => document.fonts.ready.then(() => {}));
-    await settled(page);
-    const issues = await page.locator('.account-card').evaluate((el) => {
-      const panel = el.closest('.scroll')!;
-      const box = (sel: string) => panel.querySelector(sel)!.getBoundingClientRect();
-      const avatar = box('.avatar');
-      const title = box('.email');
-      const state = box('.state');
-      const problems: string[] = [];
-      if (getComputedStyle(panel).maskImage === 'none') problems.push('text continues below the edge');
-      if (Math.abs(title.left - state.left) > 1 || state.top < title.bottom || title.left < avatar.right + 8)
-        problems.push('address and status');
-      if (avatar.width < 44 || avatar.height < 44 || box('.account').height < 44) problems.push('profile targets');
-      const link = box('[aria-describedby="report-public"] .grow');
-      const mark = box('[aria-describedby="report-public"] .mark svg');
-      if (mark.top < link.top - 1 || mark.bottom > box('#report-public').top) problems.push('link icon');
-      const start = box('.group-title').left;
-      const end = box('.account .chev').right;
-      for (const row of panel.querySelectorAll('.rows .row')) {
-        const name = row.querySelector('.grow')!.getBoundingClientRect();
-        if (Math.abs(name.left - start) > 1 || row.getBoundingClientRect().height < 44)
-          problems.push(row.innerHTML.slice(0, 60));
-        const chevron = row.querySelector('.chev');
-        if (chevron && Math.abs(chevron.getBoundingClientRect().right - end) > 1) problems.push('trailing edge');
-      }
-      return problems;
-    });
-    expect.soft(issues, code).toEqual([]);
+test(
+  'Settings aligns the account, report button and other navigation rows at 390 pt in every language (R468)',
+  { tag: '@regression' },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const email = uniqueEmail('ux');
+    await signIn(page, email);
+    await cardAtRest(page);
+    for (const [name, code] of LANGUAGES) {
+      if (code !== 'en') await useInterface(page, name, code);
+      await page.goto('/settings');
+      await expect(page.locator('.account .email')).toHaveText(email);
+      await page.evaluate(() => document.fonts.ready.then(() => {}));
+      await settled(page);
+      const issues = await page.locator('.account-card').evaluate((el) => {
+        const panel = el.closest('.scroll')!;
+        const box = (sel: string) => panel.querySelector(sel)!.getBoundingClientRect();
+        const avatar = box('.avatar');
+        const title = box('.email');
+        const state = box('.state');
+        const problems: string[] = [];
+        if (getComputedStyle(panel).maskImage === 'none') problems.push('text continues below the edge');
+        if (Math.abs(title.left - state.left) > 1 || state.top < title.bottom || title.left < avatar.right + 8)
+          problems.push('address and status');
+        if (avatar.width < 44 || avatar.height < 44 || box('.account').height < 44) problems.push('profile targets');
+        const report = 'button[data-destination="/settings/report-issue"][aria-describedby="report-private"]';
+        const label = box(report + ' .grow');
+        const note = box(report + ' #report-private');
+        const arrow = box(report + ' .chev svg');
+        if (note.top <= label.top || Math.abs(note.left - label.left) > 1 || note.bottom > label.bottom + 1)
+          problems.push('report caption');
+        if (arrow.left < label.right + 8 || Math.abs(arrow.top + arrow.height / 2 - label.top - label.height / 2) > 1)
+          problems.push('report chevron');
+        const start = box('.group-title').left;
+        const end = box('.account .chev').right;
+        for (const row of panel.querySelectorAll('.rows .row')) {
+          const name = row.querySelector('.grow')!.getBoundingClientRect();
+          if (Math.abs(name.left - start) > 1 || row.getBoundingClientRect().height < 44)
+            problems.push(row.innerHTML.slice(0, 60));
+          const chevron = row.querySelector('.chev');
+          if (chevron && Math.abs(chevron.getBoundingClientRect().right - end) > 1) problems.push('trailing edge');
+        }
+        return problems;
+      });
+      expect.soft(issues, code).toEqual([]);
+    }
   }
-});
+);
 
 test(
   'daily preferences fit in the first view and explain when extra cards can use other topics (R372)',

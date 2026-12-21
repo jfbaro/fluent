@@ -17,6 +17,39 @@ exact versions, evidence source and date, baseline and candidate measurements, f
 security/correctness/accessibility/energy checks, last reviewed, review trigger and retirement condition.
 Append dated review decisions. Prefer capability detection and behavioural tests over browser-version guesses.
 
+### Release review on 21 December 2026
+
+Compared 7065bd09 and a335086c in tabs on an Apple M1, macOS 15.7.3,
+Node 24.7.0, Svelte 5.60.2 and Playwright 1.66.0. Chromium 160.0.8195.19
+and WebKit 27.2 each ran with phone and desktop settings.
+
+- Keep the input paths. Both phone profiles could pan. Both desktop
+  profiles and both phones without snap kept pointer tracking. Both
+  honoured Reduce Motion and kept focus after a simulated haptic tick.
+- Keep the idle timer. Only Chromium exposed the idle callback. Both ran
+  the fallback without it. Without the visual viewport the form kept its
+  ordinary scrolling. Keep the install menus and type rules until checked
+  on phones. WebKit still capitalised language names in Portuguese and Spanish.
+- Both exposed standard pitch control. Neither exposed the old prefixed
+  name in this run. Check older supported iPhones before removing that write.
+  Keep Listen's blocks and timing. Check the actual switch with the screen
+  locked. Keep Google collection across views. [R464](regressions.md)
+  verifies which one receives the session without aborting the first navigation.
+- Keep the network and Worker settings. The local cache tests use stand-ins.
+  Edge hits, real mobile throughput, installed mode, assistive speech, power
+  use and displayed frames at 90 and 120 Hz remain unverified here. The
+  review triggers and removal conditions below still apply.
+
+[Decision 0457](../decisions/0457-local-pronunciation.md)
+added a privacy check in `lib/study/device-voice.ts` on 21 December.
+The audio maintainer checks [localService](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesisVoice/localService)
+with R439 on each speech engine change. In the earlier build a remote or
+unknown voice could receive a personal expression. In both engines the new
+build declined those test voices. With no known local US English voice,
+show the text and the installation hint. Keep that rule unless the platform
+can guarantee local speech another way. Simulated voices cannot verify
+the operating system's own handling of speech.
+
 ## Research candidates
 
 All added 13 December 2026; no new workaround is active or physically validated by this PR. Future experiment
@@ -199,7 +232,7 @@ when the browser default follows Dynamic Type directly.
 ## Sign-in keyboard clearance, 17 December 2026
 
 The learner UI maintainer uses the [visual viewport](https://webkit.org/blog/9674/new-webkit-features-in-safari-13/)
-in `apps/learner/src/lib/sign-in/sign-in-keyboard.ts` ([0210](../decisions/0210-sign-in-keyboard.md)). It reads layout on
+in `apps/learner/src/lib/above-keyboard.ts` ([0210](../decisions/0210-sign-in-keyboard.md)). It also fits the issue editor (0462). It reads layout on
 focus and viewport changes, never the entered value. It leaves pinch zoom and native AutoFill alone. With no API,
 keep ordinary form scrolling. No additional requests.
 

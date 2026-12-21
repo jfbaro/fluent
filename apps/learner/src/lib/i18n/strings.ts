@@ -117,7 +117,17 @@ export const en = {
   separateListen: 'Recordings for Listen download separately.',
   restoreUnreadable: 'Couldn’t read this file. Your data hasn’t changed.',
   chooseAnotherFile: 'Choose another file',
-  reportPublic: 'Opens GitHub. Reports are public.',
+  reportPrivate: 'Private message to Fluent',
+  whatHappened: 'What happened?',
+  reportNote:
+    'Only Fluent administrators can see your message and account email. Leave out passwords and private details.',
+  sendReport: 'Send report',
+  reportSent: 'Thanks for letting us know.',
+  discardReport: 'Discard this report?',
+  reportOffline: 'Connect to send your report. You can keep writing.',
+  reportFailed: 'We couldn’t confirm delivery. Try sending again.',
+  reportTooLong: 'Shorten your report to {n} characters or fewer.',
+  reportLimit: 'You’ve sent five reports in 24 hours. Try again later.',
   pixCopyFailed: 'Couldn’t copy the key. Touch and hold it to select it.',
   signInPrivacy: 'Your email identifies your account. When you’re online, Fluent saves your progress there by default.',
   emailSignInTitle: 'Sign in with email',
@@ -382,6 +392,8 @@ export const en = {
   topicGeneral: 'Business communication',
   topicOperations: 'Supply chain & operations',
   topicLegal: 'Contracts and legal matters',
+  topicBasic: 'Basic expressions',
+  topicBasicNote: 'Off to start: everyday expressions most professionals already use.',
   extraStudy: 'Even at zero, you can choose “{action}” while new cards remain.',
   topicsNote:
     'These topics shape your daily plan and what plays after missed expressions in Listen. Your reviews stay the same. Extra rounds can use other topics when these run out.',
@@ -503,7 +515,7 @@ export const en = {
   mobileDataBody: 'Continue downloading without Wi-Fi.',
   shareUsage: 'Share usage statistics',
   shareUsageBody:
-    'About once a day, Fluent sends counts, speed and errors. Never your cards, notes or answers. Tapping Report an issue shares your account and device details with the admin. With sharing off, only that tap is counted, anonymously.',
+    'Fluent sends counts, speed and errors about once a day and when you open Report an issue. This includes your account and device, never cards, notes or answers. With sharing off, only the tap is counted, anonymously.',
   checkForUpdates: 'Check for updates',
   upToDate: 'Fluent is up to date.',
   updateOffline: 'You’re offline. Reconnect to check for updates.',
@@ -652,6 +664,8 @@ export const en = {
   audioInvalid: 'The audio couldn’t be verified. Try downloading it again.',
   audioStorage: 'Free up space to download audio.',
   audioInterrupted: 'Playback was interrupted.',
+  offlineRecording: 'Reconnect to play this recording.',
+  installVoice: 'Install a US English voice on this phone.',
   audioNeedsTap: 'Tap Play to continue.',
   listFailed: 'Couldn’t prepare the audio. Try again.'
 };
@@ -659,10 +673,16 @@ export const en = {
 export type StringKey = keyof typeof en;
 export type Dictionary = Partial<Record<StringKey, string>>;
 
+/** Only the production build can pass a position instead of a key (0463). */
+export const STRING_KEYS = Object.keys(en) as StringKey[];
+export function stringKey(value: StringKey | number): StringKey {
+  return typeof value === 'number' ? STRING_KEYS[value]! : value;
+}
+
 /** A production language file holds the values in English key order. Development uses the source dictionary. */
 export function readDictionary(copy: Dictionary | string[]): Dictionary {
   if (!Array.isArray(copy)) return copy;
-  return Object.fromEntries(Object.keys(en).map((key, index) => [key, copy[index]]));
+  return Object.fromEntries(STRING_KEYS.map((key, index) => [key, copy[index]]));
 }
 
 /** Only used when rendering shared links (0211). */

@@ -1,3 +1,6 @@
+/** Verify the Worker's account and access contracts on synthetic data only (0245, 0432). */
+import { readFileSync } from 'node:fs';
+import { permissions, fixturePath } from './support/permissions.mjs';
 import { learnerStores } from './support/learner-store.mjs';
 import worker from '../../worker/src/index.ts';
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
@@ -210,6 +213,47 @@ it('requires both the current role and an approved sign-in before any Admin writ
   expect(db.prepare("SELECT status FROM users WHERE id='ben'").get().status).toBe('active');
 });
 
+it('keeps messages separate from taps, checks the account and confirms only exact retries', async () => {
+  const ana = await phone('ana');
+  const ben = await phone('ben');
+  const id = crypto.randomUUID();
+  const post = (body, session = ana) => api('issue-reports', { phone: session, method: 'POST', body });
+  const draft = { id, accountId: 'ana', message: '  Nothing plays  ', note: 'never store this' };
+  expect((await post(draft, ben)).status).toBe(409);
+  for (const message of ['', ' \n', 'x'.repeat(1601), 1, null, {}]) {
+    expect((await post({ ...draft, message })).status).toBe(400);
+  }
+  expect((await post({ ...draft, id: 'bad' })).status).toBe(400);
+  expect((await api('issue-attempts', { method: 'POST', body: { id, message: 'not a report' } })).status).toBe(200);
+  expect((await post(draft)).status).toBe(200);
+  expect((await post({ ...draft, message: 'different' })).status).toBe(409);
+  expect((await post({ ...draft, accountId: 'ben' }, ben)).status).toBe(409);
+  expect((await post(draft)).status).toBe(200);
+  const records = db.prepare('SELECT user_id,details FROM issue_attempts ORDER BY user_id').all();
+  expect(records).toEqual([
+    { user_id: null, details: null },
+    { user_id: 'ana', details: '{"message":"Nothing plays"}' }
+  ]);
+  const { recentReports } = await import('../../worker/src/usage/issue-reports.ts');
+  const { recentAttempts } = await import('../../worker/src/usage/issue-attempts.ts');
+  const reports = () => recentReports(env, '2001-01-01');
+  expect(await reports()).toEqual([{ at: expect.any(Number), email: expect.any(String), message: 'Nothing plays' }]);
+  expect(await recentAttempts(env, '2001-01-01')).toEqual([
+    { at: expect.any(Number), email: null, details: null, total: 1 }
+  ]);
+  for (let n = 0; n < 4; n++) expect((await post({ ...draft, id: crypto.randomUUID() })).status).toBe(200);
+  expect((await post({ ...draft, id: crypto.randomUUID() })).status).toBe(429);
+  expect((await post(draft)).status).toBe(200);
+  expect(await reports()).toHaveLength(5);
+  db.exec(
+    "UPDATE issue_attempts SET attempted_at=1 WHERE user_id='ana' AND id = (SELECT id FROM issue_attempts WHERE user_id='ana' LIMIT 1)"
+  );
+  expect(await reports()).toHaveLength(4);
+  db.exec("DELETE FROM users WHERE id='ana'");
+  expect(await reports()).toHaveLength(0);
+  expect(db.prepare('SELECT COUNT(*) AS n FROM issue_attempts').get().n).toBe(1);
+});
+
 it('isolates matching submission IDs, including when one learner withdraws', async () => {
   const ana = await phone('ana'),
     ben = await phone('ben');
@@ -350,4 +394,64 @@ it('counts sign-in options and sign-out against the request limiter, and sign-in
   asked.length = 0;
   expect((await call('/api/v1/auth/request', 'POST')).status).toBe(429);
   expect(asked).toEqual(['auth']);
+});
+
+it('keeps the documented access matrix in step with the router and Admin sections', () => {
+  const operations = permissions();
+  const router = readFileSync('worker/src/index.ts', 'utf8');
+  const admin = readFileSync('worker/src/admin.ts', 'utf8');
+  const includes = (prefix, method) =>
+    operations.some(
+      (entry) => (entry.path === prefix || entry.path.startsWith(prefix + '/')) && (!method || entry.method === method)
+    );
+  for (const [, prefix, method] of router.matchAll(
+    /path(?: === |\.startsWith\()['"]\/api\/v1\/([^'"]+)['"]\)?(?: && method === '([A-Z]+)')?/g
+  )) {
+    expect(includes(prefix.replace(/\/$/, ''), method), prefix).toBe(true);
+  }
+  for (const [, section, method] of admin.matchAll(/section === '([^']+)'(?: && method === '([A-Z]+)')?/g)) {
+    expect(includes('admin/' + section, method), section).toBe(true);
+  }
+  expect(operations.length).toBeGreaterThan(50);
+  expect(new Set(operations.map((op) => op.method + ' ' + fixturePath(op))).size).toBe(operations.length);
+});
+
+it('enforces the declared account, publisher, origin and Admin boundaries in memory', async () => {
+  const learner = await phone('ana');
+  for (const op of permissions()) {
+    const path = fixturePath(op);
+    const { method, policy } = op;
+    const label = method + ' ' + path;
+    expect(policy, label).toBeTruthy();
+    if (path.startsWith('publish/')) {
+      expect(policy, label).toMatch(/publish(er)? token/i);
+      expect((await api(path, { method, phone: learner })).status, label).toBe(
+        path === 'publish/reset-check-account' ? 404 : 401
+      );
+      continue;
+    }
+    if (path.startsWith('webhooks/')) {
+      expect(policy, label).toBe('Ko-fi verification token');
+      continue;
+    }
+    if (method !== 'GET') {
+      const wrongOrigin = await api(path, { phone: learner, method, headers: { origin: 'https://other.invalid' } });
+      expect(wrongOrigin.status, label).toBe(403);
+      expect((await wrongOrigin.json()).error, label).toBe('BAD_ORIGIN');
+    }
+    if (path.startsWith('admin/')) {
+      expect(policy, label).toBe(
+        path === 'admin/alerts' ? 'Google owner' : path === 'admin/promotion' ? 'Admin, staging only' : 'Admin'
+      );
+      expect((await api(path, { phone: learner, method })).status, label).toBe(403);
+    } else if (path.startsWith('auth/') || ['health', 'issue-attempts', 'push-key'].includes(path)) {
+      expect(policy, label).toMatch(/^(Public|Google return|Original handoff|Local stand-in|Same origin|Session)/);
+      continue;
+    } else {
+      expect(policy, label).toMatch(/^(Session|Member)/);
+    }
+    const refused = await api(path, { method });
+    expect(refused.status, label).toBe(401);
+    expect(refused.headers.get('cache-control'), label).toContain('no-store');
+  }
 });

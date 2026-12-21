@@ -1,4 +1,5 @@
 /** Decides outside the Worker, even when D1 is unavailable. Cache only two timestamps and a flag. */
+import { sendTelegram } from './telegram.mjs';
 import { optionalText, replaceText } from '../local-files.mjs';
 import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -25,22 +26,7 @@ export async function probe(
   if (down && now - previous.sent < 3_600_000) return;
   const state = { down, sent: down ? now : previous.sent, checked: now };
   const message = down ? 'Site check failed' : 'Back to normal';
-  try {
-    const result = await get(`https://api.telegram.org/bot${token}/sendMessage`, {
-      method: 'POST',
-      redirect: 'error',
-      signal: AbortSignal.timeout(7000),
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chat_id: chat,
-        text: `Fluent · ${message} · ${failures}\n${origin}/admin/#health`,
-        link_preview_options: { is_disabled: true }
-      })
-    });
-    if (!result.ok) throw new Error();
-  } catch {
-    throw new Error('Could not deliver the outside alert.');
-  }
+  await sendTelegram(token, chat, `Fluent · ${message} · ${failures}\n${origin}/admin/#health`, get);
   return state;
 }
 

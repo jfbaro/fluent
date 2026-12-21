@@ -108,6 +108,9 @@ An existing member signs in without taking one. The invitation includes no learn
    English, and back; every card starts in English, and nothing on the card moves
    ([0118](../decisions/0118-translation-assistance-in-english.md)). It does not repeat the expression as a heading, so the meaning and example
    have the room; a screen reader still hears the expression first.
+   When the catalog has a usage note, Usage opens it below the example in a sheet
+   ([0458](../decisions/0458-usage-on-the-answer.md)). Closing it keeps the same answer
+   and translation. It works offline and never shows a personal expression’s private note.
 3. **Rate, from either face.** Both faces end with the actions where their swipes go: the action of up as a line of text above,
    the actions of left and right as two buttons side by side, and the action of down as a line of text below, as the swipe layout places them (by default Missed it, Knew it, Mastered and Hide card), each with its arrow while the swipe works. When the face scrolls, up and down keep their buttons without arrows
    and the gesture demonstration shows only the sideways swipes ([0176](../decisions/0176-available-swipe-hints.md)). A button, a swipe or a key rates the card in one
@@ -160,8 +163,9 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
   iPhone (iOS 18 or later) a light haptic tick marks the point where releasing acts.
 - No Coin animations switch (decisions 0100 and 0127). Reduce Motion fades every motion of the card where it is.
   Only transform and opacity move.
-- A drag that starts on the meaning or the example moves the card too; while the text scrolls, a drag up or down
-  scrolls it.
+- A drag can start anywhere on either face, including Play, Translate, Usage and the four action buttons.
+  A button acts on release if the finger stayed within tap range. Moving away and back cancels the tap.
+  When the text needs to scroll, vertical drags still scroll it ([0464](../decisions/0464-drag-from-card-buttons.md)).
 - **Hints.** The gesture demonstration (see First open) takes the place of the one-line hints. A learner who
   used the four swipes from before 0030 sees a short note about the ratings once.
 - **Swipe layout.** Settings › Study › Swipe guide explains the four swipes and lets the learner choose the action of each:
@@ -181,8 +185,9 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
   level ([0082](../decisions/0082-new-cards-at-the-learners-level.md)): an Elo (1PL IRT) rating that starts at the
   top and moves only with each card's first answer (10 general cards place the learner) chooses a difficulty band
   for each new card from the chosen topics; General is always one of them
-  ([0451](../decisions/0451-general-topic-always-on.md)). Above Basic, the regular plan skips new Basic cards.
-  Existing reviews stay. Extra rounds can reach the last Basic cards (0189).
+  ([0451](../decisions/0451-general-topic-always-on.md)). Basic expressions are a fourth choice in Topics and start off; with it off, no new
+  Basic card comes, in the plan or in extra rounds ([0485](../decisions/0485-basic-is-a-topic-that-starts-off.md)).
+  Existing reviews stay.
   Within a band, cards come in the learner's own shuffled order: the same on every visit and device, each card once,
   priority 1 before priority 2, never two of one category in a row while another can go between
   ([0070](../decisions/0070-a-round-then-the-missed-cards.md)). Reviews follow FSRS alone.
@@ -210,7 +215,10 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
   Each row shows the whole expression and the whole meaning
   ([0103](../decisions/0103-library-rows-show-whole-names-and-meanings.md)). Search ranks exact terms, then prefixes, then terms containing the query, then meanings.
 - An expression's page shows its meaning, example, translation (when there is a Translate language), category and
-  review state, and can hide or restore it.
+  review state, and can hide or restore it. A catalog card also shows its English usage note when present.
+  Hiding or restoring another expression keeps Study on the same
+  card and face. The plan and answer totals update at once. Undo skips a hide already reversed and an
+  expression the learner deleted. Signing out clears Undo.
 - **Add an expression**: the English term is required; meaning and a private note are optional. Similar catalog
   cards are suggested. Only an exact match is labelled Already in Fluent. Edit a personal expression
   in Mine without changing its ID, history or a submission already received by the editor (0189).
@@ -225,11 +233,13 @@ All computed on the phone from local history. Before the first rating the page s
 Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
 
 - **Estimated recall**: the sum of current recall probabilities over studied, non-hidden cards, with its change
-  against the snapshot nearest to 30 days ago.
+  against the past estimate nearest to 30 calendar days ago. Show the actual number of days.
 - **Scheduled recall**: of the first rating per card per day given when a review card was due (not early, not a
   new card), the share rated Knew it (Recalled or Effortless before 0030).
 - **Activity** for Today, 7 days and 30 days: ratings, new cards, time studied, days studied (7 and 30 days) and a
-  bar chart per hour or day. Scheduled recall shows the retention target beside it.
+  bar chart per hour or day. Use this phone's local days for all activity. On return, keep the selected period
+  and update its figures for the new day or answers from another phone
+  ([0459](../decisions/0459-progress-local-days.md)). Scheduled recall shows the retention target beside it.
 - **New-cards suggestion** (decision 0065): when the learner profile suggests a different number of new cards per
   day, one sentence says why, with Try N a day (changes the setting and today's plan at once) and Not now (quiet for
   14 days).
@@ -245,8 +255,13 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
 
 - Three slots per card: the expression, its English meaning and its English example
   ([0005](../decisions/0005-audio-scope-and-format.md)). The audio index selects a recording.
-  If it is unavailable, the phone may need a connection to fetch it. For text with no indexed
-  recording, Study can use an English voice installed on the phone (0006). Listen uses recordings only.
+  If the recording is missing offline, tapping Play asks the learner to reconnect.
+  For text without a recording, only a US English voice the browser identifies as installed
+  may read the line. If the phone offers speech but has no such voice, Play asks the learner
+  to install one ([0457](../decisions/0457-local-pronunciation.md)). Listen uses recordings only.
+- Leaving the screen or bringing a different card back with Undo stops the old pronunciation.
+  A failed tap leaves Undo available for the full five seconds before showing the message.
+  A retry clears the message. Automatic play stays quiet on failure.
 - Speeds 1×, 0.75× and 0.5× with the pitch kept. US accent; UK is parked, and Pronunciation offers no accent choice
   until it is published ([0105](../decisions/0105-no-accent-choice-before-uk-recordings.md)).
 - **Play automatically** (Settings › Pronunciation, both off by default, [0059](../decisions/0059-card-turns-both-ways.md)):
@@ -308,7 +323,12 @@ automatically) and Listen (time to think, speed, guidance, order of the missed e
 on Listen's screen, [0144](../decisions/0144-listen-shows-its-choices-on-first-use-only.md)). **This phone**:
 Appearance & language (Automatic, Day, Night; device language, English, Português, Español, Français), Reminders (Off,
 After a day without studying, Every week), Offline downloads (cards and pronunciations, with Listen recordings separate) and Add to Home
-Screen while in a browser tab. **About**: Report an issue, which explains that reports are public, opens GitHub and records the attempt in Admin › Health. With usage sharing off only an anonymous count is sent ([0150](../decisions/0150-issue-attempts.md)). Share Fluent opens the
+Screen while in a browser tab. **About** includes Report an issue. Open a private editor in Fluent.
+Count the tap separately, even if the writer cancels. With sharing off the tap is anonymous.
+With sharing on, send pending statistics and the permitted technical details immediately.
+Send report shares only the message and account identity with Admin › Health. Explain who can read it,
+retain the text through connection failures and ask before discarding it
+([0462](../decisions/0462-private-issue-reports.md)). Share Fluent opens the
 phone's share sheet ([0044](../decisions/0044-share-fluent.md)). By invitation replaces Share Fluent with
 [Invite](invitations.md). About Fluent shows version, check for updates and storage
 protection. Account & data groups progress saved to the account, the backup file,
@@ -378,12 +398,17 @@ Copy key button and QR code
   locks the profile without deleting it.
 - **Usage statistics** ([0011](../decisions/0011-usage-statistics.md),
   [0064](../decisions/0064-more-usage-statistics-and-listen-counts.md)): daily counts of sessions, ratings,
-  gestures, audio, screens, choices changed in Settings, how far the day's plan got, Listen use, speed, tap response
-  and error counts, stored on the phone while offline and uploaded about once every 24 hours. Never which card, card text, notes or answers. Settings › Account & data switches them off.
+  gestures, audio, screens, moves between screens, taps on named controls and where the app was put away
+  ([0483](../decisions/0483-hot-spots.md)), choices changed in Settings, how far the day's plan got, Listen use, speed, tap response
+  and error counts, stored on the phone while offline and uploaded about once a day, at a moment drawn in the session (decision 0480). Never which card, card text, notes or answers. Settings › Account & data switches them off.
   The phone keeps 90 days for its local profile. Days marked local only stay private even
   after sharing resumes. The upload and named reporting window is 30 days. Scheduled cleanup
   closes days older than 31 days before removing the raw rows.
-  Anonymous totals last 13 months. Attempts to report an issue expire after three calendar months (0236).
+  Anonymous totals last 13 months. Issue reports and attempts expire after three calendar months (0236).
+- **Fault reports** ([0481](../decisions/0481-fault-reports.md)): while sharing and the owner's fault details are on,
+  the first of each fault of a day goes at once with the places in Fluent's own scripts its stack names, its message
+  with anything that could be the learner's words taken out, and the last 20 counters added before it. Admin › Health
+  shows the newest 20 of a fault with the account; cleanup deletes them after 7 days, and Clean up now runs it at once.
 
 ## Link previews ([0211](../decisions/0211-share-fluent.md))
 
@@ -404,9 +429,14 @@ At 320 pt, actions and the reports they affect fit together. A wide comparison s
 inside its panel with a finger or the keyboard. Every day in the chart can be read below
 it or in the table ([0232](../decisions/0232-admin-tables.md)).
 
+If Admin cannot check the session, Reload tries the same section again.
+Sign out hides the workspace and its messages immediately. If the server
+does not confirm, warn that the account may still be open and offer
+Sign out again ([0460](../decisions/0460-admin-session-checks.md)).
+
 Invitations (individual codes, groups, sharing and seat management), Health (release reports,
-issue attempts and fault details), Overview (sign-up mode, daily cap, optional pace, High load, sign-in activity and Ko-fi tips), Usage (with who comes back by
-sign-up week and who stopped, decision 0066), People (search, joined this week,
+private reports, issue attempts, fault details with examples, and Clean up now), Overview (sign-up mode, daily cap, optional pace, High load, sign-in activity and Ko-fi tips), Usage (with who comes back by
+sign-up week and who stopped, decision 0066), People (search, joined this week, each person's last 7 days as counts and fault reports,
 block and unblock, invite, roles, sign-in codes in relay mode), Submissions (accept or reject),
 Catalog (read-only, with audio coverage) and Releases (history and rollback).
 

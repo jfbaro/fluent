@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 import { componentScope } from '../../tools/release/component-scope.ts';
-import { compactTranslations } from './compact-translations.ts';
+import { compactLabels, compactTranslations } from './compact-translations.ts';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 
 /**
@@ -22,7 +22,11 @@ const SHARED = [
 // Content-addressed output: every emitted file name carries a hash of its bytes, so unchanged code keeps
 // its URL across releases (docs/architecture/cache-offline-release-spec.md, section 3.2).
 export default defineConfig({
-  plugins: [compactTranslations, svelte({ compilerOptions: { discloseVersion: false, cssHash: componentScope() } })],
+  plugins: [
+    compactTranslations,
+    svelte({ compilerOptions: { discloseVersion: false, cssHash: componentScope() } }),
+    compactLabels
+  ],
   base: '/',
   build: {
     outDir: '../../build/learner',
@@ -33,12 +37,16 @@ export default defineConfig({
     modulePreload: { polyfill: false },
     manifest: true,
     assetsInlineLimit: 0,
+    // Private maps for Health's stacks (decision 0484): no comment in the scripts points to them, and the release
+    // publishes them under maps/, which the Worker never serves to phones
+    sourcemap: 'hidden',
     rollupOptions: {
       optimization: { inlineConst: true },
       output: {
         entryFileNames: 'assets/[name]-[hash].js',
         chunkFileNames: 'assets/[name]-[hash].js',
         assetFileNames: 'assets/[name]-[hash][extname]',
+        sourcemapExcludeSources: true,
         // Keep Svelte and the scheduler stable across app edits. Sync and merging load together after Study.
         codeSplitting: {
           groups: [

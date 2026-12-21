@@ -1,11 +1,12 @@
 /**
  * Pronunciation playback. Recorded clips (decision 0046, verified by hash and cached by the service worker)
- * are always preferred. Until a clip is published for a card, the device's built-in English voice is
- * used so every play button works offline (docs/decisions/0006). Pitch is preserved at 0.75x and 0.5x.
+ * are always preferred. Only a US English voice installed on the phone may read an unrecorded line
+ * (decisions 0006, 0457). Pitch is preserved at 0.75x and 0.5x.
  */
 import type { ClipSlot } from '@fluent/shared/catalog';
 import { card, clip } from './study/content.ts';
-import { speechFault } from './usage/faults.ts';
+import { deviceVoice } from './study/device-voice.ts';
+import { mediaFault, speechFault } from './usage/faults.ts';
 import { settings } from './settings.svelte.ts';
 import { usage } from './usage/usage.ts';
 import { unlockAudio } from './listen/wav.ts';
@@ -23,8 +24,13 @@ export function keepPitch(el: HTMLAudioElement): void {
 }
 
 class Player {
+  /** Each tap owns its callbacks, even when two taps start the same line. */
+  private active = $state.raw<{ key: string } | null>(null);
+  problem = $state<'installVoice' | 'offlineRecording' | 'audioInterrupted' | null>(null);
   /** `${cardId}:${slot}` while that clip is audible */
-  playing = $state<string | null>(null);
+  get playing(): string | null {
+    return this.active?.key ?? null;
+  }
   private el: HTMLAudioElement | null = null;
   private voice: SpeechSynthesisVoice | null = null;
   /** A tap or a key press has let this player make sound on its own */
@@ -33,12 +39,7 @@ class Player {
   constructor() {
     if ('speechSynthesis' in window) {
       const pick = () => {
-        const voices = speechSynthesis.getVoices().filter((v) => v.lang.replace('_', '-').startsWith('en-US'));
-        this.voice =
-          voices.find((v) => v.localService && /enhanced|premium|natural/i.test(v.name)) ??
-          voices.find((v) => v.localService) ??
-          voices[0] ??
-          null;
+        this.voice = deviceVoice(speechSynthesis.getVoices());
       };
       pick();
       speechSynthesis.addEventListener?.('voiceschanged', pick);
@@ -58,12 +59,14 @@ class Player {
   }
 
   stop(): void {
+    this.active = null;
+    this.problem = null;
     if (this.el) {
+      this.el.onplaying = this.el.onended = this.el.onerror = null;
       this.el.pause();
       this.el.removeAttribute('src');
     }
     if ('speechSynthesis' in window) speechSynthesis.cancel();
-    this.playing = null;
   }
 
   /**
@@ -127,43 +130,61 @@ class Player {
     el.src = src;
     el.playbackRate = settings.prefs.speed;
     keepPitch(el);
-    el.onended = el.onerror = () => {
-      if (this.playing === key) this.playing = null;
+    const play = { key };
+    this.active = play;
+    // A failed load can both fire an error event and reject play(). Count it and explain it just once.
+    const finish = (err?: unknown) => {
+      if (this.active !== play) return;
+      this.active = null;
+      el.onplaying = null;
+      if (!err) return;
+      const name = (err as DOMException).name;
+      if (name === 'NotAllowedError' && auto) usage.count('audio.autoRefused');
+      else if (name !== 'AbortError' && name !== 'MediaAborted') {
+        usage.fault('audio', err, 'recorded');
+        if (!auto) this.problem = navigator.onLine ? 'audioInterrupted' : 'offlineRecording';
+      }
     };
+    el.onended = () => finish();
+    el.onerror = () => finish(mediaFault(el.error));
     el.onplaying = () => {
       el.onplaying = null;
       heard();
     };
-    this.playing = key;
     try {
       await el.play();
     } catch (err) {
-      el.onplaying = null;
-      if (this.playing === key) this.playing = null;
-      // A newer tap interrupting this one is not a failure, nor a phone refusing sound before the first tap.
-      const name = (err as DOMException)?.name;
-      if (name === 'NotAllowedError' && auto) usage.count('audio.autoRefused');
-      else if (name !== 'AbortError') usage.fault('audio', err, 'recorded');
+      finish(err);
     }
   }
 
   private speak(text: string, key: string, heard: (source: 'voice') => void, auto = false): void {
-    if (!('speechSynthesis' in window)) return;
+    if (!this.voice) {
+      if (!auto) this.problem = 'installVoice';
+      return;
+    }
     const rate = settings.prefs.speed;
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'en-US';
-    if (this.voice) u.voice = this.voice;
+    u.voice = this.voice;
     u.rate = rate === 1 ? 0.95 : rate === 0.75 ? 0.72 : 0.52;
+    const play = { key };
+    this.active = play;
     u.onend = () => {
-      if (this.playing === key) this.playing = null;
+      if (this.active === play) this.active = null;
     };
     u.onerror = (e) => {
-      if (this.playing === key) this.playing = null;
+      if (this.active !== play) return;
+      this.active = null;
       if (e.error === 'not-allowed' && auto) usage.count('audio.autoRefused');
-      else if (e.error !== 'interrupted' && e.error !== 'canceled') usage.fault('audio', speechFault(e.error), 'voice');
+      else if (e.error !== 'interrupted' && e.error !== 'canceled') {
+        usage.fault('audio', speechFault(e.error), 'voice');
+        if (!auto) this.problem = 'audioInterrupted';
+      }
     };
-    u.onstart = () => heard('voice');
-    this.playing = key;
+    u.onstart = () => {
+      if (this.active === play) heard('voice');
+    };
     speechSynthesis.speak(u);
   }
 }

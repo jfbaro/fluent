@@ -208,6 +208,7 @@
   <TopBar title={t('library')}>
     {#snippet right()}<button
         class="icon-btn add"
+        data-usage="add"
         aria-label={t('addExpression')}
         onclick={() => router.go('/library/new')}
       >
@@ -233,7 +234,13 @@
           />
         </label>
         {#if query}
-          <button type="button" class="clear" aria-label={t('clearSearch')} onclick={clearQuery}>
+          <button
+            type="button"
+            class="clear"
+            data-usage="clear-search"
+            aria-label={t('clearSearch')}
+            onclick={clearQuery}
+          >
             <Icon name="close" size={20} stroke={2.2} />
           </button>
         {/if}
@@ -277,7 +284,7 @@
         >
           {#each visible as c, i (c.i)}
             <li data-id={c.i} data-index={first + i} use:sized>
-              <button class="row entry" onclick={() => router.go(`/library/${c.i}`)}>
+              <button class="row entry" data-usage="expression" onclick={() => router.go(`/library/${c.i}`)}>
                 <span class="definition">
                   <span class="term" lang="en">{c.t}</span>
                   {#if c.m}<span class="meaning" lang="en">{c.m}</span>

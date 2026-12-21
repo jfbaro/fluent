@@ -1,6 +1,6 @@
 # What Fluent tests
 
-On 21 December 2026 each project listed **643 cases in 26 files**.
+On 21 December 2026 each project listed **688 cases in 26 files**.
 Of those, 29 carry `@smoke`. Light runs those and R207, a file restored
 on a second phone, for 30 per browser. Full runs four parts per browser
 and a separate update rehearsal for each listed production generation.
@@ -45,8 +45,14 @@ The fixtures use local SQLite. No live account, code delivery or firewall is inv
 
 `npm test -- tools/quality/staging` checks the restricted staging reads with
 synthetic responses, the ZAP and Nuclei controls, High findings, missing
-evidence and report privacy. Only manual Full runs this check against staging.
-Check its summary for the generation or a skip.
+evidence and report privacy. Weekly security requires authenticated evidence on main.
+Full still reports a skip if the marker is missing. See [0432](../decisions/0432-weekly-security.md).
+The access tests read the [route table](../architecture/worker-routes.md),
+check literal router paths and Admin sections, and exercise applicable
+origin, session, publisher and role boundaries locally. Keep nested dispatch
+and new methods in the table and add their specific permission tests.
+Generated sequences also check that two accounts can reuse batch IDs
+without sharing a private note. Weekly security uses the run number as seed.
 
 ## Many learners at once
 
@@ -90,13 +96,17 @@ at position 200 plays offline and the daily plan keeps its original size (0226).
 The background recording check uses the standard audio fixtures like R172.
 The explicit download test holds back two recordings, pauses and reloads,
 then checks that resuming fetches each recording only once (0303).
+R436 to R442 check taps through translation, Undo, leaving Study, a changing
+voice list, an evicted recording, a late cancellation and retrying at triple text.
+The speech stand-in records which voice receives each line. The recording
+tests play real fixture audio in the browser.
 
 The provider shortcuts and staging link experiment have been retired. R135 in `sign-in.spec.ts` covers the same code form on five domains (0221).
 
 In `data.spec.ts`, R236 opens an installed library with the old `mine` store offline. It checks
 the first card, the saved rating, the private expression and note, and the empty submission outbox.
 
-Eight cases formerly limited to Chrome also run in WebKit. Six still depend
+Eight cases formerly limited to Chrome also run in WebKit. Seven depend
 on Chrome capabilities. Investigate any further skips, including missing
 recordings or Media Session support.
 
@@ -112,41 +122,54 @@ R428 opens Account offline with the Settings code absent from Study’s first lo
 
 ## Learner
 
-| Area | Cases listed on 20 December | Boundary or gap |
+| Area | Cases listed on 21 December | Boundary or gap |
 | --- | --- | --- |
 | First visit | first-open (12), home-screen (44). Welcome, installed or tab, iOS versions, Android welcome with an early, late or absent install prompt, embedded browsers, Samsung Internet and Firefox menus, refusal, reminders, permission, Your way, first card and gesture demonstration | Actual Home Screen relaunch, prompts and notifications need a device |
-| Identity | sign-in (49), google-sign-in (18). New and returning, paused, invite, caps, human check, email, paste, verify, resend, failure, return link, Google callback, cancellation and recovery | Local mail and identity provider substitutes. No real inbox or Google consent |
+| Identity | sign-in (49), google-sign-in (18). New and returning, paused, invite, caps, human check, email, paste, verify, resend, failure, return link, Google callback, collection from a separate browser view (R464), cancellation and recovery | Local mail and identity provider substitutes. No real inbox or Google consent |
 | Navigation | navigation (12), gestures (42). Tabs, history, deep links, back, edge swipe, swipe assignments, scroll, thresholds, motion, dots, keyboard and undo | Android vibration and genuine touch input have platform limits |
-| Study | study (83). Front and back, meaning and translation, ratings, hide, restore, schedule, topics, plan, counts, extra rounds, review order, rollover and undo | Long histories also covered by scheduler and progress tests. Real touch needs a phone |
-| Library | library (31), share (8). Search and filters, Mine, details, offline language changes and emphasis, hidden cards, add, edit, draft, notes, matching, sharing, editor consent and submissions | Check private fields separately at the Worker boundary |
-| Progress | progress (16). Counts, periods, charts, estimates, difficult cards, drill down, return, large text with history and the whole report in both themes | Offline navigation in both themes and all three widths also runs in phone-matrix |
-| Listening | listen (46), audio (22). Check pause, reopen, resume with just the missing files and the completion announcement (R364). One buffer snapshot per trace entry. Locked and ready lists, French fallback, playback, thinking time, speed, pause, queue, navigation, shuffle, restart, resume, media controls, audio ranges, cache, downloads and reconnect | R54 holds two requests on a local server in both browsers. Check actual lock screen and headphones by hand |
-| Settings | settings (40), support (3), link-preview (7). Language, appearance, explanations, voice, downloads, plan, topics, swipes, reminders, listening, account, avatar, privacy, About and its update result (R373, R374), issue link, Pix, support and sharing metadata | External links and payment destinations are not real transactions |
-| Progress and backup | account-progress (13), data (13). Save now, automatic save, sharing off, reconnect, two devices, restore, merge, invalid file, privacy, sign out and first offline setup | Light adds the file round trip (R207) to the account sync smoke check |
+| Study | study (85). Front and back, meaning, usage and translation, ratings, hide, restore, schedule, topics, plan, counts, extra rounds, review order, rollover and undo | Long histories also covered by scheduler and progress tests. Real touch needs a phone |
+| Library | library (37), share (9). Search and filters, Mine, details, offline language changes and emphasis, hidden cards, Undo across tabs and accounts, add, edit, draft, notes, matching, sharing, editor consent and submissions | Check private fields separately at the Worker boundary |
+| Progress | progress (21). Counts, periods, charts, clock changes, return after midnight or a month away, estimates, difficult cards, drill down, return, large text with history and the whole report in both themes | Switching zones with the report open needs Chrome (R455). Both engines cover the spring and autumn clock changes and offline navigation in both themes at all three widths |
+| Listening | listen (46), audio (34). Check pause, reopen, resume with just the missing files and the completion announcement (R364). One buffer snapshot per trace entry. Locked and ready lists, French fallback, playback, thinking time, speed, pause, queue, navigation, shuffle, restart, resume, media controls, audio ranges, cache, downloads and reconnect | R54 holds two requests on a local server in both browsers. Check actual lock screen and headphones by hand |
+| Settings | settings (40), support (3), link-preview (7). Language, appearance, explanations, voice, downloads, plan, topics, swipes, reminders, listening, account, avatar, privacy, About and its update result (R373, R374), private issue editor, Pix, support and sharing metadata | External links and payment destinations are not real transactions |
+| Progress and backup | account-progress (14), data (13). Save now, automatic save, sharing off, reconnect, two devices, live updates to Progress, restore, merge, invalid file, privacy, sign out and first offline setup | Light adds the file round trip (R207) to the account sync smoke check |
 | Updates | updates (14). Check a new manifest even after a previous run (R375). Keep the local Worker running during assembly (R300), keep Listen available offline (R290, R295), download only changes, interruptions, rollback, old worker, refused release, retry, out of space, activation on navigation and rescue | Light exercises one update. Full also starts from each production base in both browsers |
-| Usage and failures | usage (16). Issue attempts after an offline restart and with sharing off, consent, daily counters, upload, faults, return from background and Admin visibility | Real page termination remains a Chrome control |
-| Cross-cutting | layout (71), typography (8), accessibility (11). Four languages, small phones, text size, whole words, tap areas, keyboard, focus, motion, contrast, axe and sheets | Axe samples Day at 320 and 390, Night at 390. The phone matrix supplements axe with layout checks |
+| Usage and failures | usage (19). Private issue messages with sharing off, anonymous taps, offline restarts, consent, daily counters, upload, faults, return from background and Admin visibility | Real page termination remains a Chrome control |
+| Cross-cutting | layout (78), typography (8), accessibility (12). Four languages, small phones, text size, whole words, tap areas, keyboard, focus, motion, contrast, axe and sheets | Axe samples Day at 320 and 390, Night at 390. The phone matrix supplements axe with layout checks |
 
 R306 checks the first frame with Reduce Motion. R305 tracks both forms while the email keyboard closes and checks that Back keeps the address. R311 and R312 cover short and narrow phones with a disabled submit button.
 R303 and R412 check that real overflow scrolls but spare padding gives way to the drag.
+R469 drags in all four directions after holding a card button. R470 checks a diagonal return, interruption,
+keyboard use and a fresh tap. Chromium sends touch input for R469 and WebKit exercises the pointer path.
 R413 keeps the expression and audio inside a 320 pt card as text grows and returns to normal.
+R443 and R445 keep the daily count and the round total clear of Undo.
+R448, R449 and R465 keep the next round button in view when the heading and date wrap on a short phone.
+R444 checks the spoken language of an English usage note in Library.
 R411 holds a slide open after the offline write. Only one set of controls is accessible. Chrome also checks
 native touch travel, cancellation and the change to Reduce Motion. Both engines check taps and resizing.
 R301 and R302 check that Translate stays under the finger on a long example and clear of the fade at double size.
 R176 checks every catalog word across the source and all translations, plus the four dictionaries.
 R240 covers the narrowest phone at double type with long examples in every language.
+R467 checks the origin of requests while reporting an issue. The editor stays on Fluent and the draft stays
+on the phone until the learner sends it, even when the link to Settings mentions another site.
+R468 checks that the report chevron is centred beside the label and its private recipient in all four languages.
 
 ## Admin
 
-The remaining files are `admin` (30), `admin-phone` (12), `invitations` (12)
+The remaining files are `admin` (36), `admin-phone` (13), `invitations` (12)
 and `phone-matrix` (10). Some also cover the learner. Count each file once.
 
 Admin is online and in English. Learner language and appearance settings do not translate it. The Admin, usage, invitation and accessibility cases cover these flows. R243 checks Sign out in a short desktop window. R244 checks English Health labels with a Brazilian browser. Test the real Admin layout in both browser colour schemes and at phone widths, as well as the existing desktop checks. Offline, check that stale figures are not presented as live confirmations.
 The Admin phone cases check system text, tab resizing, seat holders and submission decisions at 320 pt and double type (R246 to R249).
 They also check pending codes, accounts, release controls, the last Health column, the 90-day chart,
-search instructions and the last upload time (R250 to R255), anonymous and detailed issue attempts and empty release history.
+search instructions and the last upload time (R250 to R255), anonymous and detailed issue attempts, private messages after a lost receipt and empty release history.
 The phone matrix now checks all eight Admin sections at 100% and 200% in Day and Night at each width.
-The Admin accessibility scan includes Health.
+The Admin accessibility scan includes Health. R466 checks that the two lists in Health keep their latest 100 entries independently, use the time index and group anonymous taps by day.
+R457 to R463 check an offline or unconfirmed Sign out, an unanswered
+session check, retry by keyboard at triple text and replies and addresses
+left behind when a session ends. The Admin unit tests check that changing
+sections keeps pending changes and that invitation messages stay available
+in four languages regardless of the document language.
 
 | Section | Actions to keep covered |
 | --- | --- |
@@ -160,10 +183,10 @@ The Admin accessibility scan includes Health.
 | Catalog | Search, detail, full ID, recording coverage, keyboard and back |
 | Releases | History, republish locally, simulated promotion, missing conditions, confirmation and status. Never click a live promotion during a test |
 
-## Why Safari skipped 14
+## Which cases need Chrome
 
-The first three rows now run in both engines. The final four rows account for
-the six Chrome-specific cases.
+Of 14 earlier skips, the first three rows now run in both engines. Six remain.
+One more case needs a change of time zone while the report stays open.
 
 | Cases | Original dependency | Coverage decision |
 | --- | --- | --- |
@@ -174,6 +197,7 @@ the six Chrome-specific cases.
 | 3 in study | Drive real low-level touch sequences | Chrome DevTools only. Synthetic DOM gestures cannot prove native scrolling |
 | 1 in usage | Force page termination | Chrome DevTools only. Closing a tab does not simulate termination |
 | 1 in gestures | Android vibration and system back | Keep the Android case on Chrome. iOS edge back has its own journey |
+| 1 in progress | Fly between time zones with the same report open (R455) | Chrome DevTools can change the zone of an open page. Check a flight on iPhone |
 
 See [Playwright service worker routing](https://playwright.dev/docs/service-workers). All new fault fixtures must be loopback-only. Never substitute a pass for an unavailable capability.
 
@@ -183,7 +207,7 @@ See [Playwright service worker routing](https://playwright.dev/docs/service-work
 - Pull requests run dependency, signature, history, code and workflow checks.
   Full adds CodeQL, OSV, licence checks and the restricted
   [staging check](deploy.md#security-scope-and-cloudflare-waf). Review its
-  completion or explicit skip separately from the local candidate tests.
+  observed generation or explicit skip separately from the local candidate tests.
 - The [action budgets](../../tools/quality/action-budgets.json) cover 21 actions
   with synthetic accounts. They limit D1 rows, object operations, requests
   and local CPU. Compare Overview, People and Usage at the same population.
