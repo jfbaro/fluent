@@ -137,7 +137,7 @@
       <label class="field-label" for="term">{t('expression')}</label>
       <input
         id="term"
-        class="term"
+        class="term entry-field"
         lang="en"
         bind:this={input}
         bind:value={term}
@@ -172,7 +172,13 @@
       {#if showMeaning}
         <label class="field">
           <span class="field-label">{t('meaning')}</span>
-          <textarea rows="3" bind:value={meaning} maxlength="500" data-field="meaning" use:focusOnOpen></textarea>
+          <textarea
+            class="entry-field"
+            rows="3"
+            bind:value={meaning}
+            maxlength="500"
+            data-field="meaning"
+            use:focusOnOpen></textarea>
         </label>
       {:else}
         <button class="row add-row" onclick={() => (showMeaning = true)}>
@@ -183,7 +189,7 @@
       {#if showNote}
         <label class="field">
           <span class="field-label">{t('privateNote')}</span>
-          <textarea rows="3" bind:value={note} maxlength="1000" use:focusOnOpen></textarea>
+          <textarea class="entry-field" rows="3" bind:value={note} maxlength="1000" use:focusOnOpen></textarea>
         </label>
       {:else}
         <button class="row add-row" onclick={() => (showNote = true)}>
@@ -271,26 +277,5 @@
     display: block;
     padding: 16px 0;
     border-bottom: 1px solid var(--line);
-  }
-  .term,
-  .field textarea {
-    width: 100%;
-    border: 0;
-    outline: 0;
-    resize: none;
-    background: var(--field);
-    border-radius: var(--radius-field);
-    padding: 12px 16px;
-  }
-  .field textarea {
-    font-size: var(--fs-callout);
-    letter-spacing: var(--track-small);
-    line-height: 1.45;
-  }
-  /* The fields drop the browser outline for their own look, so the keyboard needs this one */
-  .term:focus-visible,
-  .field textarea:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
   }
 </style>

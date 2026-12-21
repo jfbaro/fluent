@@ -12,7 +12,7 @@
   import TopBar from '../components/TopBar.svelte';
   import { app } from '../lib/app.svelte.ts';
   import { t } from '../lib/i18n/i18n.svelte.ts';
-  import { aboveKeyboard } from '../lib/sign-in/sign-in-keyboard.ts';
+  import { aboveKeyboard } from '../lib/above-keyboard.ts';
   import { router } from '../lib/router.svelte.ts';
   import { addressRefused, signInError } from '../lib/sign-in/sign-in.ts';
   import { EMAIL_RE } from '@fluent/shared/api';
