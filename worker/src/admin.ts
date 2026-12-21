@@ -8,7 +8,7 @@ import { invitationRules } from './sign-in/invitation-days.ts';
 /** Administrator API: people and sign-up, sign-in protection, submissions, publications and Publish to production, usage statistics, health on phones and support payments. Every handler requires the admin role. */
 import { googleEnabled } from './sign-in/google.ts';
 import { healthReport } from './usage/health.ts';
-import { faultExamples } from './usage/fault-reports.ts';
+import { faultExamples, sourceMap } from './usage/fault-reports.ts';
 import { personActivity } from './usage/person-activity.ts';
 import { cleanUpNow } from './operations/cleanup.ts';
 import { SECURITY_EVENTS, type SecurityEvent, type SecurityReport } from '@fluent/shared/api';
@@ -282,6 +282,7 @@ export async function handleAdmin(request: Request, env: Env, path: string, ctx?
   if (section === 'alerts' && !id) return handleAlerts(request, env, admin);
   if (section === 'health' && method === 'GET' && !id) return healthReport(env, new URL(request.url), admin);
   if (section === 'fault-reports' && method === 'GET' && !id) return faultExamples(env, new URL(request.url));
+  if (section === 'source-maps' && method === 'GET' && id && !action) return sourceMap(env, id);
   if (section === 'cleanup' && method === 'POST' && !id) {
     const run = await cleanUpNow(env);
     await audit(env, admin, 'cleanup.run', { slices: run.slices, finished: run.finished });
