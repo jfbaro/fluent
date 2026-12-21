@@ -23,7 +23,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0008](0008-sign-in-code-delivery.md) | Email codes in the learner's language, with admin relay until a sending domain exists | Accepted, amended by 0014, 0076 and 0107 |
 | [0009](0009-meaning-language-and-translation.md) | Meaning language and Translate language are separate settings | Accepted, amended by 0093 and 0118 |
 | [0010](0010-parked-items.md) | Parked work and items since resolved | Open in part. Domain and mail unparked by 0107 and 0123 |
-| [0011](0011-usage-statistics.md) | Separate daily usage statistics from private account progress | Amended by 0015, 0023, 0064, 0066, 0069, 0116, 0150, 0236 and 0237 |
+| [0011](0011-usage-statistics.md) | Separate daily usage statistics from private account progress | Amended by 0015, 0023, 0064, 0066, 0069, 0116, 0150, 0236, 0237 and 0480 |
 | [0012](0012-gestures.md) | Gesture guide overlay, swipe layout, edge swipe back and haptics | Accepted, amended by 0020; ratings and swipes superseded by 0030, guide removed by 0052. See 0130 |
 | [0013](0013-support-the-creator.md) | Support Fluent through Ko-fi: a quiet line in Settings, tips listed in the admin | Accepted, built; Ko-fi page `jfbaro`, extended by 0080 |
 | [0014](0014-open-sign-up-and-abuse-protection.md) | Sign-up controls, blocking and abuse protection | Amended by 0022, 0045, 0107, 0157, 0212, 0235, 0240 to 0243 and 0401 |
@@ -355,3 +355,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0462](0462-private-issue-reports.md) | Send a private message from Settings and read it in Health | Accepted |
 | [0463](0463-compact-labels.md) | Use translation positions for literal keys in built scripts | Accepted |
 | [0464](0464-drag-from-card-buttons.md) | Drag from any button on the study card | Accepted |
+| [0480](0480-spread-usage-uploads.md) | Spread the daily statistics uploads, and let a busy site ask phones to wait | Accepted |

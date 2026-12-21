@@ -489,8 +489,11 @@ flowchart LR
   Worker -.-> Rollout[Stable and candidate channels]
   Rollout -.-> Installs[Selected installations]
   Rehearsal[Launch rehearsal] -.-> Staging[Live staging capacity and email delivery]
+  Worker -.->|Usage upload, answered at once| UsageQueue[Usage queue]
+  UsageQueue -.->|Batches of 100, counts added first| D1Totals[(D1 Admin totals)]
+  UsageQueue -.->|Raw days, 30 days| Stores[(Each learner's store)]
   classDef planned stroke-dasharray: 6 4
-  class Retry,Reports,Rollout,Staging planned
+  class Retry,Reports,Rollout,Staging,UsageQueue planned
 ```
 
 | Planned change | Source and status |
@@ -498,6 +501,7 @@ flowchart LR
 | Staged rollout | [0018](../decisions/0018-staged-rollout.md) defers a second channel until weekly active installs pass 1,000. Separate from deployment to staging. |
 | Shared retry policy | [Scale, section 10](../operations/scale.md#103-recommended-rules) proposes a common pause after repeated failures. Each uploader has its own policy today. |
 | More detailed issue reports | [Scale, section 11](../operations/scale.md#111-report-an-issue) proposed an action history. Only the tap (0150) and an explicit message (0462) are recorded here. |
+| Usage through a queue | [0480](../decisions/0480-spread-usage-uploads.md): past about 50,000 daily learners, or half of D1's time or space, uploads go through a Cloudflare Queue written in batches, and each person's raw days move to their own learner store. Today phones spread their uploads in the session and a busy site answers 503 with Retry-After. |
 | Launch rehearsal on staging | Section 14.7 of [Scale](../operations/scale.md). The local test measures the Worker and its stores. Live edge, provider and quota behaviour remain unverified. |
 
 ## Keeping the diagrams current

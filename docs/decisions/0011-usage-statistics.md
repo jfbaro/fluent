@@ -20,7 +20,7 @@ it about once every 24 hours so the owner can improve the app.
 - **Offline**: counting is in memory; changes reach IndexedDB `fluent-usage` within two seconds (and through
   localStorage when the app is closed mid-way). Days wait there, up to 45 days, until an upload succeeds.
 - **Upload**: at launch, on reconnect, on return to the app and hourly while open, but at most once per
-  24 hours after a success. Failures back off up to six hours. Chrome on Android can also upload from the
+  24 hours after a success, at a moment drawn in the session ([0480](0480-spread-usage-uploads.md)). Failures back off up to six hours. Chrome on Android can also upload from the
   service worker after the app is closed (Background Sync and Periodic Background Sync).
 - **Server**: `POST /api/v1/usage` validates every field (`sanitizeDay`) and keeps the highest revision of each
   (user, install, day) in D1 `usage_days`, so repeats are harmless. Uploads must match the signed-in account.
@@ -29,7 +29,7 @@ it about once every 24 hours so the owner can improve the app.
 - **Switch**: on by default; Settings › Advanced › Share usage statistics turns uploads off. Collection goes on
   and stays on the phone ([0023](0023-learner-profile-on-the-phone.md)).
 
-**Amended by** [0023](0023-learner-profile-on-the-phone.md), [0064](0064-more-usage-statistics-and-listen-counts.md), [0066](0066-admin-shows-who-comes-back.md) and [0069](0069-error-counts.md).
+**Amended by** [0023](0023-learner-profile-on-the-phone.md), [0064](0064-more-usage-statistics-and-listen-counts.md), [0066](0066-admin-shows-who-comes-back.md), [0069](0069-error-counts.md) and [0480](0480-spread-usage-uploads.md).
 
 **Amends.** [0002](0002-learning-history-stays-on-the-device.md): daily aggregates now reach the server. Per-card
 learning history still does not. The earlier product guide's exclusion of remote learning analytics no longer applies.
