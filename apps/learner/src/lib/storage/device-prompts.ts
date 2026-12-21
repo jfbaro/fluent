@@ -1,10 +1,10 @@
-import { readLocal, writeLocal } from './local-record.ts';
-
 /**
  * Device-level prompt state, kept in localStorage because it belongs to the phone, not to an account:
  * the Add to Home Screen note and the invitation to share Fluent are answered once per phone, and the reminder
  * choice belongs to the phone's push subscription.
  */
+import { readLocal, writeLocal } from './local-record.ts';
+
 export interface PromptState {
   /** Epoch ms before which the Add to Home Screen note stays hidden */
   installSnoozedUntil: number;

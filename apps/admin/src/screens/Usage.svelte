@@ -4,7 +4,7 @@
    * Health (decision 0116). Counts and timings only; no card, note or answer is ever uploaded, so none can appear here.
    */
   import { invitations as text } from '../lib/invitation-copy.ts';
-  import type { UsageReport, UsageSummary, UsageTiming } from '@fluent/shared/api';
+  import type { LearnersPage, UsageReport, UsageSummary, UsageTiming } from '@fluent/shared/api';
   import Segmented from '@fluent/shared/components/Segmented.svelte';
   import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
   import { joinMeta } from '@fluent/shared/typeset';
@@ -19,6 +19,8 @@
   import Shares from '../components/Shares.svelte';
   import { issues } from '../lib/strings.ts';
   import { api } from '../lib/api.ts';
+  import { exportUsage } from '../lib/usage/usage-export.ts';
+  import { saveFile } from '@fluent/shared/save-file';
   import { clearError } from '../lib/feedback.svelte.ts';
   import {
     formatCount,
@@ -35,6 +37,7 @@
     PLATFORM_NAMES,
     choicesChanged,
     counter as c,
+    hotSpots,
     dailySeries,
     layoutName,
     planShares,
@@ -43,7 +46,7 @@
     sharesKeeping,
     timing,
     timingCell
-  } from '../lib/usage-view.ts';
+  } from '../lib/usage/usage-view.ts';
   import { fail } from '../lib/session.svelte.ts';
 
   const PERIODS = [7, 30, 90] as const;
@@ -60,7 +63,8 @@
     clearError();
     try {
       report = await api<UsageReport>(`/api/v1/admin/usage?days=${period}`);
-      offset = report.learners.length;
+      learnersAfter = report.learnersNext;
+      learnersDone = report.learners.length ? !report.learnersNext : !report.sharing;
     } catch (err) {
       fail(err, () => load(period));
     } finally {
@@ -78,22 +82,38 @@
     return total ? formatShare(total - c(s, `frames.${kind}.slow`), total) : '–';
   };
 
+  let exported = $state<number | null>(null);
+  /** The export comes a page at a time (decision 0400); the file is the same JSON list as before */
+  async function download(period: number) {
+    exported = 0;
+    clearError();
+    try {
+      const { file, name } = await exportUsage(period, (rows) => (exported = rows));
+      saveFile(file, name);
+    } catch (err) {
+      fail(err, () => download(period));
+    } finally {
+      exported = null;
+    }
+  }
+
   const totals = $derived(report?.totals);
   const reviewCount = $derived(reviews(totals));
   let paging = $state(false);
-  let offset = $state(0);
+  /** The learners list comes 100 at a time, the most recent report first (decision 0401) */
+  let learnersAfter = $state<string | null>(null);
+  let learnersDone = $state(true);
   async function more(current: UsageReport) {
     paging = true;
     clearError();
     try {
-      const page = await api<UsageReport['learners']>(
-        `/api/v1/admin/usage/learners?days=${current.days}&offset=${offset}`
-      );
+      const before = learnersAfter ? `&before=${encodeURIComponent(learnersAfter)}` : '';
+      const page = await api<LearnersPage>(`/api/v1/admin/usage/learners?days=${current.days}${before}`);
       if (current !== report) return;
-      offset += page.length;
-      const byEmail = new Map([...current.learners, ...page].map((row) => [row.email, row]));
+      const byEmail = new Map([...current.learners, ...page.learners].map((row) => [row.email, row]));
       current.learners = [...byEmail.values()];
-      if (!page.length) offset = current.sharing;
+      learnersAfter = page.next;
+      learnersDone = !page.next;
     } catch (err) {
       fail(err, () => more(current));
     } finally {
@@ -190,7 +210,9 @@
         options={PERIODS.map((p) => ({ value: p, label: `${p} days` }))}
       />
     </div>
-    <a class="button" href="/api/v1/admin/usage/export?days={days}" download>Export JSON</a>
+    <button class="button" disabled={exported !== null} onclick={() => download(days)}>
+      {exported === null ? 'Export JSON' : `Exporting ${formatCount(exported)} days…`}
+    </button>
   {/snippet}
 </PageHeader>
 
@@ -565,7 +587,7 @@
         </div>
       </Panel>
 
-      <Panel title="Learners" note="Learners who share usage statistics, busiest first.">
+      <Panel title="Learners" note="Learners who share usage statistics, the most recent report first.">
         {#if report.learners.length || !report.sharing}
           <ScrollTable label="Learners">
             <thead>
@@ -599,11 +621,19 @@
             </tbody>
           </ScrollTable>
         {/if}
-        {#if offset < report.sharing}
+        {#if !learnersDone}
           <button class="button" disabled={paging || loading} onclick={() => more(report!)}>
             {report.learners.length ? text.more : issues.showLearners}
           </button>
         {/if}
+      </Panel>
+
+      <Panel title={issues.hotSpots} note={issues.hotSpotsNote}>
+        <div class="share-grid">
+          <Shares title={issues.paths} rows={hotSpots(totals, 'path', 10)} />
+          <Shares title={issues.taps} rows={hotSpots(totals, 'tap', 10)} />
+          <Shares title={issues.exits} rows={hotSpots(totals, 'exit', 8)} />
+        </div>
       </Panel>
 
       <Panel title="Phones and settings">

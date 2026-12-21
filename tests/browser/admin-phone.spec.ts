@@ -3,12 +3,12 @@ import { expect, test } from './fixtures.ts';
 
 const phone = { width: 320, height: 568 };
 
-async function largeText(page: Page) {
-  await page.evaluate(async () => {
-    document.documentElement.style.fontSize = '32px';
+async function largeText(page: Page, sizePx = 32) {
+  await page.evaluate(async (size) => {
+    document.documentElement.style.fontSize = `${size}px`;
     await document.fonts.ready;
     for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
-  });
+  }, sizePx);
 }
 
 async function checkWidth(page: Page, selector: string) {
@@ -34,6 +34,24 @@ test(
     await checkWidth(page, 'body, .panel, .brand, button');
     await google.scrollIntoViewIfNeeded();
     await expect(google).toBeInViewport({ ratio: 1 });
+  }
+);
+
+test(
+  'the focused Sign out retry stays visible at triple text (R461)',
+  { tag: '@regression' },
+  async ({ admin: { page } }) => {
+    await page.setViewportSize(phone);
+    await page.goto('/admin/?retry#overview');
+    const signOut = page.getByRole('button', { name: 'Sign out', exact: true });
+    await expect(signOut).toBeVisible();
+    await largeText(page, 48);
+    await page.context().setOffline(true);
+    await signOut.click();
+    await expect(page.getByRole('alert')).toContainText('You may still be signed in.');
+    await expect(signOut).toBeFocused();
+    await expect(signOut).toBeInViewport({ ratio: 1 });
+    await checkWidth(page, 'body, .panel, .note, button');
   }
 );
 
@@ -110,7 +128,9 @@ test(
       explanationLanguage: 'en',
       createdAt: Date.now()
     };
-    await page.route('**/admin/submissions?*', (r) => r.fulfill({ json: { submissions: [submission] } }));
+    await page.route('**/admin/submissions?*', (r) =>
+      r.fulfill({ json: { submissions: [submission], next: null, total: 1 } })
+    );
     await page.setViewportSize(phone);
     await page.goto('/admin/?review#submissions');
     await page.locator('.decide').waitFor();
@@ -131,7 +151,7 @@ test(
     await page.setViewportSize(phone);
     const email = 'lucas@a-longer-domain.example.com';
     const user = { email, id: 'person', role: 'learner', status: 'active', createdAt: Date.now() };
-    await page.route('**/admin/users', (r) => r.fulfill({ json: { users: [user] } }));
+    await page.route('**/admin/users?*', (r) => r.fulfill({ json: { users: [user], next: null, total: 1 } }));
     await page.route('**/admin/sign-in-codes', (r) =>
       r.fulfill({ json: { codes: [{ email, code: '538041', expiresAt: Date.now() + 600000 }] } })
     );

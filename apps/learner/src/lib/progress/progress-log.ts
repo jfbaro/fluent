@@ -12,7 +12,7 @@
  */
 import { keyOf, later } from '@fluent/shared/progress-order';
 export { keyOf, later };
-import { TOPICS } from '@fluent/shared/catalog';
+import { DEFAULT_TOPIC_CHOICES } from '@fluent/shared/catalog';
 import { SCHEDULER_DEFAULTS } from '@fluent/shared/fsrs-settings';
 import type {
   HideChange,
@@ -165,7 +165,11 @@ function isDefaultSetting(key: SyncedSetting, value: unknown): boolean {
     case 'maxInterval':
       return value === SCHEDULER_DEFAULTS.maximumIntervalDays;
     case 'topics':
-      return Array.isArray(value) && value.length === TOPICS.length && TOPICS.every((t) => value.includes(t));
+      return (
+        Array.isArray(value) &&
+        value.length === DEFAULT_TOPIC_CHOICES.length &&
+        DEFAULT_TOPIC_CHOICES.every((t) => value.includes(t))
+      );
   }
 }
 

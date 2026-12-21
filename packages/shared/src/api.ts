@@ -1,6 +1,6 @@
 /** JSON contracts between the PWAs and the Worker under /api/v1. */
 
-import type { FaultKind, HistogramName, UsageContext, UsageFault } from './usage.ts';
+import type { FaultKind, HistogramName, UsageContext, UsageDay, UsageFault } from './usage.ts';
 
 export type Role = 'learner' | 'admin';
 
@@ -97,6 +97,25 @@ export interface SubmissionView {
   createdAt: number;
   resolvedAt: number | null;
   resolutionNote: string | null;
+}
+
+/**
+ * A page of an admin list (decision 0401): pass `next` back as `before` for the following page; null ends the list.
+ * `total` is the whole list's size when the counts kept for Overview know it, else null.
+ */
+export interface UsersPage {
+  users: UserView[];
+  next: string | null;
+  total: number | null;
+}
+export interface SubmissionsPage {
+  submissions: SubmissionView[];
+  next: string | null;
+  total: number | null;
+}
+export interface LearnersPage {
+  learners: UsageReport['learners'];
+  next: string | null;
 }
 
 export interface UserView {
@@ -266,6 +285,23 @@ export interface StoppedLearner {
   studyDays: number;
 }
 
+/** One stored daily summary in the admin's usage export */
+export interface UsageExportRow {
+  email: string;
+  installId: string;
+  day: string;
+  receivedAt: number;
+  data: UsageDay;
+}
+
+/** One page of GET /api/v1/admin/usage/export (decision 0400): pass `next` as `after` until it is null */
+export interface UsageExportPage {
+  from: string;
+  days: number;
+  rows: UsageExportRow[];
+  next: string | null;
+}
+
 export interface UsageReport {
   /** All recent accounts, including those outside the visible page. */
   activeLearners: number;
@@ -289,6 +325,8 @@ export interface UsageReport {
     release: string | null;
     lastUploadAt: number;
   }[];
+  /** Pass as `before` to GET /api/v1/admin/usage/learners for the next 100; null when the list is whole (0401) */
+  learnersNext: string | null;
   /** Latest value per install */
   releases: { value: string; installs: number }[];
   gestures: { value: string; installs: number }[];
@@ -312,6 +350,7 @@ export type HealthProblem = (typeof HEALTH_PROBLEMS)[number];
 export interface HealthRow {
   /** A release as phones report it ("12·a1b2c3d4"), or a browser and system ("safari 26 · ios 26") */
   key: string;
+  /** Phones whose latest day in the period ran this release or browser, each counted once (decision 0400) */
   phones: number;
   launches: number;
   /** Launch to the first screen */
@@ -327,11 +366,50 @@ export interface HealthFault {
   name: string;
   where: string;
   count: number;
+  /** Phone-days: a phone counts once for each day it met the fault (decision 0400) */
   phones: number;
   /** Release generations it happened on, newest first; 0 when the phone could not tell */
   generations: number[];
-  /** Browsers and systems it happened on, the most phones first */
+  /** Browsers and systems it happened on, the most phone-days first */
   platforms: string[];
+}
+
+/** GET /api/v1/admin/fault-reports: what one fault looked like on learners' phones, newest first (decision 0481) */
+export interface FaultExample {
+  /** When it happened */
+  at: number;
+  email: string;
+  generation: number;
+  /** Sent with Report an issue */
+  reported: boolean;
+  /** The error's message with anything that could be the learner's words taken out */
+  message: string;
+  /** Places in that release's own scripts, file:line:column, the innermost first */
+  frames: string[];
+  /** The learner's last actions before it: seconds before the fault and the counter, the latest last */
+  trail: [number, string][];
+  context: Pick<UsageContext, 'release' | 'platform' | 'standalone' | 'interfaceLanguage' | 'browser' | 'os'>;
+}
+
+/** One phone's day in a person's last 7 days: counts only, never a card, rating or note (decisions 0011, 0482) */
+export interface PersonDay {
+  day: string;
+  sessions: number;
+  activeMinutes: number;
+  /** The screens opened most, with how often */
+  screens: [string, number][];
+  faults: number;
+  release?: string;
+  /** Browser and system, as the Worker read them from the upload */
+  device?: string;
+}
+
+/** GET /api/v1/admin/users/:id/activity: what one person did and met in the last 7 days (decision 0482) */
+export interface PersonActivity {
+  /** Newest first, one entry a phone and day */
+  days: PersonDay[];
+  /** Their fault reports, newest first, with the fault each one is */
+  reports: (FaultExample & { kind: FaultKind; name: string; where: string })[];
 }
 
 /** Report an issue (0150). No identifiers or diagnostics for anonymous counts. */
@@ -346,11 +424,20 @@ export interface IssueAttempt {
   total: number;
 }
 
+/** The message a learner explicitly sent, separate from usage and the tap that opened the form. */
+export const ISSUE_MESSAGE_LIMIT = 1600;
+export interface IssueReport {
+  at: number;
+  email: string;
+  message: string;
+}
+
 /** GET /api/v1/admin/health: how releases run on learners' phones (decision 0116) */
 export interface HealthReport {
   alerts?: import('./alerts.ts').AlertReport;
   cleanup?: { finishedAt: number | null; deleted: Record<string, number>; overdue: boolean };
   attempts: IssueAttempt[];
+  reports: IssueReport[];
   days: number;
   /** First day included, YYYY-MM-DD */
   from: string;

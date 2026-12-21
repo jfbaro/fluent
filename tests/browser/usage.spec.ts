@@ -1,6 +1,15 @@
 /** Usage statistics (decision 0011): counted on the phone, kept while offline, uploaded, reported to the admin. */
+import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { localCount, localUsageDays, offlineReady, showMeaning, swipeCard, wait } from '../support/fluent.ts';
+import {
+  localCount,
+  localUsageDays,
+  offlineReady,
+  showMeaning,
+  swipeCard,
+  wait,
+  type Call
+} from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
 /** Forgets when the last upload happened, so the next chance to upload takes it */
@@ -21,6 +30,20 @@ const makeUploadDue = (page: Page) =>
   );
 
 /** The card turns over in DUR_TURN_MS and ignores taps on its buttons until it has landed */
+/** Every page of the admin's usage export for the week (decision 0400), joined as the file the admin saves */
+async function exportedWeek(call: Call) {
+  const rows: { email: string; data: { faults?: { where: string }[]; context: { browser?: string; os?: string } } }[] =
+    [];
+  for (let after = ''; ;) {
+    const page = await call('GET', '/api/v1/admin/usage/export?days=7' + (after ? '&after=' + after : ''));
+    expect(page.status).toBe(200);
+    const { rows: more, next } = page.json();
+    rows.push(...more);
+    if (!next) return rows;
+    after = encodeURIComponent(next);
+  }
+}
+
 const landed = async (page: Page) => {
   await expect(page.locator('article.card .meaning')).toBeVisible();
   await wait(500);
@@ -105,14 +128,21 @@ test(
     const dayparts = ['morning', 'afternoon', 'evening', 'night'].map((p) => c[`daypart.${p}`] ?? 0);
     expect(dayparts.reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(1);
 
-    const exported = await admin.call('GET', '/api/v1/admin/usage/export?days=7');
-    expect(exported.status).toBe(200);
-    expect(exported.headers['content-disposition']).toContain('attachment');
-    expect(JSON.parse(exported.body).length).toBeGreaterThan(0);
+    expect((await exportedWeek(admin.call)).some((row) => row.email === email)).toBe(true);
 
     await admin.page.goto('/admin/#usage');
     await admin.page.reload();
     await expect(admin.page.getByText('Reviews per day')).toBeVisible();
+    // The button joins the export's pages into one file
+    await admin.page.getByRole('radio', { name: '7 days' }).click();
+    const [download] = await Promise.all([
+      admin.page.waitForEvent('download'),
+      admin.page.getByRole('button', { name: 'Export JSON' }).click()
+    ]);
+    expect(download.suggestedFilename()).toMatch(/^fluent-usage-\d{4}-\d{2}-\d{2}-7d\.json$/);
+    const saved = JSON.parse(readFileSync(await download.path(), 'utf8')) as { email: string }[];
+    expect(saved.some((row) => row.email === email)).toBe(true);
+    await admin.page.getByRole('radio', { name: '30 days' }).click();
     // With more than 100 accounts the summary omits the list (0237). Read the same week through
     // the visible controls, stopping as soon as the synthetic learner is in a response.
     const rows: { email: string; reviews: number }[] = report.learners;
@@ -121,12 +151,13 @@ test(
       while (rows.length < report.sharing && !rows.some((row) => row.email === email)) {
         const more = admin.page.getByRole('button', { name: rows.length ? 'Show more' : 'Show learners', exact: true });
         const [response] = await Promise.all([
-          admin.page.waitForResponse(`**/admin/usage/learners?days=7&offset=${rows.length}`),
+          admin.page.waitForResponse('**/admin/usage/learners?days=7*'),
           more.click()
         ]);
-        const batch = await response.json();
-        expect(batch.length).toBeGreaterThan(0);
-        rows.push(...batch);
+        const batch = (await response.json()) as { learners: typeof rows; next: string | null };
+        expect(batch.learners.length).toBeGreaterThan(0);
+        rows.push(...batch.learners);
+        if (!batch.next) break;
       }
     }
     const me = rows.find((row) => row.email === email);
@@ -211,37 +242,39 @@ test('with statistics off the phone keeps counting but uploads nothing, even aft
   expect(sent.every((b) => b.days.length === 0)).toBe(true);
 });
 
-test('a changed choice, how much of the plan is done and how fast taps answer are counted (decision 0064)', async ({
-  learner: { page }
-}) => {
-  await showMeaning(page);
-  await page.keyboard.press('2');
-  await wait(800);
-  // The progress ring's numbers go with the day: how much of the plan is done, out of how many.
-  const ring = await page.locator('.count .plan').getAttribute('aria-label');
-  const [done, total] = (ring?.match(/\d+/g) ?? []).map(Number);
-  expect(total).toBeGreaterThan(1);
-  await expect
-    .poll(async () => (await localUsageDays(page)).map((d) => [d.data.context.planDone, d.data.context.planTotal]))
-    .toContainEqual([done, total]);
-
-  await page.goto('/settings/appearance');
-  await page.getByRole('radio', { name: 'Night', exact: true }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'night');
-  // Choosing what is already chosen changes nothing, so it is not counted again.
-  await page.getByRole('radio', { name: 'Night', exact: true }).click();
-  await page.getByRole('button', { name: 'Back' }).click();
-  await expect.poll(() => localCount(page, 'setting.appearance')).toBe(1);
-
-  // Each tap, click and key counts once in tap response, where the browser can time it (Event Timing).
-  if (await page.evaluate(() => PerformanceObserver.supportedEntryTypes.includes('event'))) {
+test(
+  'a changed choice, the settled daily count and tap timing are counted (R421)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await showMeaning(page);
+    await page.keyboard.press('2');
+    await expect(page.locator('button.count')).toHaveAccessibleName(/^Today’s plan: 1 of /);
+    // The plan's numbers go with the day: how much of the plan is done, out of how many.
+    const header = await page.locator('button.count').getAttribute('aria-label');
+    const [done, total] = (header?.match(/\d+/g) ?? []).map(Number);
+    expect(total).toBeGreaterThan(1);
     await expect
-      .poll(async () =>
-        (await localUsageDays(page)).reduce((n, d) => n + (d.data.timings.tapMs ?? []).reduce((a, b) => a + b, 0), 0)
-      )
-      .toBeGreaterThanOrEqual(1);
+      .poll(async () => (await localUsageDays(page)).map((d) => [d.data.context.planDone, d.data.context.planTotal]))
+      .toContainEqual([done, total]);
+
+    await page.goto('/settings/appearance');
+    await page.getByRole('radio', { name: 'Night', exact: true }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'night');
+    // Choosing what is already chosen changes nothing, so it is not counted again.
+    await page.getByRole('radio', { name: 'Night', exact: true }).click();
+    await page.getByRole('button', { name: 'Back' }).click();
+    await expect.poll(() => localCount(page, 'setting.appearance')).toBe(1);
+
+    // Each tap, click and key counts once in tap response, where the browser can time it (Event Timing).
+    if (await page.evaluate(() => PerformanceObserver.supportedEntryTypes.includes('event'))) {
+      await expect
+        .poll(async () =>
+          (await localUsageDays(page)).reduce((n, d) => n + (d.data.timings.tapMs ?? []).reduce((a, b) => a + b, 0), 0)
+        )
+        .toBeGreaterThanOrEqual(1);
+    }
   }
-});
+);
 
 test('the admin sees who comes back by sign-up week, how far plans get, Listen and taps (decision 0066)', async ({
   learner: { page, email },
@@ -275,6 +308,63 @@ test('the admin sees who comes back by sign-up week, how far plans get, Listen a
   await expect(admin.page.getByText('How far the day’s plan got (days, per phone)')).toBeVisible();
   await expect(admin.page.getByRole('heading', { name: 'Listen', exact: true })).toBeVisible();
   await expect(admin.page.getByRole('rowheader', { name: 'Tap to next frame' })).toBeVisible();
+});
+
+test('moves between screens, taps on named controls and where the app was put away reach Usage as hot spots (0483)', async ({
+  learner: { page },
+  admin
+}) => {
+  await page.getByRole('link', { name: 'Library' }).click();
+  await page.locator('button.row.entry').first().click();
+  await expect(page.locator('button.back')).toBeVisible();
+  // The app put away, as when the learner goes to the Home Screen, then back
+  await page.evaluate(() => {
+    for (const state of ['hidden', 'visible']) {
+      Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }
+  });
+  await expect.poll(() => localCount(page, 'exit.expression')).toBe(1);
+  for (const name of [
+    'path.study.library',
+    'path.library.expression',
+    'tap.study.tab-library',
+    'tap.library.expression'
+  ])
+    expect(await localCount(page, name), name).toBe(1);
+  // No card or text: the expression opened is only "expression"
+  const names = (await localUsageDays(page)).flatMap((d) => Object.keys(d.data.counters));
+  expect(names.filter((n) => /^(path|tap|exit)\./.test(n)).every((n) => /^[a-z.-]+$/.test(n))).toBe(true);
+
+  await uploadEverything(page);
+  const { totals } = (await admin.call('GET', '/api/v1/admin/usage?days=7')).json();
+  expect(totals.counters['path.library.expression']).toBeGreaterThanOrEqual(1);
+  await admin.page.goto('/admin/#usage');
+  await admin.page.reload();
+  const panel = admin.page.getByRole('region', { name: 'Hot spots' });
+  const group = (title: string) =>
+    panel.locator('.shares-group').filter({ has: admin.page.getByRole('heading', { name: title }) });
+  await expect(group('Moves between screens').getByText('Library › Expression')).toBeVisible();
+  await expect(group('Taps').getByText('Study › Tab library')).toBeVisible();
+  await expect(group('Put away on').getByText('Expression', { exact: true })).toBeVisible();
+});
+
+test('each published script has a private source map that Admin reads and the learner site never serves (0484)', async ({
+  learner: { page },
+  admin
+}) => {
+  const script = await page.evaluate(
+    () =>
+      [...document.scripts].map((s) => s.src.split('/').pop() ?? '').find((name) => /^index-[\w-]+\.js$/.test(name)) ??
+      ''
+  );
+  expect(script).not.toBe('');
+  const map = await admin.call('GET', `/api/v1/admin/source-maps/${script}`);
+  expect(map.status).toBe(200);
+  expect(map.json().sources.some((source: string) => source.includes('apps/learner/src/'))).toBe(true);
+  const open = await page.request.get(`/maps/${script}.map`);
+  expect(await open.text()).not.toContain('"mappings"');
+  expect((await page.request.get(`/assets/${script}.map`)).status()).toBe(404);
 });
 
 /** Every fault stored on the phone, from every day (decision 0116) */
@@ -341,10 +431,7 @@ test.describe('faults (decision 0116)', () => {
 
     // What the server kept, from the admin's export: Safari lets a test see a page's requests only while no service
     // worker controls it, so the upload itself cannot be watched there
-    const stored = JSON.parse((await admin.call('GET', '/api/v1/admin/usage/export?days=7')).body) as {
-      email: string;
-      data: { faults?: { where: string }[]; context: { browser?: string; os?: string } };
-    }[];
+    const stored = await exportedWeek(admin.call);
     const day = stored.find((r) => r.email === email && r.data.faults?.some((f) => f.where === `${file}:1:2345`));
     expect(day, 'the day with the fault').toBeTruthy();
     expect(day!.data.context.browser).toMatch(/^[a-z][a-z-]+( \d+)?$/);
@@ -472,6 +559,80 @@ test.describe('faults (decision 0116)', () => {
     await untilFound(page, (faults) => faults.some((f) => f.kind === 'offline' && f.where === 'page'));
   });
 
+  test('the first of a fault reaches Health › Examples and the person’s last 7 days, without the learner’s words (0481, 0482)', async ({
+    learner: { page, email },
+    admin
+  }) => {
+    const file = `index-${Date.now().toString(36)}r.js`;
+    await page.evaluate((file) => {
+      const url = `${location.origin}/assets/${file}`;
+      const err = new TypeError('Cannot read "my private note" from jean@example.com');
+      err.stack = `TypeError: x\n    at rate (${url}:1:2345)\n    at https://elsewhere.example/a.js:9:9\n    at ${url}:1:99`;
+      dispatchEvent(
+        new ErrorEvent('error', { error: err, message: err.message, filename: url, lineno: 1, colno: 2345 })
+      );
+    }, file);
+    // Cleaned on the phone before it is kept
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('fluent.faultReports') ?? '')).toContain(file);
+    const kept = await page.evaluate(() => localStorage.getItem('fluent.faultReports') ?? '');
+    expect(kept).not.toContain('private note');
+    expect(kept).not.toContain('jean@example.com');
+
+    const query = `/api/v1/admin/fault-reports?kind=script&name=TypeError&where=${encodeURIComponent(`${file}:1:2345`)}`;
+    await expect
+      .poll(
+        async () => {
+          await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+          return (await admin.call('GET', query)).json().examples?.length;
+        },
+        { timeout: 30_000, intervals: [1000] }
+      )
+      .toBe(1);
+    const [example] = (await admin.call('GET', query)).json().examples;
+    expect(example).toMatchObject({
+      email,
+      message: 'Cannot read <text> from <email>',
+      frames: [`${file}:1:2345`, `${file}:1:99`],
+      reported: false
+    });
+    expect(example.trail.length).toBeGreaterThan(0);
+    expect(example.context.browser).toMatch(/^[a-z][a-z-]+( \d+)?$/);
+
+    await admin.page.goto('/admin/#health');
+    await admin.page.reload();
+    const row = admin.page.getByRole('row').filter({ hasText: `${file}:1:2345` });
+    await row.getByRole('button', { name: 'Examples' }).click();
+    await expect(admin.page.getByText('Cannot read <text> from <email>')).toBeVisible();
+    // A script's private map (decision 0484) names each place in the source code; this made-up script gets one here
+    await admin.page.route(`**/api/v1/admin/source-maps/${file}`, (route) =>
+      route.fulfill({
+        json: {
+          version: 3,
+          sources: ['../../../apps/learner/src/lib/study/study.svelte.ts'],
+          names: ['rate'],
+          mappings: 'AAyCEA'
+        }
+      })
+    );
+    await admin.page.getByText('Stack (2)').click();
+    await expect(admin.page.getByText(`${file}:1:99`)).toBeVisible();
+    await expect(admin.page.getByText('apps/learner/src/lib/study/study.svelte.ts:42:3').first()).toBeVisible();
+
+    // Clean up now runs the cleanup at once, whatever the hour
+    await admin.page.getByRole('button', { name: 'Clean up now' }).click();
+    await expect(
+      admin.page.getByText(/^(Cleanup finished\.|Part of it is clean\.|The daily cleanup is running\.)/)
+    ).toBeVisible();
+    // The person's last 7 days show the same report (0482)
+    await admin.page.goto('/admin/#users');
+    await admin.page.reload();
+    await admin.page.getByLabel('Search people by email').fill(email);
+    const person = admin.page.getByRole('row').filter({ hasText: email });
+    await person.getByText('Last 7 days').first().click();
+    await expect(person.getByText('Cannot read <text> from <email>').first()).toBeVisible();
+    await expect(person.getByText(/Sessions \d+/).first()).toBeVisible();
+  });
+
   test(
     'with fault details switched off the server keeps none, and phones stop recording them (R298)',
     { tag: '@regression' },
@@ -524,10 +685,7 @@ test('Report an issue survives an offline restart and reaches Health once withou
   await context.setOffline(true);
   const file = 'index-report.js';
   await throwInFluent(page, file);
-  const link = page.getByRole('link', { name: 'Report an issue' });
-  // Keep the GitHub popup out of this offline test. share.spec.ts checks the real link.
-  await link.evaluate((el) => el.addEventListener('click', (e) => e.preventDefault(), { once: true }));
-  await link.click();
+  await page.getByRole('button', { name: 'Report an issue' }).click();
   const attempts = async () =>
     (await admin.call('GET', '/api/v1/admin/health'))
       .json()
@@ -543,7 +701,7 @@ test('Report an issue survives an offline restart and reaches Health once withou
     .toBe(true);
   expect(await attempts()).toEqual([]);
   await page.reload();
-  await expect(link).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'What happened?' })).toBeVisible();
   await context.setOffline(false);
   await expect.poll(attempts).toHaveLength(1);
   const [record] = await attempts();
@@ -590,9 +748,7 @@ test('Report an issue with sharing off sends a one-use retry key without cookies
       return send(input, options);
     };
   });
-  const link = page.getByRole('link', { name: 'Report an issue' });
-  await link.evaluate((el) => el.addEventListener('click', (e) => e.preventDefault(), { once: true }));
-  await link.click();
+  await page.getByRole('button', { name: 'Report an issue' }).click();
   await expect.poll(count).toBe(before + 1);
   expect(JSON.parse((await page.locator('body').getAttribute('data-report'))!)).toEqual([
     'omit',
@@ -601,6 +757,18 @@ test('Report an issue with sharing off sends a one-use retry key without cookies
   const health = (await admin.call('GET', '/api/v1/admin/health')).json();
   expect(JSON.stringify(health.attempts)).not.toContain(email);
   expect(health.attempts.find((a: { email: string | null }) => !a.email).details).toBeNull();
+  // Sending is a separate, explicit choice. The anonymous key never travels with the message.
+  const draft = 'Please check the audio on my phone';
+  await page.getByRole('textbox', { name: 'What happened?' }).fill(draft);
+  const request = page.waitForRequest('**/api/v1/issue-reports');
+  await page.getByRole('button', { name: 'Send report' }).click();
+  await expect(page.getByText('Thanks for letting us know.')).toBeVisible();
+  const body = (await request).postDataJSON();
+  expect(body).toEqual({ id: expect.any(String), accountId: expect.any(String), message: draft });
+  expect(body.id).not.toBe(JSON.parse((await page.locator('body').getAttribute('data-report'))!)[1].id);
+  const after = (await admin.call('GET', '/api/v1/admin/health')).json();
+  expect(JSON.stringify(after.attempts)).not.toContain(email);
+  expect(after.reports).toContainEqual({ email, at: expect.any(Number), message: draft });
 });
 
 test('Health shows the last cleanup and explains the shorter account history', async ({ admin }) => {
@@ -643,19 +811,23 @@ test('Usage keeps the active count when opening a large list of learners', async
     });
   });
   await page.route('**/admin/usage/learners?*', (route) => {
-    const offset = new URL(route.request().url()).searchParams.get('offset');
+    // Two pages of one learner each: the second asks with the first's cursor (0401)
+    const second = new URL(route.request().url()).searchParams.get('before') === '2026-12-20.first';
     return route.fulfill({
-      json: [
-        {
-          email: `member${offset}@example.com`,
-          activeDays: 2,
-          installs: 1,
-          sessions: 4,
-          reviews: 12,
-          activeMs: 10000,
-          lastUploadAt: Date.now()
-        }
-      ]
+      json: {
+        next: second ? null : '2026-12-20.first',
+        learners: [
+          {
+            email: `member${second ? 1 : 0}@example.com`,
+            activeDays: 2,
+            installs: 1,
+            sessions: 4,
+            reviews: 12,
+            activeMs: 10000,
+            lastUploadAt: Date.now()
+          }
+        ]
+      }
     });
   });
   await page.goto('/admin/?large#usage');
@@ -665,5 +837,7 @@ test('Usage keeps the active count when opening a large list of learners', async
   await expect(page.getByText('member0@example.com')).toBeVisible();
   await page.getByRole('button', { name: 'Show more', exact: true }).click();
   await expect(page.getByText('member1@example.com')).toBeVisible();
+  // The second page said the list ends there
+  await expect(page.getByRole('button', { name: 'Show more', exact: true })).toHaveCount(0);
   await expect(count).toHaveText('950,000');
 });

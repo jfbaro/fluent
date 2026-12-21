@@ -1,5 +1,5 @@
 /** One entry point and one leased consumer, including retries. See decision 0240. */
-import { DAY_MS, HOUR_MS, utcDay } from '@fluent/shared/time';
+import { DAY_MS, HOUR_MS, utcDay, pause } from '@fluent/shared/time';
 import { signal } from '../operations/alerts.ts';
 import { codeMail } from '../sign-in/code-mail.ts';
 import { randomId, sha256Hex } from '../crypto.ts';
@@ -9,6 +9,8 @@ import { errorName, postMail, type OutgoingEmail } from './resend.ts';
 
 const LEASE = 30_000;
 const BATCH = 100;
+/** How long a delivery run with nothing to send waits before it looks again, just over Resend's one-second window */
+const IDLE_LOOK_AGAIN_MS = 1005;
 type Delivery =
   | { status: 'sent' }
   | { status: 'queued'; waitSeconds: number }
@@ -265,7 +267,7 @@ export async function drainMail(env: Env) {
       const info = await state(env).first<State>();
       if (info?.oldest && now - info.oldest > 60_000) slow = true;
       if (!info?.due || info.quota_until > now || info.due - now > 5000) return;
-      if (info.due > now) await new Promise((done) => setTimeout(done, info.due! - now));
+      if (info.due > now) await pause(info.due - now);
       const lease = randomId(),
         at = Date.now();
       const [, , rows] = await db.batch<Job>([
@@ -303,7 +305,7 @@ export async function drainMail(env: Env) {
           at
         );
         if (result.status === 'later') quota = true;
-      } else await new Promise((done) => setTimeout(done, 1005));
+      } else await pause(IDLE_LOOK_AGAIN_MS);
     }
   } finally {
     await db.prepare('UPDATE mail_state SET consumer=NULL,lease_until=0 WHERE consumer=?').bind(owner).run();

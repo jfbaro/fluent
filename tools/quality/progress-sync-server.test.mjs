@@ -1,3 +1,6 @@
+/** Check the progress contract on separate, disposable learner stores. */
+import * as fc from 'fast-check';
+import { runs } from '../../tests/properties/property-runs.ts';
 import { maintainStores } from '../../worker/src/learner-store/store-client.ts';
 import { buildCheckpoint } from '../../packages/shared/src/checkpoint.ts';
 import { learnerStores } from './support/learner-store.mjs';
@@ -14,16 +17,19 @@ const NOW = Date.UTC(2026, 11, 14, 12);
 let db;
 let env;
 
-beforeEach(() => {
+function openAccounts() {
   db = migratedDatabase(['ana', 'bob']);
   env = { SESSION_PEPPER: 'fixture'.repeat(6), OTP_DELIVERY: 'dev-log', DB: d1(db) };
   env.LEARNERS = learnerStores(env);
-});
+}
 
-afterEach(() => {
+function closeAccounts() {
   env.LEARNERS.close();
   db.close();
-});
+}
+
+beforeEach(openAccounts);
+afterEach(closeAccounts);
 
 async function cookieOf(userId) {
   const setCookie = await openSession(env, userId, NOW, 'code');
@@ -332,8 +338,11 @@ it('requires exact coverage, survives a crash, racing phones, a late proposal an
   const replies = await Promise.all([sync('ana', body), sync('ana', body)]);
   expect(replies.map((r) => r.status)).toEqual([200, 200]);
   expect(rows().map((r) => r.seq)).toEqual([41]);
-  const stale = await sync('ana', { ...ask, cursor: 2, cursorId: 'old' });
+  const stale = await sync('ana', { ...ask, cursor: 2, cursorId: 'old-' + String(2).padStart(16, '0') });
   expect(stale.body).toMatchObject({ cursor: 40, folded: true, more: true });
+  // Behind the checkpoint too, a cursor that names another batch than the one folded under its number starts over
+  const lost = await sync('ana', { ...ask, cursor: 2, cursorId: 'lost'.padEnd(16, '0') });
+  expect(lost.body).toEqual({ stored: [], pull: [], cursor: 0, cursorId: null, more: false, reset: true });
   expect(stale.body.pull[0].changes).toEqual(checkpoint.keep.map((i) => source.changes[i]));
   expect((await sync('ana', { accountId: 'ana', cursor: 0 })).body.pull[0].v).toBe(2);
   expect((await sync('ana', ask)).body.pull[0].seq).toBe(41);
@@ -372,4 +381,53 @@ it('offers no production reset and never lets a caller choose another staging le
     await sync(id, { accountId: id, cursor: 0, push: [batch('same', [review('a', NOW)])] });
   expect((await resetCheckAccount(request(), env, url)).ok).toBe(true);
   expect(rows().map((r) => r.user_id)).toEqual(['bob']);
+});
+
+it('keeps private notes with their owners through interleaved saves and retries', async () => {
+  // Both accounts reuse the same batch IDs. Only the account and its private data differ.
+
+  await fc.assert(
+    fc.asyncProperty(
+      fc.array(fc.boolean(), { minLength: 2, maxLength: 7 }),
+      fc.string({ maxLength: 30 }),
+      async (order, text) => {
+        closeAccounts();
+        openAccounts();
+        const sessions = { ana: await cookieOf('ana'), bob: await cookieOf('bob') };
+        const id = 'shared-batch-id-1';
+        const payload = (owner) =>
+          batch(id, [
+            {
+              k: 'personal',
+              id: 'u-1',
+              at: NOW,
+              item: {
+                term: 'same',
+                meaning: 'same',
+                createdAt: NOW,
+                private: true,
+                status: 'private',
+                note: owner + '-' + text
+              }
+            }
+          ]);
+        for (const first of [...order, true, false]) {
+          const owner = first ? 'ana' : 'bob';
+          const reply = await sync(
+            owner,
+            { accountId: owner, cursor: 0, push: [payload(owner)] },
+            { cookie: sessions[owner] }
+          );
+          expect(reply.status).toBe(200);
+          expect(reply.body.stored[0].seq).toBe(1);
+        }
+        for (const owner of ['ana', 'bob']) {
+          const saved = await sync(owner, { accountId: owner, cursor: 0, push: [] }, { cookie: sessions[owner] });
+          expect(saved.body.pull).toHaveLength(1);
+          expect(saved.body.pull.at(-1).changes).toEqual(payload(owner).changes);
+        }
+      }
+    ),
+    runs(10)
+  );
 });

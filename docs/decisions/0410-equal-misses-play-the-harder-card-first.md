@@ -1,6 +1,6 @@
 # 0410 Missed expressions with the same record play the harder card first
 
-**Status.** Proposed, 20 December 2026. Amends [0099](0099-listen-plays-missed-expressions-then-the-whole-catalog.md)
+**Status.** Accepted, 21 December 2026. Amends [0099](0099-listen-plays-missed-expressions-then-the-whole-catalog.md)
 ("hardest first").
 
 **Context.** The owner found that Listen does not seem to start with the hardest expressions. The missed expressions
@@ -15,8 +15,6 @@ order changes; Progress and Study keep their own ranking. No text, no setting an
 
 **Consequences.**
 
-- The start of a pass is the hardest cards the learner missed, as 0099 says. Estimated from the ranking rules and a
-  simulated history, not measured on a phone.
-- This does not bring back expressions that have no Portuguese or Spanish meaning recording yet: Listen still leaves
-  those out (0086, 0099), and in the current catalog that is 405 of the 718 very difficult cards and 312 of the 1,321
-  difficult ones.
+- The start of a pass is the hardest cards the learner missed, as 0099 says. Checked on generated histories
+  (`tests/properties/listen-pass.test.ts`) and in unit tests, not on a phone.
+- An expression without a meaning recording in the learner's language is still left out (0086, 0099).

@@ -9,7 +9,8 @@ import {
   signIn,
   openTab,
   cardAtRest,
-  type Call
+  type Call,
+  adminAccount
 } from '../support/fluent.ts';
 
 async function configure(call: Call, signUp: string) {
@@ -180,9 +181,7 @@ test('phone Admin opens on Invitations, changes the three positions both ways an
     await expect.poll(async () => (await read()).invitationRules).toEqual(values);
     const email = uniqueEmail('starts-zero');
     expect((await call('POST', '/api/v1/admin/users', { email })).status).toBe(201);
-    const id = (await call('GET', '/api/v1/admin/users'))
-      .json()
-      .users.find((u: { email: string }) => u.email === email).id;
+    const id = (await adminAccount(call, email))!.id;
     const history = async () => (await call('GET', '/api/v1/admin/users/' + id + '/invitations')).json();
     expect((await history()).available).toBe(0);
     await call('PATCH', settings, { invitationRules: before.invitationRules });
@@ -190,7 +189,8 @@ test('phone Admin opens on Invitations, changes the three positions both ways an
     await page.getByRole('button', { name: 'People', exact: true }).click();
     await page.getByLabel('Search people').fill(email);
     const row = page.getByRole('row').filter({ hasText: email });
-    await row.locator('summary').click();
+    // A row also holds the person's last 7 days (0482)
+    await row.locator('summary', { hasText: 'Invitations' }).click();
     await expect(row.getByText('Added by an administrator')).toBeVisible();
   } finally {
     await call('PATCH', settings, { signUp: before.signUp, invitationRules: before.invitationRules });

@@ -12,7 +12,8 @@ import {
   offlineReady,
   toFirstCard,
   uniqueEmail,
-  type Call
+  type Call,
+  adminAccount
 } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
@@ -31,12 +32,7 @@ async function setSignUp(call: Call, signUp: string): Promise<void> {
 }
 
 async function userRow(email: string, admin: Call): Promise<{ id: string; status: string } | undefined> {
-  const people = (await admin('GET', '/api/v1/admin/users')).json().users as {
-    id: string;
-    email: string;
-    status: string;
-  }[];
-  return people.find((u) => u.email === email);
+  return adminAccount(admin, email);
 }
 
 test.describe('sign in with Google', () => {
@@ -111,39 +107,35 @@ test.describe('sign in with Google', () => {
     );
   });
 
-  test('when Google finishes in another browser view, the app that started it is signed in', async ({
-    page,
-    browser
-  }) => {
-    // An installed iPhone app opens Google in a sheet that does not share the app's storage or cookies.
-    const email = uniqueEmail('google-sheet');
-    await page.goto('/sign-in');
-    let googleUrl = '';
-    await page.route('**/api/v1/auth/google/dev-account**', (route) => {
-      googleUrl = route.request().url();
-      return route.abort();
-    });
-    await google(page)
-      .click()
-      .catch(() => undefined);
-    await expect.poll(() => googleUrl).not.toBe('');
-    await page.unroute('**/api/v1/auth/google/dev-account**');
-    await page.goto('/sign-in');
+  test(
+    'when Google finishes in another browser view, the app that started it is signed in (R464)',
+    { tag: '@regression' },
+    async ({ page, browser }) => {
+      // An installed iPhone app opens Google in a sheet that does not share the app's storage or cookies.
+      const email = uniqueEmail('google-sheet');
+      await page.goto('/sign-in');
+      // Loading the local chooser leaves the attempt open. Aborting it let Chrome's error page interrupt the return.
+      await google(page).click();
+      await page.waitForURL('**/api/v1/auth/google/dev-account**');
+      const googleUrl = page.url();
+      await page.goto('/sign-in');
+      expect((await apiCaller(page)('GET', '/api/v1/me')).status).toBe(401);
 
-    const sheetContext = await browser.newContext();
-    const sheet = await sheetContext.newPage();
-    await sheet.goto(googleUrl);
-    await chooseAccount(sheet, email);
-    await sheet.waitForURL('**/sign-in/google');
-    await expect(sheet.getByText('You’re signed in with Google')).toBeVisible();
-    expect((await apiCaller(sheet)('GET', '/api/v1/me')).status).toBe(401);
-    await sheetContext.close();
+      const sheetContext = await browser.newContext();
+      const sheet = await sheetContext.newPage();
+      await sheet.goto(googleUrl);
+      await chooseAccount(sheet, email);
+      await sheet.waitForURL('**/sign-in/google');
+      await expect(sheet.getByText('You’re signed in with Google')).toBeVisible();
+      expect((await apiCaller(sheet)('GET', '/api/v1/me')).status).toBe(401);
+      await sheetContext.close();
 
-    // Back in the app: it collects the sign-in when it is shown again.
-    await page.evaluate(() => dispatchEvent(new Event('focus')));
-    await toFirstCard(page);
-    expect((await apiCaller(page)('GET', '/api/v1/me')).json().user.email).toBe(email);
-  });
+      // Back in the app: it collects the sign-in when it is shown again.
+      await page.evaluate(() => dispatchEvent(new Event('focus')));
+      await toFirstCard(page);
+      expect((await apiCaller(page)('GET', '/api/v1/me')).json().user.email).toBe(email);
+    }
+  );
 
   test('Google answering twice signs in once and breaks nothing', async ({ page }) => {
     const email = uniqueEmail('google-twice');

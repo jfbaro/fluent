@@ -60,6 +60,14 @@ export async function publishBuild(root, target, note, { dryRun = false, allowMi
 
   await target.upload(todo, (o) => (o.build ? o.build() : readFileSync(o.path)), console.log);
 
+  // Private source maps (decision 0484): a map is asked for by name only and the first one kept, because a comment
+  // changed in the source changes the map but not the script it maps.
+  const maps = release.maps ?? [];
+  const lacking = await target.missing(maps.map(({ key }) => ({ key, sha256: null })));
+  const mapsToSend = maps.filter((m) => lacking.has(m.key));
+  await target.upload(mapsToSend, (m) => readFileSync(join(root, 'build/release', m.key)));
+  if (maps.length) console.log(`source maps: ${maps.length}, ${mapsToSend.length} uploaded`);
+
   const status = await target.status();
   const result = await target.commit({
     htmlKey: release.htmlKey,
@@ -75,4 +83,10 @@ export async function publishBuild(root, target, note, { dryRun = false, allowMi
 
   const gen = await target.serves(result.generation, release.manifestKey);
   console.log(`verified ${target.base}/ serves generation ${gen}`);
+  return {
+    generation: result.generation,
+    releaseId: release.releaseId,
+    manifestKey: release.manifestKey,
+    manifestSha: release.manifestSha
+  };
 }

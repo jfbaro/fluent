@@ -159,14 +159,16 @@ See the [journey inventory, gaps and Safari exceptions](test-coverage.md) and de
 | When | Command | GitHub Actions | Allow for planning |
 | --- | --- | --- | --- |
 | Between batches | `npm run test:light` | Light → Run workflow | About 5 to 10 minutes in parallel |
-| Before either site changes | `npm run test:full` | CI → Run workflow on main | About 30 to 60 minutes plus queue time |
+| Before either site changes | `npm run test:full` | CI on main, started by the Mac | About 30 to 60 minutes plus queue time |
 
 Use actual run times for scheduling. A Mac runs the browsers in sequence. After `npm ci`, install them once with `npx playwright install chromium webkit`. Light runs locally or on GitHub. It checks all `@smoke` journeys plus a backup file restored on a second phone (R207) in each browser, with retries disabled. It covers first open, sign-in, Study, Listen, Library, Progress, Settings, offline use, Admin and one new release. Light cannot authorise publication.
 
-Full starts the manual CI workflow on GitHub and follows the returned run ID. Use a clean checkout at the current tip of main. If the CLI cannot return the URL or stops watching, open Actions and check the run and commit before starting another. The [release gate](../../tools/release/release-gate.mjs) checks the latest manual
+Full [checks the two staging profiles](#security-scope-and-cloudflare-waf), starts the manual CI workflow on GitHub and follows the returned run ID. Use a clean checkout at the current tip of main. If the CLI cannot return the URL or stops watching, open Actions and check the run and commit before starting another. The [release gate](../../tools/release/release-gate.mjs) checks the latest manual
 CI run for that main commit, its first attempt, the required jobs and the commit's
-checks. The **Full release summary** must pass. A pull request or Light cannot
-supply that evidence. Full includes these checks.
+checks. The **Full release summary** must pass. Before publication, the gate also
+checks the [five staging security steps](../decisions/0486-check-staging-steps.md)
+on that same attempt. A skipped step blocks both sites even on an older green run.
+A pull request or Light cannot supply that evidence. Full includes these checks.
 
 - Formatting, types, unused code, unit tests and build. Four parts in each of Chrome and Safari. One update rehearsal for every listed generation in each browser.
 - Lighthouse and size limits in `tools/quality/budgets.json`, headers, installability and the local outside check. Frame pacing and long sync are diagnostic reports.
@@ -182,24 +184,95 @@ cannot authorise a release.
 
 ### Security scope and Cloudflare WAF
 
-The **Staging security** job runs only in manual Full on main in this repository
-([0246](../decisions/0246-staging-response-checks.md)). It checks the generation
-currently on staging. The candidate still runs locally in the other jobs.
-Neither check publishes anything. Never run security tests against production.
+**Weekly security** runs on main every Monday at 06:17 UTC. It can also
+run from Actions on main. It checks the repository including CodeQL and
+OSV, runs local permission and privacy tests, and reads the public staging
+headers and verified manifest before and after the header check. Public
+checks run even when credentials are missing. The weekly summary requires
+the public and authenticated checks to agree on the generation. Match that
+release to staging, not to the SHA of the workflow.
+
+The **Staging security** job in both Weekly security and manual Full
+requires authenticated evidence ([0432](../decisions/0432-weekly-security.md)).
+The Mac command requires a fresh check before dispatch ([0488](../decisions/0488-staging-browser-checks.md)).
+At staging deploy the outside check verifies the save policy and matches the served
+generation, release ID and manifest to the build before recording the pass.
+
+**On the trusted Mac.** Use Chrome and the GitHub CLI signed in with permission to
+set secrets in the main-only `staging-security` environment. In the ignored
+`.fluent/staging-check-accounts.json` file, set `learner` and `admin` to the two
+distinct staging email addresses. Keep that file private. Never put passwords,
+Google credentials or session values in it.
+
+1. Run `npm run check:staging` to check only the two accounts and generation.
+   The command starts no workflow and saves no evidence to GitHub.
+2. For a signed-out profile, sign in to Fluent in the new Chrome window.
+   Choose Google for Admin. Once the account is open, quit that separate Chrome
+   instance with Cmd+Q. Signing out of Fluent would revoke the session.
+   Chrome stores each profile in its own private folder under
+   `~/Library/Application Support/Fluent/Staging checks`. Never share those folders.
+3. Run `npm run test:full` on clean main, or `npm run test:weekly` for the
+   independent security review. Both include the account check. They use
+   the existing profiles and ask for sign-in again only after a 401 on
+   the opening account check. A wrong account or missing Admin access stops
+   dispatch. Use `npm run check:staging -- --login admin` or replace `admin` with
+   `learner` to reopen that profile and switch accounts. A firewall or service
+   failure requires investigation.
+
+The Mac verifies both email addresses, roles, Admin access and generation.
+[Chrome's request context](https://playwright.dev/docs/api/class-apirequestcontext)
+applies its own cookies. The [GitHub CLI](https://cli.github.com/manual/gh_secret_set)
+receives only approved policy headers and release metadata through standard
+input for the `STAGING_BROWSER_SAMPLE` environment secret. A dispatch carries
+only its digest. The protected capture step accepts that sample for up to 15
+minutes on the selected workflow, next [run number](https://docs.github.com/en/actions/reference/workflows-and-actions/variables), first attempt and commit. Another run taking that number invalidates the sample. It checks the
+public generation and manifest again. Run these commands one at a time.
+If the evidence expires or changes, keep the failed run and start a fresh
+check. Never paste an old digest into the Actions form.
+
+**Direct hosted checks.** The Monday schedule and direct Actions runs without
+a browser sample cannot access the Mac. They require separately managed test
+sessions as described below. Never use the owner's session in GitHub.
+The candidate runs locally. Neither workflow deploys. Never run security
+tests against production.
+
+**Failure alerts.** The Actions summary links to the failed jobs. For a
+private Telegram alert with only the run link, use the same repository
+secrets as the outside health check, `TELEGRAM_BOT_TOKEN` and
+`TELEGRAM_CHAT_ID`. Without both, do not rely on Telegram. Check delivery
+on a failed run. A delivery error fails the notification step. Keep an
+independent monitor for missed Mondays, cancellations and unavailable
+Actions. Allow six hours for the scheduled run to finish. Manual runs
+cannot demonstrate that the scheduler is working.
 
 Use a separate [GitHub environment](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/deploy-to-environment)
-named `staging-security`. Restrict it to main before adding secrets. Keep all
-three in that environment only. Do not use a Worker binding, a production
+named `staging-security`. Restrict it to main before adding secrets. Keep the
+three direct-check secrets in that environment only. Do not use a Worker binding, a production
 account, the owner's session, a Google credential or a publish token.
 
 - `SCAN_HEADER_SECRET` is a dedicated random marker in printable ASCII without spaces.
-  All five requests carry it as `x-fluent-scan`. Without it Full records
-  **Skipped** in both summaries. No request, tool download or report follows.
+  All five requests carry it as `x-fluent-scan`. Without it the authenticated job
+  fails as **INCOMPLETE** before contacting staging or downloading tools.
 - `STAGING_LEARNER_SESSION` and `STAGING_ADMIN_SESSION` are the session values
-  for two dedicated staging test accounts. Use only the value of each
-  `__Host-fluent_session` cookie. The administrator must sign in with Google.
-  Treat these as account access. Revoke both sessions after use, then rotate
-  the values before the next check. Never paste them into logs or issues.
+  for two dedicated test accounts. Each grants account access. Keep the test
+  administrator separate from the owner. Revoke access if exposed or retired.
+
+**Set up a hosted session** ([0489](../decisions/0489-weekly-staging-sessions.md)).
+On the trusted Mac, use the same private account file as above. From current
+main run `npm run setup:weekly -- learner` or `npm run setup:weekly -- admin`
+for the role that needs access. Choose the matching test account in Google.
+Wait for the terminal to confirm the new session. The command starts its own
+Fluent sign-in. It checks the account and its renewal before saving just that
+role's secret. No browser cookies or Google credentials are copied.
+
+To verify hosted access, start **Weekly security** on main with the sample
+field empty. Confirm both roles, the two offline checks, the reports and a
+passing summary. A manual run tests the hosted path, not the Monday trigger.
+The schedule needs no Mac. Weekly use renews the same session. There is no
+secret to replace on each run. Signing out everywhere, blocking and 180 days
+without use still end access. For a 401 on `/api/v1/me`, repeat setup for
+only the affected role. For 403, check access and firewall events. For 429
+or a server error, check service health before retrying.
 
 **Cloudflare WAF skip rule.** Leave it disabled. A
 [Skip action](https://developers.cloudflare.com/waf/custom-rules/skip/) can remove
@@ -208,13 +281,16 @@ Keep rate limits, authentication and managed protections in place on both
 sites. If a read is challenged, review the staging security event and HTTP
 status. A challenge stops the check. Never switch to another host.
 
-The capture step checks `/api/v1/me` for both roles, the learner page, the
+Both capture methods check `/api/v1/me` for both roles, the learner page, the
 Admin page and Admin Overview. GET only, no redirects. With the marker set,
 missing sessions, the wrong role, a changed generation or an incomplete
 response fail Full. The job passes only selected response headers to
 [ZAP's offline import](https://www.zaproxy.org/docs/desktop/addons/import-export/automation/).
 The [passive checks](https://www.zaproxy.org/docs/desktop/addons/passive-scanner/job-pscanwait/)
-must recognise a separate sample missing its content security policy.
+use one thread for the five responses and the final sample missing its content
+security policy. In [a failed review](https://github.com/jfbaro/fluent/actions/runs/50862022028/job/156986108997),
+parallel processing missed that control. A missing control still stops the review,
+even if ZAP reports other findings.
 
 [Nuclei](https://docs.projectdiscovery.io/templates/protocols/file) checks
 the same three authenticated API responses with two local file rules
@@ -227,14 +303,20 @@ run without external network access. They share the five labelled reads.
 Open the **staging-security** artifact in Actions. Choose the language
 folder and the ZAP and Nuclei HTML files for each role. The files identify
 the tool, role, generation, rules and risks. Inspect the [ZAP rule](https://www.zaproxy.org/docs/alerts/)
-by number. High or Critical stops Full. Missing results or a tool failure
-also stop Full. Keep raw traffic, cookies, response bodies and logs out of
+by number. High or Critical stops either review. Missing results or a tool failure
+also stop the review. Keep raw traffic, cookies, response bodies and logs out of
 artifacts. The checks cover headers only. See [the candidate tests](test-coverage.md#account-security)
 for access controls and failed writes.
 
 ### When a check fails
 
 Open the first failed case in its report. Keep its test name, commit, platform, trace and first error. Record the cause or label it unknown. Reproduce the failure in the smallest local case, fix it in a pull request and start a new complete Full run after merging. A retry of failed jobs, a partial run or green fragments from different runs cannot qualify. A new main commit needs its own Full. See R54 for a stalled generation 4 setup, R215 for stale update evidence and R220 for a variable card.
+
+For an old-phone setup failure, open the matching `rehearsal-<browser>-<generation>` artifact.
+The old release’s trace is under `rehearsal-base` beside `rehearsal-base.log`. The candidate’s
+results are under `rehearsal-results` when it ran. A 503 on the first page before the local release
+is ready is distinct from a stalled service worker after sign-in. See [0430](../decisions/0430-old-phone-install.md)
+and [0433](../decisions/0433-wait-for-the-old-home-page.md).
 
 ## Routine release
 
@@ -486,9 +568,13 @@ Analytics' automatic setup is on for that zone, Cloudflare adds its beacon (`sta
 to every page at the edge. workers.dev does not get it. Fluent's Content Security Policy keeps that script out, on
 purpose, so Chrome logs a refusal, and the outside check would have counted it as a script error. It now skips that one
 refusal (the beacon script and nothing else) and prints a line saying so; any other script error, other refused script or
-other policy refusal still fails it. The lasting fix is in the dashboard: Web Analytics > the site > Manage site >
-Automatic setup > Disable. Do not widen the policy to let the beacon in: Fluent counts usage itself, with no tracker
-(decision 0011). See the amendment at the end of [0123](../decisions/0123-fluent-has-its-own-address-and-the-old-one-stays.md).
+other policy refusal still fails it.
+
+For staging, use a [Configuration Rule](https://developers.cloudflare.com/rules/configuration-rules/settings/)
+with only **Disable Real User Monitoring (RUM)** enabled. Match exactly
+`(http.host eq "staging.fluent.barolab.dev")`. Check the public HTML for the
+absence of the beacon and the console for refusals. Leave zone settings,
+compression and the script policy alone ([0456](../decisions/0456-staging-beacon.md)).
 
 **Moving a learner.** An existing installation keeps working on its original
 address. Use Account & data › Save now and verify confirmation. Keep a backup

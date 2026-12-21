@@ -19,15 +19,15 @@
     "learner launch scripts": {
       "page": "build/learner/index.html",
       "plusLargestOf": "build/learner/assets/strings-*.js",
-      "gzipKb": 138.25
+      "gzipKb": 123
     },
     "learner scripts": {
       "files": "build/learner/assets/*.js",
-      "gzipKb": 211
+      "gzipKb": 213.75
     },
     "learner styles": {
       "files": "build/learner/assets/*.css",
-      "gzipKb": 14.5
+      "gzipKb": 14.9
     },
     "learner fonts": {
       "files": "build/learner/assets/*.woff2",
@@ -35,19 +35,19 @@
     },
     "service worker": {
       "files": "build/worker-assets/sw.js",
-      "gzipKb": 12
+      "gzipKb": 12.2
     },
     "admin scripts": {
       "files": "build/admin/assets/*.js",
-      "gzipKb": 76
+      "gzipKb": 77
     },
     "admin styles": {
       "files": "build/admin/assets/*.css",
-      "gzipKb": 8.75
+      "gzipKb": 8.85
     },
     "offline release": {
       "release": "build/release/release.json",
-      "kb": 5216
+      "kb": 5219
     },
     "link preview image": {
       "files": "apps/learner/src/assets/link-preview.*.png",

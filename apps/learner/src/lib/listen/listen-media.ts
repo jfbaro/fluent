@@ -1,10 +1,10 @@
-import { ASSET_CACHE } from '../release/sw-protocol.ts';
 /**
  * Listen's recordings on the phone (decision 0051): fetch each clip through the service worker, check its SHA-256,
  * decode it, trim it to its audible start and end, and assemble a whole session into one WAV file that a single
  * audio element plays. One continuous file keeps playing with the screen locked, when no script may run between
  * clips; the timeline (listen-timeline.ts) says where everything is in it.
  */
+import { ASSET_CACHE } from '../release/sw-protocol.ts';
 import type { ClipRef } from '@fluent/shared/catalog';
 import { sha256Hex } from '@fluent/shared/digest';
 import type { ListenLocale } from '@fluent/shared/release';

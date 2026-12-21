@@ -35,6 +35,12 @@ export class LearnerStore implements DurableObject {
         sql.exec('CREATE TABLE legacy_closed(singleton INTEGER PRIMARY KEY)');
         sql.exec('INSERT INTO versions VALUES(2)');
       });
+    if (!sql.exec('SELECT 1 FROM versions WHERE version=3').toArray().length)
+      ctx.storage.transactionSync(() => {
+        // The number and id of each batch folded into the checkpoint, to check a phone's cursor behind it (0381)
+        sql.exec('CREATE TABLE folded_batches(seq INTEGER PRIMARY KEY,id TEXT)');
+        sql.exec('INSERT INTO versions VALUES(3)');
+      });
   }
 
   async alarm() {
@@ -70,6 +76,7 @@ export class LearnerStore implements DurableObject {
           sql.exec('DELETE FROM progress_batches');
           sql.exec('DELETE FROM checkpoint');
           sql.exec('DELETE FROM checkpoint_parts');
+          sql.exec('DELETE FROM folded_batches');
           sql.exec('DELETE FROM upload_limit');
           sql.exec('INSERT OR IGNORE INTO imported VALUES(1)');
         });

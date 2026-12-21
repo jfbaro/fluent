@@ -1,4 +1,7 @@
 <script lang="ts">
+  /**
+   * Invitations: make, find and end invitation codes, and set the rules seats follow (decisions 0157, 0212 and 0215).
+   */
   import { copyText } from '@fluent/shared/clipboard';
   import { onMount, tick } from 'svelte';
   import type { InterfaceLanguage } from '@fluent/shared/api';
@@ -9,6 +12,7 @@
   import { flash, clearError } from '../lib/feedback.svelte.ts';
   import { wrappingDate, formatDay } from '../lib/format.ts';
   import { invitations as text, languages, messages } from '../lib/invitation-copy.ts';
+  import { ADMIN_LANGUAGE } from '../lib/language.ts';
   import PageHeader from '../components/PageHeader.svelte';
 
   const path = '/api/v1/admin/invitations';
@@ -317,7 +321,7 @@
         </div>
         {#if days >= 1 && days <= 30}<p class="note">{text.until} {formatDay(now + days * 86400000)}</p>{/if}
       {:else}<p class="note">
-          {messages[document.documentElement.lang as InterfaceLanguage]?.personal ?? messages.en.personal}
+          {messages[ADMIN_LANGUAGE].personal}
         </p>{/if}
       <label class="labelled">
         {text.language}

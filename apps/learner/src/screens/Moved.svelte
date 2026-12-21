@@ -1,4 +1,7 @@
 <script lang="ts">
+  /**
+   * The sheet an app on the old address shows: Fluent moved, and a link to the new address (decisions 0123 and 0225).
+   */
   import { onMount } from 'svelte';
   import Sheet from '../components/Sheet.svelte';
   import ButtonLabel from '../components/ButtonLabel.svelte';

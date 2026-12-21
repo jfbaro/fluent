@@ -1,3 +1,7 @@
+/**
+ * A local Worker with seeded D1 and R2 for the cost tests (decisions 0203 and 0244): migrations, learners, an admin and
+ * a history big enough that a scan across accounts costs more than an indexed lookup.
+ */
 import { learnerStores } from './learner-store.mjs';
 import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';

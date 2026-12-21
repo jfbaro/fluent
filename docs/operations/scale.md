@@ -560,15 +560,12 @@ asked again the minute it comes back.
 
 ### 11.1 Report an issue
 
-Settings opens the public GitHub form. The phone separately queues
-`POST /api/v1/issue-attempts`. With usage sharing off it sends a one-use
-retry key. Otherwise the account and limited technical context may accompany
-the tap, with up to five fault groups when diagnostics allow. Health shows
-attempts. Fluent cannot tell whether an issue was submitted. See
-[0150](../decisions/0150-issue-attempts.md).
+Settings records the tap as described in [0150](../decisions/0150-issue-attempts.md).
+With sharing on it also asks for an immediate upload. Send report sends a
+separate private message to Health ([0462](../decisions/0462-private-issue-reports.md)).
 
-**Unbuilt proposal, backlog 9a.** The report endpoint, history of actions
-and extra controls below remain design ideas. No such report is collected.
+**Earlier proposal, backlog 9a.** The GitHub handoff below was replaced by 0462.
+The proposed history of actions and extra controls are separate from the message.
 
 - **On the tap**, before GitHub opens: the phone stores and sends its waiting usage statistics and faults at once,
   then sends one report, `POST /api/v1/reports`. The Worker stores it under the account and answers a short random
@@ -608,6 +605,9 @@ same daily row as the other counters. No new request and no new table; about 40 
 day. Admin › Usage shows them ranked per screen. Tap positions (x and y) are not recommended: they differ with every
 phone size, take more room, and can tell what was on the screen.
 
+Built in [0483](../decisions/0483-hot-spots.md) as `path.<from>.<to>`, `tap.<screen>.<control>` and `exit.<screen>`,
+at most 64 different ones per phone a day, shown in Admin › Usage › Hot spots.
+
 Sending statistics every 5 minutes is not recommended: one upload a day costs one request and about 5 rows written,
 while every 5 minutes would add about 12 requests and 60 rows written per learner per day, doubling D1's writes (9.1)
 for numbers that are read a day at a time. The flush when a learner reports an issue (11.1) covers the moment the
@@ -628,7 +628,7 @@ and [0236](../decisions/0236-daily-cleanup.md).
 | Usage statistics and faults | Accept uploads up to 30 UTC days old. One extra day protects late uploads. Close and delete days older than 31 days. The phone keeps local profile summaries for 90 days. |
 | Anonymous daily totals | 13 calendar months, without install ids, accounts, messages or fault locations. |
 | Coming back | The first return date after one, seven and 30 days, the last reported study day and the count of study days stay with the account. |
-| Issue attempts | Three calendar months in Fluent, with the cutoff clamped to the last day of the month. The report a learner submits on GitHub belongs to GitHub. |
+| Issue attempts and reports | Three calendar months in Fluent, with the cutoff clamped to the last day of the month. Deleting an account also removes its messages. |
 | Ended sessions | 30 days after revocation or expiry. An alarm works even if the account never returns. |
 | Other records | Rate limits three days, expired challenges one day, sign-in counts, unused invitations and cleanup history 90 days. Clear the invitation network fingerprint after an hour. |
 
@@ -761,7 +761,7 @@ works and costs a few dollars, and the real risks are Google's rate limit for a 
 | Where | Limit | When it shows | What happens | Cheapest fix |
 | --- | --- | --- | --- | --- |
 | Admin › Usage and Coming back | They read every learner's usage rows in the Worker | Free: about 15 daily learners. Paid: tens of seconds and very large answers at about 100,000 accounts | The admin page fails; learners see nothing | The daily totals and return dates of section 12 |
-| Admin › People | Shows the newest 1,000 accounts | Past 1,000 accounts | Older accounts cannot be found by scrolling | A search by address (small change) |
+| Admin › People | Showed the newest 1,000 accounts | Past 1,000 accounts | Older accounts could not be found | Done in 0401: a search by address on the server and pages of 50 (a rare search reads every address once) |
 | Reminders | 40 every 10 minutes: 240 an hour | More than about 240 learners asking for the same hour | Reminders arrive late | Larger batches on Paid (section 6) |
 | Web Push services | Apple and Google publish no limit for this volume | | | |
 | Workers Logs | Free 0.5 GB a day; Paid 50 GB a month, then US$ 0.25 per GB | At 10% sampling, a day of 100,000 sign-ins writes 1 to 2 GB | Logging stops for the day on Free; learners see nothing | Paid |
@@ -973,7 +973,7 @@ With the first phone upload in the action cost test, the original and fallback
 Usage reads were 1,008 and 147. First install rose from 32 reads and 31 writes
 to as many as 237 reads and 53 writes, including the upload. Recheck the D1
 write allowance before increasing sign-ups. Opening the study card offline
-still makes no request.
+still makes no request. Health's day groups ([0400](../decisions/0400-health-from-day-totals.md)) raise that first install to 352 reads and 56 writes, and keep Health at 10 rows read at any size.
 
 A separate local test used one million learner accounts across 365 sign-up
 dates and one administrator. Every learner had one phone reporting three

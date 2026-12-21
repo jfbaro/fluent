@@ -17,6 +17,39 @@ exact versions, evidence source and date, baseline and candidate measurements, f
 security/correctness/accessibility/energy checks, last reviewed, review trigger and retirement condition.
 Append dated review decisions. Prefer capability detection and behavioural tests over browser-version guesses.
 
+### Release review on 21 December 2026
+
+Compared 7065bd09 and a335086c in tabs on an Apple M1, macOS 15.7.3,
+Node 24.7.0, Svelte 5.60.2 and Playwright 1.66.0. Chromium 160.0.8195.19
+and WebKit 27.2 each ran with phone and desktop settings.
+
+- Keep the input paths. Both phone profiles could pan. Both desktop
+  profiles and both phones without snap kept pointer tracking. Both
+  honoured Reduce Motion and kept focus after a simulated haptic tick.
+- Keep the idle timer. Only Chromium exposed the idle callback. Both ran
+  the fallback without it. Without the visual viewport the form kept its
+  ordinary scrolling. Keep the install menus and type rules until checked
+  on phones. WebKit still capitalised language names in Portuguese and Spanish.
+- Both exposed standard pitch control. Neither exposed the old prefixed
+  name in this run. Check older supported iPhones before removing that write.
+  Keep Listen's blocks and timing. Check the actual switch with the screen
+  locked. Keep Google collection across views. [R464](regressions.md)
+  verifies which one receives the session without aborting the first navigation.
+- Keep the network and Worker settings. The local cache tests use stand-ins.
+  Edge hits, real mobile throughput, installed mode, assistive speech, power
+  use and displayed frames at 90 and 120 Hz remain unverified here. The
+  review triggers and removal conditions below still apply.
+
+[Decision 0457](../decisions/0457-local-pronunciation.md)
+added a privacy check in `lib/study/device-voice.ts` on 21 December.
+The audio maintainer checks [localService](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesisVoice/localService)
+with R439 on each speech engine change. In the earlier build a remote or
+unknown voice could receive a personal expression. In both engines the new
+build declined those test voices. With no known local US English voice,
+show the text and the installation hint. Keep that rule unless the platform
+can guarantee local speech another way. Simulated voices cannot verify
+the operating system's own handling of speech.
+
 ## Research candidates
 
 All added 13 December 2026; no new workaround is active or physically validated by this PR. Future experiment
@@ -24,7 +57,7 @@ authors own the evidence; release reviewers own revalidation. Exact affected ver
 
 | ID | Source and hypothesis | Standard fallback and retirement condition |
 | --- | --- | --- |
-| PWA-01 | [Safari 60 FPS experiment, 20 Nov 2026](https://rida.dev/blog/bypassing-ios-safari-60-fps-limit), [WebKit frame-rate explainer](https://webkit.github.io/explainers/animation-frame-rate/): distinguish callbacks, compositor presentation and panel refresh. Investigate native asynchronous scrolling and timelines before unconventional techniques. | Reviewed 18 December 2026 in [0295](../decisions/0295-motion-on-both-phones.md). Keep stable stacking contexts on the Study card and release label (R297). Current Pointer Events/rAF/WAAPI engine; no busy polling or forced power-policy circumvention. Revalidate each iOS/WebKit release; retire when standard rendering is equivalent or benefit/energy/correctness fails. |
+| PWA-01 | [Safari 60 FPS experiment, 20 Nov 2026](https://rida.dev/blog/bypassing-ios-safari-60-fps-limit), [WebKit frame-rate explainer](https://webkit.github.io/explainers/animation-frame-rate/): distinguish callbacks, compositor presentation and panel refresh. Investigate native asynchronous scrolling and timelines before unconventional techniques. | Reviewed 18 December 2026 in [0295](../decisions/0295-motion-on-both-phones.md). Keep stable stacking contexts on the Study card and release label (R297). Current Pointer Events/rAF/WAAPI engine; no busy polling or forced power-policy circumvention. The native pan tried in 0423 was retired by 0470 (see below). |
 | PWA-02 | [React Aria swipeable sheet](https://react-aria.adobe.com/blog/sheet): native scroll snap and timelines may avoid per-frame JS. | Current sheet and card semantics; test focus, nested scrolling, cancellation, keyboard and reduced motion. Retire special cases when standard primitives suffice. |
 | PWA-03 | [Pointer Events Level 3](https://www.w3.org/TR/pointerevents3/): coalesced and predicted input may improve tracking. | Current sampling; prediction visual only, never authoritative. Retire if jitter, energy or latency worsens. |
 | PWA-04 | [CSS @property](https://developer.mozilla.org/en-US/docs/Web/CSS/@property): local non-inheriting properties or direct opacity may reduce invalidation. | Existing --swipe behaviour; measure style and compositor work. Remove if engine improvements make simpler code equivalent. |
@@ -32,6 +65,17 @@ authors own the evidence; release reviewers own revalidation. Exact affected ver
 | PWA-06 | [Reddit PWA discussion, 21 Jan 2026](https://www.reddit.com/r/PWA/comments/1qjgc6g/small_things_that_will_reduce_browser_feel_inside/): selectively avoid browser gestures that conflict with controls. | Existing overscroll, tap feedback and selection styling; preserve zoom, copy, links, focus and refresh/recovery. Remove restrictions when unnecessary. Reject blanket context-menu suppression and artificial splash delays. |
 | PWA-07 | [Navigation preload](https://developer.mozilla.org/en-US/docs/Web/API/NavigationPreloadManager): may help network fallback. | Existing healthy offline snapshot path; no unnecessary network request. Retire if no net benefit. |
 | PWA-08 | [Compression Dictionary Transport](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Compression_dictionary_transport): potential incremental transfer gains. | Ordinary compression and immutable delta downloads; verify CDN/browser support and cache correctness. Reject if savings do not justify complexity. |
+
+### PWA-01 Study, 20 December 2026, retired 21 December 2026
+
+[0423](../decisions/0423-study-in-layers.md) let the browser pan the study card sideways on touch screens while
+script supplied the tilt. Its own exit rule applied on the first phone check: on staging 34 the owner found the
+gesture unnatural and saw flicker on an iPhone. Filmed frame by frame in Chromium, the next card stood off to one
+side for several frames after each release, then jumped into place.
+[0470](../decisions/0470-the-card-moves-itself-and-comes-up-from-the-stack.md) retires the pan:
+`canPanCard`, the scroll rail and the passive touch tracking are gone. Touch and mouse share the pointer path again.
+R480 checks that no scroll container carries the card. Do not bring the pan back without a physical-phone trace
+that shows the card and its tilt in the same frame, before and after a release.
 
 ## Existing input adaptations
 
@@ -176,7 +220,7 @@ when the browser default follows Dynamic Type directly.
 ## Sign-in keyboard clearance, 17 December 2026
 
 The learner UI maintainer uses the [visual viewport](https://webkit.org/blog/9674/new-webkit-features-in-safari-13/)
-in `apps/learner/src/lib/sign-in/sign-in-keyboard.ts` ([0210](../decisions/0210-sign-in-keyboard.md)). It reads layout on
+in `apps/learner/src/lib/above-keyboard.ts` ([0210](../decisions/0210-sign-in-keyboard.md)). It also fits the issue editor (0462). It reads layout on
 focus and viewport changes, never the entered value. It leaves pinch zoom and native AutoFill alone. With no API,
 keep ordinary form scrolling. No additional requests.
 

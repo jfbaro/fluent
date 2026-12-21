@@ -1,4 +1,5 @@
 <script lang="ts" module>
+  /** The app's line icons, drawn in one stroke style and named after what they show; colour comes from the text. */
   export type IconName =
     | 'back'
     | 'chevron'
@@ -7,7 +8,6 @@
     | 'more-vertical'
     /** Safari 27's Page Menu, at the left end of its address bar: three lines, the last one shorter */
     | 'page-menu'
-    | 'link'
     | 'search'
     | 'play'
     | 'pause'
@@ -25,7 +25,6 @@
     | 'arrow-right'
     | 'arrow-up'
     | 'arrow-down'
-    | 'repeat'
     | 'cloud-up'
     | 'help'
     | 'mail'
@@ -33,7 +32,6 @@
     | 'trash'
     | 'undo'
     | 'chart'
-    | 'gear'
     | 'share'
     | 'add-square'
     | 'compass'
@@ -80,9 +78,6 @@
       fill="currentColor"
       stroke="none"
     /><circle cx="12" cy="19" r="1.6" fill="currentColor" stroke="none" />
-  {:else if name === 'link'}<path d="M10 14a4.2 4.2 0 0 0 6 0l3-3a4.2 4.2 0 0 0-6-6l-1.2 1.2" /><path
-      d="M14 10a4.2 4.2 0 0 0-6 0l-3 3a4.2 4.2 0 0 0 6 6l1.2-1.2"
-    />
   {:else if name === 'search'}<circle cx="10.5" cy="10.5" r="6.5" /><path d="m20 20-4.6-4.6" />
   {:else if name === 'play'}<!-- Its weight, not its box, is on the middle, so it looks centred in a circle as it is:
       no button moves it (decision 0097) --><path
@@ -127,7 +122,6 @@
   {:else if name === 'arrow-right'}<path d="M4 12h15.5M13.5 6l6 6-6 6" />
   {:else if name === 'arrow-up'}<path d="M12 20V4.5M6 10.5l6-6 6 6" />
   {:else if name === 'arrow-down'}<path d="M12 4v15.5M6 13.5l6 6 6-6" />
-  {:else if name === 'repeat'}<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" /><path d="M19.5 3.5v4.2h-4.2" />
   {:else if name === 'cloud-up'}<path
       d="M7.5 19h9.5a4.5 4.5 0 0 0 .4-8.98 6 6 0 0 0-11.55 1.7A3.75 3.75 0 0 0 7.5 19Z"
     /><path d="M12 16v-5" /><path d="m9.5 13 2.5-2.5 2.5 2.5" />
@@ -181,8 +175,5 @@
       d="M3.5 16.5h3.2c1.3 0 2.3-.4 3.1-1.1M13.6 8.1c.8-.7 1.8-1.1 3.1-1.1h3.8"
     /><path d="m18 4.5 2.5 2.5L18 9.5M18 13l2.5 2.5L18 18" />
   {:else if name === 'phone'}<rect x="6.5" y="2.5" width="11" height="19" rx="2.5" /><path d="M10.5 18.5h3" />
-  {:else if name === 'gear'}<circle cx="12" cy="12" r="3" /><path
-      d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"
-    />
   {/if}
 </svg>

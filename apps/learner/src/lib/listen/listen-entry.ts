@@ -3,13 +3,13 @@
  * and how close it is; that reads the reviews on the phone when the menu opens, never at launch. The ending hook lets
  * the app stop a Listen session (leaving Listen, signing out) without loading Listen's own code.
  */
-import { topicOf } from '@fluent/shared/catalog';
 import { card, catalogCards, currentRelease } from '../study/content.ts';
 import type { CardState, UserDb } from '../storage/db.ts';
 import type { Difficulty } from '../study/difficulty.ts';
 import type { ListenSource } from './listen-pass.ts';
 import { listenList, listenUnlock, ratingFacts } from './listen-selection.ts';
 import { settings } from '../settings.svelte.ts';
+import { inTopics } from '../study/new-card-choice.ts';
 
 /** Listen is offered once its recordings are published in the release this page runs */
 export function listenPublished(): boolean {
@@ -33,7 +33,7 @@ export async function readListenSource(db: UserDb, states: ReadonlyMap<string, C
   const eligible = listenEligible(states);
   const { missedAt, byHeart } = ratingFacts(reviews);
   const topics = settings.prefs.topics;
-  const catalog = catalogCards().filter((c) => eligible(c.i) && !byHeart.has(c.i) && topics.includes(topicOf(c)));
+  const catalog = catalogCards().filter((c) => eligible(c.i) && !byHeart.has(c.i) && inTopics(c, topics));
   return { misses: listenList(reviews, eligible, (id) => card(id)?.d ?? 0), missedAt, byHeart, catalog };
 }
 

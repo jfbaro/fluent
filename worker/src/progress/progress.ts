@@ -19,7 +19,7 @@ import { DAY_MS } from '@fluent/shared/time';
 import type { Env } from '../env.ts';
 import { withSession } from '../sign-in/sessions.ts';
 
-import { acceptCheckpoint, checkpointHead, offer, readCheckpoint } from './checkpoint.ts';
+import { acceptCheckpoint, batchId, checkpointHead, offer, readCheckpoint } from './checkpoint.ts';
 import { HttpError, json, readJson } from '../http.ts';
 
 export async function syncProgress(request: Request, env: Env, now = Date.now(), highLoad = false): Promise<Response> {
@@ -55,14 +55,9 @@ export async function progressRequest(request: Request, userId: string) {
 export function exchange(sql: SqlStorage, body: ProgressSyncRequest, now: number, highLoad = false) {
   const { cursor, cursorId, push } = body;
   const head = checkpointHead(sql);
-  if (cursor > 0 && cursor >= head.seq) {
-    const id =
-      cursor === head.seq
-        ? head.id
-        : sql.exec<{ id: string }>('SELECT id FROM progress_batches WHERE seq=?', cursor).toArray()[0]?.id;
-    if (!id || id !== cursorId)
-      return json({ stored: [], pull: [], cursor: 0, cursorId: null, more: false, reset: true });
-  }
+  // Also behind the checkpoint: a phone away since a restore must still send what the store lost (R392)
+  if (cursor > 0 && batchId(sql, head, cursor) !== cursorId)
+    return json({ stored: [], pull: [], cursor: 0, cursorId: null, more: false, reset: true });
   if (body.checkpoint) {
     acceptCheckpoint(sql, head, body, now);
     return json({ stored: [], pull: [], cursor, cursorId, more: false });

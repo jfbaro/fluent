@@ -10,6 +10,7 @@ import type { Page } from '@playwright/test';
 import { seedDemoHistory } from '../support/demo-history.ts';
 import {
   accountRecords,
+  addExpression,
   coverCatalog,
   askToHide,
   cardAtRest,
@@ -42,31 +43,23 @@ import {
 } from '../support/fluent.ts';
 import { expect, test } from './fixtures.ts';
 
-/** The plan's ring at the top (decisions 0070, 0110): what it says, as a screen reader reads it */
-const plan = (page: Page) => page.locator('.count .plan');
-/** Expects the plan's ring to count `done` of `total` cards of today's plan */
+/** The plan at the top (0426): what it says, as a screen reader reads it */
+const plan = (page: Page) => page.locator('button.count');
+/** Expects the plan to count `done` of `total` cards of today's plan */
 const expectCount = (page: Page, done: number, total: number, message?: string) =>
-  expect(plan(page), message).toHaveAttribute('aria-label', new RegExp(`\\b${done} of ${total} cards done today`));
-/** How many missed cards come back today, as the ring says, or '' when none */
+  expect(plan(page), message).toHaveAccessibleName(
+    done === total
+      ? new RegExp(`^Today’s plan is done\\. ${done} cards today`)
+      : new RegExp(`^Today’s plan: ${done} of ${total} cards`)
+  );
+/** How many missed cards come back today, as the plan says, or '' when none */
 const comingBack = async (page: Page) =>
   /Coming back today: (\d+)/.exec((await plan(page).getAttribute('aria-label')) ?? '')?.[1] ?? '';
-/**
- * How much of the plan count's ring is filled, from 0 to 1, as drawn: its longest arc still showing (an arc fading
- * out after Undo shows nothing once it ends; decision 0191), 0 with none
- */
-const ringFilled = (page: Page) =>
+// Measure the rendered line, including its motion after a rating and Undo.
+const filled = (page: Page) =>
   page
-    .locator('.count .plan svg')
-    .evaluate((ring) =>
-      Math.max(
-        0,
-        ...[...ring.querySelectorAll('circle.arc')]
-          .filter((arc) => getComputedStyle(arc).opacity !== '0')
-          .map(
-            (arc) => 1 - Number(arc.getAttribute('stroke-dashoffset')) / Number(arc.getAttribute('stroke-dasharray'))
-          )
-      )
-    );
+    .locator('.count .bar span')
+    .evaluate((line) => line.getBoundingClientRect().width / line.parentElement!.getBoundingClientRect().width);
 /** A new card ignores input for a moment after it arrives, so a rating never lands under a finger still moving */
 const settle = () => wait(600);
 const toast = (page: Page) => page.locator('.toast');
@@ -152,7 +145,89 @@ const heroOutOfSight = (page: Page) =>
     return r.width <= 1 && r.height <= 1;
   });
 
+/** A finger on the centre of `selector`, dragged in twelve steps (Chrome DevTools touch input) */
+async function touchSwipe(page: Page, selector: string, dx: number, dy = 0, reduced = false): Promise<void> {
+  const box = (await page.locator(selector).boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', step: number) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: type === 'touchEnd' ? [] : [{ x: x + (dx * step) / 12, y: y + (dy * step) / 12 }]
+    });
+  await touch('touchStart', 0);
+  for (let i = 1; i <= 12; i++) {
+    await touch('touchMove', i);
+    await wait(16);
+  }
+  // The card itself follows the finger, by its own transform. Nothing around it scrolls (R480).
+  const held = () =>
+    page.locator('article.card').evaluate((el) => {
+      const m = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+      let scrolled = 0;
+      for (let up = el.parentElement; up; up = up.parentElement) scrolled += Math.abs(up.scrollLeft);
+      return { x: Math.round(m.m41), y: Math.round(m.m42), faded: Number(getComputedStyle(el).opacity) < 1, scrolled };
+    });
+  const expected = reduced ? { x: 0, y: 0, faded: true } : { x: dy ? 0 : dx, y: dy, faded: false };
+  await expect.poll(held, 'the card is under the finger').toEqual({ ...expected, scrolled: 0 });
+  await touch('touchEnd', 12);
+}
+
 test.describe('faces', () => {
+  test('Usage gives the tone of an expression offline and leaves the learner on the same answer', async ({
+    learner: { page },
+    context
+  }) => {
+    await turnOnTranslationAssistance(page);
+    await offlineReady(page);
+    await planOnly(page, 'en-d11e4750b6ffe034', 'en-6b9e4de636db3a98');
+    await context.setOffline(true);
+    await page.goto('/');
+    await expect(page.locator('article.card .hero')).toHaveText('with the greatest respect');
+    const usage = page.getByRole('button', { name: 'Usage', exact: true });
+    await expect(usage).toHaveCount(0);
+    await showMeaning(page);
+    await usage.focus();
+    await page.keyboard.press('Enter');
+    const sheet = page.getByRole('dialog', { name: 'Usage' });
+    await expect(sheet.getByText(/signals strong disagreement/)).toHaveAttribute('lang', 'en');
+    await page.keyboard.press('2');
+    await page.keyboard.press('h');
+    await page.keyboard.press('t');
+    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
+    await expect(usage).toBeFocused();
+    expect(await savedGrades(page)).toEqual([]);
+    await expect(page.getByRole('button', { name: 'Translate', exact: true })).toBeVisible();
+    await page.keyboard.press('t');
+    const translation = page.locator('.in-translation .tr-example');
+    await expect(translation).toBeVisible();
+    await usage.tap();
+    await sheet.getByRole('button', { name: 'Close' }).tap();
+    await expect(sheet).toHaveCount(0);
+    await expect(translation).toBeVisible();
+    await page.keyboard.press('2');
+    await expect(page.locator('article.card .hero')).toHaveText('be in the throes of');
+    await showMeaning(page);
+    await expect(usage).toHaveCount(0);
+    expect(await savedGrades(page)).toEqual([3]);
+  });
+
+  test('a private note never appears as usage on a study card', async ({ learner: { page } }) => {
+    await offlineReady(page);
+    await page.context().setOffline(true);
+    const note = 'Rehearse before the committee';
+    await addExpression(page, 'bring the team in early', 'Involve the team at the start', { note });
+    await expect(page.getByText(note)).toBeVisible();
+    await page.goto('/');
+    await expect(page.locator('article.card .hero')).toHaveText('bring the team in early');
+    await showMeaning(page);
+    await expect(page.getByRole('button', { name: 'Usage', exact: true })).toHaveCount(0);
+    await expect(page.getByText(note)).toHaveCount(0);
+    expect(await savedGrades(page)).toEqual([]);
+  });
+
   test('the four actions are aligned: names of up and down on the card’s middle line, two equal buttons, equal space above and below them (decision 0130)', async ({
     learner: { page }
   }) => {
@@ -227,7 +302,7 @@ test.describe('faces', () => {
     await expect(page.getByRole('button', { name: /^Review/ })).toHaveCount(0);
     expect(await heroOutOfSight(page), 'the back leaves the expression to the front').toBe(true);
     expect(await heroText(page), 'a screen reader still hears which card it is').toBe(term);
-    await expect(plan(page)).toHaveAttribute('aria-label', /^0 of \d+ cards done today/);
+    await expect(plan(page)).toHaveAttribute('aria-label', /^Today’s plan: 0 of \d+ cards/);
   });
 
   test(
@@ -298,6 +373,35 @@ test.describe('faces', () => {
       const result = page.locator('.results .result[data-action="hide"]');
       await expect(result).toHaveCount(1);
       expect(await result.locator('svg').innerHTML(), 'Card hidden shows the down arrow').toBe(down);
+    }
+  );
+
+  test(
+    'a three-line expression in a Safari tab gives a downward drag to the card when only padding would scroll (R412)',
+    { tag: '@regression' },
+    async ({ learner: { page }, browserName }) => {
+      await cardAtRest(page);
+      await planOnly(page, 'en-c2adb87967270496');
+      // The visible page on a 393 pt iPhone with both Safari bars open.
+      await page.setViewportSize({ width: 393, height: 663 });
+      await page.goto('/');
+      const card = page.locator('article.card');
+      await expect(card.locator('.hero')).toHaveText('the law of diminishing returns');
+      await cardAtRest(page);
+      const area = card.locator('.reading');
+      await expect
+        .poll(() => area.evaluate((el) => el.scrollHeight - el.clientHeight), { timeout: 2000 })
+        .toBeLessThanOrEqual(1);
+      await expect(card).not.toHaveClass(/text-scrolls/);
+      const play = (await card.locator('.audio').boundingBox())!;
+      const actions = (await card.locator('.pad').boundingBox())!;
+      expect(play.y + play.height).toBeLessThan(actions.y);
+      if (browserName === 'chromium') await touchSwipe(page, 'article.card .hero', 0, 200);
+      else await swipeCard(page, 0, 200);
+      const sheet = page.locator('dialog[open]');
+      await expect(sheet.getByRole('button', { name: 'Hide card' })).toBeVisible();
+      await sheet.getByRole('button', { name: 'Cancel' }).click();
+      expect(await savedGrades(page)).toEqual([]);
     }
   );
 
@@ -463,35 +567,70 @@ test.describe('Translation assistance in English (decision 0118)', () => {
     await expect(translate(page)).toBeVisible();
   });
 
-  test('a tap on Translate never turns, rates or hides the card, a drag that starts on it moves nothing, and T does what a tap does', async ({
-    learner: { page }
-  }) => {
-    await toBack(page);
-    const button = page.locator('article.card button.translate');
-    await button.tap();
-    await settled(page);
-    await expect(button).toHaveText('Hide translation');
-    await expect(page.locator('article.card')).toHaveAttribute('data-face', 'answer');
-    // A finger that lands on Translate and slides off drags nothing and lets go of nothing
-    const box = (await button.boundingBox())!;
-    const y = box.y + box.height / 2;
-    await page.mouse.move(box.x + 12, y);
-    await page.mouse.down();
-    for (let i = 1; i <= 12; i++) await page.mouse.move(box.x + 12 + i * 22, y);
-    await page.mouse.up();
-    await wait(700);
-    await expect(page.locator('article.card')).toHaveAttribute('data-face', 'answer');
-    await expect(toast(page)).toHaveCount(0);
-    await expect(plan(page)).toHaveAttribute('aria-label', /\b0 of \d+ cards done today/);
-    expect(await savedGrades(page)).toEqual([]);
-    await expect(button).toHaveText('Hide translation');
-    // The keyboard
-    await expect(button).toHaveAttribute('aria-keyshortcuts', 'T');
-    await page.keyboard.press('t');
-    await expect(button).toHaveText('Translate');
-    await page.keyboard.press('T');
-    await expect(button).toHaveText('Hide translation');
-  });
+  test(
+    'Translate responds to a tap or T and dragging from it rates only on release (R472)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await toBack(page);
+      const card = page.locator('article.card');
+      const term = await heroText(page);
+      const button = card.locator('button.translate');
+      await button.tap();
+      await settled(page);
+      await expect(button).toHaveText('Hide translation');
+      await expect(card).toHaveAttribute('data-face', 'answer');
+      expect(await savedGrades(page)).toEqual([]);
+
+      // Both drags cross the threshold while the finger is still down (0464).
+      async function dragFromTranslate() {
+        const box = (await button.boundingBox())!;
+        const x = box.x + 12;
+        const y = box.y + box.height / 2;
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x + 160, y, { steps: 12 });
+        await expect(card).toHaveAttribute('data-swipe', 'right');
+        await expect(card).toHaveAttribute('data-armed', 'true');
+        await expect(button).toHaveText('Hide translation');
+        await expect(card).toHaveAttribute('data-face', 'answer');
+        expect(await savedGrades(page)).toEqual([]);
+        return { x, y };
+      }
+
+      // Returning to Translate before release cancels both the swipe and the tap.
+      const { x, y } = await dragFromTranslate();
+      await page.mouse.move(x, y, { steps: 12 });
+      await page.mouse.up();
+      await cardAtRest(page);
+      expect(await heroText(page)).toBe(term);
+      await expect(card).toHaveAttribute('data-face', 'answer');
+      await expect(toast(page)).toHaveCount(0);
+      await expect(plan(page)).toHaveAttribute('aria-label', /\b0 of \d+ cards/);
+      expect(await savedGrades(page)).toEqual([]);
+      await expect(button).toHaveText('Hide translation');
+      // The keyboard
+      await expect(button).toHaveAttribute('aria-keyshortcuts', 'T');
+      await page.keyboard.press('t');
+      await expect(button).toHaveText('Translate');
+      await page.keyboard.press('T');
+      await expect(button).toHaveText('Hide translation');
+      await settled(page);
+
+      // Releasing beyond the threshold rates once. Undo restores the same expression in English.
+      await dragFromTranslate();
+      await page.mouse.up();
+      await expect(toast(page)).toContainText('Knew it');
+      await expect.poll(() => savedGrades(page)).toEqual([3]);
+      await cardAtRest(page);
+      expect(await heroText(page)).not.toBe(term);
+      await page.keyboard.press('z');
+      await expect(card.locator('.hero')).toHaveText(term);
+      await cardAtRest(page);
+      await expect(card).toHaveAttribute('data-face', 'answer');
+      await expect(button).toHaveText('Translate');
+      await expect.poll(() => savedGrades(page)).toEqual([]);
+    }
+  );
 
   test('a meaning already in the Translate language stays, and only the example changes', async ({
     learner: { page }
@@ -525,36 +664,41 @@ test.describe('Translation assistance in English (decision 0118)', () => {
     await context.setOffline(false);
   });
 
-  test('the lines change places by opacity and transform alone, in about a third of a second, and at once with Reduce Motion', async ({
-    learner: { page }
-  }) => {
-    await toBack(page);
-    /** The motions running on the back's lines: property, then delay and duration in milliseconds */
-    const motions = () =>
-      page.evaluate(() =>
-        document
-          .getAnimations()
-          .filter((a) => a instanceof CSSTransition && (a.effect as KeyframeEffect).target?.closest('.lines'))
-          .map((a) => {
-            const timing = a.effect!.getComputedTiming();
-            return {
-              property: (a as CSSTransition).transitionProperty,
-              end: Number(timing.delay) + Number(timing.duration)
-            };
-          })
-      );
-    await translate(page).click();
-    const running = await motions();
-    expect(new Set(running.map((m) => m.property))).toEqual(new Set(['opacity', 'transform', 'visibility']));
-    expect(Math.max(...running.map((m) => m.end))).toBeLessThanOrEqual(400);
-    await settled(page);
+  test(
+    'the translation changes by opacity and transform alone within 400 ms and at once with Reduce Motion (R417)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await toBack(page);
+      const lines = page.locator('article.card .lines');
+      // The outgoing line finishes in 140 ms, sometimes before the click returns to the test runner.
+      const transitions = await lines.evaluateHandle((element) => {
+        const captured: { property: string; end: number }[] = [];
+        new MutationObserver(() => {
+          for (const motion of document.getAnimations()) {
+            if (!(motion instanceof CSSTransition) || !element.contains((motion.effect as KeyframeEffect).target))
+              continue;
+            const timing = motion.effect!.getComputedTiming();
+            captured.push({ property: motion.transitionProperty, end: Number(timing.delay) + Number(timing.duration) });
+          }
+        }).observe(element, { attributeFilter: ['class'] });
+        return captured;
+      });
+      const read = () => transitions.evaluate((items) => items.splice(0));
+      await translate(page).click();
+      await expect(lines).toHaveClass(/translated/);
+      const running = await read();
+      expect(new Set(running.map((m) => m.property))).toEqual(new Set(['opacity', 'transform', 'visibility']));
+      expect(Math.max(...running.map((m) => m.end))).toBeLessThanOrEqual(400);
+      await settled(page);
 
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.getByRole('button', { name: 'Hide translation' }).click();
-    for (const motion of await motions()) expect(motion.end, 'no motion with Reduce Motion').toBeLessThanOrEqual(2);
-    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-    expect(await shownLines(page), 'the English two frames later').toEqual(linesIn('en'));
-  });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.getByRole('button', { name: 'Hide translation' }).click();
+      await expect(lines).not.toHaveClass(/translated/);
+      for (const motion of await read()) expect(motion.end, 'no motion with Reduce Motion').toBeLessThanOrEqual(2);
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      expect(await shownLines(page), 'the English two frames later').toEqual(linesIn('en'));
+    }
+  );
 
   async function checkFirstMeaning(page: Page) {
     await cardAtRest(page);
@@ -612,6 +756,47 @@ test.describe('Translation assistance in English (decision 0118)', () => {
 });
 
 test.describe('rating', () => {
+  test(
+    'the saved next card appears under the departing one, without a blank stage (R411)',
+    { tag: '@regression' },
+    async ({ learner: { page }, context }) => {
+      await offlineReady(page);
+      await context.setOffline(true);
+      await cardAtRest(page);
+      const term = await heroText(page);
+      // Stop at the same point in the outgoing slide on both engines. Wait for the real offline write.
+      await page.evaluate(() => {
+        const animate = Element.prototype.animate;
+        Element.prototype.animate = function (this: Element, ...args: Parameters<Element['animate']>) {
+          const motion = animate.apply(this, args);
+          if (
+            this.matches('.stage .card') &&
+            Array.isArray(args[0]) &&
+            String(args[0][0]?.transform).startsWith('translate3d')
+          ) {
+            Element.prototype.animate = animate;
+            motion.pause();
+            motion.currentTime = Number(motion.effect!.getTiming().duration) * 0.65;
+          }
+          return motion;
+        };
+      });
+      await page.keyboard.press('2');
+      await expect.poll(() => savedGrades(page)).toEqual([3]);
+      await expect.poll(() => heroText(page), { timeout: 2000 }).not.toBe(term);
+      const departing = page.locator('.stage .card-copy');
+      await expect(departing).toHaveAttribute('aria-hidden', 'true');
+      expect(await departing.evaluate((el: HTMLElement) => el.inert)).toBe(true);
+      await expect(departing.locator('.hero')).toHaveText(term);
+      await expect(page.getByRole('button', { name: 'Knew it', exact: true })).toHaveCount(1);
+      await departing.evaluate((el) => el.getAnimations().forEach((a) => a.finish()));
+      await cardAtRest(page);
+      await page.keyboard.press('z');
+      await expect(page.locator('article.card .hero')).toHaveText(term);
+      await expect.poll(() => savedGrades(page)).toEqual([]);
+    }
+  );
+
   // Every rating counts in the plan; Missed it brings the card back once the round is over (decision 0070).
   for (const [dx, label, grade, faces] of [
     [-260, 'Missed it', 1, ['back', 'front turned and back'] as const],
@@ -673,35 +858,35 @@ test.describe('rating', () => {
   });
 
   test(
-    'Knew it on a new card finishes it for today, so the count and its ring go up at once (R56)',
+    'Knew it on a new card finishes it for today, so the count and line go up at once (R56)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
       await runFromAfternoon(page); // a learning step started near midnight would be due tomorrow
       await expectCount(page, 0, 10);
-      expect(await ringFilled(page), 'an empty ring, with no dot that reads as a spinner').toBe(0);
+      expect(await filled(page), 'the track starts empty').toBe(0);
       await rateWithKeys(page, ['2']);
       await expectCount(page, 1, 10);
-      await expect.poll(() => ringFilled(page)).toBeCloseTo(0.1, 2);
+      await expect.poll(() => filled(page)).toBeCloseTo(0.1, 2);
       await rateWithKeys(page, ['2', '2']);
       await expectCount(page, 3, 10);
-      await expect.poll(() => ringFilled(page)).toBeCloseTo(0.3, 2);
+      await expect.poll(() => filled(page)).toBeCloseTo(0.3, 2);
       expect(await comingBack(page), 'nothing missed, nothing comes back').toBe('');
     }
   );
 
   test(
-    'the count and its ring go up with every answer, Missed it too, and the ring says how many come back (R69)',
+    'the count and line go up with every answer, Missed it too, and the plan says how many come back (R69)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
       await runFromAfternoon(page); // a learning step started near midnight would be due tomorrow
       await rateWithKeys(page, ['1']);
       await expectCount(page, 1, 10, 'a missed card is answered: it counts');
-      await expect.poll(() => ringFilled(page)).toBeCloseTo(0.1, 2);
+      await expect.poll(() => filled(page)).toBeCloseTo(0.1, 2);
       expect(await comingBack(page)).toBe('1');
-      await expect(plan(page)).toHaveAttribute('aria-label', '1 of 10 cards done today. Coming back today: 1');
+      await expect(plan(page)).toHaveAttribute('aria-label', 'Today’s plan: 1 of 10 cards. Coming back today: 1');
       await rateWithKeys(page, ['1', '2']);
       await expectCount(page, 3, 10);
-      await expect.poll(() => ringFilled(page)).toBeCloseTo(0.3, 2);
+      await expect.poll(() => filled(page)).toBeCloseTo(0.3, 2);
       expect(await comingBack(page)).toBe('2');
     }
   );
@@ -741,7 +926,7 @@ test.describe('rating', () => {
     expect(await heroText(page)).toBe(term);
     await expect(page.locator('article.card .meaning')).toBeVisible();
     await expect(toast(page)).toHaveCount(0);
-    await expect(plan(page)).toHaveAttribute('aria-label', /^0 of \d+ cards done today/);
+    await expect(plan(page)).toHaveAttribute('aria-label', /^Today’s plan: 0 of \d+ cards/);
   });
 
   test('Undo brings the card back on the face it was rated from and takes the rating back @smoke', async ({
@@ -781,7 +966,7 @@ test.describe('rating', () => {
     await page.mouse.up();
     await wait(700);
     expect(await heroText(page)).toBe(term);
-    await expect(plan(page)).toHaveAttribute('aria-label', /^0 of \d+ cards done today/);
+    await expect(plan(page)).toHaveAttribute('aria-label', /^Today’s plan: 0 of \d+ cards/);
   });
 
   test(
@@ -805,7 +990,7 @@ test.describe('rating', () => {
       await page.mouse.up();
       await wait(800);
       expect(await heroText(page)).toBe(term);
-      await expect(plan(page)).toHaveAttribute('aria-label', /^0 of \d+ cards done today/);
+      await expect(plan(page)).toHaveAttribute('aria-label', /^Today’s plan: 0 of \d+ cards/);
       await expect(toast(page)).toHaveCount(0);
     }
   );
@@ -906,16 +1091,16 @@ test.describe('rating', () => {
     }
   );
 
-  test('the counter opens Today’s plan, which says in words what the ring and the counts mean', async ({
+  test('the counter opens Today’s plan, which says in words what the plan and the counts mean', async ({
     learner: { page }
   }) => {
     await showMeaning(page);
     await page.locator('article.card button.rating-right').click();
     await expect(toast(page)).toContainText('Knew it');
-    await page.getByRole('button', { name: /^Today’s plan: 1 of \d+ cards done today/ }).click();
+    await page.getByRole('button', { name: /^Today’s plan: 1 of \d+ cards/ }).click();
     const sheet = page.locator('dialog[open]');
     await expect(sheet.getByRole('heading', { name: 'Today’s plan' })).toBeVisible();
-    await expect(sheet).toContainText(/1 of \d+ cards done today/);
+    await expect(sheet).toContainText(/1 of \d+ cards/);
     await expect(sheet.locator('.answers .row')).toHaveText([
       /Missed it\s*0/,
       /Mastered\s*0/,
@@ -933,7 +1118,7 @@ test.describe('rating', () => {
     await wait(600);
     expect(await heroText(page)).toBe(term);
     await expect(toast(page)).toHaveCount(0);
-    await expect(plan(page)).toHaveAttribute('aria-label', /^0 of \d+ cards done today/);
+    await expect(plan(page)).toHaveAttribute('aria-label', /^Today’s plan: 0 of \d+ cards/);
     expect(await savedGrades(page)).toEqual([]);
   });
 
@@ -965,21 +1150,56 @@ test.describe('rating', () => {
     }
   );
 
-  /** A finger on the centre of `selector`, dragged sideways by `dx` in twelve steps (Chrome DevTools touch input) */
-  async function touchSwipe(page: Page, selector: string, dx: number): Promise<void> {
-    const box = (await page.locator(selector).boundingBox())!;
-    const x = box.x + box.width / 2;
-    const y = box.y + box.height / 2;
-    const cdp = await page.context().newCDPSession(page);
-    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', px: number) =>
-      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: px, y }] });
-    await touch('touchStart', x);
-    for (let i = 1; i <= 12; i++) {
-      await touch('touchMove', x + (dx * i) / 12);
-      await wait(16);
+  test('the live card stays centred on resize and a touch turns it once without a second set of controls', async ({
+    learner: { page }
+  }) => {
+    const card = page.locator('article.card');
+    await cardAtRest(page);
+    for (const width of [320, 440, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect
+        .poll(async () => {
+          const box = (await card.boundingBox())!;
+          return Math.abs(box.x * 2 + box.width - width);
+        })
+        .toBeLessThan(1);
     }
-    await touch('touchEnd', x + dx);
-  }
+    await card.locator('.hero').tap();
+    await expect(card.locator('.meaning')).toBeVisible();
+    await cardAtRest(page);
+    await expect(page.getByRole('button', { name: 'Show expression', exact: true })).toHaveCount(1);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await card.locator('.meaning').tap();
+    await expect(card.locator('.meaning')).toHaveCount(0);
+    await cardAtRest(page);
+    expect(await savedGrades(page)).toEqual([]);
+  });
+
+  test(
+    'a touch drag carries the card itself under the finger, and it leaves from where the finger let go (R480)',
+    { tag: '@regression' },
+    async ({ learner: { page }, browserName }) => {
+      test.skip(browserName !== 'chromium', 'real touch input needs the Chrome DevTools protocol');
+      await cardAtRest(page);
+      const term = await heroText(page);
+      await page.evaluate(() => {
+        const animate = Element.prototype.animate;
+        Element.prototype.animate = function (this: Element, ...args: Parameters<Element['animate']>) {
+          const first = Array.isArray(args[0]) ? String(args[0][0]?.transform ?? '') : '';
+          if (this.matches('.stage .card') && first.startsWith('translate3d')) document.body.dataset.flight ??= first;
+          return animate.apply(this, args);
+        };
+      });
+      await touchSwipe(page, 'article.card .hero', 200);
+      await expect(toast(page)).toContainText('Knew it');
+      expect(await heroText(page)).not.toBe(term);
+      const flight = await page.evaluate(() => document.body.dataset.flight ?? '');
+      expect(Number(/translate3d\((-?[\d.]+)px/.exec(flight)?.[1]), 'the flight starts under the finger').toBeCloseTo(
+        200,
+        0
+      );
+    }
+  );
 
   test('a sideways touch swipe that starts on the expression rates the card', async ({
     learner: { page },
@@ -992,6 +1212,10 @@ test.describe('rating', () => {
     await expect(toast(page)).toContainText('Knew it');
     expect(await heroText(page)).not.toBe(term);
     await expect(page.locator('article.card .meaning')).toHaveCount(0);
+    await cardAtRest(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await touchSwipe(page, 'article.card .hero', -180, 0, true);
+    await expect.poll(async () => (await savedGrades(page)).sort()).toEqual([1, 3]);
   });
 
   test('a sideways touch swipe that starts on the meaning rates the card', async ({
@@ -1054,7 +1278,7 @@ test.describe('rating', () => {
     await swipeCard(page, -260, 0);
     await expect(toast(page)).toContainText('Couldn’t save that review. Try again.');
     expect(await heroText(page)).toBe(term);
-    await expect(plan(page)).toHaveAttribute('aria-label', /^0 of \d+ cards done today/);
+    await expect(plan(page)).toHaveAttribute('aria-label', /^Today’s plan: 0 of \d+ cards/);
     allowDiskFull(consoleErrors);
   });
 
@@ -1176,7 +1400,7 @@ test.describe('keyboard and Undo', () => {
       await swipeCard(page, -260, 0);
       await expect(toast(page)).toContainText('Missed it');
       await page.keyboard.press('z');
-      await expect(plan(page)).toHaveAttribute('aria-label', /^0 of \d+ cards done today/);
+      await expect(plan(page)).toHaveAttribute('aria-label', /^Today’s plan: 0 of \d+ cards/);
       await expect(toast(page)).toHaveCount(0);
     }
   );
@@ -1484,39 +1708,78 @@ test.describe('hiding', () => {
   });
 });
 
-test.describe('the counter at the top (decision 0111)', () => {
-  const tally = (page: Page, kind: string) => page.locator(`.count .tally[data-kind="${kind}"]`);
+test(
+  'the daily goal stays checked through extra cards and offline reload, and Undo can take it back (R414)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await offlineReady(page);
+    await planOnly(page, 'en-25a21b87055a2684', 'en-c2adb87967270496');
+    await page.reload();
+    const header = page.locator('button.count');
+    await expect(header).toHaveText('0 of 2 cards');
+    await page.context().setOffline(true);
+    await rateWithKeys(page, ['2', '2']);
+    await expect(header).toHaveText('2 cards today');
+    await expect(header.locator('svg')).toBeVisible();
+    await expect(header).toHaveAccessibleName(/^Today’s plan is done/);
+    await page.keyboard.press('z');
+    await expect(header).toHaveText('1 of 2 cards');
+    await expect.poll(() => filled(page)).toBeCloseTo(0.5, 2);
+    await expect(header.locator('svg')).toHaveCount(0);
+    // Undo restores the face that was rated.
+    await cardAtRest(page);
+    await expect(page.locator('article.card')).toHaveAttribute('data-face', 'answer');
+    await page.keyboard.press('2');
+    await page.getByRole('button', { name: 'Learn 10 more' }).click();
+    await rateWithKeys(page, ['2']);
+    await expect(header).toHaveText('3 cards today');
+    await page.reload();
+    await expect(header).toHaveText('3 cards today');
+    await expect.poll(() => filled(page)).toBeCloseTo(1, 2);
+    await expect(header.locator('svg')).toBeVisible();
+    await expect(header).toHaveAccessibleName(/^Today’s plan is done/);
+  }
+);
 
-  test('counts today’s answers by gesture, each under its swipe’s arrow, and Undo takes one back @smoke', async ({
+test.describe('the daily plan at the top (0426)', () => {
+  const tally = (page: Page) => page.locator('.count .tally');
+
+  test('the plan keeps all four gesture totals one tap away, including Undo and a reload @smoke', async ({
     learner: { page }
   }) => {
+    const totals = async (counts: string[]) => {
+      await page.locator('button.count').click();
+      const sheet = page.getByRole('dialog', { name: 'Today’s plan' });
+      const rows = sheet.locator('.answers li');
+      await expect(rows.locator('.answer-name')).toHaveText(['Missed it', 'Mastered', 'Knew it', 'Hidden']);
+      expect(await rows.evaluateAll((els) => els.map((e) => e.getAttribute('data-kind')))).toEqual([
+        'missed',
+        'known',
+        'knew',
+        'hide'
+      ]);
+      await expect(rows.locator('.answer-count')).toHaveText(counts);
+      await sheet.getByRole('button', { name: 'Got it' }).click();
+      await expect(sheet).toHaveCount(0);
+    };
     await cardAtRest(page);
-    // In the order the swipes point: left, up, right, down
-    await expect(page.locator('.count .tally')).toHaveCount(4);
-    expect(
-      await page.locator('.count .tally').evaluateAll((els) => els.map((e) => e.getAttribute('data-kind')))
-    ).toEqual(['missed', 'known', 'knew', 'hide']);
-    await expect(tally(page, 'missed')).toHaveAttribute('aria-label', 'Missed it: 0');
-    await expect(tally(page, 'missed')).toHaveText('0');
-    await settle();
-    await page.keyboard.press('1');
-    await expect(tally(page, 'missed')).toHaveAttribute('aria-label', 'Missed it: 1');
-    await settle();
-    await page.keyboard.press('2');
-    await expect(tally(page, 'knew')).toHaveAttribute('aria-label', 'Knew it: 1');
-    await settle();
-    await page.keyboard.press('3');
-    await expect(tally(page, 'known')).toHaveAttribute('aria-label', 'Mastered: 1');
-    await settle();
+    await totals(['0', '0', '0', '0']);
+    await rateWithKeys(page, ['1']);
+    await totals(['1', '0', '0', '0']);
+    await rateWithKeys(page, ['2']);
+    await totals(['1', '0', '1', '0']);
+    await rateWithKeys(page, ['3']);
+    await totals(['1', '1', '1', '0']);
     await page.getByRole('button', { name: 'Hide card' }).click();
     await page.locator('dialog[open] .btn-primary').click();
-    await expect(tally(page, 'hide')).toHaveAttribute('aria-label', 'Hidden: 1');
-    await expect(page.locator('.count .tally')).toHaveText(['1', '1', '1', '1']);
+    await expectCount(page, 3, 9);
+    await totals(['1', '1', '1', '1']);
     await toast(page).getByRole('button', { name: 'Undo' }).click();
-    await expect(tally(page, 'hide')).toHaveAttribute('aria-label', 'Hidden: 0');
+    await expectCount(page, 3, 10);
+    await totals(['1', '1', '1', '0']);
     await page.reload();
     await page.waitForSelector('article.card .hero');
-    await expect(page.locator('.count .tally'), 'counted from what the phone saved').toHaveText(['1', '1', '1', '0']);
+    await totals(['1', '1', '1', '0']);
   });
 
   test(
@@ -1525,13 +1788,13 @@ test.describe('the counter at the top (decision 0111)', () => {
     async ({ learner: { page } }) => {
       await cardAtRest(page);
       await settle();
-      const count = tally(page, 'knew');
+      const count = tally(page);
       await count.evaluate((el) => {
         const numbers: string[] = [];
         new MutationObserver(() => {
           numbers.push(el.textContent!.trim());
           el.setAttribute('data-changes', numbers.join(','));
-        }).observe(el.querySelector('.n')!, { characterData: true, childList: true, subtree: true });
+        }).observe(el, { characterData: true, childList: true, subtree: true });
       });
       await swipeCard(page, 260, 0, { settle: 0 });
       await expect(page.locator('.result.flies')).toHaveCount(1);
@@ -1565,8 +1828,8 @@ test.describe('the counter at the top (decision 0111)', () => {
     await settle();
     await page.keyboard.press('2');
     await expect(page.locator('.result.flies')).toHaveCount(1);
-    await expect(tally(page, 'knew'), 'not counted until it lands').toHaveText('0');
-    await expect(tally(page, 'knew')).toHaveText('1');
+    await expect(tally(page), 'not counted until it lands').toHaveText('0');
+    await expect(tally(page)).toHaveText('1');
     const flights = await seen();
     const flight = flights.find((a) => a.kind === 'result')!;
     const [, dy] = /translate3d\((-?[\d.]+)px, (-?[\d.]+)px/.exec(flight.to)!.slice(1).map(Number);
@@ -1580,7 +1843,7 @@ test.describe('the counter at the top (decision 0111)', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await settle();
     await page.keyboard.press('2');
-    await expect(tally(page, 'knew'), 'counted at once').toHaveText('2');
+    await expect(tally(page), 'counted at once').toHaveText('2');
     await expect(page.locator('.result.flies')).toHaveCount(0);
   });
 });
@@ -1700,22 +1963,27 @@ test.describe('end of a session', () => {
     learner: { page }
   }) => {
     await finishSession(page, 5);
-    await expect(plan(page)).toHaveAttribute('aria-label', /^Today’s plan is done\. 5 of 5 cards done today/);
+    await expect(plan(page)).toHaveAttribute('aria-label', /^Today’s plan is done\. 5 cards today/);
     await expect(page.locator('.completion')).toHaveText('5 of 5 cards');
     await expect(page.getByRole('button', { name: 'Learn 10 more' })).toBeInViewport({ ratio: 1 });
-    await expect(plan(page).locator('svg circle'), 'a check, not the ring').toHaveCount(0);
+    await expect(plan(page).locator('svg')).toBeVisible();
+    await expect.poll(() => filled(page)).toBeCloseTo(1, 2);
     await page.getByRole('button', { name: 'Learn 10 more' }).click();
     await expect(page.locator('article.card[data-face="question"] .hero')).toBeVisible();
-    await expectCount(page, 5, 15);
+    await expect(plan(page)).toHaveText('5 cards today');
+    expect(await todaysPlan(page)).toHaveLength(15);
     await expect(plan(page), 'the plan stays done').toHaveAttribute('aria-label', /^Today’s plan is done/);
     // The whole round, then the next one comes without stopping at All done
     await rateWithKeys(page, Array<string>(10).fill('2'));
     await expect(page.locator('article.card[data-face="question"] .hero')).toBeVisible();
     await expect(page.getByText('All done for today')).toHaveCount(0);
-    await expectCount(page, 15, 25);
+    await expect(plan(page)).toHaveText('15 cards today');
+    await expect.poll(() => filled(page)).toBeCloseTo(1, 2);
+    expect(await todaysPlan(page)).toHaveLength(25);
     await page.reload();
     await page.waitForSelector('article.card .hero');
-    await expectCount(page, 15, 25, 'the rounds are kept on the phone');
+    await expect(plan(page)).toHaveText('15 cards today');
+    expect(await todaysPlan(page), 'the rounds are kept on the phone').toHaveLength(25);
     await expect.poll(() => localCount(page, 'study.more')).toBe(1);
     await expect.poll(() => localCount(page, 'study.round')).toBe(1);
   });
@@ -1807,6 +2075,11 @@ test.describe('end of a session', () => {
   test('zero daily new cards still allows a voluntary round', async ({ learner: { page } }) => {
     await setNewCardsPerDay(page, 0);
     await page.getByRole('button', { name: 'Learn 10 more' }).click();
+    await expect(plan(page)).toHaveText('0 cards today');
+    await expect(plan(page).locator('svg')).toHaveCount(0);
+    await rateWithKeys(page, ['2']);
+    await expect(plan(page)).toHaveText('1 card today');
+    await expect(plan(page).locator('svg')).toHaveCount(0);
     await expect(page.locator('article.card .hero')).toBeVisible();
   });
 
@@ -1913,7 +2186,7 @@ test(
     await offlineReady(page);
     await turnOnTranslationAssistance(page);
     // Offline keeps the next new card fixed after the first answer changes the learner’s level (0082).
-    await planOnly(page, 'en-94e8e0d63793da01', 'en-ac6b8a40060b311b');
+    await planOnly(page, 'en-94e8e0d63793da01', 'en-72b159c96e2505ed');
     await page.goto('/');
     await cardAtRest(page);
     await page.context().setOffline(true);
@@ -1921,7 +2194,7 @@ test(
     await page.keyboard.press('2');
     const notice = toast(page);
     await expect(notice).toContainText('Knew it');
-    await expect(page.locator('article.card .hero')).toHaveText('strangler fig');
+    await expect(page.locator('article.card .hero')).toHaveText('kludge');
     await showMeaning(page);
     await expect(notice).toBeVisible();
     const undo = (await notice.boundingBox())!;

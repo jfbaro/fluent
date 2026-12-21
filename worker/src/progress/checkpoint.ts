@@ -27,6 +27,19 @@ export function checkpointHead(sql: SqlStorage): Head {
   return sql.exec<Head>('SELECT seq,id,next_at FROM checkpoint').toArray()[0] ?? { seq: 0, id: '', next_at: 0 };
 }
 
+/**
+ * The id of the batch the store numbered `seq`, saved or already folded into the checkpoint, or undefined when it
+ * has none: a phone whose cursor names another id holds batches the store lost in a restore (decision 0381).
+ */
+export function batchId(sql: SqlStorage, head: Head, seq: number): string | undefined {
+  if (seq === head.seq) return head.id;
+  const rows =
+    seq < head.seq
+      ? sql.exec<{ id: string }>('SELECT id FROM folded_batches WHERE seq=?', seq)
+      : sql.exec<{ id: string }>('SELECT id FROM progress_batches WHERE seq=?', seq);
+  return rows.toArray()[0]?.id;
+}
+
 // Ratings and Undos need each other. Everything else is an independent register.
 function partOf(change: ProgressChange) {
   return change.k === 'review' || change.k === 'undo' ? 'card:' + change.card : keyOf(change);
@@ -112,6 +125,11 @@ export function acceptCheckpoint(sql: SqlStorage, head: Head, body: ProgressSync
     source.upTo,
     source.id,
     backlog ? now : now + 7 * DAY_MS
+  );
+  sql.exec(
+    'INSERT OR REPLACE INTO folded_batches SELECT seq,id FROM progress_batches WHERE seq<=? AND received_at<?',
+    source.upTo,
+    source.since
   );
   sql.exec('DELETE FROM progress_batches WHERE seq<=? AND received_at<?', source.upTo, source.since);
 }

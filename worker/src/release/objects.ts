@@ -15,7 +15,7 @@ import { bulkPaused } from '../operations/high-load.ts';
 import { byteRange, contentRange, contentTypeFor } from '@fluent/shared/served-files';
 import { hasClipPass } from './clip-pass.ts';
 import { SESSION_COOKIE } from '../sign-in/sessions.ts';
-import { fail, readCookie, notModified, IMMUTABLE, IMMUTABLE_PRIVATE, notFound } from '../http.ts';
+import { fail, readCookie, notModified, IMMUTABLE, IMMUTABLE_PRIVATE, notFound, afterAnswer } from '../http.ts';
 
 const OBJECT_PREFIXES = ['/assets/', '/content/', '/releases/', '/audio/'] as const;
 const GATED = ['/audio/'];
@@ -59,7 +59,7 @@ export async function serveObject(
         if (result.status === 200) {
           const copy = result.clone();
           copy.headers.set('Cache-Control', IMMUTABLE);
-          ctx.waitUntil(cache.put(key, copy).catch(() => undefined));
+          afterAnswer(ctx, cache.put(key, copy));
         }
         return result;
       }

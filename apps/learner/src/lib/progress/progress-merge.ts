@@ -26,6 +26,7 @@ import {
 } from '@fluent/shared/progress-sync';
 import { laterPersonal } from '@fluent/shared/progress-order';
 import { buildCheckpoint } from '@fluent/shared/checkpoint';
+import { pause } from '@fluent/shared/time';
 import { SYNCED_SETTINGS, type SyncedSetting } from '@fluent/shared/synced-settings';
 import { transactionDone } from '../storage/idb.ts';
 import {
@@ -111,7 +112,7 @@ const REVIEWS_PER_ROUND = 900;
 const SLICE = 150;
 const encoder = new TextEncoder();
 
-const pause = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+const breathe = () => pause(0);
 const prefix = (start: string) => IDBKeyRange.bound(start, `${start}￿`);
 
 export async function readState(db: UserDb): Promise<SyncState> {
@@ -272,7 +273,7 @@ export async function seal(db: UserDb): Promise<Sealed> {
   const refused: { key: string; raw: unknown }[] = [];
   let full = false;
   for (const [i, key] of keys.slice(0, SEAL_MAX).entries()) {
-    if (++checked % SLICE === 0) await pause();
+    if (++checked % SLICE === 0) await breathe();
     const change = parseChange(values[i]);
     if (!change) {
       refused.push({ key, raw: values[i] });
@@ -287,7 +288,7 @@ export async function seal(db: UserDb): Promise<Sealed> {
   const passed = new Set<number>();
   let skipped = refused.length;
   for (const r of full ? [] : reviews) {
-    if (++checked % SLICE === 0) await pause();
+    if (++checked % SLICE === 0) await breathe();
     const id = r.id!;
     if (r.remote && id > state.fullUntil) {
       passed.add(id);
@@ -539,7 +540,7 @@ async function mergeCards(
     });
     all.changed.push(...changed);
     if (changed.length) onChunk(changed);
-    if (start + CHUNK < ids.length) await pause();
+    if (start + CHUNK < ids.length) await breathe();
   }
   return all;
 }
@@ -643,7 +644,7 @@ export async function applyPulled(
   for (const batch of usable) {
     for (const raw of batch.changes) {
       // A page can hold thousands of changes: the page is let go between slices of them
-      if (++checked % SLICE === 0) await pause();
+      if (++checked % SLICE === 0) await breathe();
       const change = parseChange(raw);
       if (!change) {
         refused++;
@@ -795,7 +796,7 @@ async function fillAfter(db: UserDb, ids: readonly string[], now: number, onChun
       changed.push(read.id);
     });
     if (changed.length) onChunk(changed);
-    if (start + CHUNK < ids.length) await pause();
+    if (start + CHUNK < ids.length) await breathe();
   }
 }
 

@@ -3,7 +3,7 @@
  * happened in Fluent's own scripts as file:line:column. Never its message or stack, which can hold a note, an email or
  * an address (decision 0069). Shared by the page and the service worker, so it uses no DOM.
  */
-import { FAULT_NAME_RE } from '@fluent/shared/usage';
+import { FAULT_NAME_RE, FRAME_RE, ownScript } from '@fluent/shared/usage';
 
 /** The error's name when it is one word of letters, as every built-in error's is; '' for anything else */
 export function faultName(err: unknown): string {
@@ -14,9 +14,6 @@ export function faultName(err: unknown): string {
     return '';
   }
 }
-
-/** A frame's address and position, as Chrome ("at f (url:1:2)") and Safari ("f@url:1:2") both write them */
-const FRAME_RE = /(https?:\/\/[^\s()@]+?):(\d{1,7}):(\d{1,7})(?=\)|\s|$)/g;
 
 /**
  * The first place in Fluent's own scripts (the app's /assets/ files or /sw.js, on `origin`) that a stack names, as
@@ -34,15 +31,6 @@ export function codePlace(stack: unknown, origin: string): string {
     vendor ||= place;
   }
   return vendor;
-}
-
-/** The file name of one of Fluent's own scripts, or '' */
-function ownScript(url: string, origin: string): string {
-  if (!url.startsWith(`${origin}/`)) return '';
-  const path = url.slice(origin.length).split(/[?#]/)[0]!;
-  if (path === '/sw.js') return 'sw.js';
-  const file = /^\/assets\/([\w.-]{1,80}\.js)$/.exec(path)?.[1];
-  return file ?? '';
 }
 
 /** Where an uncaught error happened: its stack, else the place the browser gave for the error event */

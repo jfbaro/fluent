@@ -21,10 +21,9 @@
  */
 import { execFileSync } from 'node:child_process';
 import { optionalText, replaceText, ROOT } from '../local-files.mjs';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { releaseClips } from './clips.mjs';
+import { readPublication, requirePublication } from './checked-publication.mjs';
 import { copyRelease } from './copy-release.mjs';
 import { oldAddressProblem } from './domain.mjs';
 import { listed, MATCHES, parityGaps } from './parity.mjs';
@@ -120,11 +119,15 @@ run('npx', ['wrangler', 'deploy', '--config', config, '--tag', commit.slice(0, 1
 const siteFlag = values.staging ? ['--staging'] : [];
 
 // Reporting can never change a gate result or conceal the original failure.
-async function outsideCheck() {
+async function outsideCheck(expected) {
   const target = sitePublisher(ROOT, site);
   let passed = false;
   try {
     run('node', ['tools/release/check-site.mjs', ...siteFlag]);
+    if (expected) {
+      requirePublication(expected, await readPublication(target.base));
+      if (checkoutCommit(ROOT) !== commit) throw Error('The checkout changed during the staging check.');
+    }
     passed = true;
   } finally {
     await target.reportCheck(passed).catch(() => console.warn('Could not record the outside check in Health.'));
@@ -132,9 +135,8 @@ async function outsideCheck() {
 }
 
 if (site.name === 'staging') {
-  await publishBuild(ROOT, staging, values.note);
-  await outsideCheck();
-  const release = JSON.parse(readFileSync(join(ROOT, 'build/release/release.json'), 'utf8'));
+  const release = await publishBuild(ROOT, staging, values.note);
+  await outsideCheck(release);
   if (commit.endsWith('+changes'))
     console.log(
       'Staging passed, but with uncommitted changes: production will not take it. Commit, then deploy again.'
