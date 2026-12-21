@@ -174,7 +174,6 @@ async function github(repo, path) {
 }
 
 // The job used to pass with both tools and the upload skipped. Verify the steps on the same attempt (0486).
-const STAGING_JOB = 'Staging security / Authenticated headers';
 const STAGING_STEPS = [
   'Require both staging sessions and one generation',
   'Check both roles with ZAP offline',
@@ -199,7 +198,7 @@ export function fullJobProblems(jobs, generations) {
   for (const name of [
     'Format, types, unused code, unit tests, build',
     'Quality / Lighthouse, installability, security headers, bundle size',
-    STAGING_JOB,
+    'Staging security / Authenticated headers',
     'Dependency licences',
     'Action cost budgets',
     'Full security / Dependency advisories and signatures',
@@ -210,7 +209,7 @@ export function fullJobProblems(jobs, generations) {
   ]) {
     const found = jobs.filter((job) => job.name === name);
     if (found.length !== 1 || found[0].conclusion !== 'success') problems.push(name + ' must pass once in Full');
-    else if (name === STAGING_JOB) problems.push(...stagingStepProblems(found[0].steps));
+    else if (name.startsWith('Staging security / ')) problems.push(...stagingStepProblems(found[0].steps));
   }
   return problems;
 }
