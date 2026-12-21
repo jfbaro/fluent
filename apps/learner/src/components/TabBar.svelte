@@ -47,6 +47,7 @@
       class="tab"
       class:on={tab === current}
       href={tab}
+      data-usage="tab-{tab === '/' ? 'study' : tab.slice(1)}"
       aria-current={tab !== current ? undefined : router.route.path === tab ? 'page' : 'true'}
       onclick={(e) => open(e, tab)}
     >

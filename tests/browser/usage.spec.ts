@@ -310,6 +310,45 @@ test('the admin sees who comes back by sign-up week, how far plans get, Listen a
   await expect(admin.page.getByRole('rowheader', { name: 'Tap to next frame' })).toBeVisible();
 });
 
+test('moves between screens, taps on named controls and where the app was put away reach Usage as hot spots (0483)', async ({
+  learner: { page },
+  admin
+}) => {
+  await page.getByRole('link', { name: 'Library' }).click();
+  await page.locator('button.row.entry').first().click();
+  await expect(page.locator('button.back')).toBeVisible();
+  // The app put away, as when the learner goes to the Home Screen, then back
+  await page.evaluate(() => {
+    for (const state of ['hidden', 'visible']) {
+      Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }
+  });
+  await expect.poll(() => localCount(page, 'exit.expression')).toBe(1);
+  for (const name of [
+    'path.study.library',
+    'path.library.expression',
+    'tap.study.tab-library',
+    'tap.library.expression'
+  ])
+    expect(await localCount(page, name), name).toBe(1);
+  // No card or text: the expression opened is only "expression"
+  const names = (await localUsageDays(page)).flatMap((d) => Object.keys(d.data.counters));
+  expect(names.filter((n) => /^(path|tap|exit)\./.test(n)).every((n) => /^[a-z.-]+$/.test(n))).toBe(true);
+
+  await uploadEverything(page);
+  const { totals } = (await admin.call('GET', '/api/v1/admin/usage?days=7')).json();
+  expect(totals.counters['path.library.expression']).toBeGreaterThanOrEqual(1);
+  await admin.page.goto('/admin/#usage');
+  await admin.page.reload();
+  const panel = admin.page.getByRole('region', { name: 'Hot spots' });
+  const group = (title: string) =>
+    panel.locator('.shares-group').filter({ has: admin.page.getByRole('heading', { name: title }) });
+  await expect(group('Moves between screens').getByText('Library › Expression')).toBeVisible();
+  await expect(group('Taps').getByText('Study › Tab library')).toBeVisible();
+  await expect(group('Put away on').getByText('Expression', { exact: true })).toBeVisible();
+});
+
 /** Every fault stored on the phone, from every day (decision 0116) */
 const localFaults = async (page: Page) => (await localUsageDays(page)).flatMap((d) => d.data.faults ?? []);
 

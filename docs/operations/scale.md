@@ -608,6 +608,9 @@ same daily row as the other counters. No new request and no new table; about 40 
 day. Admin › Usage shows them ranked per screen. Tap positions (x and y) are not recommended: they differ with every
 phone size, take more room, and can tell what was on the screen.
 
+Built in [0483](../decisions/0483-hot-spots.md) as `path.<from>.<to>`, `tap.<screen>.<control>` and `exit.<screen>`,
+at most 64 different ones per phone a day, shown in Admin › Usage › Hot spots.
+
 Sending statistics every 5 minutes is not recommended: one upload a day costs one request and about 5 rows written,
 while every 5 minutes would add about 12 requests and 60 rows written per learner per day, doubling D1's writes (9.1)
 for numbers that are read a day at a time. The flush when a learner reports an issue (11.1) covers the moment the

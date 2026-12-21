@@ -145,6 +145,8 @@ class UsageCollector {
   private spreadTimer: ReturnType<typeof setTimeout> | null = null;
   /** The last counters added and when, for a fault's report (decision 0481) */
   private trail: [number, string][] = [];
+  /** The screen open now, for hot spots (decision 0483); 'listen' while Listen is */
+  private here = '';
 
   constructor() {
     settings.onChange((key) => this.choiceChanged(key));
@@ -172,6 +174,7 @@ class UsageCollector {
     if (on) {
       this.recordTap(this.interactions.finish());
       this.saveSessionSpan(now);
+      this.moveTo('listen');
       this.quietSince = now;
       this.listen('opened');
     } else {
@@ -292,6 +295,7 @@ class UsageCollector {
     document.addEventListener('visibilitychange', this.onVisibility);
     addEventListener('pagehide', this.onPageHide);
     addEventListener('online', this.onOnline);
+    addEventListener('click', this.onTap, { capture: true, passive: true });
     for (const type of ['pointerdown', 'keydown', 'wheel', 'scroll'] as const)
       addEventListener(type, this.onInput, { capture: true, passive: true });
     this.hourly = setInterval(() => void this.upload(), HOUR_MS);
@@ -308,6 +312,8 @@ class UsageCollector {
     document.removeEventListener('visibilitychange', this.onVisibility);
     removeEventListener('pagehide', this.onPageHide);
     removeEventListener('online', this.onOnline);
+    removeEventListener('click', this.onTap, { capture: true });
+    this.here = '';
     for (const type of ['pointerdown', 'keydown', 'wheel', 'scroll'] as const)
       removeEventListener(type, this.onInput, { capture: true });
     if (this.hourly) clearInterval(this.hourly);
@@ -422,8 +428,21 @@ class UsageCollector {
   }
 
   screen(name: string): void {
+    this.moveTo(name);
     this.count(`screen.${name}`);
   }
+
+  /** A move between screens, as a hot spot (decision 0483); the same screen again is no move */
+  private moveTo(name: string): void {
+    if (this.here && this.here !== name) this.count(`path.${this.here}.${name}`);
+    this.here = name;
+  }
+
+  /** A tap on a control named by `data-usage`, on the screen open now (decision 0483) */
+  private onTap = (e: Event): void => {
+    const control = (e.target as Element | null)?.closest?.('[data-usage]')?.getAttribute('data-usage');
+    if (control && this.here) this.count(`tap.${this.here}.${control}`);
+  };
 
   frames(kind: FrameKind, s: FrameStats): void {
     if (!this.recording) return;
@@ -536,6 +555,7 @@ class UsageCollector {
   private onVisibility = (): void => {
     if (document.visibilityState === 'hidden') {
       this.recordTap(this.interactions.finish());
+      if (this.here) this.count(`exit.${this.here}`);
       this.hiddenAt = Date.now();
       this.saveSessionSpan(this.hiddenAt);
       this.lastInput = 0;
