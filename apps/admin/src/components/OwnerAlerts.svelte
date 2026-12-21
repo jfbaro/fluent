@@ -1,4 +1,7 @@
 <script lang="ts">
+  /**
+   * Owner alerts on this computer (decisions 0155 and 0242): turn push notifications for the site's alerts on or off.
+   */
   import { onMount } from 'svelte';
   import { alertText, type AlertReport } from '@fluent/shared/alerts';
   import { ADMIN_LANGUAGE } from '../lib/language.ts';

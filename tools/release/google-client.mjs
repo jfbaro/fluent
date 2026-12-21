@@ -1,3 +1,7 @@
+/**
+ * Reads the Google OAuth client for Sign in with Google (decision 0022) for setup, so its secret never appears on a
+ * command line.
+ */
 import { readFileSync } from 'node:fs';
 
 /**

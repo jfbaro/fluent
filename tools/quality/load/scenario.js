@@ -1,3 +1,7 @@
+/**
+ * The k6 scenario of a load test (decision 0244): each virtual learner signs in, studies, syncs and reads as the
+ * profile says; it runs inside k6, not Node.
+ */
 import http from 'k6/http';
 import { SharedArray } from 'k6/data';
 import { Counter, Trend } from 'k6/metrics';

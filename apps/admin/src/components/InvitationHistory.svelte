@@ -1,4 +1,7 @@
 <script lang="ts">
+  /**
+   * One person's invitations in People: seats left, waiting and used, and who joined through them (decision 0214).
+   */
   import { api } from '../lib/api.ts';
   import { fail } from '../lib/session.svelte.ts';
   import { invitations as text } from '../lib/invitation-copy.ts';

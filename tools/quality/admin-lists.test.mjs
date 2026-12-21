@@ -3,7 +3,7 @@
 import { beforeEach, expect, it } from 'vitest';
 import { d1, migratedDatabase } from './support/d1-sqlite.mjs';
 import { DAY_MS, utcDay } from '../../packages/shared/src/time.ts';
-import { listAudit, listPeople, listSubmissions } from '../../worker/src/admin-lists.ts';
+import { listAudit, listPeople, listSubmissions } from '../../worker/src/admin/admin-lists.ts';
 import { learnerPage } from '../../worker/src/usage/usage-counts.ts';
 import { healthReport } from '../../worker/src/usage/health.ts';
 

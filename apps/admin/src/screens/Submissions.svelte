@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { wording } from '../lib/wording.ts';
-
   /**
    * Submissions: expressions learners shared from their phones, to accept for the catalog or reject. The words only:
    * never who sent them (decision 0184).
    */
+  import { wording } from '../lib/wording.ts';
+
   import type { SubmissionView, SubmissionsPage } from '@fluent/shared/api';
   import Segmented from '@fluent/shared/components/Segmented.svelte';
   import { joinMeta } from '@fluent/shared/typeset';

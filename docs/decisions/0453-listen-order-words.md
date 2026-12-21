@@ -1,6 +1,6 @@
 # 0453 Check the words the listener sees
 
-**Accepted.** Applies [0159](0159-keep-compounds-together.md) to the test in
+**Accepted.** Applies [0159](0159-whole-compounds.md) to the test in
 [0452](0452-listen-test-compound.md).
 
 The order test expected the catalog’s plain hyphen after “cutting-edge” became

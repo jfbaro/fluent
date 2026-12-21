@@ -1,4 +1,7 @@
 <script lang="ts">
+  /**
+   * Invitations: make, find and end invitation codes, and set the rules seats follow (decisions 0157, 0212 and 0215).
+   */
   import { copyText } from '@fluent/shared/clipboard';
   import { onMount, tick } from 'svelte';
   import type { InterfaceLanguage } from '@fluent/shared/api';

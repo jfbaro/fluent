@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { wording } from './lib/wording.ts';
-
   /**
    * Fluent Admin: online only, for a computer first and fine on a phone (decision 0062). The navigation sits on the
    * left of a wide screen and across the top of a narrow one; each section is one page, with its own place in the
    * browser's history and its own tab title, so Back returns to the section before (design audit D09). A learner's progress and
    * private notes are never visible here: they are the learner's alone, even where the account keeps a copy (0114).
    */
+  import { wording } from './lib/wording.ts';
+
   import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
   import { clearError, feedback } from './lib/feedback.svelte.ts';
   import { openScreen } from './lib/screen.ts';

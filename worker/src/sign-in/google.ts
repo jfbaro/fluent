@@ -1,5 +1,3 @@
-import { signal } from '../operations/alerts.ts';
-import { inspectInvitation } from './invitation-access.ts';
 /**
  * Sign in with Google (decision 0022), next to email codes.
  *
@@ -12,6 +10,8 @@ import { inspectInvitation } from './invitation-access.ts';
  * The ID token comes straight from Google's token endpoint over TLS, so its signature need not be checked
  * (OpenID Connect Core 3.1.3.7); its issuer, audience, expiry and nonce are.
  */
+import { signal } from '../operations/alerts.ts';
+import { inspectInvitation } from './invitation-access.ts';
 import type { GoogleStart } from '@fluent/shared/api';
 import type { Env, User } from '../env.ts';
 import { accountFor, normalizeEmail, signedIn } from './auth.ts';

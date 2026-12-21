@@ -5,7 +5,7 @@ import { learnerStores } from './support/learner-store.mjs';
 import worker from '../../worker/src/index.ts';
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import { openSession, getUser, signOut } from '../../worker/src/sign-in/auth.ts';
-import { handleAdmin } from '../../worker/src/admin.ts';
+import { handleAdmin } from '../../worker/src/admin/admin.ts';
 import { exceededLimit } from '../../worker/src/sign-in/protection.ts';
 import { d1, migratedDatabase } from './support/d1-sqlite.mjs';
 
@@ -426,7 +426,7 @@ it('counts sign-in options and sign-out against the request limiter, and sign-in
 it('keeps the documented access matrix in step with the router and Admin sections', () => {
   const operations = permissions();
   const router = readFileSync('worker/src/index.ts', 'utf8');
-  const admin = readFileSync('worker/src/admin.ts', 'utf8');
+  const admin = readFileSync('worker/src/admin/admin.ts', 'utf8');
   const includes = (prefix, method) =>
     operations.some(
       (entry) => (entry.path === prefix || entry.path.startsWith(prefix + '/')) && (!method || entry.method === method)

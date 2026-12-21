@@ -1,3 +1,7 @@
+/**
+ * Summarises a local load test (decision 0244): requests, reads, writes and CPU per learner, and the monthly cost they
+ * imply on Cloudflare's prices (docs/operations/load-test.md).
+ */
 import { HOUR_INTERVAL, profile } from './profile.mjs';
 
 // USD for 30 repeats of the same population. Sources, rounding and omissions

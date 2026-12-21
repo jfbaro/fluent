@@ -8,7 +8,10 @@ progressive web app can be: installed from the browser, works with no network, f
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/rendered/night/03-study-question.png"><img src="docs/design/rendered/day/03-study-question.png" width="190" alt="Study: an expression on the front of the card"></picture>
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/rendered/night/05-study-answer.png"><img src="docs/design/rendered/day/05-study-answer.png" width="190" alt="Study: the meaning and an example on the back"></picture>
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/rendered/night/20-listen-player.png"><img src="docs/design/rendered/day/20-listen-player.png" width="190" alt="Listen: hands-free review with time to think"></picture>
+  <br>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/rendered/night/08-library.png"><img src="docs/design/rendered/day/08-library.png" width="190" alt="Library: every expression, with search and filters"></picture>
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/rendered/night/11-progress.png"><img src="docs/design/rendered/day/11-progress.png" width="190" alt="Progress: estimated recall and daily reviews"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/design/rendered/night/12-settings.png"><img src="docs/design/rendered/day/12-settings.png" width="190" alt="Settings: account, study, voice, downloads and language"></picture>
 </p>
 
 ## What it does
@@ -63,6 +66,19 @@ What that buys, each with the rule or test that holds it:
 - **Tested where it runs.** Browser journeys in Chrome and Safari, axe-core on every screen, and a register of
   fixed bugs where each one has a test that keeps it fixed ([regressions](docs/quality/regressions.md)).
 - **Free to run.** Cloudflare's free tiers ([0026](docs/decisions/0026-free-tiers-only.md)).
+
+Every PWA technique Fluent uses (install steps per browser, caching by how a file changes, verified updates and
+rollback, library packs, HTTP/3 priorities) and every limit the platform sets is in one page:
+[Fluent as a progressive web app](docs/architecture/pwa.md).
+
+## Limits
+
+- On iPhone, Safari and the Home Screen app keep separate storage, and nothing runs while the app is closed. Progress
+  saved to the account carries over.
+- A new phone needs a connection for its first setup. After that, everything works offline.
+- Phones only: a wide window shows a notice.
+- Some optimisations are measured in emulated Chrome and Safari but not yet on every real phone. The
+  [PWA page](docs/architecture/pwa.md#not-yet-seen-on-a-real-phone) lists them.
 
 ## Run it
 

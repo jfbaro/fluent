@@ -1,7 +1,7 @@
 # System diagrams
 
-Checked against the Worker, migrations 0001 to 0015 and the phone on
-19 December 2026. AS-IS describes the code on main. Release status is
+Checked against the Worker, migrations 0001 to 0018 and the phone on
+21 December 2026. AS-IS describes the code on main. Release status is
 separate. Dashed lines in TARGET show work still to build. See
 [0156](../decisions/0156-architecture-diagrams-stay-current.md).
 
@@ -299,9 +299,9 @@ sequenceDiagram
   end
   W-->>A: Exact totals, including sign-up weeks on Usage
   opt Larger list requested separately
-    A->>W: Show learners
-    W->>D: Read a page of up to 100 names
-    W-->>A: Learner details
+    A->>W: Show learners, People, Submissions or the audit log
+    W->>D: Read one page along an index from the last row's cursor (0401)
+    W-->>A: The page and the next cursor
   end
 ```
 
@@ -521,6 +521,7 @@ flowchart LR
 | More detailed issue reports | [Scale, section 11](../operations/scale.md#111-report-an-issue) proposed an action history. Only the tap (0150) and an explicit message (0462) are recorded here. |
 | Usage through a queue | [0480](../decisions/0480-spread-usage-uploads.md): past about 50,000 daily learners, or half of D1's time or space, uploads go through a Cloudflare Queue written in batches, and each person's raw days move to their own learner store. Today phones spread their uploads in the session and a busy site answers 503 with Retry-After. |
 | Launch rehearsal on staging | Section 14.7 of [Scale](../operations/scale.md). The local test measures the Worker and its stores. Live edge, provider and quota behaviour remain unverified. |
+| Retire a recording already on phones | [0280](../decisions/0280-retire-a-recording-on-phones.md), Proposed: retirements listed in Git, carried in the audio index, removed sooner by the phone's cleanup. Nothing is built. |
 
 ## Keeping the diagrams current
 

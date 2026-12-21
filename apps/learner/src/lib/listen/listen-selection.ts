@@ -8,7 +8,7 @@
  * difficult cards first, with medium and basic ones coming in after the first 30% (catalogOrder). Listen unlocks once
  * five cards have a recent miss.
  */
-import { hardest, type Difficulty, type Rating } from '../study/difficulty.ts';
+import { hardest, harder, type Difficulty, type Rating } from '../study/difficulty.ts';
 import { hash32 } from '../seeded.ts';
 
 /** Expressions a learner must have missed recently before Listen opens (the owner's rule, decision 0050) */
@@ -19,10 +19,19 @@ export const HARD_ONLY = 0.3;
 
 /**
  * The missed expressions, in playing order: every card with a recent miss, the hardest first. `eligible` says whether
- * a card may play now: in the catalog and not hidden. Personal expressions never play.
+ * a card may play now: in the catalog and not hidden. Personal expressions never play. Cards with the same record of
+ * misses (a new card missed once is 1 of 1 for all of them) come in the order of the catalog's own difficulty, very
+ * difficult first, then the latest miss (decision 0410); `band` gives that difficulty, 0 when the catalog gives none.
  */
-export function listenList(reviews: readonly Rating[], eligible: (id: string) => boolean): Difficulty[] {
-  return hardest(reviews, eligible, Infinity);
+export function listenList(
+  reviews: readonly Rating[],
+  eligible: (id: string) => boolean,
+  band: (id: string) => number = () => 0
+): Difficulty[] {
+  const sameRecord = (a: Difficulty, b: Difficulty) => a.misses === b.misses && a.days === b.days;
+  return hardest(reviews, eligible, Infinity).sort((a, b) =>
+    sameRecord(a, b) ? band(b.cardId) - band(a.cardId) || harder(a, b) : harder(a, b)
+  );
 }
 
 /** Whether a list is long enough for Listen to open, and how far along it is (capped, for "2 of 5") */

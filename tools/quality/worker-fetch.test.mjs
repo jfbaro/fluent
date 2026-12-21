@@ -12,7 +12,7 @@ const root = new URL('../../', import.meta.url);
 const entry = `
 import worker, { LearnerStore } from './worker/src/index.ts';
 import { adminCounts } from './worker/src/usage/admin-analytics.ts';
-import { listPeople } from './worker/src/admin-lists.ts';
+import { listPeople } from './worker/src/admin/admin-lists.ts';
 import { keepReport } from './worker/src/usage/fault-reports.ts';
 import { notify } from './worker/src/operations/alerts.ts';
 import { vapidKeys } from './worker/src/reminders/push-target.ts';

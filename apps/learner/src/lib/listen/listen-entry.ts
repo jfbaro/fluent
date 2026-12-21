@@ -34,7 +34,7 @@ export async function readListenSource(db: UserDb, states: ReadonlyMap<string, C
   const { missedAt, byHeart } = ratingFacts(reviews);
   const topics = settings.prefs.topics;
   const catalog = catalogCards().filter((c) => eligible(c.i) && !byHeart.has(c.i) && inTopics(c, topics));
-  return { misses: listenList(reviews, eligible), missedAt, byHeart, catalog };
+  return { misses: listenList(reviews, eligible, (id) => card(id)?.d ?? 0), missedAt, byHeart, catalog };
 }
 
 export interface ListenAccess {

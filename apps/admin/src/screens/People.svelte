@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { wording } from '../lib/wording.ts';
   /**
    * People: invite someone, pass on sign-in codes while the admin relays them (decision 0008), and find, block,
    * unblock or change the role of anyone with an account (decision 0014).
    */
+  import { wording } from '../lib/wording.ts';
   import { invitations as text } from '../lib/invitation-copy.ts';
   import InvitationHistory from '../components/InvitationHistory.svelte';
   import PersonActivity from '../components/PersonActivity.svelte';

@@ -280,7 +280,8 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
 ## Listen ([0050](../decisions/0050-listen-on-the-phone.md), [0051](../decisions/0051-listen-plays-one-recording.md), [0071](../decisions/0071-listen-plays-one-long-playlist.md), [0099](../decisions/0099-listen-plays-missed-expressions-then-the-whole-catalog.md))
 
 - The Listen tab plays, hands-free, one long pass: first every expression the learner missed recently and has not
-  heard since, hardest first or shuffled, then the whole catalog of their topics, very difficult and difficult cards
+  heard since, hardest first (the harder catalog card when the record is the same,
+  [0410](../decisions/0410-equal-misses-play-the-harder-card-first.md)) or shuffled, then the whole catalog of their topics, very difficult and difficult cards
   first and easier ones coming in after the first 30%. Hidden cards and cards whose latest rating is Mastered stay out. Each expression is a soft cue, the English expression, a silent wait to recall its meaning (2, 5 or 10 seconds, initially 5), then the meaning in the Meaning language, the English example and the expression once more.
 - Offered once the release has Listen recordings. Opens after 5 different expressions have a recent miss; before
   that its tab opens a screen that explains the rule with the progress ("2 of 5 expressions"). Stays open once a

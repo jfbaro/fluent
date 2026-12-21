@@ -1,3 +1,7 @@
+/**
+ * Short, stable CSS class names for Svelte components in the release build; two components that would share a name
+ * fail the build instead of mixing their styles.
+ */
 import type { CompileOptions } from 'svelte/compiler';
 
 /** Short, stable class names in both JS and CSS. A collision must fail the build, never mix the styles. */

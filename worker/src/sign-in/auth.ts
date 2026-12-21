@@ -1,3 +1,10 @@
+/**
+ * Email one-time-code sign-in with open sign-up (docs/decisions/0008, 0014, 0107).
+ * Codes are 6 digits, expire in 10 minutes and allow 5 attempts. An address without an account gets a code
+ * like any other; its account is created only when that code is verified, so a script that requests codes
+ * creates nothing. Only HMACs are stored, except for a code an admin relays (admin-relay mode, or an account on a
+ * domain no email reaches), which is kept until it expires.
+ */
 import { signal } from '../operations/alerts.ts';
 import { currentLoad } from '../operations/high-load.ts';
 import { openSession, getUser } from './sessions.ts';
@@ -6,13 +13,6 @@ import { sendToStore } from '../learner-store/store-client.ts';
 import { createLearner, inspectInvitation, paceReached } from './invitation-access.ts';
 import { visit } from './invitation-days.ts';
 import { balance } from './invitations.ts';
-/**
- * Email one-time-code sign-in with open sign-up (docs/decisions/0008, 0014, 0107).
- * Codes are 6 digits, expire in 10 minutes and allow 5 attempts. An address without an account gets a code
- * like any other; its account is created only when that code is verified, so a script that requests codes
- * creates nothing. Only HMACs are stored, except for a code an admin relays (admin-relay mode, or an account on a
- * domain no email reaches), which is kept until it expires.
- */
 import { EMAIL_RE, type MeResponse } from '@fluent/shared/api';
 import type { Env, User } from '../env.ts';
 import { hmac, randomCode, randomId, safeEqual } from '../crypto.ts';

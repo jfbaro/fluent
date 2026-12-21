@@ -6,7 +6,7 @@ import { d1, migratedDatabase } from './support/d1-sqlite.mjs';
 import { learnerStores } from './support/learner-store.mjs';
 import { DAY_MS, utcDay } from '../../packages/shared/src/time.ts';
 import { addTiming, emptyDay } from '../../packages/shared/src/usage.ts';
-import { handleAdmin } from '../../worker/src/admin.ts';
+import { handleAdmin } from '../../worker/src/admin/admin.ts';
 import { openSession } from '../../worker/src/sign-in/auth.ts';
 import { adminCounts, prepareAnalytics } from '../../worker/src/usage/admin-analytics.ts';
 import { originalReport } from './support/usage-reference.ts';

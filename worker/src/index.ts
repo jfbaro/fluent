@@ -1,13 +1,3 @@
-import { countEvent } from './sign-in/protection.ts';
-import { signal } from './operations/alerts.ts';
-import { requirePublisher } from './release/publication.ts';
-import { currentLoad, backgroundLoad } from './operations/high-load.ts';
-import { drainMail } from './mail/mail.ts';
-import { attachRenewal } from './sign-in/sessions.ts';
-export { LearnerStore } from './learner-store/learner-store.ts';
-import { resetCheckAccount } from './learner-store/store-client.ts';
-import { handleInvitations } from './sign-in/invitations.ts';
-import { inspectInvitation } from './sign-in/invitation-access.ts';
 /**
  * Fluent Worker: the only server-side component.
  *
@@ -19,6 +9,16 @@ import { inspectInvitation } from './sign-in/invitation-access.ts';
  *
  * A cron trigger sends the study reminders that are due (reminders.ts).
  */
+import { countEvent } from './sign-in/protection.ts';
+import { signal } from './operations/alerts.ts';
+import { requirePublisher } from './release/publication.ts';
+import { currentLoad, backgroundLoad } from './operations/high-load.ts';
+import { drainMail } from './mail/mail.ts';
+import { attachRenewal } from './sign-in/sessions.ts';
+export { LearnerStore } from './learner-store/learner-store.ts';
+import { resetCheckAccount } from './learner-store/store-client.ts';
+import { handleInvitations } from './sign-in/invitations.ts';
+import { inspectInvitation } from './sign-in/invitation-access.ts';
 import type { Env } from './env.ts';
 import {
   invitationSummary,
@@ -33,7 +33,7 @@ import {
 } from './sign-in/auth.ts';
 import { collectGoogle, devAccountPage, googleCallback, googleEnabled, startGoogle } from './sign-in/google.ts';
 import { edgeAllows, humanCheckEnabled, limitedNetwork, signUpOptions } from './sign-in/protection.ts';
-import { handleAdmin } from './admin.ts';
+import { handleAdmin } from './admin/admin.ts';
 import { privacyPage } from './privacy.ts';
 import {
   readJson,
