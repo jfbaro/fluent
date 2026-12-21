@@ -3,6 +3,8 @@ import { handleAlerts } from '../operations/alerts.ts';
 import { currentLoad } from '../operations/high-load.ts';
 import { adminCounts } from '../usage/admin-analytics.ts';
 import { sendToStore } from '../learner-store/store-client.ts';
+import { startAsNew } from '../progress/start-as-new.ts';
+import { isTestSite } from '@fluent/shared/test-site';
 import { handleInvitations, memberHistory } from '../sign-in/invitations.ts';
 import { validRules } from '@fluent/shared/invitations';
 import { invitationRules } from '../sign-in/invitation-days.ts';
@@ -11,7 +13,7 @@ import { healthReport } from '../usage/health.ts';
 import { faultExamples, sourceMap } from '../usage/fault-reports.ts';
 import { personActivity } from '../usage/person-activity.ts';
 import { cleanUpNow } from '../operations/cleanup.ts';
-import { SECURITY_EVENTS, type SecurityEvent, type SecurityReport } from '@fluent/shared/api';
+import { SECURITY_EVENTS, type SecurityEvent, type SecurityReport, type UsersPage } from '@fluent/shared/api';
 import type { Env, User } from '../env.ts';
 import { accountByEmail, normalizeEmail, requireAdmin } from '../sign-in/auth.ts';
 import { recordEvent } from '../operations/audit.ts';
@@ -59,7 +61,9 @@ export async function handleAdmin(request: Request, env: Env, path: string, ctx?
 
   if (section === 'users') {
     if (method === 'GET' && !id) {
-      return json(await listPeople(env, new URL(request.url).searchParams));
+      const url = new URL(request.url);
+      const page: UsersPage = await listPeople(env, url.searchParams);
+      return json(isTestSite(url.hostname) ? { ...page, startsAsNew: true } : page);
     }
     if (method === 'POST' && !id) {
       const body = await readJson(request);
@@ -83,6 +87,12 @@ export async function handleAdmin(request: Request, env: Env, path: string, ctx?
         .run();
       await audit(env, admin, 'user.invite', { email, role });
       return json({ invited: email }, 201);
+    }
+    // Staging and local only: the account's saved progress goes now, and each of its phones starts as new (0402)
+    if (method === 'POST' && id && action === 'start-as-new') {
+      const email = await startAsNew(env, new URL(request.url).hostname, id);
+      await audit(env, admin, 'user.startAsNew', { id, email });
+      return json({ started: id });
     }
     if (method === 'PATCH' && id) {
       const body = await readJson(request);

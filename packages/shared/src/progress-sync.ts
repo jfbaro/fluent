@@ -175,6 +175,12 @@ export interface ProgressSyncRequest {
    * database restore) and numbers them again: the answer is `reset`.
    */
   cursorId: string | null;
+  /**
+   * The id of the latest request to start as new (decision 0402, staging only) that this phone has applied, or null
+   * when it has applied none. A release from before 0402 leaves it out: once the account has started as new, the
+   * Worker refuses such a request (409) rather than store what that phone still holds.
+   */
+  erased?: string | null;
   push: ProgressBatch[];
 }
 
@@ -205,6 +211,11 @@ export interface ProgressSyncResponse {
    * stored; the phone sends its whole history again and reads from 0.
    */
   reset?: true;
+  /**
+   * An administrator made the account start as new since this phone last looked (decision 0402, staging only). Nothing
+   * was stored; the phone empties its own copy, keeps this id and opens on the welcome. Never sent with `reset`.
+   */
+  erased?: string;
 }
 
 // ---------- Checks shared by the Worker and the app ----------
@@ -212,6 +223,8 @@ export interface ProgressSyncResponse {
 const CARD_ID = /^[A-Za-z0-9._:-]{1,100}$/;
 const PERSONAL_ID = /^u-[A-Za-z0-9-]{1,80}$/;
 const BATCH_ID = /^[A-Za-z0-9_-]{16,64}$/;
+/** A batch's id, and the id of a request to start as new (decision 0402) */
+export const isRandomId = (v: unknown): v is string => typeof v === 'string' && BATCH_ID.test(v);
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const STATUS_WORD = /^[a-z]{1,20}$/;
 
@@ -318,7 +331,7 @@ export function changesBytes(changes: readonly ProgressChange[]): number {
 
 /** A sent batch as a clean copy, or null when its id, size or any change is not acceptable */
 export function parseBatch(v: unknown): ProgressBatch | null {
-  if (!isObj(v) || typeof v.id !== 'string' || !BATCH_ID.test(v.id)) return null;
+  if (!isObj(v) || !isRandomId(v.id)) return null;
   if (!Array.isArray(v.changes) || !v.changes.length || v.changes.length > PROGRESS_LIMITS.batchChanges) return null;
   const changes: ProgressChange[] = [];
   for (const raw of v.changes) {

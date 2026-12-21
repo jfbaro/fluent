@@ -5,6 +5,7 @@ import type { SettingChange } from '@fluent/shared/progress-sync';
 import { SYNCED_SETTINGS, type SyncedSetting } from '@fluent/shared/synced-settings';
 import type { LocaleCode } from '@fluent/shared/release';
 import type { UserDb } from './storage/db.ts';
+import { APPEARANCE_KEY, pendingPrefsKey } from './storage/local-prefs.ts';
 import { transactionDone } from './storage/idb.ts';
 import { changeAt, queue, queued, settingChange, winningSettings, type SettingTimes } from './progress/progress-log.ts';
 import { DEFAULT_LAYOUT, readSavedLayout, type SwipeLayout } from './study/gestures.ts';
@@ -154,7 +155,6 @@ function validListen(p: Preferences): void {
   if (typeof p.listenShuffle !== 'boolean') p.listenShuffle = DEFAULTS.listenShuffle;
 }
 
-const THEME_KEY = 'fluent.appearance';
 /** The page colour in each look, as in tokens.css; the browser bar and the launch screen use it */
 const PAGE_DAY = '#eef0f5';
 const PAGE_NIGHT = '#0b0b10';
@@ -174,7 +174,7 @@ function applyAppearance(value: Appearance): void {
   light?.setAttribute('content', value === 'night' ? PAGE_NIGHT : PAGE_DAY);
   dark?.setAttribute('content', value === 'day' ? PAGE_DAY : PAGE_NIGHT);
   try {
-    localStorage.setItem(THEME_KEY, value);
+    localStorage.setItem(APPEARANCE_KEY, value);
   } catch {
     /* storage may be unavailable; the database copy still applies on next start */
   }
@@ -183,7 +183,7 @@ function applyAppearance(value: Appearance): void {
 /** Called before first paint so an explicit Day or Night choice never flashes the other theme. */
 export function applyStoredAppearance(): void {
   try {
-    const v = localStorage.getItem(THEME_KEY);
+    const v = localStorage.getItem(APPEARANCE_KEY);
     if (v === 'day' || v === 'night' || v === 'auto') applyAppearance(v);
   } catch {
     /* ignore */
@@ -196,8 +196,6 @@ export function applyStoredAppearance(): void {
  * localStorage, removed once the database has it, and applied on the next start if it is still there. It holds
  * preferences only, never learning history, and stays on the device.
  */
-const PENDING_PREFIX = 'fluent.prefs.pending.';
-
 class Settings {
   prefs = $state<Preferences>(fresh());
   private db: UserDb | null = null;
@@ -210,16 +208,12 @@ class Settings {
    */
   private changed: ((key: keyof Preferences) => void)[] = [];
 
-  private pendingKey(db: UserDb): string {
-    return PENDING_PREFIX + db.db.name;
-  }
-
   async load(db: UserDb): Promise<void> {
     this.db = db;
     const saved = await db.meta<Partial<Preferences>>('settings');
     let pending: Partial<Preferences> | null = null;
     try {
-      const raw = localStorage.getItem(this.pendingKey(db));
+      const raw = localStorage.getItem(pendingPrefsKey(db));
       pending = raw ? (JSON.parse(raw) as Partial<Preferences>) : null;
     } catch {
       pending = null;
@@ -319,7 +313,7 @@ class Settings {
     if (!db) return Promise.resolve();
     const snapshot = $state.snapshot(this.prefs);
     const revision = ++this.revision;
-    const key = this.pendingKey(db);
+    const key = pendingPrefsKey(db);
     try {
       localStorage.setItem(key, JSON.stringify(snapshot));
     } catch {

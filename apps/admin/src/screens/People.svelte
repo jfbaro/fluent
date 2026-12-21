@@ -1,7 +1,8 @@
 <script lang="ts">
   /**
    * People: invite someone, pass on sign-in codes while the admin relays them (decision 0008), and find, block,
-   * unblock or change the role of anyone with an account (decision 0014).
+   * unblock or change the role of anyone with an account (decision 0014). On staging, also make accounts start as new,
+   * to see what someone new sees (decision 0402).
    */
   import { wording } from '../lib/wording.ts';
   import { invitations as text } from '../lib/invitation-copy.ts';
@@ -34,6 +35,11 @@
   let inviteEmail = $state('');
   let inviteRole = $state<'learner' | 'admin'>('learner');
   let inviting = $state(false);
+  /** Staging only (decision 0402): the accounts picked to start as new, by ID, with the address the question names */
+  let startsAsNew = $state(false);
+  let picked = $state<Record<string, string>>({});
+  let starting = $state(false);
+  const pickedCount = $derived(Object.keys(picked).length);
 
   const STATUS: Record<UserView['status'], string> = { active: 'Active', invited: 'Invited', blocked: 'Blocked' };
   const ROLE: Record<UserView['role'], string> = { learner: 'Learner', admin: 'Administrator' };
@@ -46,6 +52,7 @@
       const page = await api<UsersPage>(peoplePath(filter, query));
       if (ask !== asked) return;
       ({ users, next, total } = page);
+      startsAsNew = !!page.startsAsNew;
       codes = (await api<{ codes: typeof codes }>('/api/v1/admin/sign-in-codes')).codes;
     } catch (err) {
       fail(err, load);
@@ -104,6 +111,30 @@
     }
   }
 
+  /** Asks first, naming every address, then goes one account after another. One that failed stays picked. */
+  async function startAsNew() {
+    const emails = Object.values(picked);
+    if (
+      starting ||
+      !confirm(
+        `Start as new?\n\n${emails.join('\n')}\n\nTheir saved progress is erased now. Each of their phones forgets the account the next time it connects and opens on the welcome. The account stays. This cannot be undone.`
+      )
+    )
+      return;
+    starting = true;
+    try {
+      for (const id of Object.keys(picked)) {
+        await api(`/api/v1/admin/users/${id}/start-as-new`, { method: 'POST', safeToRepeat: true });
+        delete picked[id];
+      }
+      flash(`${plural(emails.length, 'account starts', 'accounts start')} as new.`);
+    } catch (err) {
+      fail(err);
+    } finally {
+      starting = false;
+    }
+  }
+
   // A new search or filter asks the server again, a moment after the last key
   $effect(() => {
     void [filter, query];
@@ -129,6 +160,20 @@
       {/if}
     </div>
   {/if}
+{/snippet}
+
+{#snippet pick(u: UserView)}
+  <label class="pick">
+    <input
+      type="checkbox"
+      checked={u.id in picked}
+      onchange={(e) => {
+        if (e.currentTarget.checked) picked[u.id] = u.email;
+        else delete picked[u.id];
+      }}
+    />
+    Start as new <span class="visually-hidden">{u.email}</span>
+  </label>
 {/snippet}
 
 {#snippet status(u: UserView)}
@@ -219,6 +264,15 @@
       <span>{wording.findPerson}</span>
       <input type="search" class="field" bind:value={query} />
     </label>
+    {#if pickedCount}
+      <div class="picked">
+        <span role="status">{pickedCount} selected</span>
+        <button class="button quiet" disabled={starting} onclick={() => (picked = {})}>Clear</button>
+        <button class="button danger" disabled={starting} aria-busy={starting} onclick={startAsNew}>
+          Start as new
+        </button>
+      </div>
+    {/if}
     {#if !users.length}
       <p class="empty" role="status">{wording.noAccounts}</p>
     {:else}
@@ -248,6 +302,7 @@
                 </div>
                 <InvitationHistory id={u.id} />
                 <PersonActivity id={u.id} />
+                {#if startsAsNew}{@render pick(u)}{/if}
                 <div class="when-narrow">{@render actions(u)}</div>
               </td>
               <td class="when-wide">{@render status(u)}</td>
@@ -283,6 +338,14 @@
   }
   .more {
     margin-top: 12px;
+  }
+  .pick,
+  .picked {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--tap);
   }
   .code {
     font-size: var(--fs-row);

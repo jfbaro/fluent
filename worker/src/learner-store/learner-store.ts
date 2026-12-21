@@ -1,12 +1,26 @@
 /**
  * The per-account SQLite Durable Object (decisions 0234 and 0235): the account's saved progress batches, its
- * checkpoint, its upload limit and its sessions. Only this Worker reaches it, and only for its own account.
+ * checkpoint, its upload limit, the latest request to start as new (0402) and its sessions. Only this Worker reaches it,
+ * and only for its own account.
  */
 import { expireSessions, identify, issueSession, liveSession, revoke } from './store-sessions.ts';
 import type { Env } from '../env.ts';
 import { fail, HttpError, json } from '../http.ts';
-import { exchange, progressRequest } from '../progress/progress.ts';
+import { erasureOf, exchange, progressRequest } from '../progress/progress.ts';
 import { moveProgress } from '../progress/progress-move.ts';
+
+/**
+ * Empties the account's saved progress: its batches, checkpoint, folded ids and upload count. The legacy copy in D1
+ * is never read again (decision 0234). Call inside transactionSync.
+ */
+function clearProgress(sql: SqlStorage): void {
+  sql.exec('DELETE FROM progress_batches');
+  sql.exec('DELETE FROM checkpoint');
+  sql.exec('DELETE FROM checkpoint_parts');
+  sql.exec('DELETE FROM folded_batches');
+  sql.exec('DELETE FROM upload_limit');
+  sql.exec('INSERT OR IGNORE INTO imported VALUES(1)');
+}
 
 /** One private SQLite database for each account. Only the Worker holds the binding. */
 export class LearnerStore implements DurableObject {
@@ -41,6 +55,12 @@ export class LearnerStore implements DurableObject {
         sql.exec('CREATE TABLE folded_batches(seq INTEGER PRIMARY KEY,id TEXT)');
         sql.exec('INSERT INTO versions VALUES(3)');
       });
+    if (!sql.exec('SELECT 1 FROM versions WHERE version=4').toArray().length)
+      ctx.storage.transactionSync(() => {
+        // The latest request to start as new, which every phone of the account applies once (0402)
+        sql.exec('CREATE TABLE erasure(singleton INTEGER PRIMARY KEY,id TEXT,at INTEGER)');
+        sql.exec('INSERT INTO versions VALUES(4)');
+      });
   }
 
   async alarm() {
@@ -72,24 +92,30 @@ export class LearnerStore implements DurableObject {
         return json({ removed: true });
       }
       if (path === '/reset') {
-        storage.transactionSync(() => {
-          sql.exec('DELETE FROM progress_batches');
-          sql.exec('DELETE FROM checkpoint');
-          sql.exec('DELETE FROM checkpoint_parts');
-          sql.exec('DELETE FROM folded_batches');
-          sql.exec('DELETE FROM upload_limit');
-          sql.exec('INSERT OR IGNORE INTO imported VALUES(1)');
-        });
+        storage.transactionSync(() => clearProgress(sql));
         return json({ reset: true });
       }
+      if (path === '/erase') {
+        // Under the input gate, so a copy from D1 or a round in progress finishes first and nothing lands between
+        const erased = await this.serial(async () =>
+          storage.transactionSync(() => {
+            clearProgress(sql);
+            const erasure = crypto.randomUUID();
+            sql.exec('INSERT OR REPLACE INTO erasure VALUES(1,?,?)', erasure, now);
+            return erasure;
+          })
+        );
+        return json({ erased });
+      }
       if (path === '/saved') {
+        const erased = erasureOf(sql) ?? undefined;
         const saved =
           sql.exec('SELECT 1 FROM progress_batches UNION ALL SELECT 1 FROM checkpoint LIMIT 1').toArray().length > 0;
-        if (saved || sql.exec('SELECT 1 FROM imported').toArray().length) return json({ saved });
+        if (saved || sql.exec('SELECT 1 FROM imported').toArray().length) return json({ saved, erased });
         const legacy = await this.env.DB.prepare('SELECT 1 FROM progress_batches WHERE user_id=? LIMIT 1')
           .bind(id)
           .first();
-        return json({ saved: !!legacy });
+        return json({ saved: !!legacy, erased });
       }
       const mac = request.headers.get('mac') ?? '';
       if (path === '/open') {

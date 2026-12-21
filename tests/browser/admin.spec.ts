@@ -412,6 +412,41 @@ test.describe('people', () => {
       await expect(personRow(page, invitee)).toHaveCount(0);
     }
   );
+
+  test('on a test site, accounts start as new only after a question that names each one, and the audit says who asked (0402)', async ({
+    admin: { page, call }
+  }) => {
+    const [first, second] = [uniqueEmail('new-first'), uniqueEmail('new-second')];
+    for (const email of [first, second]) await call('POST', '/api/v1/admin/users', { email, role: 'learner' });
+    await page.goto('/admin/#users');
+    await page.reload();
+    const go = page.getByRole('button', { name: 'Start as new', exact: true });
+    await expect(personRow(page, first)).toBeVisible();
+    await expect(go, 'nobody is picked').toHaveCount(0);
+
+    // One picked, and the admin cancels: nothing happens and the choice stays
+    await page.getByRole('checkbox', { name: `Start as new ${first}` }).check();
+    let question = '';
+    page.once('dialog', (d) => ((question = d.message()), void d.dismiss()));
+    await go.click();
+    expect(question).toContain(first);
+    expect(question).toContain('This cannot be undone.');
+    await expect(page.getByText('1 selected')).toBeVisible();
+
+    await page.getByRole('checkbox', { name: `Start as new ${second}` }).check();
+    page.once('dialog', (d) => ((question = d.message()), void d.accept()));
+    await go.click();
+    await expect(page.getByText('2 accounts start as new.')).toBeVisible();
+    for (const email of [first, second]) expect(question).toContain(email);
+    await expect(go).toHaveCount(0);
+
+    const audit = await call('GET', '/api/v1/admin/audit');
+    const asked = (audit.json().events as { action: string; detail: string }[])
+      .filter((e) => e.action === 'user.startAsNew')
+      .map((e) => e.detail)
+      .join('\n');
+    for (const email of [first, second]) expect(asked).toContain(email);
+  });
 });
 
 test(

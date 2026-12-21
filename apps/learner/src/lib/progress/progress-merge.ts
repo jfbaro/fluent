@@ -29,6 +29,7 @@ import { buildCheckpoint } from '@fluent/shared/checkpoint';
 import { pause } from '@fluent/shared/time';
 import { SYNCED_SETTINGS, type SyncedSetting } from '@fluent/shared/synced-settings';
 import { transactionDone } from '../storage/idb.ts';
+import { eraseCopy } from './progress-erase.ts';
 import {
   type CardState,
   type PersonalExpression,
@@ -72,9 +73,19 @@ export interface SyncState {
   lastSyncedAt: number | null;
   /** Changes that failed the format's checks: they stay on this phone and are counted here */
   skipped: number;
+  /** The latest request to start as new that this phone has applied (decision 0402, staging only), or null */
+  erased: string | null;
 }
 
-const FRESH: SyncState = { cursor: 0, cursorId: null, reviewMark: 0, fullUntil: 0, lastSyncedAt: null, skipped: 0 };
+const FRESH: SyncState = {
+  cursor: 0,
+  cursorId: null,
+  reviewMark: 0,
+  fullUntil: 0,
+  lastSyncedAt: null,
+  skipped: 0,
+  erased: null
+};
 
 /** Sealed batches, and the review mark once the server has them */
 export interface Outgoing {
@@ -91,6 +102,12 @@ export interface MergeHooks {
   cards(ids: string[]): void;
   /** A card's first answer came, went or changed, so the learner's level is worked out again (decision 0082) */
   relevel(): void;
+  /**
+   * The account starts as new (decision 0402, staging only). The app stops everything that writes, runs `erase`, which
+   * empties this phone's copy, and opens on the welcome. Also called when another tab emptied it, with nothing left
+   * to erase.
+   */
+  startAsNew(erase: () => Promise<unknown>): Promise<void>;
 }
 
 /** Sends a request to POST /api/v1/progress/sync */
@@ -835,6 +852,9 @@ export async function catchUpPersonal(db: UserDb): Promise<void> {
 
 // ---------- A round ----------
 
+/** The request each open database had applied when its first round looked, to notice another tab's erase (0402) */
+const erasureSeen = new WeakMap<UserDb, string | null>();
+
 export interface Round {
   /** More is waiting to go out or to come in: another round can follow at once */
   again: boolean;
@@ -853,6 +873,14 @@ export async function syncRound(
   clock: () => number = Date.now,
   allowCheckpoint: () => boolean = () => true
 ): Promise<Round> {
+  // Another tab of this phone emptied the copy: this one shows what is gone, so it starts as new too (0402)
+  const applied = (await readState(db)).erased;
+  if (!erasureSeen.has(db)) erasureSeen.set(db, applied);
+  else if (erasureSeen.get(db) !== applied) {
+    erasureSeen.set(db, applied);
+    await hooks.startAsNew(async () => undefined);
+    return { again: false, needsUpdate: false };
+  }
   if (!(await db.meta(SEEDED_KEY))) await prepare(db, hooks, clock());
   await catchUpPersonal(db);
   const sealed = await seal(db);
@@ -864,8 +892,16 @@ export async function syncRound(
     page: state.page,
     cursor: state.cursor,
     cursorId: state.cursorId,
+    erased: state.erased,
     push: sealed.out?.batches ?? []
   });
+  if (answer.erased) {
+    // An administrator made the account start as new: nothing this phone sent was kept, and its copy goes (0402)
+    const erased = answer.erased;
+    erasureSeen.set(db, erased);
+    await hooks.startAsNew(() => eraseCopy(db, accountId, erased));
+    return { again: false, needsUpdate: false };
+  }
   if (answer.reset) {
     await startOver(db);
     return { again: true, needsUpdate: false };
@@ -895,6 +931,7 @@ export async function syncRound(
           format: PROGRESS_FORMAT,
           cursor: answer.cursor,
           cursorId: answer.cursorId,
+          erased: state.erased,
           push: [],
           checkpoint
         }).catch(() => undefined);

@@ -46,7 +46,7 @@ have distinct [cache rules](cache-offline-release-spec.md).
 | POST, PUT, DELETE | `/api/v1/admin/alerts` | Google owner | Check, register or remove the supplied push endpoint. Never list devices. |
 | GET | `/api/v1/admin/health` | Admin | Release health from one group a day (0400), private messages, separate issue attempts, cleanup status and owner alerts |
 | GET | `/api/v1/admin/source-maps/:script` | Admin | The private source map of one learner script from R2 `maps/`, one read, kept by the browser (0484). No learner route serves `maps/`. |
-| POST | `/api/v1/progress/sync` | Session, own account only | Batches and format 2 checkpoint pages. The 280,000 byte limit also covers a checkpoint proposal. |
+| POST | `/api/v1/progress/sync` | Session, own account only | Batches and format 2 checkpoint pages. The 280,000 byte limit also covers a checkpoint proposal. `erased` names the latest request to start as new that the phone applied. After another one the answer is `erased` and nothing is kept (0402). |
 | POST | `/api/v1/publish/reset-check-account` | Staging host and publish token | Clear only the designated staging test learner’s progress (0234). |
 | POST | `/api/v1/usage` | Session, 48 per day | Up to 14 daily summaries per request, up to 30 UTC days back. Returns accepted revisions and the diagnostics switch. |
 | POST | `/api/v1/webhooks/ko-fi` | Ko-fi verification token | Record a Ko-fi payment once per `message_id` (decision 0013) |
@@ -55,6 +55,7 @@ have distinct [cache rules](cache-offline-release-spec.md).
 | PATCH | `/api/v1/admin/settings` | Admin | Update `signUp` (open, paused or invitations), `dailyCap`, `invitationRules`, `signUpPace`, `highLoad` or `diagnostics` |
 | GET, POST, PATCH | `/api/v1/admin/users[/:id]` | Admin | People, invitations, roles, `status: 'blocked' \| 'active'`. GET takes `filter=all\|new\|blocked`, `q` (part of an address) and `before`, and answers 50 accounts newest first with `next` and `total` (0401) |
 | GET | `/api/v1/admin/users/:id/activity` | Admin | One person's last 7 days: each phone's day as counts and their fault reports, newest first, at most 60 (0482) |
+| POST | `/api/v1/admin/users/:id/start-as-new` | Admin, staging and local only | Erase the account's saved progress and record a request that each of its phones applies once. 404 in production (0402). |
 | GET | `/api/v1/admin/sign-in-codes` | Admin | Live codes in admin-relay mode only. Other modes return an empty list. |
 | GET, POST | `/api/v1/admin/submissions[/:id/resolve]` | Admin | Review shared expressions. GET takes `status` and `before`: 50 at a time, waiting ones oldest first, the others newest first (0401) |
 | GET, POST | `/api/v1/admin/publications[/:gen/republish]` | Admin | History and rollback |

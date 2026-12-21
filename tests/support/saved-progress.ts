@@ -10,14 +10,20 @@ export async function savedProgress(page: Page): Promise<PulledBatch[]> {
   const batches: PulledBatch[] = [];
   let cursor = 0,
     cursorId: string | null = null,
+    erased: string | null = null,
     part: ProgressSyncResponse['page'];
   for (;;) {
     const result = await page.request.post(BASE + '/api/v1/progress/sync', {
       headers: { Origin: BASE },
-      data: { accountId: user.id, cursor, cursorId, format: 2, page: part, push: [] }
+      data: { accountId: user.id, cursor, cursorId, erased, format: 2, page: part, push: [] }
     });
     if (!result.ok()) throw Error('Cannot read test progress: ' + result.status());
     const reply: ProgressSyncResponse = await result.json();
+    // An account that started as new (decision 0402): read again as a phone that has applied the request
+    if (reply.erased) {
+      erased = reply.erased;
+      continue;
+    }
     batches.push(...reply.pull);
     if (!reply.more) return batches;
     cursor = reply.cursor;

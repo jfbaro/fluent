@@ -35,6 +35,11 @@ export interface MeResponse {
    * before the first card only when there is some (decisions 0114 and 0188).
    */
   savedProgress?: boolean;
+  /**
+   * Sign-in answers only, on staging: the id of the latest request to start as new (decision 0402). A phone that has
+   * not applied it empties its copy of the account before anything reads it.
+   */
+  erasedProgress?: string;
 }
 
 export interface ApiError {
@@ -104,6 +109,8 @@ export interface SubmissionView {
  * `total` is the whole list's size when the counts kept for Overview know it, else null.
  */
 export interface UsersPage {
+  /** This site lets an administrator make accounts start as new: staging and a local Worker (decision 0402) */
+  startsAsNew?: true;
   users: UserView[];
   next: string | null;
   total: number | null;

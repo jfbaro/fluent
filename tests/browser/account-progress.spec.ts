@@ -6,6 +6,7 @@ import { savedProgress } from '../support/saved-progress.ts';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
 import {
   accountRecords,
+  adminAccount,
   d1,
   addExpression,
   nextCode,
@@ -433,6 +434,48 @@ test.describe('progress in your account', () => {
       await phone.close();
     }
   );
+
+  test('an account that starts as new forgets everything on its phone, which then shows all that someone new sees (0402)', async ({
+    learner: { page, email },
+    admin: { call }
+  }) => {
+    await knewIt(page, 2);
+    await page.goto('/settings/new-cards');
+    await page.getByRole('radio', { name: '15', exact: true }).click();
+    await settingsSaved(page, { newPerDay: 15 });
+    await saveNow(page);
+    const account = await adminAccount(call, email);
+    const started = await call('POST', `/api/v1/admin/users/${account?.id}/start-as-new`);
+    expect(started.status, started.body).toBe(200);
+
+    // The phone hears of it as it saves: it forgets the account and opens on the welcome
+    await page.goto('/settings/account');
+    await page.getByRole('button', { name: 'Save now' }).click();
+    await page.waitForURL('**/welcome');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('fluent.prompts') ?? '{}').gestureDemoShown)).toBe(
+      false
+    );
+
+    // The same address signs in as for the first time: Your way, then the hand on the first card
+    await enterCode(page, email);
+    await page.waitForURL('**/your-way');
+    await page.getByRole('button', { name: 'Skip', exact: true }).click();
+    await page.getByRole('button', { name: 'Skip the gesture demonstration' }).click({ timeout: 20_000 });
+    await expect(page.locator('article.card')).toBeVisible();
+    expect(await answersOn(page)).toEqual([]);
+    expect(await cardsOn(page)).toEqual([]);
+    expect(await changesOnServer(page)).toEqual([]);
+    await page.goto('/settings/new-cards');
+    await expect(page.getByRole('radio', { name: '15', exact: true })).toHaveAttribute('aria-checked', 'false');
+
+    // What is studied from now on is saved again, and the phone does not start over a second time
+    await page.goto('/');
+    await knewIt(page, 1);
+    const answers = await answersOn(page);
+    expect(answers).toHaveLength(1);
+    await saveNow(page);
+    expect(await answersOn(page)).toEqual(answers);
+  });
 });
 
 test('a lost phone is unnecessary when a new phone restores an old D1 save and folds it', async ({ browser }) => {

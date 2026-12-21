@@ -200,9 +200,27 @@ class AppState {
         },
         personal: (saved, deleted) => this.adoptPersonal(db, saved, deleted),
         cards: (ids) => void study.adopt(db, ids),
-        relevel: () => void study.relevel(db)
+        relevel: () => void study.relevel(db),
+        startAsNew: (erase) => this.startAsNew(db, erase)
       }
     };
+  }
+
+  /**
+   * An administrator made this account start as new, on staging only (decision 0402). What could still write from the
+   * screen stops first. Then the phone forgets the account and opens on the welcome, as for someone new to Fluent.
+   */
+  private async startAsNew(db: UserDb, erase: () => Promise<unknown>): Promise<void> {
+    if (this.db !== db) return;
+    endListen();
+    stopSync();
+    study.dispose();
+    if (reminders.choice !== 'off') await reminders.turnOff();
+    await usage.stop();
+    await erase();
+    await api('/api/v1/auth/logout', { method: 'POST' }).catch(() => undefined);
+    await writeLocalAccount(null);
+    location.replace('/');
   }
 
   /**
@@ -244,6 +262,9 @@ class AppState {
       this.account = account;
       this.invitationInfo = undefined;
       this.db = await UserDb.open(account.id);
+      // The account starts as new since this phone last looked: its old copy goes before anything reads it (0402)
+      if (signIn?.erasedProgress)
+        await (await import('./progress/progress-sync.ts')).eraseCopy(this.db, account.id, signIn.erasedProgress);
       await settings.load(this.db);
       // The learner's interface language loads beside the content, never after it (decision 0083)
       const copy = prepareInterface();

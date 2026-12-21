@@ -4,12 +4,15 @@ import { learnerStores } from './support/learner-store.mjs';
 // schema (support/d1-sqlite.mjs). Requests are lost, doubled, refused and cut off on purpose. However that goes,
 // every phone must end with the same progress, holding every rating that was given and not undone exactly once, each
 // card with the memory of its latest rating, and a new phone that signs in must get all of it.
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openSession } from '../../worker/src/sign-in/auth.ts';
 import { syncProgress } from '../../worker/src/progress/progress.ts';
+import { startAsNew } from '../../worker/src/progress/start-as-new.ts';
 import { dayKey } from '../../apps/learner/src/lib/local-day.ts';
 import { OUT_KEY, SEEDED_KEY } from '../../apps/learner/src/lib/progress/progress-log.ts';
 import { readState, seal, syncRound } from '../../apps/learner/src/lib/progress/progress-merge.ts';
+import { eraseCopy } from '../../apps/learner/src/lib/progress/progress-erase.ts';
+import { UserDb } from '../../apps/learner/src/lib/storage/db.ts';
 import { d1, migratedDatabase } from './support/d1-sqlite.mjs';
 import {
   CARDS,
@@ -616,4 +619,116 @@ it('a phone builds only from a completed save and resumes an interrupted format 
   expect(sent[2].checkpoint).toMatchObject({ upTo: 8, keep: [0] });
   expect(await readState(phone.db)).toMatchObject({ cursor: 8, cursorId: 'last', page: undefined });
   expect((await phone.db.get('cards', 'a.1')).hidden).toBe(true);
+});
+
+describe('an account made to start as new on staging (decision 0402)', () => {
+  const STAGING = 'staging.fluent.barolab.dev';
+  // A phone asks where it runs before it empties anything
+  beforeEach(() => vi.stubGlobal('location', { hostname: STAGING }));
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** Ana starts as new now, and the world forgets all she did */
+  async function startOver(world) {
+    await startAsNew(env, STAGING, 'ana', world.time);
+    world.forgetProgress();
+    return server.prepare('SELECT id FROM erasure').get().id;
+  }
+
+  /** Everything a phone has of Ana's study, in a form a test can compare */
+  async function studied(phone) {
+    const { reviews, cards, personal, snapshots } = await phone.view();
+    return [...reviews, ...cards, ...personal, ...snapshots];
+  }
+
+  it('every phone empties its copy once, also what it studied offline before it heard, and nothing comes back', async () => {
+    const world = new World();
+    const a = await Phone.open(world, 'a');
+    const b = await Phone.open(world, 'b');
+    await a.rate('a.1', 3);
+    await a.setHidden('b.7', true);
+    await a.savePersonal('u-1', {});
+    await a.snapshot(120);
+    await a.setSetting('retention', 0.85);
+    await a.settle();
+    await b.settle();
+    // b studies offline while an administrator makes the account start as new
+    world.time += MINUTE;
+    await b.rate('a.2', 4);
+    await b.savePersonal('u-2', {});
+    await startOver(world);
+    await a.settle();
+    await b.settle();
+    expect([a.erasures, b.erasures]).toEqual([1, 1]);
+    expect(await studied(b)).toEqual([]);
+    // Study starts again from nothing on both phones, and only what came after is saved
+    world.time += MINUTE;
+    await b.rate('c:3', 3);
+    await b.settle();
+    await a.settle();
+    await expectConverged(world, [a, b]);
+    expect([a.erasures, b.erasures]).toEqual([1, 1]);
+    const stored = server.prepare('SELECT changes FROM progress_batches').all();
+    const kinds = stored.flatMap((r) => JSON.parse(r.changes)).map((c) => (c.k === 'review' ? c.card : c.k));
+    // Nothing from before is there, not even a study setting
+    expect([...new Set(kinds)]).toEqual(['c:3']);
+  });
+
+  it('a phone told at sign-in empties its copy before its first card, and its next round goes on normally', async () => {
+    const world = new World();
+    const a = await Phone.open(world, 'a');
+    await a.rate('a.1', 3);
+    await a.settle();
+    world.time += MINUTE;
+    await a.rate('a.2', 3);
+    const erased = await startOver(world);
+    // Signing in again opens the database anew, and the answer names the request (MeResponse.erasedProgress): the
+    // app empties the copy before it opens study
+    const signedIn = new Phone(world, 'a, signed in again', await UserDb.open(a.file));
+    expect(await eraseCopy(signedIn.db, 'ana', erased)).toBe(true);
+    expect(await eraseCopy(signedIn.db, 'ana', erased)).toBe(false);
+    expect(await studied(signedIn)).toEqual([]);
+    await signedIn.settle();
+    expect(signedIn.erasures).toBeUndefined();
+    world.time += MINUTE;
+    await signedIn.rate('b.7', 2);
+    await expectConverged(world, [signedIn]);
+  });
+
+  it('a second tab notices that the first one emptied the copy and starts as new too', async () => {
+    const world = new World();
+    const a = await Phone.open(world, 'a');
+    const tab = new Phone(world, 'a, second tab', await UserDb.open(a.file));
+    await a.rate('a.1', 3);
+    await a.settle();
+    await tab.settle();
+    await startOver(world);
+    await a.settle();
+    expect(a.erasures).toBe(1);
+    expect(await tab.sync()).toEqual({ again: false, needsUpdate: false });
+    expect(tab.erasures).toBe(1);
+    await tab.settle();
+    expect(tab.erasures).toBe(1);
+    await expectConverged(world, [a]);
+  });
+
+  it('a release from before 0402 keeps its study and sends nothing until it is updated', async () => {
+    const world = new World();
+    const a = await Phone.open(world, 'a');
+    await a.rate('a.1', 3);
+    await a.settle();
+    world.time += MINUTE;
+    await a.rate('a.2', 3);
+    await startOver(world);
+    // A release from before decision 0402 never sends `erased`
+    const post = world.post;
+    world.post = ({ erased: _left, ...request }, phone) => post(request, phone);
+    await expect(a.sync()).rejects.toMatchObject({ status: 409 });
+    expect((await a.view()).reviews).toHaveLength(2);
+    expect(server.prepare('SELECT COUNT(*) AS n FROM progress_batches').get().n).toBe(0);
+    // Once updated, it empties its copy like any phone
+    world.post = post;
+    await a.settle();
+    expect(a.erasures).toBe(1);
+    await expectConverged(world, [a]);
+  });
 });
