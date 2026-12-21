@@ -6,7 +6,7 @@
 import type { AudioIndexShard, CardRecord, CatalogShard, ClipRef, ClipSlot, LocaleShard } from '@fluent/shared/catalog';
 import { SLOT_KEY } from '@fluent/shared/catalog';
 import type { LocaleCode, ReleaseManifest } from '@fluent/shared/release';
-import { plainQuotes, typeset } from '@fluent/shared/typeset';
+import { compareCards, keysOf, normalize } from '@fluent/shared/library-order';
 
 export interface Card extends CardRecord {
   /** Personal expression created on this device */
@@ -21,11 +21,11 @@ export interface Release {
 
 export class SignedOutError extends Error {}
 
-const byId = new Map<string, Card>();
-let ordered: Card[] = [];
-let categories: string[] = [];
+const positions = new Map<string, number>();
+const personal = new Map<string, Card>();
+let catalog: CatalogShard = { schema: 1, order: '', cards: [], categories: [], library: [] };
+let alphabetical: Card[] | null = null;
 let audio: AudioIndexShard['clips'] = {};
-const locales = new Map<LocaleCode, Promise<LocaleShard>>();
 let release: Release | null = null;
 
 function readReleaseMeta(): { generation: number; manifestUrl: string } | null {
@@ -52,21 +52,13 @@ export async function loadContent(): Promise<Release> {
   const meta = readReleaseMeta();
   if (!meta) throw new Error('This page has no release manifest.');
   const manifest = await getJson<ReleaseManifest>(meta.manifestUrl);
-  const [catalog, audioIndex] = await Promise.all([
+  const [text, audioIndex] = await Promise.all([
     getJson<CatalogShard>(manifest.content.catalog),
     getJson<AudioIndexShard>(manifest.content.audioIndex)
   ]);
-  categories = catalog.categories;
-  ordered = catalog.cards.map((c) => ({
-    ...c,
-    t: typeset(c.t),
-    m: typeset(c.m),
-    x: typeset(c.x),
-    n: c.n ? typeset(c.n) : c.n
-  }));
+  catalog = text;
   alphabetical = null;
-  byId.clear();
-  for (const c of ordered) byId.set(c.i, c);
+  catalog.cards.forEach((c, index) => positions.set(c.i, index));
   audio = audioIndex.clips;
   release = { ...meta, manifest };
   return release;
@@ -82,96 +74,71 @@ export function releaseName(separator = ' · '): string | null {
 }
 
 export function catalogCards(): readonly Card[] {
-  return ordered;
+  return catalog.cards;
+}
+
+/** Published examples already carry the boundaries of the expression in the displayed sentence. */
+export function exampleParts(card: Card | null | undefined) {
+  if (!card?.h) return null;
+  const [start, end] = card.h;
+  return { before: card.x.slice(0, start), match: card.x.slice(start, end), after: card.x.slice(end) };
 }
 
 /** The catalog card with the same words as a learner's own expression, once the editor has added it (decision 0117) */
 export function officialCard(term: string): Card | undefined {
   const q = normalize(term);
-  return q ? ordered.find((c) => normalize(c.t) === q) : undefined;
+  return q ? catalog.cards.find((c) => keysOf(c).term === q) : undefined;
 }
 
 export function card(id: string): Card | undefined {
-  return byId.get(id);
+  const index = positions.get(id);
+  return index === undefined ? personal.get(id) : catalog.cards[index];
 }
 
 export function registerPersonal(cards: Card[]): void {
-  for (const c of cards) byId.set(c.i, c);
+  for (const c of cards) personal.set(c.i, c);
 }
 
 export function unregisterPersonal(id: string): void {
-  if (id.startsWith('u-')) byId.delete(id);
+  personal.delete(id);
 }
 
 export function categoryName(index: number): string {
-  return categories[index] ?? '';
+  return catalog.categories[index] ?? '';
 }
 
 export function clip(id: string, slot: ClipSlot): ClipRef | null {
   return audio[id]?.[SLOT_KEY[slot]] ?? null;
 }
 
-export function locale(code: LocaleCode): Promise<LocaleShard> {
-  let p = locales.get(code);
-  if (!p) {
-    const url = release?.manifest.content.locales[code];
-    if (!url) return Promise.reject(new Error(`no ${code} content`));
-    p = getJson<LocaleShard>(url).then((shard) => ({
-      ...shard,
-      entries: Object.fromEntries(
-        Object.entries(shard.entries).map(([id, [m, x]]) => [id, [typeset(m), typeset(x)] as [string, string]])
-      )
-    }));
-    p.catch(() => locales.delete(code));
-    locales.set(code, p);
-  }
-  return p;
+/** Reject a mismatched language or card order before showing another card's meaning. */
+export async function locale(code: LocaleCode): Promise<LocaleShard['entries']> {
+  const url = release?.manifest.content.locales[code];
+  if (!url) throw new Error(`no ${code} content`);
+  const shard = await getJson<LocaleShard>(url);
+  if (
+    shard.schema !== 2 ||
+    shard.locale !== code ||
+    shard.order !== catalog.order ||
+    shard.entries.length !== catalog.cards.length
+  )
+    throw new Error('Translation does not match the catalog');
+  return shard.entries;
 }
 
-// Library order and search ----------------------------------------------------------------------
-// Normalising thousands of strings is the expensive part of the Library, so each card's keys are
-// computed once and kept with the card, and the catalog's alphabetical order is computed once per release.
-
-const ARTICLE = /^(a|an|the)\s+/i;
-const collator = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
-
-interface CardKeys {
-  /** Term without accents, lower case */
-  term: string;
-  /** Term without a leading article, for alphabetical order */
-  sort: string;
-  meaning: string;
+export function translation(entries: LocaleShard['entries'] | undefined, id: string): [string, string] | null {
+  const index = positions.get(id);
+  return index === undefined ? null : (entries?.[index] ?? null);
 }
 
-const keyCache = new WeakMap<Card, CardKeys>();
-let alphabetical: Card[] | null = null;
-
-export function normalize(text: string): string {
-  return plainQuotes(text)
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .trim();
-}
-
-function keysOf(c: Card): CardKeys {
-  let k = keyCache.get(c);
-  if (!k) {
-    const term = normalize(c.t);
-    k = { term, sort: term.replace(ARTICLE, ''), meaning: normalize(c.m) };
-    keyCache.set(c, k);
-  }
-  return k;
-}
-
-/** Library order: alphabetical by term, ignoring accents, case and a leading article */
-export function compareCards(a: Card, b: Card): number {
-  return collator.compare(keysOf(a).sort, keysOf(b).sort);
-}
-
-/** Catalog cards in Library order, computed once per release (also warmed in idle time after launch) */
+/** The catalog's Library order arrives with the text. Only personal expressions need sorting on the phone. */
 export function alphabeticalCatalog(): readonly Card[] {
-  alphabetical ??= [...ordered].sort(compareCards);
+  // Warm search keys as we walk the list, including when Library opens before idle time.
+  alphabetical ??= catalog.library.map((position) => {
+    const item = catalog.cards[position]!;
+    keysOf(item);
+    return item;
+  });
   return alphabetical;
 }
 

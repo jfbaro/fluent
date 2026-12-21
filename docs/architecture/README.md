@@ -105,6 +105,11 @@ The Worker verifies that the HTML and manifest exist, that the HTML points at th
 manifest digest matches its key and that every required object is stored with the declared digest. Only
 then does it insert the next generation. A rollback republishes an older HTML object as a newer generation.
 
+The [catalog build](../decisions/0461-compiled-catalog.md) sets the punctuation in all four languages,
+finds the emphasized phrase in each English example and sorts the Library. It keeps the cards in
+editorial order and publishes the Library order as a list of positions. Personal expressions stay on
+the phone and use the same rules for search and ordering.
+
 ## On the phone
 
 1. **Launch.** The service worker answers the navigation with the committed HTML snapshot and the same security
@@ -114,7 +119,7 @@ then does it insert the next generation. A rollback republishes an older HTML ob
    becomes `personal` in one offline transaction ([0220](../decisions/0220-upgrade-personal-expressions.md)).
 3. **After the first card.** The page acknowledges a healthy boot (Sign in on screen counts too), asks for an update
    check, flushes the
-   submission outbox, requests persistent storage, records launch time, builds the Library order in idle time
+   submission outbox, requests persistent storage, records launch time, prepares search keys in idle time
    and, if due, uploads usage statistics.
 4. **Update.** A new publication is staged under its own snapshot key; only missing objects are downloaded
    and verified. The next launch commits it in one IndexedDB transaction. Two unacknowledged boots roll back
@@ -487,17 +492,20 @@ The unit check reads learner components, including screens loaded on demand.
 R280 to R283 measure the result in both browsers. R319 to R321 cover live size changes, including
 when no fitted control is mounted (0312).
 
-#### Example emphasis (0223)
+#### Example emphasis (0223, 0461)
 
 ```mermaid
 flowchart LR
-  Catalog[English example] --> Match[Deferred expression matcher]
+  Catalog[English example with final punctuation] --> Match[Match at build time]
   Match -->|No direct match| Alternate[Alternate catalog wording]
-  Match --> Answer[Original text with emphasis]
-  Alternate --> Answer
+  Match -->|Match| Bounds[Save the start and end in the catalog]
+  Alternate -->|Match| Bounds
+  Alternate -->|No match| Stop[Stop the build]
+  Bounds --> Answer[Split the sentence on the phone]
   Answer --> Study
   Answer --> Listen
   Answer --> Library
+  Answer --> Pronunciation
 ```
 
 ### Library, downloads and Listen

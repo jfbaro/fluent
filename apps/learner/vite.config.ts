@@ -8,7 +8,7 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
  * URL whenever another screen changes. Keep their common dependencies here (0455).
  */
 const SHARED = [
-  /\/lib\/(app|reminders|audio|progress\/sync-status|platform\/home-screen)\.svelte\.ts$/,
+  /\/lib\/(app|reminders|audio|i18n\/translations|progress\/sync-status|platform\/home-screen)\.svelte\.ts$/,
   /\/lib\/study\/(study|gesture-demo-replay)\.svelte\.ts$/,
   /\/lib\/study\/(gesture-demo|tap-lock)\.ts$/,
   /\/lib\/(usage\/frames|address|share|share-invitation|overflow|load-once)\.ts$/,

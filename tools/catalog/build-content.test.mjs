@@ -2,11 +2,14 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { LISTEN_LOCALES as SHARED_LOCALES, VOICE_ID as SHARED_VOICE } from '../../packages/shared/src/release.ts';
 import { allCues } from '../../apps/learner/src/lib/listen/listen-script.ts';
-import { highlight } from '../../apps/learner/src/lib/study/highlight.ts';
+import { exampleParts } from '../../apps/learner/src/lib/study/content.ts';
+import { highlight } from './highlight.mjs';
 import { TOPICS } from '../../packages/shared/src/catalog.ts';
+import { typeset } from '../../packages/shared/src/typeset.ts';
+import { compareCards, keysOf, normalize } from '../../packages/shared/src/library-order.ts';
 import { buildContent, EDITORIAL_TRACKS, LISTEN_LOCALES, listenShards, VOICE_ID } from './build-content.mjs';
 import { parseCsv } from './csv.mjs';
 
@@ -26,15 +29,64 @@ describe('csv', () => {
 });
 
 describe('content build', () => {
+  const outDir = mkdtempSync(join(tmpdir(), 'fluent-'));
+  let index;
+  const read = (name) => JSON.parse(readFileSync(join(outDir, index.shards.find((s) => s.name === name).file), 'utf8'));
+
+  beforeAll(() => {
+    index = buildContent({ outDir, audioManifestPath: '/nonexistent' });
+  });
+
+  it('preserves search keys and Library order for every published card', () => {
+    const { cards, library } = read('catalog');
+    expect(cards.map((c) => [keysOf(c).term, keysOf(c).meaning])).toEqual(
+      cards.map((c) => [normalize(c.t), normalize(c.m)])
+    );
+    expect(library.map((i) => cards[i].i)).toEqual([...cards].sort(compareCards).map((c) => c.i));
+  });
+
+  it('splits every published example at the matched words', () => {
+    const { cards } = read('catalog');
+    expect(cards.map(exampleParts)).toEqual(cards.map((c) => highlight(c.x, c.t)));
+  });
+
+  it('publishes exactly the text the learner displays in all four languages', () => {
+    const rows = new Map(catalogRows().map((row) => [row.id, row]));
+    const display = (s) => typeset(s.replace(/\s+/g, ' ').trim());
+    const { cards, order } = read('catalog');
+    expect(order).toBe(
+      createHash('sha256')
+        .update(cards.map((c) => c.i).join('\n'))
+        .digest('hex')
+    );
+    expect(cards.map(({ i, t, m, x, n }) => [i, t, m, x, n])).toEqual(
+      cards.map(({ i }) => {
+        const row = rows.get(i);
+        return [i, display(row.term), display(row.meaning_en), display(row.example), display(row.note) || undefined];
+      })
+    );
+    for (const [code, suffix] of [
+      ['pt-BR', 'pt'],
+      ['es', 'es'],
+      ['fr', 'fr']
+    ]) {
+      const shard = read(code);
+      expect(shard).toMatchObject({ schema: 2, locale: code, order });
+      expect(shard.entries).toEqual(
+        cards.map(({ i }) => {
+          const row = rows.get(i);
+          return [display(row[`meaning_${suffix}`]), display(row[`example_${suffix}`])];
+        })
+      );
+    }
+  });
+
   it('turns the master catalog into deterministic shards', () => {
-    const out1 = mkdtempSync(join(tmpdir(), 'fluent-'));
     const out2 = mkdtempSync(join(tmpdir(), 'fluent-'));
-    const a = buildContent({ outDir: out1, audioManifestPath: '/nonexistent' });
-    const b = buildContent({ outDir: out2, audioManifestPath: '/nonexistent' });
-    expect(a.cards).toBe(catalogRows().length);
-    expect(a.shards.map((s) => s.file)).toEqual(b.shards.map((s) => s.file));
-    const catalog = JSON.parse(readFileSync(join(out1, a.shards[0].file), 'utf8'));
-    expect(catalog.cards[0]).toMatchObject({
+    const second = buildContent({ outDir: out2, audioManifestPath: '/nonexistent' });
+    expect(index.cards).toBe(catalogRows().length);
+    expect(index.shards.map((s) => s.file)).toEqual(second.shards.map((s) => s.file));
+    expect(read('catalog').cards[0]).toMatchObject({
       i: expect.stringMatching(/^en-[0-9a-f]{16}$/),
       t: expect.any(String),
       m: expect.any(String)
@@ -62,9 +114,9 @@ describe('content build', () => {
     expect(audio.clips['en-17d3a823224d656b'].t).toEqual([`/audio/${sha}.mp3`, sha, 1234]);
   });
 
-  /** The catalog with `column` in place of `instead`, each row's value from `mark(row number)` */
+  /** Six rows cover all four bands, an alternate spelling and a missing value. */
   const withColumn = (column, mark, instead = column) => {
-    const rows = catalogRows();
+    const rows = catalogRows().slice(0, 6);
     const cols = [...Object.keys(rows[0]).filter((c) => c !== instead), column];
     const quote = (v) => `"${String(v ?? '').replaceAll('"', '""')}"`;
     const lines = rows.map((r, n) => cols.map((c) => quote(c === column ? mark(n) : r[c])).join(','));
@@ -77,7 +129,8 @@ describe('content build', () => {
     const out = buildContent({
       catalogPath: join(dir, 'catalog.csv'),
       outDir: join(dir, 'out'),
-      audioManifestPath: '/nonexistent'
+      audioManifestPath: '/nonexistent',
+      listenManifestPath: '/nonexistent'
     });
     const catalog = JSON.parse(readFileSync(join(dir, 'out', out.shards[0].file), 'utf8'));
     return new Map(catalog.cards.map((c) => [c.i, c]));

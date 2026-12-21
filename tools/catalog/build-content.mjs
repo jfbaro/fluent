@@ -17,8 +17,11 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { typeset } from '../../packages/shared/src/typeset.ts';
+import { compareCards, normalize } from '../../packages/shared/src/library-order.ts';
 import { audioFolders } from '../audio/audio-folders.mjs';
 import { parseCsv } from './csv.mjs';
+import { highlight } from './highlight.mjs';
 import { ROOT } from '../local-files.mjs';
 
 const CATALOG = join(ROOT, 'content/catalog/catalog.csv');
@@ -91,6 +94,7 @@ const EVERYDAY_TIERS = new Set(['everyday_p2', 'basic_optional']);
 
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 const clean = (s) => (s ?? '').replace(/\s+/g, ' ').trim();
+const display = (s) => typeset(clean(s));
 
 export function buildContent({
   catalogPath = CATALOG,
@@ -145,14 +149,19 @@ export function buildContent({
   const cards = ordered.map((r) => {
     const card = {
       i: r.id,
-      t: clean(r.term),
-      m: clean(r.meaning_en),
-      x: clean(r.example),
+      t: display(r.term),
+      m: display(r.meaning_en),
+      x: display(r.example),
       c: categories.indexOf(clean(r.category)),
       p: Number(r.priority) || 9,
       r: EVERYDAY_TIERS.has(clean(r.anki_tier)) ? 2 : 1
     };
-    const note = clean(r.note);
+    // Match the final text. Changing three dots to one ellipsis can move both ends.
+    const parts = highlight(card.x, card.t);
+    if (!parts) throw new Error(`No emphasis for ${card.i}: ${card.t}`);
+    card.h = [parts.before.length, parts.before.length + parts.match.length];
+    if (normalize(card.t) !== card.t.toLowerCase() || normalize(card.m) !== card.m.toLowerCase()) card.fold = 1;
+    const note = display(r.note);
     if (note) card.n = note;
     const ipa = clean(r.ipa_us);
     if (ipa) card.u = ipa;
@@ -175,13 +184,15 @@ export function buildContent({
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });
 
-  emit('catalog', 'text', { schema: 1, categories, cards });
+  // The same ordered IDs give every language the same positions, even when only one text changes.
+  const order = sha256(ordered.map((r) => r.id).join('\n'));
+  const library = cards.map((_, index) => index).sort((a, b) => compareCards(cards[a], cards[b]));
+  emit('catalog', 'text', { schema: 1, order, categories, cards, library });
 
   const localeColumns = { 'pt-BR': 'pt', es: 'es', fr: 'fr' };
   for (const [locale, suffix] of Object.entries(localeColumns)) {
-    const entries = {};
-    for (const r of ordered) entries[r.id] = [clean(r[`meaning_${suffix}`]), clean(r[`example_${suffix}`])];
-    emit(locale, 'text', { schema: 1, locale, entries });
+    const entries = ordered.map((r) => [display(r[`meaning_${suffix}`]), display(r[`example_${suffix}`])]);
+    emit(locale, 'text', { schema: 2, locale, order, entries });
   }
 
   // Audio index: optional clips produced by tools/audio. Missing audio never blocks a release.

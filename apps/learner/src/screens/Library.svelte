@@ -5,14 +5,8 @@
   import Segmented from '@fluent/shared/components/Segmented.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { app } from '../lib/app.svelte.ts';
-  import {
-    alphabeticalCatalog,
-    card as cardById,
-    compareCards,
-    mergeOrdered,
-    search,
-    type Card
-  } from '../lib/study/content.ts';
+  import { compareCards } from '@fluent/shared/library-order';
+  import { alphabeticalCatalog, card as cardById, mergeOrdered, search, type Card } from '../lib/study/content.ts';
   import { personalStatus, t } from '../lib/i18n/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { study } from '../lib/study/study.svelte.ts';

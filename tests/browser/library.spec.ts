@@ -142,6 +142,30 @@ test('an expression’s page shows meaning, example, translation, category and r
   await expect(page.locator('.meta')).toContainText(/·\s*(Not studied yet|Next review)/);
 });
 
+test('offline language changes keep the translation and emphasis with the same expression', async ({
+  learner: { page },
+  context
+}) => {
+  await offlineReady(page);
+  await context.setOffline(true);
+  await openLibrary(page);
+  await page.fill('input[type=search]', 'on the dot');
+  await page.locator('.entry').first().click();
+  await page.waitForURL(/\/library\/en-/);
+  const path = new URL(page.url()).pathname;
+  for (const [name, code, meaning] of [
+    ['Português', 'pt-BR', 'Em ponto.'],
+    ['Español', 'es', 'En punto.'],
+    ['Français', 'fr', 'Pile ; à l’heure pile.']
+  ] as const) {
+    await useInterface(page, name, code);
+    expect((await page.goto(path))?.fromServiceWorker()).toBe(true);
+    await expect(page.locator('h1.hero')).toHaveText('on the dot');
+    await expect(page.locator('.example strong')).toHaveText('on the dot');
+    await expect(page.locator(`.translation[lang="${code}"] .tr`).first()).toHaveText(meaning);
+  }
+});
+
 /** Leave a meaning open in Study, then hide another expression in Library without a connection. */
 async function hideWhileReading(page: Page, other: string) {
   await offlineReady(page);

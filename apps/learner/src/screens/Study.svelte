@@ -24,13 +24,13 @@
   import { SCHEDULER_DEFAULTS, type Outcome } from '@fluent/shared/fsrs-settings';
   import { app } from '../lib/app.svelte.ts';
   import { player } from '../lib/audio.svelte.ts';
-  import { card as cardById } from '../lib/study/content.ts';
+  import { card as cardById, exampleParts } from '../lib/study/content.ts';
   import { LANGUAGE_NAMES, t, uiLanguage, when } from '../lib/i18n/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings, translateLanguage, type TwoRatingsNote } from '../lib/settings.svelte.ts';
   import { study, type Answers, type Face } from '../lib/study/study.svelte.ts';
   import { swipe, type MotionResult, type SwipeNode } from '../lib/study/swipe.ts';
-  import { highlight, meaningOf, translations } from '../lib/i18n/translations.svelte.ts';
+  import { meaningOf, translations } from '../lib/i18n/translations.svelte.ts';
   import { frameProbe } from '../lib/usage/frames.ts';
   import { sw } from '../lib/release/sw-client.svelte.ts';
   import { whenIdle } from '../lib/platform/idle.ts';
@@ -118,7 +118,7 @@
   // A personal expression stores its private note in the same field.
   const usageCard = $derived(current?.n && !current.personal ? current : null);
   const meaning = $derived(current ? meaningOf(current, settings.prefs.explanations) : null);
-  const parts = $derived(current ? highlight(current.x, current.t) : null);
+  const parts = $derived(exampleParts(current));
   /** The language Translate shows; null when the learner has none, and then the card has no Translate (0093, 0118) */
   const translateTo = $derived(translateLanguage());
   /**

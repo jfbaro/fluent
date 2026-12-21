@@ -100,6 +100,11 @@ is separate from installing all four. Assembly checks the launch dependencies
 in Vite’s manifest. A screen can import shared code without importing the
 entry script, so unrelated edits leave its URL intact ([0455](../decisions/0455-smaller-launch.md)).
 
+Each translated text shard in schema 2 carries its language and the digest of the ordered
+catalog IDs. The page checks both and the card count before looking up a translation by
+position. A failed check leaves the English text in place. Positions belong to one release.
+Saved progress and audio still use stable IDs ([0461](../decisions/0461-compiled-catalog.md)).
+
 ## 5. Local storage
 
 | Store | Responsibility |
