@@ -136,7 +136,7 @@ export const COUNTER_NOTES: Record<string, string> = {
   'share.cancelled': 'Share sheet closed without sharing',
   'share.copied': 'Link copied where the phone has no share sheet',
   'share.failed': 'Neither the share sheet nor copying worked; the address was shown to copy by hand',
-  'report.opened': 'Report an issue opened from Settings › About (a new GitHub issue)',
+  'report.opened': 'Report an issue opened from Settings › About, including visits without a message',
   'suggestion.shown': 'Progress offered a different number of new cards per day (counted once per visit)',
   'suggestion.accepted': 'The suggested number of new cards per day taken from Progress',
   'suggestion.dismissed': 'The suggestion on Progress put off with Not now (it stays away two weeks)'

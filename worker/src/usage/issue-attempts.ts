@@ -10,6 +10,13 @@ import type { Env } from '../env.ts';
 import { HttpError, json, readJson } from '../http.ts';
 import { diagnosticsOn } from './usage.ts';
 
+/** Only bare UUIDs are taps. Keys for deliberate messages have their own prefix (0462). */
+export function issueKey(id: unknown): string {
+  if (typeof id !== 'string' || !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(id))
+    throw new HttpError(400, 'INVALID_ATTEMPT');
+  return id;
+}
+
 /** Reuse the usage allowlist, then keep only the fields shown in Health (0150). */
 export function issueDetails(raw: unknown, agent: string, diagnostics: boolean): IssueDetails {
   const day = sanitizeDay({ ...emptyDay(utcDay()), context: raw, faults: (raw as IssueDetails)?.faults })!;
@@ -26,8 +33,7 @@ export function issueDetails(raw: unknown, agent: string, diagnostics: boolean):
 
 export async function receiveAttempt(request: Request, env: Env): Promise<Response> {
   const { id, accountId, at, details } = await readJson<Record<string, unknown>>(request, 4096);
-  if (typeof id !== 'string' || !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(id))
-    throw new HttpError(400, 'INVALID_ATTEMPT');
+  issueKey(id);
   const now = Date.now();
   let userId: string | null = null;
   let data: string | null = null;
@@ -61,6 +67,7 @@ export async function recentAttempts(env: Env, from: string): Promise<IssueAttem
   const { results } = await env.DB.prepare(
     `SELECT a.attempted_at AS at, u.email, a.details, COUNT(*) AS total
     FROM issue_attempts a LEFT JOIN users u ON a.user_id=u.id WHERE a.attempted_at >= ?
+      AND a.id NOT GLOB 'report:*'
     GROUP BY a.attempted_at, CASE WHEN a.user_id IS NOT NULL THEN a.id END
     ORDER BY a.attempted_at DESC LIMIT 100`
   )

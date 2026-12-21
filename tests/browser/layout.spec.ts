@@ -47,6 +47,7 @@ const SCREENS = [
   '/settings/swipe-guide',
   '/settings/study',
   '/settings/about',
+  '/settings/report-issue',
   '/settings/reminders'
 ];
 

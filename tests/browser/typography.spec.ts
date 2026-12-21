@@ -51,6 +51,7 @@ function signedIn(edit: string) {
     'settings-study': '/settings/study',
     invitations: '/settings/invitations',
     about: '/settings/about',
+    'report-issue': '/settings/report-issue',
     reminders: '/settings/reminders',
     'settings-listen': '/settings/listen',
     listen: '/listen',

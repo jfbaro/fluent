@@ -307,7 +307,7 @@ class UsageCollector {
     if (on) void this.upload();
   }
 
-  /** Keep the GitHub link synchronous. A report is an attempt, even if the form never opens. */
+  /** Count the tap once, even if the learner closes the editor without sending a message. */
   async reportAttempt(language: string): Promise<void> {
     this.count('report.opened');
     const account = this.accountId;
@@ -324,7 +324,10 @@ class UsageCollector {
       await this.flush();
       await attachFaults(id, account).catch(() => undefined);
     }
+    // Send the tap now. An upload already in flight may have read the counters before this tap.
     this.retryAttempts();
+    if (sharing && this.uploading) await this.uploading;
+    if (sharing && this.accountId === account && this.sharing && settings.prefs.shareUsage) await this.upload(true);
   }
 
   private retryAttempts(): void {

@@ -1,5 +1,5 @@
-/** Email and code scroll inside a fixed screen. Keep the whole field above the keyboard and its toolbar (0210). */
-export function aboveKeyboard(input: HTMLInputElement) {
+/** Keep the field in a scrolling form clear of the keyboard and its toolbar (0210, 0462). */
+export function aboveKeyboard(input: HTMLInputElement | HTMLTextAreaElement) {
   const view = window.visualViewport;
   if (!view) return;
   const form = input.form!;

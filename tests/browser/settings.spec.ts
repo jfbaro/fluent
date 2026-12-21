@@ -836,12 +836,12 @@ test(
 );
 
 test(
-  'the issue link identifies public reports and a denied Pix copy lets me select or retry (R193)',
+  'the issue row says who receives reports and a denied Pix copy lets me select or retry (R193)',
   { tag: '@regression' },
   async ({ learner: { page } }) => {
     await page.goto('/settings');
-    await expect(page.getByRole('link', { name: 'Report an issue' })).toHaveAccessibleDescription(
-      'Opens GitHub. Reports are public.',
+    await expect(page.getByRole('button', { name: 'Report an issue' })).toHaveAccessibleDescription(
+      'Private message to Fluent',
       { timeout: 2000 }
     );
     await page.evaluate(() => {

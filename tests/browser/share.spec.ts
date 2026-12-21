@@ -142,24 +142,115 @@ test.describe('Settings', () => {
   );
 });
 
-test('Report an issue opens a new GitHub issue with this phone’s release and browser filled in', async ({
+test('Report an issue stays in Fluent and shares diagnostics before any message is sent', async ({
   context,
-  learner: { page }
+  learner: { page, email },
+  admin
 }) => {
-  await context.route('https://github.com/**', (route) =>
-    route.fulfill({ contentType: 'text/html', body: '<title>New issue</title>' })
-  );
   await page.goto('/settings');
-  const link = page.getByRole('link', { name: 'Report an issue' });
-  const href = new URL((await link.getAttribute('href'))!);
-  expect(`${href.origin}${href.pathname}`).toBe('https://github.com/jfbaro/fluent/issues/new');
-  expect(href.searchParams.get('template')).toBe('bug.yml');
-  expect(href.searchParams.get('where')).toMatch(
-    /^(Android|iPhone), browser tab, release \d+ · [0-9a-f]{8}, Mozilla\//
+  const reports: string[] = [];
+  context.on('request', (request) => {
+    if (request.url().endsWith('/issue-reports') || request.url().includes('github.com')) reports.push(request.url());
+  });
+  const stats = page.waitForRequest(
+    (request) => request.url().endsWith('/api/v1/usage') && !!request.postData()?.includes('report.opened')
   );
-  const [issue] = await Promise.all([page.waitForEvent('popup'), link.click()]);
-  await issue.close();
+  const row = page.getByRole('button', { name: 'Report an issue' });
+  await row.click();
+  await expect(page).toHaveURL(/\/settings\/report-issue$/);
+  const field = page.getByRole('textbox', { name: 'What happened?' });
+  await expect(field).toHaveAccessibleDescription(/Only Fluent administrators/);
+  const submit = page.getByRole('button', { name: 'Send report' });
+  await expect(submit).toBeDisabled();
+  await field.fill('  \n ');
+  await expect(submit).toBeDisabled();
+  // A long paste stays intact while the writer decides which part to shorten.
+  const long = 'x'.repeat(1601);
+  await field.fill(long);
+  await expect(field).toHaveValue(long);
+  await expect(page.getByRole('alert')).toContainText('1600');
+  await expect(submit).toBeDisabled();
+  await field.fill('This draft stays here');
+  await expect(submit).toBeEnabled();
+  expect((await stats).postData()).not.toContain('This draft stays here');
+  const health = async () => (await admin.call('GET', '/api/v1/admin/health')).json();
+  await expect
+    .poll(async () => (await health()).attempts.find((a: { email: string }) => a.email === email)?.details)
+    .toMatchObject({
+      release: expect.stringMatching(/^\d+·[0-9a-f]{8}$/),
+      browser: expect.any(String),
+      platform: expect.stringMatching(/^(ios|android)$/),
+      standalone: false
+    });
   await expect.poll(() => localCount(page, 'report.opened')).toBe(1);
+  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('button', { name: 'Keep editing' }).click();
+  await expect(field).toHaveValue('This draft stays here');
+  await page.goBack();
+  await page.getByRole('button', { name: 'Discard', exact: true }).click();
+  await expect(row).toBeFocused();
+  expect(context.pages()).toHaveLength(1);
+  expect(reports).toEqual([]);
+  expect(JSON.stringify(await health())).not.toContain('This draft stays here');
+});
+
+test('Report an issue keeps an offline draft and one private message after a lost acknowledgement', async ({
+  context,
+  learner: { page, email },
+  admin
+}) => {
+  await page.goto('/settings');
+  await page.getByRole('button', { name: 'Report an issue' }).click();
+  const field = page.getByRole('textbox', { name: 'What happened?' });
+  const send = page.getByRole('button', { name: 'Send report' });
+  const message = 'The example won’t play.\n<img src=x onerror="alert(1)"> ' + 'x'.repeat(125);
+  await field.fill(message);
+  await context.setOffline(true);
+  await expect(page.getByText(/Connect to send your report/)).toBeVisible();
+  await expect(send).toBeDisabled();
+  await context.setOffline(false);
+  await expect(send).toBeEnabled();
+  // The installed WebKit app can bypass Playwright routing. Lose the real receipt at the fetch boundary.
+  const requests = await page.evaluateHandle(() => {
+    const sent: string[] = [];
+    const send = window.fetch;
+    window.fetch = async (input, options) => {
+      if (!String(input).endsWith('/issue-reports')) return send(input, options);
+      sent.push(String(options?.body));
+      const response = await send(input, options);
+      if (response.ok && sent.length === 1) throw new TypeError('Reply lost');
+      return response;
+    };
+    return sent;
+  });
+  await send.evaluate((button: HTMLButtonElement) => {
+    button.click();
+    button.click();
+  });
+  await expect(page.getByRole('alert')).toContainText('confirm delivery');
+  await expect(field).toHaveValue(message);
+  const first = await requests.jsonValue();
+  expect(first).toHaveLength(1);
+  const delivered = (await admin.call('GET', '/api/v1/admin/health')).json();
+  expect(delivered.reports).toContainEqual({ email, message, at: expect.any(Number) });
+  await send.click();
+  await expect(page.getByText('Thanks for letting us know.')).toBeVisible();
+  expect(await requests.jsonValue()).toEqual([first[0], first[0]]);
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Report an issue' })).toBeFocused();
+  const health = (await admin.call('GET', '/api/v1/admin/health')).json();
+  expect(health.reports.filter((r: { email: string }) => r.email === email)).toEqual([
+    { at: expect.any(Number), email, message }
+  ]);
+  expect(JSON.stringify(health.attempts)).not.toContain('onerror');
+  await admin.page.goto('/admin/?reports#health');
+  const panel = admin.page.getByRole('region', { name: 'Issue reports', exact: true });
+  const row = panel.locator('details').filter({ hasText: email });
+  await row.locator('summary').click();
+  await expect(row.locator('p')).toHaveText(message);
+  await expect(row.locator('img')).toHaveCount(0);
+  await admin.page.setViewportSize({ width: 320, height: 568 });
+  await expect.poll(() => row.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
 });
 
 test.describe('invitation after a strong day', () => {

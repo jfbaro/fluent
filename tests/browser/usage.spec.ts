@@ -554,10 +554,7 @@ test('Report an issue survives an offline restart and reaches Health once withou
   await context.setOffline(true);
   const file = 'index-report.js';
   await throwInFluent(page, file);
-  const link = page.getByRole('link', { name: 'Report an issue' });
-  // Keep the GitHub popup out of this offline test. share.spec.ts checks the real link.
-  await link.evaluate((el) => el.addEventListener('click', (e) => e.preventDefault(), { once: true }));
-  await link.click();
+  await page.getByRole('button', { name: 'Report an issue' }).click();
   const attempts = async () =>
     (await admin.call('GET', '/api/v1/admin/health'))
       .json()
@@ -573,7 +570,7 @@ test('Report an issue survives an offline restart and reaches Health once withou
     .toBe(true);
   expect(await attempts()).toEqual([]);
   await page.reload();
-  await expect(link).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'What happened?' })).toBeVisible();
   await context.setOffline(false);
   await expect.poll(attempts).toHaveLength(1);
   const [record] = await attempts();
@@ -620,9 +617,7 @@ test('Report an issue with sharing off sends a one-use retry key without cookies
       return send(input, options);
     };
   });
-  const link = page.getByRole('link', { name: 'Report an issue' });
-  await link.evaluate((el) => el.addEventListener('click', (e) => e.preventDefault(), { once: true }));
-  await link.click();
+  await page.getByRole('button', { name: 'Report an issue' }).click();
   await expect.poll(count).toBe(before + 1);
   expect(JSON.parse((await page.locator('body').getAttribute('data-report'))!)).toEqual([
     'omit',
@@ -631,6 +626,18 @@ test('Report an issue with sharing off sends a one-use retry key without cookies
   const health = (await admin.call('GET', '/api/v1/admin/health')).json();
   expect(JSON.stringify(health.attempts)).not.toContain(email);
   expect(health.attempts.find((a: { email: string | null }) => !a.email).details).toBeNull();
+  // Sending is a separate, explicit choice. The anonymous key never travels with the message.
+  const draft = 'Please check the audio on my phone';
+  await page.getByRole('textbox', { name: 'What happened?' }).fill(draft);
+  const request = page.waitForRequest('**/api/v1/issue-reports');
+  await page.getByRole('button', { name: 'Send report' }).click();
+  await expect(page.getByText('Thanks for letting us know.')).toBeVisible();
+  const body = (await request).postDataJSON();
+  expect(body).toEqual({ id: expect.any(String), accountId: expect.any(String), message: draft });
+  expect(body.id).not.toBe(JSON.parse((await page.locator('body').getAttribute('data-report'))!)[1].id);
+  const after = (await admin.call('GET', '/api/v1/admin/health')).json();
+  expect(JSON.stringify(after.attempts)).not.toContain(email);
+  expect(after.reports).toContainEqual({ email, at: expect.any(Number), message: draft });
 });
 
 test('Health shows the last cleanup and explains the shorter account history', async ({ admin }) => {

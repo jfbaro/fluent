@@ -28,7 +28,7 @@ const pages = {
       ],
       [
         'Reporting an issue',
-        'Report an issue opens GitHub. Fluent records the tap even if you send nothing. A random key prevents duplicate counts. With sharing on, administrators see your account, the time, version, language, device, browser and up to five recent faults. With sharing off, they see only an anonymous daily count. Fluent clears these records after three calendar months. GitHub manages any report you submit there.'
+        'Fluent records a tap on Report an issue even if you send nothing. A random key prevents duplicate counts. With sharing on, Fluent sends usage statistics right away. Administrators see your account, the time, version, language, device, browser and up to five recent faults when diagnostics are on. With sharing off, the tap is an anonymous daily count. In either case, choosing Send report shares your message and account email privately with Fluent administrators. Cloudflare stores reports and taps for three calendar months. Deleting your account removes its linked reports.'
       ],
       [
         'Other services and your choices',
@@ -60,7 +60,7 @@ const pages = {
       ],
       [
         'Relatar um problema',
-        'O link abre o GitHub. O Fluent registra o toque mesmo que você não envie nada. Uma chave aleatória evita duplicações. Com o compartilhamento ativo, a administração vê sua conta, o horário, a versão, o idioma, o aparelho, o navegador e até cinco falhas recentes. Com ele desativado, vê só uma contagem diária anônima. O Fluent apaga esses registros após três meses. O GitHub administra os relatos enviados por lá.'
+        'O Fluent registra o toque em Relatar um problema mesmo sem envio. Uma chave aleatória evita duplicações. Com o compartilhamento ativo, o Fluent envia as estatísticas na hora. A administração vê sua conta, horário, versão, idioma, aparelho, navegador e, se o diagnóstico estiver ativo, até cinco falhas recentes. Com o compartilhamento desativado, só o toque entra na contagem diária anônima. Em ambos os casos, ao escolher Enviar relato, você compartilha a mensagem e o e-mail da conta em particular com a administração do Fluent. A Cloudflare guarda relatos e toques por três meses. Excluir a conta apaga os relatos vinculados a ela.'
       ],
       [
         'Outros serviços e suas escolhas',
@@ -92,7 +92,7 @@ const pages = {
       ],
       [
         'Informar de un problema',
-        'El enlace abre GitHub. Fluent registra la pulsación aunque no envíes nada. Una clave aleatoria evita duplicados. Si compartes estadísticas, los administradores ven tu cuenta, la hora, la versión, el idioma, el dispositivo, el navegador y hasta cinco fallos recientes. Si no las compartes, solo ven un recuento diario anónimo. Fluent borra estos registros al cabo de tres meses. GitHub gestiona los informes que envíes allí.'
+        'Fluent registra el toque en Informar de un problema aunque no envíes nada. Una clave aleatoria evita duplicados. Si compartes estadísticas, Fluent las envía al instante. Los administradores ven tu cuenta, hora, versión, idioma, dispositivo, navegador y hasta cinco fallos recientes si el diagnóstico está activo. Si no compartes estadísticas, el toque solo se suma al recuento diario anónimo. En ambos casos, al pulsar Enviar informe compartes tu mensaje y el correo de tu cuenta en privado con los administradores de Fluent. Cloudflare guarda informes y toques durante tres meses. Al eliminar tu cuenta se borran los informes asociados.'
       ],
       [
         'Otros servicios y tus opciones',
@@ -124,7 +124,7 @@ const pages = {
       ],
       [
         'Signaler un problème',
-        'Le lien ouvre GitHub. Fluent comptabilise l’appui même sans envoi. Une clé aléatoire évite les doublons. Si vous partagez vos statistiques, les administrateurs voient votre compte, l’heure, la version, la langue, l’appareil, le navigateur et jusqu’à cinq erreurs récentes. Sinon, seul un total quotidien anonyme apparaît. Fluent efface ces données après trois mois. GitHub gère les signalements que vous lui envoyez.'
+        'Fluent compte les appuis sur Signaler un problème, même sans envoi. Une clé aléatoire évite les doublons. Si le partage est activé, les statistiques partent immédiatement. Les administrateurs voient votre compte, l’heure, la version, la langue, l’appareil, le navigateur et jusqu’à cinq erreurs récentes si le diagnostic est activé. Sinon, sans partage, seul le total quotidien anonyme des appuis est visible. Dans les deux cas, avec Envoyer le signalement, vous transmettez votre message et l’adresse e-mail du compte en privé aux administrateurs de Fluent. Cloudflare conserve les signalements et les appuis trois mois. La suppression du compte efface ses signalements.'
       ],
       [
         'Autres services et vos choix',
