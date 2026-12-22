@@ -19,6 +19,7 @@ import {
 } from '../support/fluent.ts';
 import { recordedCards, saveMisses } from '../support/listen.ts';
 import { brokenWords, textIssues } from '../support/typography.ts';
+import { screenLoaded } from '../support/screen-loaded.ts';
 import { expect, test } from './fixtures.ts';
 
 const guest = {
@@ -63,6 +64,7 @@ async function checkPhone(page: Page, path: string, language: string) {
   await test.step(path, async () => {
     await page.locator('.screen').first().waitFor();
     await screenSettled(page);
+    await screenLoaded(page);
     await expect(page.locator('html')).toHaveAttribute('lang', language);
     expect(new URL(page.url()).pathname).toBe(path);
     await page.evaluate(() => document.fonts.ready.then(() => {}));

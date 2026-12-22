@@ -31,6 +31,7 @@ import {
   wait
 } from '../support/fluent.ts';
 import { recordedCards, saveMisses } from '../support/listen.ts';
+import { screenLoaded } from '../support/screen-loaded.ts';
 import { expect, test } from './fixtures.ts';
 
 const SCREENS = [
@@ -113,7 +114,7 @@ for (const [label, width, zoom, regression] of [
       if (code !== 'en') await useInterface(page, language, code);
       for (const path of [...SCREENS, `/library/${ids.hidden}`]) {
         await page.goto(path);
-        await page.waitForSelector('.screen');
+        await screenLoaded(page);
         if (zoom !== 1) await page.evaluate((z) => (document.documentElement.style.zoom = String(z)), zoom);
         await wait(350);
         if (path === '/') {
@@ -220,7 +221,7 @@ test(
     for (const [language, code] of LANGUAGES.filter(([, c]) => c !== 'en')) {
       await useInterface(page, language, code);
       await page.goto('/settings/account');
-      await page.waitForSelector('.screen');
+      await screenLoaded(page);
       await page.evaluate(() => (document.documentElement.style.zoom = '1.3'));
       await wait(350);
       expect(await overflowing(page), language).toEqual([]);
@@ -281,7 +282,7 @@ for (const [label, size] of [
     await useInterface(page, 'Português', 'pt-BR');
     for (const path of [...SCREENS, `/library/${ids.hidden}`]) {
       await page.goto(path);
-      await page.waitForSelector('.screen');
+      await screenLoaded(page);
       await wait(350);
       if (path === '/') {
         await showMeaning(page);
@@ -304,7 +305,7 @@ test(
       await useInterface(page, language, code);
       for (const path of SCREENS) {
         await page.goto(path);
-        await page.waitForSelector('.screen');
+        await screenLoaded(page);
         await wait(350);
         expect(await cutOff(page), `${code} ${path}`).toEqual([]);
         // The selected label is set bolder: choosing any segment must not cut it either
@@ -1031,7 +1032,7 @@ for (const [language, code] of LANGUAGES) {
     await page.setViewportSize({ width: 320, height: 568 });
     for (const path of [...SCREENS, '/settings/listen', '/listen']) {
       await page.goto(path);
-      await page.waitForSelector('.screen');
+      await screenLoaded(page);
       for (const factor of [2, 3]) {
         await page.evaluate((z) => (document.documentElement.style.fontSize = z * 16 + 'px'), factor);
         await page.evaluate(() => document.fonts.ready);
@@ -1709,6 +1710,7 @@ test(
       for (const path of ['/settings', '/settings/topics', '/settings/account', '/listen']) {
         await page.goto(path);
         await page.waitForSelector(path === '/listen' ? '.foot .btn-primary' : '.screen');
+        await screenLoaded(page);
         await page.evaluate(() => {
           document.documentElement.style.fontSize = '300%';
         });
