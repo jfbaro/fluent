@@ -80,8 +80,8 @@ async function acknowledged(page: Page): Promise<void> {
 }
 
 /** The release manifest named by the page the Worker serves now */
-async function servedManifest(page: Page): Promise<string> {
-  const html = await (await page.request.get(`${BASE}/`)).text();
+async function servedManifest(): Promise<string> {
+  const html = await (await fetch(`${BASE}/`)).text();
   return /<meta\s+name="fluent-release-manifest"\s+content="([^"]*)"/.exec(html)?.[1] ?? '';
 }
 
@@ -147,6 +147,14 @@ test('update rehearsal: a phone on a live release takes this commit, and goes ba
     testInfo.annotations.push({ type: 'rehearsal', description: text });
   };
 
+  // The Worker answers before tools/release/dev.mjs has published this commit's release, and until then it still serves
+  // the base's. Wait for the new one before anything else: the next lines replace /sw.js, which makes Wrangler reload
+  // the Worker, and a reload under the publish can cut one of its answers and leave no release to find.
+  await expect
+    .poll(servedManifest, { message: 'this commit published a release of its own', timeout: 180_000 })
+    .not.toBe(base.onScreen.manifest);
+  const candidate = await servedManifest();
+
   // Until step 4 the Worker serves the base's /sw.js: the phone keeps its old service worker, as a phone does that
   // has not looked for a new worker yet, and steps 1 to 3 show the old worker handles this release.
   const workerChanged = !baseWorker.equals(candidateWorker);
@@ -162,12 +170,6 @@ test('update rehearsal: a phone on a live release takes this commit, and goes ba
   let { phone, page } = await start();
   const admin = await adminSession(browser);
   try {
-    // The Worker answers before tools/release/dev.mjs has published this commit's release, and until then it still
-    // serves the base's: wait for the new one, as a phone meets it only once a deploy has published it
-    await expect
-      .poll(() => servedManifest(page), { message: 'this commit published a release of its own', timeout: 180_000 })
-      .not.toBe(base.onScreen.manifest);
-    const candidate = await servedManifest(page);
     const listed = (await admin.call('GET', '/api/v1/admin/publications')).json() as {
       publications: { generation: number }[];
     };
