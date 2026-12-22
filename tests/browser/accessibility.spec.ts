@@ -26,6 +26,7 @@ import {
   wait
 } from '../support/fluent.ts';
 import { mediaTrace, recordedCards, saveMisses, traceMedia } from '../support/listen.ts';
+import { screenLoaded } from '../support/screen-loaded.ts';
 import { expect, test } from './fixtures.ts';
 
 const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
@@ -89,7 +90,7 @@ for (const [scheme, width] of [
     await signIn(page, uniqueEmail(`a11y-${scheme}-${width}`));
     for (const path of SCREENS) {
       await page.goto(path);
-      await page.waitForSelector('.screen');
+      await screenLoaded(page);
       await wait(400);
       expect(await violations(page), `${path}`).toEqual([]);
     }
@@ -502,7 +503,7 @@ test('admin console, signed out and every section (R5)', { tag: '@regression' },
   for (const tab of ['overview', 'invitations', 'usage', 'health', 'users', 'submissions', 'catalog', 'releases']) {
     await admin.goto(`/admin/#${tab}`);
     await admin.reload();
-    await admin.waitForSelector('.main .panel');
+    await screenLoaded(admin);
     await wait(600);
     await admin.addScriptTag({ path: AXE });
     const found = await admin.evaluate(async (tags) => {

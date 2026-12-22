@@ -1,5 +1,6 @@
 import { SECTIONS, sectionTitle } from '../../apps/admin/src/lib/sections.ts';
 import { offlineReady, cardAtRest, screenSettled, useInterface, TAB_PATHS, LANGUAGES } from '../support/fluent.ts';
+import { screenLoaded } from '../support/screen-loaded.ts';
 import { test, expect } from './fixtures.ts';
 import type { Page } from '@playwright/test';
 
@@ -39,6 +40,7 @@ for (const scheme of ['light', 'dark'] as const) {
             await screenSettled(page);
             await expect(page.locator('html')).toHaveAttribute('lang', lang);
             await expect(page.locator('.screen').last()).toBeVisible();
+            await screenLoaded(page);
             await expect(tab).toHaveAccessibleName(/\S/);
             await checkScreen(page, scheme);
             const small = await page
@@ -59,7 +61,7 @@ for (const scheme of ['light', 'dark'] as const) {
     for (const { id, label } of SECTIONS) {
       await navigation.getByRole('button', { name: label, exact: true }).click();
       await expect(page).toHaveTitle(sectionTitle(id));
-      await expect(page.locator('.main .panel').first()).toBeVisible();
+      await screenLoaded(page);
       for (const size of PHONES) {
         await page.setViewportSize(size);
         await test.step(`${size.width} pt · ${label}`, async () => {
