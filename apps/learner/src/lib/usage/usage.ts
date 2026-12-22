@@ -477,7 +477,7 @@ class UsageCollector {
     if (this.active) addCount(this.today(), `listen.${name}`, n);
   }
 
-  /** How long Play my list took to its first sound (decision 0128): one time, kept while Listen is open */
+  /** How long Play took to its first sound (decision 0128): one time, kept while Listen is open */
   listenStart(ms: number): void {
     if (this.active) addTiming(this.today(), 'listenStartMs', Math.round(ms));
   }

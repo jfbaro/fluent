@@ -81,7 +81,6 @@
     "apps/learner/src/components/HumanCheck.svelte": ["sign-in", "look"],
     "apps/learner/src/components/InstallScene.svelte": ["sign-in", "look"],
     "apps/learner/src/components/InstallSteps.svelte": ["sign-in", "look"],
-    "apps/learner/src/components/ListenChoices.svelte": ["listen", "settings", "look"],
     "apps/learner/src/components/ListenMenu.svelte": ["listen", "look"],
     "apps/learner/src/components/MiniPlay.svelte": ["study", "library", "look"],
     "apps/learner/src/components/NewCardsSuggestion.svelte": ["progress", "look"],

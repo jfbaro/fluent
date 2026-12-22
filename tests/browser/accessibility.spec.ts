@@ -288,12 +288,16 @@ test(
     await signIn(page, uniqueEmail('a11y-listen-small'));
     await saveMisses(page, (await recordedCards(page)).slice(0, 5));
     await page.goto('/listen');
-    await page.getByRole('button', { name: 'Play my list' }).click();
+    await page.getByRole('button', { name: 'Play', exact: true }).click();
     await page.getByRole('button', { name: 'Skip intro' }).click();
+    // Revealed and paused, the card holds nothing to press
+    await page.getByRole('button', { name: 'Hear meaning now' }).click();
     await page.getByRole('button', { name: 'Pause', exact: true }).click();
-    await page.getByRole('button', { name: 'Back', exact: true }).click();
-    await page.getByRole('button', { name: 'Start from the beginning' }).waitFor();
-    const scroll = page.locator('.screen .scroll.setup');
+    await page.locator('.example').waitFor();
+    // Text as large as the learner may choose, so the meaning runs under the controls
+    await page.evaluate(() => (document.documentElement.style.fontSize = '150%'));
+    await settled(page);
+    const scroll = page.locator('.screen .scroll.now');
     expect(await scroll.evaluate((node) => node.scrollHeight > node.clientHeight), 'more than the phone shows').toBe(
       true
     );
@@ -346,9 +350,9 @@ for (const scheme of ['light', 'dark'] as const) {
     expect(await violations(page), 'Listen locked').toEqual([]);
     await saveMisses(page, (await recordedCards(page)).slice(0, 5));
     await page.goto('/listen');
-    await page.getByRole('button', { name: 'Play my list' }).waitFor();
+    await page.getByRole('button', { name: 'Play', exact: true }).waitFor();
     expect(await violations(page), 'Listen ready').toEqual([]);
-    await page.getByRole('button', { name: 'Play my list' }).click();
+    await page.getByRole('button', { name: 'Play', exact: true }).click();
     await page.getByRole('button', { name: 'Skip intro' }).click();
     await page.getByText(/^Meaning in \d+\u00a0s$/).waitFor();
     await page.getByRole('button', { name: 'Pause', exact: true }).click();
@@ -371,9 +375,9 @@ for (const scheme of ['light', 'dark'] as const) {
     await wait(400);
     expect(await violations(page), 'Listening list with earlier expressions').toEqual([]);
     await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await page.goto('/listen');
     await page.getByRole('button', { name: 'Start from the beginning' }).waitFor();
-    expect(await violations(page), 'Listen paused, with Resume and Start from the beginning').toEqual([]);
+    expect(await violations(page), 'Listen where it stopped, with Start from the beginning').toEqual([]);
   });
 }
 

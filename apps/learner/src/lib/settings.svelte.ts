@@ -77,6 +77,8 @@ export interface Preferences {
   listenStarted: boolean;
   /** Listen plays the missed expressions in a shuffled order instead of hardest first (decision 0099) */
   listenShuffle: boolean;
+  /** A tap on the Listen tab opens it already playing, from where it stopped (decision 0533) */
+  listenAutoPlay: boolean;
   /** Progress goes to the account on its own (decision 0114); off, only Save now sends it. Each phone's own choice. */
   autoSync: boolean;
   /** When each study setting that syncs was chosen, so the latest choice wins on every phone (decision 0115) */
@@ -123,6 +125,7 @@ const DEFAULTS: Preferences = {
   listenIntroHeard: false,
   listenStarted: false,
   listenShuffle: false,
+  listenAutoPlay: false,
   autoSync: true,
   syncAt: {}
 };
@@ -145,6 +148,7 @@ function validListen(p: Preferences): void {
   if (!SPEED_CHOICES.includes(p.listenSpeed)) p.listenSpeed = DEFAULTS.listenSpeed;
   if (!['auto', 'guided', 'minimal'].includes(p.listenGuidance)) p.listenGuidance = DEFAULTS.listenGuidance;
   if (typeof p.listenShuffle !== 'boolean') p.listenShuffle = DEFAULTS.listenShuffle;
+  if (typeof p.listenAutoPlay !== 'boolean') p.listenAutoPlay = DEFAULTS.listenAutoPlay;
 }
 
 /** The page colour in each look, as in tokens.css; the browser bar and the launch screen use it */

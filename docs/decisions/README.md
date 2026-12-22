@@ -142,7 +142,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0140](0140-data-kept-for-a-set-time-and-cleaned-every-night.md) | Retention and repeatable cleanup | Accepted, implemented by 0233 to 0236 |
 | [0142](0142-the-admin-is-set-for-a-desk.md) | Use more compact controls on a wide Admin screen | Accepted. See 0229 and 0231 |
 | [0143](0143-the-deploy-check-starts-its-test-learner-afresh-and-proves-the-save.md) | Reset the staging test learner and verify a real account save | Amended by 0234 |
-| [0144](0144-listen-shows-its-choices-on-first-use-only.md) | Listen's four choices show on its first screen until a pass has played; afterwards the screen shows where it stopped, Continue and Start from the beginning, and a top-bar icon opens Settings › Listen | Amended by 0158 and 0209 |
+| [0144](0144-listen-shows-its-choices-on-first-use-only.md) | Listen's four choices show on its first screen until a pass has played; afterwards the screen shows where it stopped, Continue and Start from the beginning, and a top-bar icon opens Settings › Listen | Amended by 0158 and 0209; its first screen replaced by 0533 |
 | [0145](0145-settings-groups-by-subject.md) | Group Settings by subject and remove Advanced | Amended by 0152 and 0214 |
 | [0146](0146-recordings-are-server-data.md) | The recordings are server data: never in Git (a test guards it), kept on the Mac, archived in Google Drive with `npm run audio:archive` and back with `npm run audio:restore`, served from R2; a new voice later is the usual run with another `--voice` | Accepted |
 | [0147](0147-the-code-emails-header-and-tracking.md) | Send a labelled code on its own line with the OTP-Token header and no tracking | Accepted |
@@ -301,7 +301,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0322](0322-measure-list-words-once.md) | Open the list without fitting each line twice | Accepted |
 | [0323](0323-first-expression.md) | Show who Fluent is for and offer a real card to try | Accepted |
 | [0324](0324-reading-the-card.md) | Keep the expression with its sound and give the meaning the first line | Accepted |
-| [0325](0325-ready-to-listen.md) | See the four choices before playing and the saved expression on return | Accepted |
+| [0325](0325-ready-to-listen.md) | See the four choices before playing and the saved expression on return | Accepted; its two screens replaced by 0533 |
 | [0326](0326-listen-recording-handoff.md) | Let the player finish switching recordings before releasing the old one | Accepted |
 | [0327](0327-progress-week.md) | Show the estimate and the whole week on the first screen | Accepted |
 | [0328](0328-library-reading.md) | Give expressions priority over the controls in Library | Accepted |
@@ -387,5 +387,6 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0517](0517-weekly-report.md) | Every Monday, four numbers say whether Fluent is getting steadier | Accepted |
 | [0518](0518-checkpoints-keep-every-miss.md) | A checkpoint keeps every miss and the first answers of each sampled day, so a late Undo cannot uncover one already folded | Accepted |
 | [0520](0520-report-sent-screen.md) | After Report an issue, a calm screen that thanks the learner, says when to expect an answer and animates once | Accepted |
-| [0521](0521-listen-time-in-the-top-bar.md) | Listen's player shows the time of the hour it is in, in the top bar as Study shows its plan | Proposed |
+| [0521](0521-listen-time-in-the-top-bar.md) | Listen's player shows the time of the hour it is in, in the top bar as Study shows its plan | Proposed, amended by 0533 |
 | [0522](0522-a-filled-field-keeps-its-look.md) | A field the browser filled keeps its look: one shared rule paints over Chrome's, Safari's and Chrome on iPhone's tint, in Day and Night | Accepted, amends 0264 |
+| [0533](0533-listen-opens-on-the-player.md) | Listen opens on its player, silent, where it stopped; Play when opened is a choice in Settings | Proposed, amends 0144, 0325 and 0521 |

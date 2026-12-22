@@ -52,9 +52,9 @@ describe('how the last launch ended (decision 0116)', () => {
     const first = await launch(12);
     first.runShown();
     first.runScreen('study');
-    first.runScreen('listen-player');
+    first.runScreen('listen');
     // The page ends here without hiding: the browser or the phone ended it.
-    expect((await launch(12)).last).toEqual({ kind: 'crash', generation: 12, where: 'listen-player' });
+    expect((await launch(12)).last).toEqual({ kind: 'crash', generation: 12, where: 'listen' });
   });
 
   it('finds a launch that never showed its first screen, with its release', async () => {

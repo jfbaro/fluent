@@ -25,7 +25,6 @@
   import { endListen } from './lib/listen/listen-entry.ts';
   import { study } from './lib/study/study.svelte.ts';
   import { libraryPages, listenScreens, settingsPages } from './screens/section-code.ts';
-  import { listenPlayer } from './lib/listen/player-code.ts';
 
   // Study is ready at launch. Other sections share a download by destination, kept offline too (0455); Listen's
   // player comes with the first sound (R510).
@@ -96,7 +95,7 @@
   });
 
   // Listen keeps only its own counts and holds Study's card clock; leaving it stops its sound (decisions 0050, 0064).
-  const listening = $derived(route.name === 'listen' || route.name === 'listen-player');
+  const listening = $derived(route.name === 'listen');
   $effect(() => {
     usage.quiet(listening);
     study.holdClock(listening);
@@ -290,8 +289,6 @@
         t('library')
       )}{:then m}<m.AddExpression editId={r.param ?? undefined} />{:catch}{@render couldNotOpen()}{/await}
   {:else if r.name === 'listen'}{#await listenScreens()}{@render loading(t('listen'))}{:then m}<m.Listen
-      />{:catch}{@render couldNotOpen()}{/await}
-  {:else if r.name === 'listen-player'}{#await listenPlayer()}{@render loading(t('listen'))}{:then m}<m.default
       />{:catch}{@render couldNotOpen()}{/await}
   {:else if r.name === 'settings-listen'}{#await listenScreens()}{@render loading(
         t('listenSettings')
