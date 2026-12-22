@@ -115,6 +115,19 @@ export function seconds(timeline: Timeline): number {
 }
 
 /**
+ * When each track begins, in real seconds from the first one, and how long the tracks last together (the opening and
+ * the closing left out): the time the learner's place in a pass is read from (listen-time.ts)
+ */
+export function trackStarts(timeline: Timeline): { starts: Float64Array; total: number } {
+  const first = timeline.tracks[0]?.start ?? 0;
+  const real = timeline.sampleRate * timeline.rate;
+  return {
+    starts: Float64Array.from(timeline.tracks, (track) => (track.start - first) / real),
+    total: (timeline.closingStart - first) / real
+  };
+}
+
+/**
  * The offset in `to` of the moment at `at` in `from`, for the same script laid out at another speed (R104): the same
  * piece, at the same share of its length. Only the silent waits change length with the speed.
  */

@@ -281,6 +281,35 @@ test.describe('playing', () => {
     await expect(page.locator('.hero')).not.toHaveText(first);
   });
 
+  test('the top bar shows the time of the listening, with no count on the card, and holds still as it runs (0521) @C-LISTEN-11', async ({
+    learner: { page }
+  }) => {
+    await openListen(page);
+    await page.getByRole('button', { name: 'Play my list' }).click();
+    await page.getByRole('button', { name: 'Skip intro' }).click();
+    await expect(positionOf(page, 1)).toBeAttached();
+
+    // The count is for a screen reader only: its box is a point, so the card shows no "Expression n of N"
+    const position = await page.locator('.position').boundingBox();
+    expect(position!.height).toBeLessThanOrEqual(1);
+
+    // A short pass is one stretch: the time of the pass itself, in whole minutes
+    const bar = page.getByRole('progressbar', { name: 'Listening time' });
+    await expect(bar).toHaveAttribute('aria-valuetext', /^0\u00a0min, up to about [1-9]\d*\u00a0min$/);
+    await expect(bar).toHaveAttribute('aria-valuenow', '0');
+    const marks = page.locator('header.bar .marks span');
+    await expect(marks).toHaveText([/^0\u00a0min$/, /^[1-9]\d*\u00a0min$/]);
+    const header = await page.locator('header.bar').boundingBox();
+    const time = await page.locator('header.bar .time').boundingBox();
+
+    // The bar moves on when an expression begins, and nothing around it changes size
+    await page.getByRole('button', { name: 'Next expression' }).click();
+    await expect(positionOf(page, 2)).toBeAttached();
+    await expect.poll(async () => Number(await bar.getAttribute('aria-valuenow'))).toBeGreaterThan(0);
+    expect(await page.locator('header.bar').boundingBox()).toEqual(header);
+    expect(await page.locator('header.bar .time').boundingBox()).toEqual(time);
+  });
+
   test('how long Play my list took to the first sound is counted, with no card or text (0128)', async ({
     learner: { page }
   }) => {
@@ -719,7 +748,7 @@ test.describe('playing', () => {
       // Returning: where it stopped and Resume, no choices
       // The total stays with “of” on a narrow phone (0187). A regex sees the original no-break space.
       await expect(page.locator('.resume').getByText(/^Expression \d+ of\u00a012$/)).toBeVisible();
-      await expect(page.getByRole('progressbar')).toBeVisible();
+      await expect(page.locator('.resume').getByRole('progressbar')).toBeVisible();
       await expect(page.getByRole('radiogroup')).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
       // The icon in the top bar opens the same choices in Settings; the pass resumes after a change there
@@ -1046,6 +1075,9 @@ test.describe('small phones and long translations', () => {
       await page.getByRole('button', { name: 'Skip intro' }).click();
       await page.getByRole('button', { name: 'Hear meaning now' }).click();
       await expect(page.locator('.example')).toBeAttached();
+      // The time moved into the top bar (0521), so the card has room for a short meaning here: a shorter screen
+      // brings back text that runs under the buttons
+      await page.setViewportSize({ width: 320, height: 500 });
       await expect.poll(() => fadesAtEnd(page, '.scroll.now')).toBe(true);
     }
   );

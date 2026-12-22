@@ -29,7 +29,7 @@ counts, sizes, dates) are illustrative.
 The Listen mockups come from the ChatGPT handoff (12 December 2026); its player is "option 2", which shows a large
 dial and two times. The app follows the handoff's refinements of it instead: the same left-aligned expression as
 Study, a compact 44 pt ring beside "Meaning in 7s", the countdown as the only time on screen, no waveform
-([0051](../decisions/0051-listen-plays-one-recording.md)). Renders 18 to 24 show Listen locked, ready, playing,
+([0051](../decisions/0051-listen-plays-one-recording.md)). Since [0521](../decisions/0521-listen-time-in-the-top-bar.md) the player's top bar holds a slim time bar, as Study's holds its plan, in place of the title and the position line. Renders 18 to 24 show Listen locked, ready, playing,
 revealed, its list with the expressions played in this pass, its place kept with Resume and Start from the beginning
 ([0071](../decisions/0071-listen-plays-one-long-playlist.md)) and its settings with Shuffle, which the mockups predate
 ([0099](../decisions/0099-listen-plays-missed-expressions-then-the-whole-catalog.md)), for a second learner whose misses are on the cards with test

@@ -291,8 +291,9 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
   screen shows where the pass stopped, Resume and Start from the beginning. An icon in the top bar opens the
   choices in Settings › Listen ([0144](../decisions/0144-listen-shows-its-choices-on-first-use-only.md)). Restart preserves the saved place until playback begins. New
   expressions missed since then come right after the one playing, even if the pass played them already. At the end
-  of a pass the next one starts by itself in a new order. The player and Resume show the expression’s
-  position. Earlier rows are muted because a jump may skip them ([0427](../decisions/0427-listen-place-and-recall.md)).
+  of a pass the next one starts by itself in a new order. Resume shows the expression’s position; the player's top bar
+  shows the hour of listening the learner is in, as Study's shows its plan, with the time since the pass began at one end
+  and where the hour ends at the other, and the position stays for a screen reader ([0521](../decisions/0521-listen-time-in-the-top-bar.md)). Earlier rows are muted because a jump may skip them ([0427](../decisions/0427-listen-place-and-recall.md)).
 - Previous, Play or Pause and Next, the list in a sheet, Hear meaning now and Skip intro.
   Speed and Time to think each offer three values with a checkmark. Tap a value or outside to dismiss
   ([0209](../decisions/0209-listen-values-only.md)). The lock screen controls the same list and shows the expression playing over the app icon
