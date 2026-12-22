@@ -393,8 +393,8 @@ Copy key button and QR code
   explains the wait. Remaining changes can arrive after study starts (0188).
   Answers are immutable and deduplicated. For other items the most recent change wins.
   The account restores the last 35 days in full. For earlier days it keeps the answers needed for
-  schedules, Undo, level and Listen, with estimates and deletion markers. Original phones retain
-  their complete local history ([0233](../decisions/0233-phone-checkpoints.md)).
+  schedules, Undo, level and Listen, every miss included, with estimates and deletion markers. Original phones
+  retain their complete local history ([0233](../decisions/0233-phone-checkpoints.md), [0518](../decisions/0518-checkpoints-keep-every-miss.md)).
   Account & data can export a checksummed file and merge it on another phone. The receiving
   phone keeps its choices for automatic saving, usage sharing and sharing confirmation.
   When the progress has not reached

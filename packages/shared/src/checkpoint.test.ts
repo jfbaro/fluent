@@ -25,10 +25,11 @@ it('keeps level, Listen, recent answers, preceding schedules and permanent Undo 
   expect(first).toEqual([review(1), review(3), undo, ...recent]);
   expect(retained([...first, review(49), review(50)])).toEqual(first);
   expect(retained(old)).toEqual([review(1), review(3), ...old.slice(-21)]);
+  // A day with 45 answers keeps its first 21, enough for late Undos to leave a first answer (0518), and the last 21
   const manyOnLastDay = old.slice(5).map((r) => ({ ...r, day: '006' }));
   expect(retained([...old.slice(0, 5), ...manyOnLastDay])).toEqual([
     ...old.slice(0, 5),
-    manyOnLastDay[0],
+    ...manyOnLastDay.slice(0, 21),
     ...manyOnLastDay.slice(-21)
   ]);
 });

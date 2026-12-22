@@ -1,6 +1,6 @@
 /**
- * Progress checkpoints (decisions 0233 and 0381): the phone folds an account's saved changes into one verified summary
- * that the learner's store checks before it replaces the batches behind it.
+ * Progress checkpoints (decisions 0233, 0381 and 0518): the phone folds an account's saved changes into one verified
+ * summary that the learner's store checks before it replaces the batches behind it.
  */
 import { keyOf, later, laterPersonal } from './progress-order.ts';
 import { type ProgressChange, type ReviewChange, type CheckpointSource, type Checkpoint } from './progress-sync.ts';
@@ -35,15 +35,17 @@ export function buildCheckpoint(source: CheckpointSource): Checkpoint {
   for (const ratings of cards.values()) {
     ratings.sort((a, b) => a.at - b.at);
     keep.add(ratings[0]!);
-    const days = new Map<string, ReviewChange>();
-    let lastMiss: ReviewChange | undefined;
+    const days = new Map<string, ReviewChange[]>();
     for (const r of ratings) {
-      if (r.at >= since) keep.add(r);
-      if (r.grade === 1) lastMiss = r;
-      if (r.grade !== 2 && !days.has(r.day)) days.set(r.day, r);
+      // Every miss stays. A late Undo, or a late rating in the same millisecond, can take back the latest one, and
+      // Listen then reads the miss before it (R513)
+      if (r.at >= since || r.grade === 1) keep.add(r);
+      if (r.grade !== 2) days.set(r.day, [...(days.get(r.day) ?? []), r]);
     }
-    if (lastMiss) keep.add(lastMiss);
-    for (const day of [...days.keys()].sort().slice(-SAMPLE_DAYS)) keep.add(days.get(day)!);
+    // Each of the last five rated days keeps its first answers that count, as many as late Undos can take back and
+    // one more, so Listen and Progress still read the day's first answer left (R513)
+    for (const day of [...days.keys()].sort().slice(-SAMPLE_DAYS))
+      for (const r of days.get(day)!.slice(0, UNDO_DEPTH + 1)) keep.add(r);
     // The predecessor must be an actual answer, even if two phones studied concurrently.
     for (const r of ratings.slice(-UNDO_DEPTH - 1)) keep.add(r);
   }
