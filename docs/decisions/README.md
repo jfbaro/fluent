@@ -52,8 +52,8 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0037](0037-what-fluent-does-not-do.md) | Exclude social features, streaks, advertising and runtime AI | Device-only restriction superseded by 0114 |
 | [0038](0038-backup-file-not-sync.md) | Keep file backups and 180-day sessions | No-sync rule superseded by 0114. Sessions amended by 0106 and 0235 |
 | [0039](0039-immutable-releases.md) | Releases are immutable and switch at launch, with automatic rollback | Accepted, amended by 0055 and 0063 |
-| [0040](0040-engineering-commandments.md) | Engineering commandments: one short list of rules every change follows, for people and every agent | Accepted, amended by 0052, 0059, 0156, 0271 and 0308 |
-| [0041](0041-trunk-based-development.md) | Trunk-based development: small branches that live for hours and merge when green; unfinished work behind a flag | Amended by 0054, 0061 and 0178 |
+| [0040](0040-engineering-commandments.md) | Engineering commandments: one short list of rules every change follows, for people and every agent | Accepted, amended by 0052, 0059, 0156, 0271, 0308 and 0510 |
+| [0041](0041-trunk-based-development.md) | Trunk-based development: small branches that live for hours and merge when green; unfinished work behind a flag | Amended by 0054, 0061, 0178 and 0510 |
 | [0042](0042-common-idioms-are-covered.md) | The catalog covers the common English idioms; a test keeps the audit list covered | Accepted, amended by 0085 and 0440 |
 | [0043](0043-scale-measure-before-changing.md) | Scale: measure now, change when a trigger is reached; the numbers live in `operations/scale.md` | Amended by 0234 and 0237. Local load test in 0244 |
 | [0044](0044-share-fluent.md) | Report an issue and share Fluent from Settings and All done | Amended by 0150, 0211, 0214 and 0462 |
@@ -72,7 +72,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0058](0058-text-fits-small-phones-in-every-language.md) | Listen's words and wide buttons fit small phones in every language: one line where it fits, a fade and an edge where a screen goes on | Accepted |
 | [0059](0059-card-turns-both-ways.md) | The card turns both ways and rates from either face: up is Know it by heart, Coin animations and Play automatically switches | Accepted, amended by 0070, 0072 and 0129; its front-turn amendment superseded by 0096; Coin animations switch taken away by 0100; the coin turn kept by 0127. See 0130 |
 | [0060](0060-words-stay-whole.md) | Words stay whole: a word that does not fit moves to the next line, no hyphen is ever added, and an expression gets smaller before a word breaks | Extended by 0159, 0163 and 0224 |
-| [0061](0061-quick-pull-requests-full-tests-before-a-release.md) | Quick pull request checks and smoke journeys in both browsers | Automatic runs and gates superseded by 0178, 0198 and 0207 |
+| [0061](0061-quick-pull-requests-full-tests-before-a-release.md) | Quick pull request checks and smoke journeys in both browsers | Automatic runs and gates superseded by 0178, 0198 and 0207. Journeys of a pull request extended by 0511 |
 | [0062](0062-the-admin-looks-like-fluent.md) | The admin looks like Fluent: the learner's type and tokens, panels, rows and tables that line up, shared code in `packages/shared` | Accepted. See 0142 and 0229 |
 | [0063](0063-staging-before-production.md) | Staging first, then copy its verified learner release to production | Amended by 0077, 0081, 0143, 0178 and 0207 |
 | [0064](0064-more-usage-statistics-and-listen-counts.md) | More usage statistics: choices changed, how far the day's plan got, tap response, and Listen's own counts | Amended by 0071, 0128, 0150 and 0236 |
@@ -176,7 +176,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0175](0175-one-meaning.md) | Write the meaning once | Accepted |
 | [0176](0176-available-swipe-hints.md) | Show only swipes that work | Accepted; tip wording replaced by 0290 |
 | [0177](0177-support-sheet.md) | One column for supporting Fluent | Accepted |
-| [0178](0178-release-on-demand.md) | One full run for the release commit | Amended by 0198, 0206 and 0207 |
+| [0178](0178-release-on-demand.md) | One full run for the release commit | Amended by 0198, 0206, 0207 and 0511 |
 | [0179](0179-restored-plan.md) | Count restored answers in today’s plan | Accepted |
 | [0180](0180-safari-install-help.md) | Keep Safari’s alternative steps nearby | Accepted |
 | [0181](0181-library-return.md) | Protect drafts and return to the start of Library | Accepted |
@@ -196,7 +196,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0195](0195-study-journey-inputs.md) | Check which cards a study round adds and when a swipe can rate | Accepted |
 | [0196](0196-install-help-arrow.md) | Keep the Safari arrow in view with help closed | Accepted |
 | [0197](0197-render-real-actions.md) | Use the same actions in screen renders and browser tests | Accepted |
-| [0198](0198-light-and-full.md) | Light between batches, Full before publishing | Extended by 0202 to 0207 and 0246 |
+| [0198](0198-light-and-full.md) | Light between batches, Full before publishing | Extended by 0202 to 0207, 0246 and 0511 |
 | [0199](0199-light-journeys.md) | Run the core journeys once in each browser | Accepted |
 | [0200](0200-service-worker-network-tests.md) | Interrupt downloads at the phone’s local server | Accepted |
 | [0201](0201-offline-screen-matrix.md) | Check the five tabs offline at both phone limits | Accepted |
@@ -373,3 +373,5 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0488](0488-staging-browser-checks.md) | Keep interactive staging sessions on the Mac | Accepted |
 | [0489](0489-weekly-staging-sessions.md) | Give the hosted review its own staging sessions | Accepted |
 | [0490](0490-learners-in-every-state.md) | Test Fluent as the people who use it, from the first visit to a month away | Accepted |
+| [0510](0510-the-rule-of-done.md) | One rule for when a change is done, read by every agent and checked on every pull request; one merge at a time | Accepted |
+| [0511](0511-journeys-of-the-area.md) | A pull request runs every journey of what it touches, and the size budgets | Accepted |

@@ -2,9 +2,12 @@
 
 Every bug that reached a build gets an ID here and a test that failed before the fix. The test carries the ID in
 its name, and browser tests also carry the `@regression` tag, so the bug cannot come back unnoticed:
-CI runs the unit tests on pull requests. Both sites require the full manual run on `main`
+CI runs the unit tests and the journeys of the areas a pull request touches. Both sites require the full manual run on `main`
 ([0178](../decisions/0178-release-on-demand.md)). The check in
 `tools/quality/regressions.test.mjs` fails if an ID here has no test or a test names an ID that is not here.
+
+**What gets a number.** Since 21 December 2026, only a bug a person could see in the app
+([0510](../decisions/0510-the-rule-of-done.md)). A fix to a test or a tool keeps its test and takes no number.
 
 **How to add one.** Write the test first and watch it fail; fix the bug; add the next ID below with the issue or
 commit, and put `(Rn)` at the end of the test name. `npm run test:regressions` runs only these tests.

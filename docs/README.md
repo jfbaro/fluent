@@ -14,6 +14,7 @@ Apply the priority order in [commandments](commandments.md). When two documents 
 
 | Folder | Contents |
 | --- | --- |
+| [`done.md`](done.md) | When a change is done: ten items, checked on every pull request, and how to merge |
 | [`commandments.md`](commandments.md) | The rules every change follows: reuse, shape, names, structure, security, performance, design, accessibility, tests |
 | `decisions/` | Decision records, numbered from 0001 |
 | `product/` | Product requirements |

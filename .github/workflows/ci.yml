@@ -38,6 +38,7 @@ jobs:
       - run: npm run check:unused
       - run: npm test
       - run: npm run build
+      - run: npm run check:size
 
   # The journeys tagged @smoke: signing in, the study card, offline, an update, Library, Settings, Listen and the
   # admin. Started beside the checks, not after them, so the pull request waits only for the slower of the two.
@@ -47,6 +48,45 @@ jobs:
     uses: $/.github/workflows/browser.yml
     with:
       grep: '@smoke'
+
+  # Every journey of what the change touches, and the update rehearsal when it can change how phones update (0511).
+  # The map is tools/quality/areas.json; npm run test:area runs the same journeys on this machine.
+  plan:
+    name: Areas this change touches
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      files: ${{ steps.plan.outputs.files }}
+      parts: ${{ steps.plan.outputs.parts }}
+      rehearse: ${{ steps.plan.outputs.rehearse }}
+    steps:
+      # GitHub's merge of the pull request into main and its first parent: exactly what the change adds
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - id: plan
+        run: node tools/quality/areas.mjs --ci
+
+  area:
+    name: Area journeys
+    needs: plan
+    if: needs.plan.outputs.files != ''
+    uses: $/.github/workflows/browser.yml
+    with:
+      files: ${{ needs.plan.outputs.files }}
+      parts: ${{ needs.plan.outputs.parts }}
+      report: area-report
+
+  area-updates:
+    name: Update rehearsal of this change
+    needs: plan
+    if: needs.plan.outputs.rehearse == 'true'
+    uses: $/.github/workflows/rehearsal.yml
 
   every-journey:
     name: Every journey

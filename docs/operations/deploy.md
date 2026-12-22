@@ -639,7 +639,7 @@ staging gates for any release.
 
 ## Tests
 
-Pull requests run quick checks, security and smoke journeys. Use [Light and Full](#testing-between-batches-and-before-release) for batches and releases. The full
+Pull requests run quick checks, security, smoke and [every journey of the areas they touch](../decisions/0511-journeys-of-the-area.md). Use [Light and Full](#testing-between-batches-and-before-release) for batches and releases. The full
 list is in [architecture](../architecture/README.md#checks). Browser tests on your Mac need
 `npx playwright install chromium webkit` once. `npm run test:browser` starts `npm run dev` itself (its output goes
 to `build/dev-server.log`, where the tests read sign-in codes), or reuses one already running; then set

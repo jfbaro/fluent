@@ -5,14 +5,15 @@ repetition and pronunciation audio, plus an online-only admin at `/admin`, all s
 
 ## Read first
 
-1. [`docs/commandments.md`](docs/commandments.md): the rules every change follows, including the binding priority order and
+1. [`docs/done.md`](docs/done.md): the ten items every change meets, checked on every pull request, and how to merge.
+2. [`docs/commandments.md`](docs/commandments.md): the reasons behind them, including the binding priority order and
    sustained performance rules. Look for existing code before writing new code. For performance or platform-specific
    work, read `docs/quality/performance-protocol.md` and `docs/quality/platform-optimisations.md`.
-2. `docs/README.md` for which document wins when they disagree.
-3. `docs/decisions/` for choices that override the specifications.
-4. `docs/product/requirements.md` for what the app does and the quality bar.
-5. `docs/design/mockups/` (Day) and `docs/design/rendered/night/`: the UI must match these.
-6. `docs/architecture/README.md` for how the code is organised and how it is checked.
+3. `docs/README.md` for which document wins when they disagree.
+4. `docs/decisions/` for choices that override the specifications.
+5. `docs/product/requirements.md` for what the app does and the quality bar.
+6. `docs/design/mockups/` (Day) and `docs/design/rendered/night/`: the UI must match these.
+7. `docs/architecture/README.md` for how the code is organised and how it is checked.
 
 ## Layout
 
@@ -46,7 +47,9 @@ npm run check:unused                     # must report nothing (knip)
 npm test                                 # unit tests
 npm run test:browser                     # every scenario in Chrome and Safari (tests/browser); starts npm run dev if needed
 npm run test:browser -- tests/browser/study.spec.ts   # one area; add --project=chrome for one browser
-npm run test:smoke                       # the journeys tagged @smoke, as a pull request runs them (about 2 minutes)
+npm run test:area                        # every journey of what this branch changed, as a pull request runs them (0511)
+npm run check:done -- description.md     # a pull request description against docs/done.md, before opening it
+npm run test:smoke                       # the journeys tagged @smoke, which every pull request runs too (about 2 minutes)
 npm run test:light                       # between batches, core Chrome and Safari journeys with file restore
 npm run check:staging                    # on the trusted Mac, verify both Chrome profiles without starting CI
 npm run test:weekly                      # from clean main on the Mac, check staging and run the security review only
@@ -76,12 +79,13 @@ npm run email:test -- --to you@example.com --sender auth@fluent.example.com   # 
 ## Rules that must not be broken
 
 - Changes reach `main` only through a pull request with green CI (decision 0016). Agents work on a branch
-  (`fix/…`, `feat/…`, `docs/…`, `chore/…`), never push to `main` and never merge while CI is red. A pull request
-  runs quick checks, security and smoke journeys. Run Light between batches. Before either site changes, the exact commit
+  (`fix/…`, `feat/…`, `docs/…`, `chore/…`), never push to `main` and never merge while CI is red. Only one agent
+  merges at a time, on top of the latest `main` (0510). A pull request runs quick checks, security, smoke and every
+  journey of the areas it touches (0511). Run Light between batches. Before either site changes, the exact commit
   must have passed one complete Full run on main (0198, 0207). Keep the first failure and fix it by pull request.
-- A bug fix starts with a test that reproduces the bug and fails without the fix. Its name ends with the next ID
-  from `docs/quality/regressions.md` as `(Rn)`, browser tests also get `{ tag: '@regression' }`, and the bug is
-  added to that register. Never delete or weaken a regression test to make a change pass.
+- A bug fix starts with a test that reproduces the bug and fails without the fix. When a person could see the bug in
+  the app, the test's name ends with the next ID from `docs/quality/regressions.md` as `(Rn)`, browser tests also get
+  `{ tag: '@regression' }`, and the bug is added to that register. A fix to a test or a tool takes no ID (0510). Never delete or weaken a regression test to make a change pass.
 - The installed learner opens and studies with no network. Never put a network request, authentication
   check or update check before the first card renders.
 - The learner's progress is theirs alone (decisions 0114 and 0115). It goes to the server only as the learner's own
@@ -140,10 +144,8 @@ Overview), human check (Cloudflare Turnstile), daily cap.
 
 ## Before you finish a change
 
-Run `npm run format`, `npm run check`, `npm run check:unused` and `npm test` (the pre-push hook runs them too).
-New behaviour needs a test: a browser test for a journey, a unit test for logic. A choice that changes direction
-needs a decision record. For UI or service-worker changes also run the browser tests of the area you changed and
+Check it against [`docs/done.md`](docs/done.md). Run `npm run format`, `npm run check`, `npm run check:unused` and
+`npm test` (the pre-push hook runs them too). For UI or service-worker changes also run `npm run test:area` and
 `npm run test:smoke` (not the whole suite), run `npm run render:screens` and look at
 `docs/design/rendered/compare/` (mockup beside render); after a change to the study card's look, run
-`npm run render:link-preview` and commit the image. Open a pull request with the template filled in and say what
-you ran and what you could not run.
+`npm run render:link-preview` and commit the image. Open a pull request with the template filled in.

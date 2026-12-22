@@ -4,7 +4,9 @@ On 21 December 2026 each project listed **707 cases in 28 files**.
 Of those, 30 carry `@smoke`. Light runs those and R207, a file restored
 on a second phone, for 31 per browser. Full runs four parts per browser
 and a separate update rehearsal for each listed production generation.
-Only a run report establishes which cases actually passed.
+Only a run report establishes which cases actually passed. A pull request runs
+the smoke cases and every case of the areas it touches, from the map in
+[`areas.json`](../../tools/quality/areas.json) ([0511](../decisions/0511-journeys-of-the-area.md)).
 
 List the selection without starting a Worker or a browser. The paths are
 relative to `tests/browser`.

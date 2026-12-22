@@ -1,4 +1,4 @@
-# Called by the manual CI run (0178).
+# Called by Full (0178) and by a pull request that can change how phones update (0511).
 name: Update rehearsal
 
 on:

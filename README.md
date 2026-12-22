@@ -86,7 +86,7 @@ rollback, library packs, HTTP/3 priorities) and every limit the platform sets is
 npm ci
 npm run dev -- --owner you@example.com   # http://127.0.0.1:8787, admin at /admin
 npm test                                 # unit tests
-npm run test:smoke                       # the core journeys, as a pull request runs them
+npm run test:smoke                       # the core journeys, which every pull request runs
 ```
 
 Sign-in codes print in the terminal. Open the app with a phone-sized window; a wide window shows a notice instead.

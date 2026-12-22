@@ -251,9 +251,10 @@ rule takes the next free one in the section it belongs to; rules 61 to 66 were a
 
 ## 10. Tests
 
-37. **A bug fix starts with a failing test.** Write the test, watch it fail, then fix. Its name ends with the next
-    `(Rn)` from [`quality/regressions.md`](quality/regressions.md); browser tests carry `@regression`. Never delete
-    or weaken a regression test to make a change pass.
+37. **A bug fix starts with a failing test.** Write the test, watch it fail, then fix. When a person could see the bug
+    in the app, its name ends with the next `(Rn)` from [`quality/regressions.md`](quality/regressions.md) and browser
+    tests carry `@regression`; a fix to a test or a tool takes no number
+    ([0510](decisions/0510-the-rule-of-done.md)). Never delete or weaken a regression test to make a change pass.
 38. **New behaviour brings its test.** A unit test for logic, a browser test for a journey. Browser tests run in
     Chrome and Safari and are named for what a person sees.
 39. **Say what ran.** A pull request lists the commands run and what they showed, and names what was not run (a real
@@ -270,8 +271,10 @@ rule takes the next free one in the section it belongs to; rules 61 to 66 were a
     the code it guards), not on a branch; the flag goes away when the work ships
     ([0041](decisions/0041-trunk-based-development.md)).
 42. **Only green pull requests merge; only fully tested commits ship.** Work on a branch, open a pull request with the
-    template filled in, and merge only when every check is green on its latest commit: the quick checks, security and the
-    smoke journeys in Chrome and Safari. Run Light between batches. Both sites require one complete manual
+    template filled in, and merge only when every check is green on its latest commit: the quick checks, security, the
+    smoke journeys and every journey of the areas it touches in Chrome and Safari
+    ([0511](decisions/0511-journeys-of-the-area.md)). One agent merges at a time, on top of the latest `main`. Run Light
+    between batches. Both sites require one complete manual
     Full run on the exact main commit, successful on its first attempt ([0198](decisions/0198-light-and-full.md), [0207](decisions/0207-full-before-publish.md)).
     Nobody pushes to `main`.
 43. **Free tiers only.** A paid option needs a decision first. Keep the [cost ceiling](decisions/0019-cost-ceiling.md)
@@ -321,27 +324,5 @@ rule takes the next free one in the section it belongs to; rules 61 to 66 were a
 
 ## Before you open a pull request
 
-- [ ] I searched for existing code before writing new code, and nothing is now written twice.
-- [ ] Each module I touched still has one purpose; I reshaped what no longer did.
-- [ ] The branch is small and a few hours old; unfinished work is behind a flag that is off.
-- [ ] It fits who Fluent is for: an advanced, non-native English speaker, usually an executive, with little time.
-- [ ] New names use the product's words and the naming table.
-- [ ] No raw colours, sizes or durations; motion is `transform` and `opacity`; Reduce Motion is handled.
-- [ ] Motion changes include Chromium and WebKit results per interaction and separate Android and iOS device evidence or gaps (rule 60).
-- [ ] Copy is in all four languages.
-- [ ] For UI I checked the shared type, common edges and reading width with real copy and enlarged text (rule 59).
-- [ ] The server checks inputs. Only the learner's own sync can carry private progress. Admin, logs and the editor never receive it.
-- [ ] Offline first: it works with no network and with one that drops halfway, and nothing it does deletes the
-      learner's data. A change to how phones update keeps the update rehearsal green (rules 55 to 57).
-- [ ] Tests: a failing test first for a bug, a test for new behaviour; I ran `npm run format`, `check`,
-      `check:unused`, `npm test`, and for UI the browser tests of the screens I changed, `test:smoke` and
-      `render:screens`.
-- [ ] An architecture change updates the AS-IS and TARGET diagrams (rule 58).
-- [ ] New modules sit in their context's folder and open with what they are for; browser or OS checks go through
-      `lib/platform/` and the register (rules 61 to 63).
-- [ ] A new address follows the cache rule for how it can change (rule 64).
-- [ ] Any new decision has a record.
-
-- [ ] The seven priorities are respected; platform-dependent fast paths are dated, registered and have tested fallbacks.
-- [ ] Performance changes include comparable evidence or explicitly name missing validation.
-- [ ] Affected requirements, decisions, diagrams and operational instructions are current.
+Check the change against [the rule of done](done.md). It is the only checklist
+([0510](decisions/0510-the-rule-of-done.md)).
