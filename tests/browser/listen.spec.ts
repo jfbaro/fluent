@@ -10,6 +10,7 @@ import type { Page } from '@playwright/test';
 import {
   fadesAtEnd,
   footShowsEdge,
+  holdSlowWaits,
   idbAll,
   localCount,
   localUsageDays,
@@ -21,6 +22,7 @@ import {
   useInterface,
   wait
 } from '../support/fluent.ts';
+import { DUR_SLOW_MS } from '../../apps/learner/src/lib/motion.ts';
 import {
   cardTerms,
   inListenOrder,
@@ -1469,9 +1471,13 @@ test.describe('a player whose code comes late', () => {
           if (this.duration > 1) state.starts++;
           return play.call(this);
         };
+        // A loading screen counts once any of it is on screen: a layer still waiting off to the right shows nothing
         const frame = () => {
-          const status = [...document.querySelectorAll('.stack > .layer [role="status"]')];
-          if (status.some((s) => s.textContent?.includes('Loading'))) state.loading++;
+          const shown = [...document.querySelectorAll<HTMLElement>('.stack > .layer')].filter(
+            (layer) => layer.getBoundingClientRect().left < innerWidth - 1
+          );
+          if (shown.some((layer) => layer.querySelector('[role="status"]')?.textContent?.includes('Loading')))
+            state.loading++;
           requestAnimationFrame(frame);
         };
         requestAnimationFrame(frame);
@@ -1484,11 +1490,13 @@ test.describe('a player whose code comes late', () => {
         await held;
         await route.continue();
       });
+      // The test, not the clock, ends Play's wait for the file: a busy computer must not decide the result
+      const waits = await holdSlowWaits(page, DUR_SLOW_MS);
       const requested = page.waitForRequest(file);
       await page.getByRole('button', { name: 'Play my list' }).click();
       try {
         await requested;
-        // The file arrives just after the first sound, as on a slow phone
+        // The file arrives after the first sound, as on a slow phone
         await expect.poll(() => seen.evaluate((state) => state.starts)).toBeGreaterThan(0);
       } finally {
         release();
@@ -1496,6 +1504,7 @@ test.describe('a player whose code comes late', () => {
       await expect(page).toHaveURL(/\/listen\/player$/);
       await expect(page.locator('.layer .now')).toBeVisible();
       expect(await seen.evaluate((state) => state.loading), 'frames with a loading screen').toBe(0);
+      await waits.evaluate((w) => w.run());
     }
   );
 
