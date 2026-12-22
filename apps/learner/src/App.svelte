@@ -206,19 +206,28 @@
   });
 
   // Both sides of a push or pop follow the same curve. Back can begin part of the way across the screen.
-  function slide(_node: Element, entering: boolean) {
+  function slide(node: Element, entering: boolean) {
     const dir = router.direction;
     if (dir === 'none' || prefersReducedMotion()) return { duration: 0 };
     const from = dir === 'back' ? edgeFrom : 0;
     const front = (dir === 'forward') === entering;
+    const style = (node as HTMLElement).style;
     return {
       duration: PUSH_MS * (1 - from * 0.6),
       easing: ease,
+      // Only what the compositor moves alone: with a custom property in it, a slide runs on the main thread, and a
+      // busy moment stopped the screen coming in while the one going out moved on, showing the page behind (R511)
       css: (t: number) => {
-        if (front) return `z-index:2;transform:translate3d(${(1 - (1 - from) * t) * 100}%,0,0);--edge-shade:${t}`;
+        if (front) return `z-index:2;transform:translate3d(${(1 - (1 - from) * t) * 100}%,0,0)`;
         const away = (1 - from) * (1 - t);
         return `z-index:1;transform:translate3d(${-28 * away}%,0,0);opacity:${1 - 0.35 * away}`;
-      }
+      },
+      // The edge shade follows from the main thread, where a pause only delays the shade. A screen that has come in
+      // drops it; one that leaves is removed with it.
+      tick: front
+        ? (t: number) =>
+            entering && t === 1 ? style.removeProperty('--edge-shade') : style.setProperty('--edge-shade', String(t))
+        : undefined
     };
   }
 

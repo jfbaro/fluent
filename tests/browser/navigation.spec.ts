@@ -344,3 +344,37 @@ test(
     await expect(page.locator('article.card')).toHaveCount(1);
   }
 );
+
+test(
+  'a screen slides in and out with what the compositor can move alone, so a busy moment never leaves it behind (R511)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await openTab(page, 'Settings');
+    // What each moving screen animates, read as the push starts
+    const moved = await page.evaluateHandle(() => {
+      const seen: string[][] = [];
+      const stack = document.querySelector('.stack')!;
+      new MutationObserver(() => {
+        for (const a of document.getAnimations()) {
+          const target = (a.effect as KeyframeEffect | null)?.target;
+          if (!(target instanceof HTMLElement) || !target.matches('.stack > .layer')) continue;
+          const frames = (a.effect as KeyframeEffect).getKeyframes();
+          seen.push(
+            [...new Set(frames.flatMap((f) => Object.keys(f)))]
+              .filter((k) => !/^(offset|computedOffset|easing|composite)$/.test(k))
+              .sort()
+          );
+        }
+      }).observe(stack, { childList: true });
+      return seen;
+    });
+    await page.locator('.row').filter({ hasText: 'Pronunciation' }).first().click();
+    await expect(page).toHaveURL(/\/settings\/pronunciation$/);
+    const properties = await moved.evaluate((seen) => seen);
+    expect(properties.length, 'both screens slide').toBeGreaterThanOrEqual(2);
+    // A custom property (the edge shade) in a slide keeps the whole screen off the compositor: in Chrome a busy moment
+    // stopped the screen coming in while the one going out moved on, and the page behind showed through
+    for (const props of properties)
+      expect(props.filter((p) => !['opacity', 'transform', 'zIndex'].includes(p))).toEqual([]);
+  }
+);
