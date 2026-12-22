@@ -1,3 +1,21 @@
+<script module lang="ts">
+  /** Read the local list and its verified indexes on a tap. Only an open list needs the audio indexes. */
+  import { app } from '../lib/app.svelte.ts';
+  import { listenAccess, readListenSource } from '../lib/listen/listen-entry.ts';
+  import { listen } from '../lib/listen/listen-player.svelte.ts';
+  import type { UserDb } from '../lib/storage/db.ts';
+  import { study } from '../lib/study/study.svelte.ts';
+  import { tabRead } from '../lib/tab-read.ts';
+
+  export const listenRead = tabRead(async (db: UserDb) => {
+    const source = await readListenSource(db, study.states);
+    const access = listenAccess(source.misses);
+    const saved =
+      access.open && db === app.db ? (await Promise.all([listen.savedPlace(), listen.prepareIndexes()]))[0] : null;
+    return { source, access, saved };
+  });
+</script>
+
 <script lang="ts">
   /**
    * Listen's first screen (decisions 0050, 0051, 0071 and 0099): the learner's pass, how long it lasts and the choices,
@@ -13,10 +31,8 @@
   import ProgressBar from '../components/ProgressBar.svelte';
   import ProgressRing from '../components/ProgressRing.svelte';
   import TopBar from '../components/TopBar.svelte';
-  import { app } from '../lib/app.svelte.ts';
   import { card, currentRelease } from '../lib/study/content.ts';
   import { formatNumber, languageName, t } from '../lib/i18n/i18n.svelte.ts';
-  import { listenAccess, readListenSource } from '../lib/listen/listen-entry.ts';
   import { ListenProblem, type ProblemKind } from '../lib/listen/listen-media.ts';
   import {
     currentPass,
@@ -28,13 +44,11 @@
     type PassOrder,
     type PassPlace
   } from '../lib/listen/listen-pass.ts';
-  import { listen } from '../lib/listen/listen-player.svelte.ts';
   import { UNLOCK_CARDS } from '../lib/listen/listen-selection.ts';
   import type { Opening } from '../lib/listen/listen-script.ts';
   import { overflows } from '../lib/overflow.ts';
-  import { router } from '../lib/router.svelte.ts';
+  import { router, type Route } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
-  import { study } from '../lib/study/study.svelte.ts';
   import { fitText } from '@fluent/shared/fit-text';
   import { joinMeta } from '@fluent/shared/typeset';
   import { usage } from '../lib/usage/usage.ts';
@@ -59,6 +73,13 @@
 
   // Raw: the pass's place goes to the player, which saves it in IndexedDB and updates it as the pass plays
   let view = $state.raw<View>({ kind: 'loading' });
+  const visit = untrack(() => router.route);
+  let loads = 0;
+  // Back can reverse the slide and reuse the setup. Hold the form for the outgoing visit only.
+  let start = $state.raw<{ from: Route; firstUse: boolean } | null>(null);
+  const openingPlayer = $derived(
+    start && (router.route === start.from || router.route.name !== 'listen') ? start : null
+  );
   let left = false;
   onDestroy(() => (left = true));
   /** The last start, for Try again */
@@ -83,30 +104,30 @@
   async function load(): Promise<void> {
     const db = app.db;
     if (!db) return;
+    const request = ++loads;
+    const current = () => !left && request === loads && app.db === db;
     try {
-      const source = await readListenSource(db, study.states);
-      const access = listenAccess(source.misses);
+      const { source, access, saved } = await listenRead.take(
+        visit,
+        db,
+        untrack(() => study.revision)
+      );
+      if (!current()) return;
       if (!access.open) {
         view = { kind: 'locked', have: access.have };
         usage.listen('locked');
         return;
       }
       await listen.openRecordings();
+      if (!current()) return;
       const shuffle = settings.prefs.listenShuffle;
-      const { order, place } = currentPass(
-        source,
-        await listen.savedPlace(),
-        shuffle,
-        listen.playable,
-        Date.now(),
-        newSeed
-      );
+      const { order, place } = currentPass(source, saved, shuffle, listen.playable, Date.now(), newSeed);
       if (!order.cards.length) throw listen.missing();
       const leftOut = missesLeftOut(source, listen.playable);
       view = { kind: 'ready', order, place, seconds: listen.length(order.cards), leftOut };
       listen.preload(order, place, openingOf(order));
     } catch (err) {
-      view = problemOf(err);
+      if (current()) view = problemOf(err);
     }
   }
 
@@ -131,9 +152,20 @@
 
   /** Call from the tap: the phone lets the pass play once its first expression is ready */
   async function begin(order: PassOrder, place: PassPlace, opening: Opening) {
-    listen.unlock();
+    if (openingPlayer) return;
+    const from = router.route;
+    start = { from, firstUse: !settings.prefs.listenStarted };
     attempt = { order, place, opening };
-    if (await listen.start(order, place, opening, rank)) router.go('/listen/player');
+    try {
+      listen.unlock();
+      if (await listen.start(order, place, opening, rank)) {
+        if (!left && router.route === from) router.go('/listen/player');
+        return;
+      }
+    } catch (err) {
+      if (!left && router.route === from) view = problemOf(err);
+    }
+    if (start?.from === from) start = null;
   }
 
   function listenInEnglish() {
@@ -151,6 +183,7 @@
   }
 
   function play(v: Ready) {
+    if (openingPlayer) return;
     if (listen.resumable) {
       void listen.play();
       router.go('/listen/player');
@@ -159,18 +192,20 @@
 
   /** Start from the beginning: a new pass, with every missed expression at the front again */
   async function fromBeginning() {
+    const from = router.route;
     listen.unlock();
     view = { kind: 'loading' };
     const db = app.db;
     if (!db) return;
     try {
       const source = await readListenSource(db, study.states);
-      if (left) return;
+      if (left || router.route !== from || db !== app.db) return;
       const place = newPlace(newSeed(), Date.now());
       const order = passOrder(poolOf(source, place.seed, listen.playable), place, settings.prefs.listenShuffle);
       if (!order) throw listen.missing();
       attempt = { order, place, opening: 'resume.restart' };
-      if (await listen.start(order, place, 'resume.restart', rank)) router.go('/listen/player');
+      if ((await listen.start(order, place, 'resume.restart', rank)) && !left && router.route === from)
+        router.go('/listen/player');
     } catch (err) {
       view = problemOf(err);
     }
@@ -192,11 +227,12 @@
 
   /** Where the pass stopped: the expression, named, and its place in the list (decision 0187) */
   const resumeAt = $derived.by(() => {
-    const at = listen.resumable
-      ? { cards: listen.list, i: Math.max(0, listen.track) }
-      : view.kind === 'ready' && !view.order.fresh
-        ? { cards: view.order.cards, i: view.order.from }
-        : null;
+    const at =
+      !openingPlayer && listen.resumable
+        ? { cards: listen.list, i: Math.max(0, listen.track) }
+        : view.kind === 'ready' && !view.order.fresh
+          ? { cards: view.order.cards, i: view.order.from }
+          : null;
     if (!at) return null;
     const id = at.cards[at.i];
     return {
@@ -225,9 +261,10 @@
             ? t('audioStorage')
             : t('listFailed');
 
-  /** No pass has played yet: the choices show once here, then live in Settings › Listen (decision 0144) */
-  const firstUse = $derived(!settings.prefs.listenStarted);
-  const starting = $derived(listen.stage === 'starting');
+  // Recordings can start before the player opens. Keep this visit's choices and busy button
+  // through the outgoing slide. The next visit reflects listenStarted (0144).
+  const firstUse = $derived(openingPlayer?.firstUse ?? !settings.prefs.listenStarted);
+  const starting = $derived(!!openingPlayer || listen.stage === 'starting');
   /** Why the list cannot play: found on opening, or when Play tried to start it */
   const problem = $derived(
     listen.stage === 'problem' && listen.problem
@@ -248,6 +285,19 @@
     });
   });
 </script>
+
+{#snippet savedPosition()}
+  {#if resumeAt}
+    <div class="resume">
+      {#if resumeAt.term}
+        <p class="paused caption">{t('listenPausedOn')}</p>
+        <ExpressionTitle text={resumeAt.term} />
+      {/if}
+      <ProgressBar thin percent={resumeAt.percent} label={resumeAt.place} />
+      <p class="fact">{resumeAt.place}</p>
+    </div>
+  {/if}
+{/snippet}
 
 {#snippet goToStudy()}
   <button class={problem ? 'btn-secondary' : 'btn-primary'} onclick={() => router.toTab('/')}>
@@ -291,8 +341,17 @@
         {@render goToStudy()}
       </div>
     {:else if view.kind === 'loading'}
-      <div class="scroll state">
-        <p class="caption body" role="status">{t('preparingAudio')}</p>
+      <div class="scroll" class:state={!resumeAt} class:setup={!!resumeAt}>
+        <h2 class="state-title">{t('yourListeningList')}</h2>
+        {#if resumeAt}
+          <p class="meta">
+            <Icon name="headphones" size={24} />{length(listen.list.length, listen.length(listen.list))}
+          </p>
+          <p class="fact" role="status">{t('preparingAudio')}</p>
+          {@render savedPosition()}
+        {:else}
+          <p class="caption body" role="status">{t('preparingAudio')}</p>
+        {/if}
       </div>
     {:else if view.kind === 'locked'}
       <div class="scroll state" use:overflows>
@@ -322,16 +381,7 @@
         <p class="fact">{missedText(v.order.missed)}</p>
         {#if v.leftOut === 1}<p class="fact">{t('listenLeftOutOne')}</p>
         {:else if v.leftOut > 1}<p class="fact">{t('listenLeftOutMany', { n: v.leftOut })}</p>{/if}
-        {#if resumeAt}
-          <div class="resume">
-            {#if resumeAt.term}
-              <p class="paused caption">{t('listenPausedOn')}</p>
-              <ExpressionTitle text={resumeAt.term} />
-            {/if}
-            <ProgressBar thin percent={resumeAt.percent} label={resumeAt.place} />
-            <p class="fact">{resumeAt.place}</p>
-          </div>
-        {/if}
+        {@render savedPosition()}
         {#if firstUse}
           <ListenChoices compact onchange={() => listen.choicesChanged()} />
           <p class="fact">{t('noStudyChange')} {t('listenChoicesLater')}</p>

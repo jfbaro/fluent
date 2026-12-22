@@ -127,7 +127,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0115](0115-one-rule-for-progress-conflicts.md) | One rule for progress conflicts: an answer is kept once and never changed, everything else the most recent change wins | Accepted, amended by 0233 |
 | [0116](0116-faults-reach-admin-health.md) | Faults from phones (the error's one-word name, its place in Fluent's own code, the release, the browser and system; never its message) ride in the usage statistics to a new Admin › Health, with crashes and failed launches seen at the next launch, a remote switch, and Worker errors left in Workers Logs | Accepted. See 0150, 0236, 0242, 0400, 0481 and 0484 |
 | [0117](0117-keep-private-starts-off.md) | Keep private starts off on Add expression; the line under it says the editor may add it to the official list, and once a release does, the expression's page points to the official card | Accepted. See 0114 and 0189 |
-| [0118](0118-translation-assistance-in-english.md) | In English, Translate waits for a Translation assistance switch (off by default; Portuguese or Spanish) and shows the meaning and example in place of the English, without moving anything; every card starts in English | Accepted |
+| [0118](0118-translation-assistance-in-english.md) | In English, Translate waits for a Translation assistance switch (off by default; Portuguese or Spanish) and shows the meaning and example in place of the English, without moving anything; every card starts in English | Accepted, see proposal 0501 |
 | [0119](0119-harden-add-to-home-screen.md) | Add to Home Screen, hardened: Safari 27's Page Menu, a prompt that fails or is closed, nothing on a computer or once installed, no arrow on wide screens; the Web Install API checked and not adopted | Accepted |
 | [0120](0120-who-fluent-is-for.md) | Who Fluent is for: advanced, non-native English speakers, usually executives with little time; every feature and line of copy is judged by whether they would want it | Accepted |
 | [0121](0121-sign-in-emails-for-mail-apps-that-find-codes.md) | Make one six-digit verification code easy to find in mail | Preview and header rules superseded by 0147 |
@@ -159,7 +159,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0158](0158-listen-value-menus.md) | Speed and Time to think open small menus beside their controls | Accepted. See 0209 |
 | [0159](0159-whole-compounds.md) | Hyphenated compounds stay together, even at larger text sizes | Accepted. See 0163 and 0224 |
 | [0160](0160-english-audio-for-a-visit.md) | When French audio is missing, offer English audio just for this visit | Accepted |
-| [0161](0161-listen-preparation-and-restart.md) | Listen shows preparation and keeps the saved place until the restart plays | Accepted |
+| [0161](0161-listen-preparation-and-restart.md) | Listen shows preparation and keeps the saved place until the restart plays | Accepted, see proposal 0501 |
 | [0162](0162-confirmed-saves.md) | Tell phone storage, account updates and exports apart | Accepted |
 | [0163](0163-system-text.md) | Let text grow and scroll the whole card when space runs out | Accepted. See 0173, 0174 and 0224 |
 | [0164](0164-phone-window.md) | Keep one notice for windows outside the portrait phone range | Accepted |
@@ -361,7 +361,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0462](0462-private-issue-reports.md) | Send a private message from Settings and read it in Health | Accepted |
 | [0463](0463-compact-labels.md) | Use translation positions for literal keys in built scripts | Accepted |
 | [0464](0464-drag-from-card-buttons.md) | Drag from any button on the study card | Accepted; native pan retired by 0470 |
-| [0470](0470-the-card-moves-itself-and-comes-up-from-the-stack.md) | The card moves itself, and the next card comes up from the stack | Accepted |
+| [0470](0470-the-card-moves-itself-and-comes-up-from-the-stack.md) | The card moves itself, and the next card comes up from the stack | Accepted, see proposal 0501 |
 | [0480](0480-spread-usage-uploads.md) | Spread the daily statistics uploads, and let a busy site ask phones to wait | Accepted |
 | [0481](0481-fault-reports.md) | Fault reports: the stack, a cleaned message and the last actions, kept 7 days, with Clean up now | Accepted |
 | [0482](0482-person-last-7-days.md) | One person's last 7 days (counts and fault reports) in Admin › People | Accepted |
@@ -376,3 +376,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0491](0491-issue-reports-in-pages.md) | Keep issue reports for 13 months, in a table of their own, read in pages | Accepted |
 | [0492](0492-open-the-mail-app-on-android.md) | On Android the code screen has a button that opens the learner's mail app (Gmail, Outlook, Yahoo Mail, Proton Mail), never a website; none on iPhone, computers, other domains or relayed codes; amends 0221 | Accepted |
 | [0500](0500-each-site-has-one-address.md) | Each site has one address: workers.dev goes off with the next deploy, and the move notice is removed | Accepted, supersedes 0225, amends 0123 |
+| [0501](0501-continuous-screen-changes.md) | Keep a screen readable as it changes | Proposed |

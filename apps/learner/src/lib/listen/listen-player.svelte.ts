@@ -239,6 +239,11 @@ class ListenPlayer {
     await this.recordings.open(this.englishAudio ? 'en' : uiLanguage(), this.meaningLanguage());
   }
 
+  /** Read just the verified indexes for a tab tap. Do not start playback or choose a pass here. */
+  async prepareIndexes(): Promise<void> {
+    await this.recordings.indexes(this.englishAudio ? 'en' : uiLanguage(), this.meaningLanguage());
+  }
+
   /** Whether a card has all of its recordings in these languages (after openRecordings) */
   playable = (id: string): boolean => !!this.recordings.clipsOf(id);
 

@@ -356,7 +356,18 @@ test('moves between screens, taps on named controls and where the app was put aw
 
   await uploadEverything(page);
   const { totals } = (await admin.call('GET', '/api/v1/admin/usage?days=7')).json();
-  expect(totals.counters['path.library.expression']).toBeGreaterThanOrEqual(1);
+  const counted = ['path.study.library', 'path.library.expression', 'tap.study.tab-library', 'exit.expression'];
+  for (const name of counted) expect(totals.counters[name], name).toBeGreaterThanOrEqual(1);
+  // Each list shows only its most counted, and the tests before this one count on the same Worker: Admin reads the real
+  // answer with this test's hot spots alone
+  await admin.page.route('**/api/v1/admin/usage?*', async (route) => {
+    const response = await route.fetch();
+    const json = await response.json();
+    json.totals.counters = Object.fromEntries(
+      Object.entries(json.totals.counters).filter(([n]) => !/^(path|tap|exit)\./.test(n) || counted.includes(n))
+    );
+    await route.fulfill({ response, json });
+  });
   await admin.page.goto('/admin/#usage');
   await admin.page.reload();
   const panel = admin.page.getByRole('region', { name: 'Hot spots' });

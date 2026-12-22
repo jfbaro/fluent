@@ -216,7 +216,9 @@ test(
       frames: { total: 100, slow: 2 }
     };
     await page.route('**/admin/health?*', (r) =>
-      r.fulfill({ json: { releases: [{ ...row, key: '12' }], platforms: [row], faults: [] } })
+      r.fulfill({
+        json: { releases: [{ ...row, key: '12' }], platforms: [row], faults: [], reports: { reports: [], next: null } }
+      })
     );
     await page.goto('/admin/?table#health');
     const region = page.locator('.table-wrap[aria-label="Browsers and systems"]');
@@ -337,7 +339,9 @@ test('Health keeps the whole issue report together at 320 pt', async ({ admin: {
     { at: Date.now(), email, details },
     { at: Date.now(), total: 2 }
   ];
-  await page.route('**/admin/health?*', (r) => r.fulfill({ json: { attempts, releases: [] } }));
+  await page.route('**/admin/health?*', (r) =>
+    r.fulfill({ json: { attempts, releases: [], reports: { reports: [], next: null } } })
+  );
   await page.setViewportSize(phone);
   await page.goto('/admin/?details#health');
   const list = page.locator('.table-wrap[aria-label="Issue report attempts"]');

@@ -220,6 +220,8 @@ export function swipe(node: HTMLElement, options: SwipeOptions) {
       const flight = fly(node, start);
       const ok = await opts.commit(exit).catch(() => false);
       if (!ok) {
+        // There is nothing left to release on the way back. A successful flight keeps its label (R482).
+        showLabel('', false);
         flight.reverse();
         await flight.finished.catch(() => undefined);
         flight.cancel();

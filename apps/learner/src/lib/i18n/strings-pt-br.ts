@@ -181,6 +181,7 @@ const dictionary: Dictionary = {
   preparing: 'Preparando sua biblioteca…',
   preparingFailed: 'O Fluent não conseguiu carregar sua biblioteca. Verifique a conexão e tente de novo.',
   tryAgain: 'Tentar de novo',
+  loadingScreen: 'Carregando…',
   screenFailed: 'Não foi possível abrir esta tela. Verifique a conexão e tente de novo.',
   showMeaning: 'Ver significado',
   showExpression: 'Ver expressão',
