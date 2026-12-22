@@ -141,7 +141,7 @@ describe('the checks before production', () => {
 
   it('ask for the security check of the generation staging serves (0513)', () => {
     expect(failing({ ...ready, review: { verified: false } })).toEqual([
-      `${VERIFIED}: Generation 7 has not passed its security check. Run npm run verify:staging on the Mac.`
+      `${VERIFIED}: Generation 7 has not passed its security check since the last deploy to staging. Run npm run verify:staging on the Mac.`
     ]);
     expect(failing({ ...ready, review: { error: 'GitHub did not answer.' } })).toEqual([
       `${VERIFIED}: GitHub did not answer.`
@@ -187,10 +187,12 @@ describe('the Publish to production button', () => {
   let github: { url: string; method: string; body: unknown }[];
   let checkRuns: { id: number; name: string; status: string; conclusion: string }[];
   let verifiedGeneration: number;
+  let verifiedAt: number;
 
   beforeEach(() => {
     github = [];
     verifiedGeneration = 7;
+    verifiedAt = Date.now() + 60_000;
     checkRuns = (['chrome', 'safari'] as const).flatMap((browser, i) => [
       ...[1, 2, 3, 4].map((part) => ({
         id: i * 4 + part,
@@ -215,7 +217,8 @@ describe('the Publish to production button', () => {
               event: 'workflow_dispatch',
               run_attempt: 1,
               status: 'completed',
-              conclusion: 'success'
+              conclusion: 'success',
+              created_at: new Date(verifiedAt).toISOString()
             }
           ]
         });
@@ -277,7 +280,17 @@ describe('the Publish to production button', () => {
     await expect(press(env, COMMIT)).rejects.toMatchObject({
       status: 409,
       code: 'NOT_READY',
-      message: 'Generation 7 has not passed its security check. Run npm run verify:staging on the Mac.'
+      message:
+        'Generation 7 has not passed its security check since the last deploy to staging. Run npm run verify:staging on the Mac.'
+    });
+    // A deploy that changed only the Worker kept the generation: the check from before it says nothing about it
+    verifiedGeneration = 7;
+    verifiedAt = Date.now() - 60_000;
+    await expect(press(env, COMMIT)).rejects.toMatchObject({
+      status: 409,
+      code: 'NOT_READY',
+      message:
+        'Generation 7 has not passed its security check since the last deploy to staging. Run npm run verify:staging on the Mac.'
     });
     expect(github.some((call) => call.method === 'POST')).toBe(false);
   });

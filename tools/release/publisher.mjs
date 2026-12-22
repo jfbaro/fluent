@@ -13,26 +13,38 @@ import { setTimeout as sleep } from 'node:timers/promises';
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 /** The fewest objects a refused check is split into: a site that refuses this few is failing, not busy (R87) */
 const SMALLEST_CHECK = 25;
+/** How long a call that asks or commits waits for its whole answer; an upload has no limit, for a slow line */
+const ANSWER_MS = 60_000;
 
 /**
  * @param {string} base the site's address
  * @param {string} token its publish token
  */
-export function publisher(base, token, { fetch: get = fetch, wait = sleep, log = console.log } = {}) {
+export function publisher(
+  base,
+  token,
+  { fetch: get = fetch, wait = sleep, log = console.log, answerMs = ANSWER_MS } = {}
+) {
   const site = base.replace(/\/$/, '');
   if (token.length < 32) throw new Error(`Missing the publish token of ${site}.`);
   const auth = { Authorization: `Bearer ${token}` };
 
   /**
-   * One call, tried again a few times while the site is busy or failing, or the connection drops (R88). Every call is
-   * safe to repeat: checks and reads change nothing, objects are content-addressed, and a commit of the release the
-   * site already serves answers "unchanged".
+   * One call, tried again a few times while the site is busy or failing, or the connection drops (R88), even halfway
+   * through the answer, which `read` takes in. Every call is safe to repeat: checks and reads change nothing, objects
+   * are content-addressed, and a commit of the release the site already serves answers "unchanged". With `limitMs`, a
+   * try that has no whole answer by then counts as dropped.
    */
-  async function send(path, init = {}) {
+  async function send(path, init = {}, read = (res) => res, limitMs = 0) {
     for (let attempt = 0; ; attempt++) {
       let res;
       try {
-        res = await get(`${site}${path}`, { ...init, headers: { ...auth, ...(init.headers ?? {}) } });
+        res = await get(`${site}${path}`, {
+          ...init,
+          headers: { ...auth, ...(init.headers ?? {}) },
+          ...(limitMs ? { signal: AbortSignal.timeout(limitMs) } : {})
+        });
+        if (res.ok) return await read(res);
       } catch (error) {
         if (attempt < 4) {
           log(`  ${init.method ?? 'GET'} ${path}: ${error.message}; trying again`);
@@ -44,7 +56,6 @@ export function publisher(base, token, { fetch: get = fetch, wait = sleep, log =
           cause: error
         });
       }
-      if (res.ok) return res;
       const text = await res.text();
       if (attempt < 4 && (res.status === 429 || res.status >= 500)) {
         log(`  ${init.method ?? 'GET'} ${path}: HTTP ${res.status}; trying again`);
@@ -56,7 +67,7 @@ export function publisher(base, token, { fetch: get = fetch, wait = sleep, log =
       });
     }
   }
-  const json = async (path, init) => (await send(path, init)).json();
+  const json = (path, init) => send(path, init, (res) => res.json(), answerMs);
   const post = (path, body) =>
     json(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
@@ -132,9 +143,10 @@ export function publisher(base, token, { fetch: get = fetch, wait = sleep, log =
 
     /** One stored object's bytes, checked against the digest the site stored them with */
     async object(key) {
-      const res = await send(`/api/v1/publish/objects/${key}`);
-      const bytes = Buffer.from(await res.arrayBuffer());
-      const digest = res.headers.get('X-Content-SHA256');
+      const { bytes, digest } = await send(`/api/v1/publish/objects/${key}`, {}, async (res) => ({
+        bytes: Buffer.from(await res.arrayBuffer()),
+        digest: res.headers.get('X-Content-SHA256')
+      }));
       if (sha256(bytes) !== digest) throw new Error(`${site}/${key} did not arrive whole`);
       return { bytes, sha256: digest };
     },

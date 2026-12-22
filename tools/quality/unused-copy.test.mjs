@@ -12,7 +12,8 @@ for (const path of execFileSync('git', ['ls-files', '-co', '--exclude-standard']
   encoding: 'utf8'
 }).split('\n')) {
   if (!/^(apps|packages|tools|worker)\/.*\.(ts|mjs|svelte|html)$/.test(path)) continue;
-  if (/\.test\.|\/strings(-[\w-]+)?\.ts$/.test(path) || !existsSync(join(ROOT, path))) continue;
+  if (path.includes('.test.') || /\/strings(-[\w-]+)?\.ts$/.test(path)) continue;
+  if (!existsSync(join(ROOT, path))) continue;
   for (const [word] of read(path).matchAll(/\w+/g)) words.add(word);
 }
 

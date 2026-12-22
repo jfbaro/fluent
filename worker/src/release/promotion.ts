@@ -122,7 +122,7 @@ export async function handleRecord(request: Request, env: Env, kind: string): Pr
 /** What GitHub says about the commit that passed: whether main contains it, and what its checks lack */
 type CommitFacts = { onMain: boolean; problems: string[] } | { error: string };
 
-/** Whether Verify staging passed on the generation staging serves (0513) */
+/** Whether Verify staging passed on what staging serves, since its last deploy (0513) */
 type ReviewFacts = { verified: boolean } | { error: string };
 
 /** The facts behind the checks */
@@ -162,7 +162,7 @@ export function promotionChecks({ live, pass, production, commit, review }: Fact
           ? review.error
           : review.verified
             ? null
-            : `Generation ${live?.generation} has not passed its security check. Run npm run verify:staging on the Mac.`
+            : `Generation ${live?.generation} has not passed its security check since the last deploy to staging. Run npm run verify:staging on the Mac.`
     },
     {
       label: 'Staging runs like production',
@@ -232,13 +232,13 @@ async function commitFacts(env: Env, commit: string): Promise<CommitFacts> {
 const unanswered = (error: unknown) =>
   error instanceof HttpError ? error.message : 'GitHub did not answer. Try again in a minute.';
 
-async function reviewFacts(env: Env, generation: number): Promise<ReviewFacts> {
+async function reviewFacts(env: Env, generation: number, passedAt: number): Promise<ReviewFacts> {
   try {
     const body = await github<{ workflow_runs: StagingRun[] }>(
       env,
       `/actions/workflows/${VERIFY_STAGING_WORKFLOW}/runs?branch=main&event=workflow_dispatch&status=success&per_page=50`
     );
-    return { verified: !!stagingVerified(body?.workflow_runs ?? [], generation) };
+    return { verified: !!stagingVerified(body?.workflow_runs ?? [], generation, passedAt) };
   } catch (error) {
     return { error: unanswered(error) };
   }
@@ -310,7 +310,7 @@ export async function promotionView(env: Env): Promise<PromotionView> {
   ]);
   const [commit, review, run] = await Promise.all([
     pass ? commitFacts(env, pass.commit) : null,
-    pass && live ? reviewFacts(env, live.generation) : null,
+    pass && live ? reviewFacts(env, live.generation, pass.at) : null,
     latestRun(env, request)
   ]);
   const checks = promotionChecks({
