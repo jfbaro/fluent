@@ -1,5 +1,8 @@
 # 0161 Show preparation and keep the last place until sound starts
 
+**First visit to the list.** [0501](0501-continuous-screen-changes.md) proposes a change here.
+A slow read, a retry and a restart still report preparation. Saving the place is unchanged.
+
 Accepted on 16 December 2026. Extends [0071](0071-listen-plays-one-long-playlist.md) and
 [0128](0128-listen-starts-sooner-and-says-how-long-it-took.md).
 

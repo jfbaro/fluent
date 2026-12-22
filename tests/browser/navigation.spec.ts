@@ -267,6 +267,7 @@ test.describe('a screen that loads when it is opened', () => {
         release();
       }
       await expect(page.getByText('Appearance & language', { exact: true })).toBeVisible();
+      await expect(page.locator('.layer').getByRole('status').filter({ hasText: 'Loading…' })).toHaveCount(0);
       await expect(page.locator('.layer [aria-busy=true]')).toHaveCount(0);
     }
   );

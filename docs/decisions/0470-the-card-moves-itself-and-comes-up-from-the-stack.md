@@ -1,5 +1,8 @@
 # 0470 The card moves itself, and the next card comes up from the stack
 
+**Cancelled actions and first visits to a tab.** [0501](0501-continuous-screen-changes.md) proposes a change here.
+A successful flight keeps its label.
+
 **Accepted** on 21 December 2026. Retires the native pan of [0423](0423-study-in-layers.md) (PWA-01) and keeps its
 early reveal. Amends [0072](0072-swipes-slide-away.md): the next card no longer fades in. Keeps
 [0464](0464-drag-from-card-buttons.md): a drag can still start on any button of the card, which keeps its click

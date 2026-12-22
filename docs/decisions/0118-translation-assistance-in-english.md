@@ -1,5 +1,8 @@
 # 0118 Translation assistance in English
 
+**Motion only.** [0501](0501-continuous-screen-changes.md) proposes a change here.
+The language choices and layout stay as decided here.
+
 **Status.** Accepted. Recorded on 14 December 2026. Amends [0093](0093-translate-follows-the-browsers-language.md)
 (Translate in an English interface) and [0009](0009-meaning-language-and-translation.md) (what Translate does on the
 card in English).

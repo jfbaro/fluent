@@ -13,6 +13,7 @@
   import { joinMeta } from '@fluent/shared/typeset';
   import Figures from '../components/Figures.svelte';
   import PageHeader from '../components/PageHeader.svelte';
+  import LoadingRows from '../components/LoadingRows.svelte';
   import Panel from '../components/Panel.svelte';
   import ScrollTable from '../components/ScrollTable.svelte';
   import { api } from '../lib/api.ts';
@@ -30,6 +31,7 @@
     otpDelivery: string;
   }
 
+  let loading = $state(true);
   let overview = $state<OverviewReport | null>(null);
   let support = $state<SupportReport | null>(null);
   let security = $state<SecurityReport | null>(null);
@@ -38,6 +40,7 @@
   let capField: HTMLInputElement | undefined = $state();
 
   async function load() {
+    loading = true;
     try {
       [overview, support, security] = await Promise.all([
         api<OverviewReport>('/api/v1/admin/overview'),
@@ -48,6 +51,8 @@
       capInput = String(security?.dailyCap ?? '');
     } catch (err) {
       fail(err, load);
+    } finally {
+      loading = false;
     }
   }
 
@@ -359,6 +364,10 @@
       </Panel>
     {/if}
   </div>
+{:else if loading}
+  <Panel title={text.join}>
+    <LoadingRows />
+  </Panel>
 {/if}
 
 <style>

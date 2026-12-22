@@ -39,18 +39,22 @@ export class Recordings {
       p = fetchVerified(url, entry.sha256).then(
         (bytes) => JSON.parse(new TextDecoder().decode(bytes)) as ListenIndexShard
       );
-      p.catch(() => this.shards.delete(locale));
+      p.catch(() => {
+        if (this.shards.get(locale) === p) this.shards.delete(locale);
+      });
       this.shards.set(locale, p);
     }
     return p;
   }
 
+  /** A tab tap may read ahead, but only the screen that opens may select the player's languages. */
+  indexes(ui: ListenLocale, meaning: ListenLocale) {
+    return Promise.all([this.shard(ui), meaning === 'en' ? null : this.shard(meaning)]);
+  }
+
   /** Reads the indexes of both languages. Another language than before: nothing decoded before applies. */
   async open(ui: ListenLocale, meaning: ListenLocale): Promise<void> {
-    const [narration, meanings] = await Promise.all([
-      this.shard(ui),
-      meaning === 'en' ? Promise.resolve(null) : this.shard(meaning)
-    ]);
+    const [narration, meanings] = await this.indexes(ui, meaning);
     if (this.languages?.ui !== ui || this.languages?.meaning !== meaning) {
       this.decoded.clear();
       this.decoding.clear();

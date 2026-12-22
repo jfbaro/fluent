@@ -178,6 +178,7 @@ export const en = {
   preparing: 'Preparing your library…',
   preparingFailed: 'Fluent couldn’t load your library. Check your connection and try again.',
   tryAgain: 'Try again',
+  loadingScreen: 'Loading…',
   screenFailed: 'This screen couldn’t open. Check your connection and try again.',
 
   showMeaning: 'Show meaning',

@@ -1336,12 +1336,9 @@
     margin-inline-end: calc(-1 * var(--grid));
   }
   /*
-   * Translate in place (decision 0118): the card's lines and their translation lie in one cell, as tall as the taller
-   * of the two, so nothing on the card moves when they change places. The words leave with a short lift and fade, and
-   * the others rise in once they have gone, as a face's words once did when the card turned (0100); back to English, the
-   * same in reverse. With Reduce Motion the durations are 1 ms, so the lines simply change places. The play buttons,
-   * which play English, go with the English and keep their room in the translation, so both wrap alike. A line
-   * already in the language stays.
+   * Keep both languages in the same grid cell (0118). Lift the old words, then switch opacity and visibility
+   * at the same position (0501). The new words settle into place without an empty frame or overlapping
+   * letters. Unchanged lines stay still. The English play buttons keep their space in both languages.
    */
   .lines {
     display: grid;
@@ -1352,33 +1349,24 @@
   }
   .lines .line {
     transition:
-      opacity var(--dur) var(--ease-out) var(--dur-fast),
+      opacity var(--dur-fast) step-end,
+      visibility var(--dur-fast) step-end,
       transform var(--dur) var(--ease-out) var(--dur-fast);
   }
   /* This grid cell keeps the line breaks stable. The English play buttons underneath it take the taps. */
   .in-translation {
     pointer-events: none;
   }
-  .in-translation .line,
+  .lines:not(.translated) .in-translation .line,
+  .in-translation .line.kept,
   .translated .original .line:not(.kept) {
     opacity: 0;
     visibility: hidden;
-    transform: translate3d(0, calc(var(--face-rise) / 4), 0);
+    transform: translate3d(0, calc(var(--face-rise) / -8), 0);
     transition:
-      opacity var(--dur-fast) var(--ease-in),
-      transform var(--dur-fast) var(--ease-in),
-      visibility 0s linear var(--dur-fast);
-  }
-  .translated .original .line:not(.kept) {
-    transform: translate3d(0, calc(var(--face-rise) / -4), 0);
-  }
-  .translated .in-translation .line:not(.kept) {
-    opacity: 1;
-    visibility: visible;
-    transform: none;
-    transition:
-      opacity var(--dur) var(--ease-out) var(--dur-fast),
-      transform var(--dur) var(--ease-out) var(--dur-fast);
+      opacity var(--dur-fast) step-end,
+      visibility var(--dur-fast) step-end,
+      transform var(--dur-fast) var(--ease-in);
   }
   .in-translation :global(.mini) {
     visibility: hidden;
