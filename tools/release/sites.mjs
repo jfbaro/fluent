@@ -51,3 +51,13 @@ export function bindAdminAnalytics(config, site) {
   if (!existing) config.analytics_engine_datasets.push({ binding, dataset });
   config.vars.ADMIN_DATASET = dataset;
 }
+
+/**
+ * What both Workers always have, however their site was set up: the cache the learner page and immutable files are
+ * kept in (decisions 0238 and 0306) and a minified bundle (decision 0531). Setup and every deploy write it, so an older
+ * site file gets it too.
+ */
+export function shareWorkerSettings(config) {
+  config.cache = { enabled: true };
+  config.minify = true;
+}
