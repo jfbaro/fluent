@@ -1118,7 +1118,7 @@ test(
 );
 
 test(
-  'cancelling Hide brings the card back without a release instruction (R502)',
+  'cancelling Hide brings the card back without a release instruction (R503)',
   { tag: '@regression' },
   async ({ learner: { page } }) => {
     await cardAtRest(page);

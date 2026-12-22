@@ -25,7 +25,7 @@ import { cleanupStatus } from '../operations/cleanup.ts';
 import type { CountGroup } from './admin-analytics.ts';
 import type { PastFault } from './usage-totals.ts';
 import { recentAttempts } from './issue-attempts.ts';
-import { recentReports } from './issue-reports.ts';
+import { reportsPage } from './issue-reports.ts';
 import { diagnosticsOn, periodOf } from './usage.ts';
 import { USAGE_KEEP_UNSENT_DAYS } from '@fluent/shared/usage';
 
@@ -209,7 +209,7 @@ export async function healthReport(env: Env, url: URL, admin?: User): Promise<Re
     healthCounts(env, from),
     diagnosticsOn(env),
     recentAttempts(env, from),
-    recentReports(env, from),
+    reportsPage(env, null),
     cleanupStatus(env),
     admin ? alertReport(env, admin) : undefined
   ]);

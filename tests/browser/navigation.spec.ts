@@ -102,7 +102,7 @@ test(
 );
 
 test(
-  'Progress and Listen keep the current tab through a short read of local history (R500)',
+  'Progress and Listen keep the current tab through a short read of local history (R501)',
   { tag: '@regression' },
   async ({ learner: { page } }) => {
     for (const name of ['Progress', 'Listen'] as const) {
@@ -245,7 +245,7 @@ test.describe('a screen that loads when it is opened', () => {
   test.use({ serviceWorkers: 'block' });
 
   test(
-    'a slow first section has a title and a status until its code arrives (R505)',
+    'a slow first section has a title and a status until its code arrives (R506)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
       let release!: () => void;

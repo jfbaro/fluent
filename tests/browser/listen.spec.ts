@@ -196,7 +196,7 @@ test.describe('playing', () => {
   );
 
   test(
-    'first Play keeps the choices and one busy button until the player opens (R501)',
+    'first Play keeps the choices and one busy button until the player opens (R502)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
       await openListen(page);

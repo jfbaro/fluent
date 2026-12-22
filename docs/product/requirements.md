@@ -407,7 +407,7 @@ Copy key button and QR code
   The phone keeps 90 days for its local profile. Days marked local only stay private even
   after sharing resumes. The upload and named reporting window is 30 days. Scheduled cleanup
   closes days older than 31 days before removing the raw rows.
-  Anonymous totals last 13 months. Issue reports and attempts expire after three calendar months (0236).
+  Anonymous totals last 13 months. Issue reports expire after 13 months and attempts after three calendar months (0236, 0491).
 - **Fault reports** ([0481](../decisions/0481-fault-reports.md)): while sharing and the owner's fault details are on,
   the first of each fault of a day goes at once with the places in Fluent's own scripts its stack names, its message
   with anything that could be the learner's words taken out, and the last 20 counters added before it. Admin › Health

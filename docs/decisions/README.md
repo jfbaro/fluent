@@ -373,4 +373,5 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0488](0488-staging-browser-checks.md) | Keep interactive staging sessions on the Mac | Accepted |
 | [0489](0489-weekly-staging-sessions.md) | Give the hosted review its own staging sessions | Accepted |
 | [0490](0490-learners-in-every-state.md) | Test Fluent as the people who use it, from the first visit to a month away | Accepted |
+| [0491](0491-issue-reports-in-pages.md) | Keep issue reports for 13 months, in a table of their own, read in pages | Accepted |
 | [0501](0501-continuous-screen-changes.md) | Keep a screen readable as it changes | Proposed |

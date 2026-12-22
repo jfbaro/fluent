@@ -33,7 +33,7 @@ download left only the tabs. The admin briefly reported no accounts while readin
 
 ## Verification
 
-Exercise R500 through R506 and the existing motion, offline, audio, error and navigation journeys
+Exercise R501 through R507 and the existing motion, offline, audio, error and navigation journeys
 in both engines. Compare the same recordings before and after, including a slow section and Reduce
 Motion. Physical display behaviour still needs phone measurements under the
 [performance protocol](../quality/performance-protocol.md).

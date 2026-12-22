@@ -665,7 +665,7 @@ test.describe('Translation assistance in English (decision 0118)', () => {
   });
 
   test(
-    'Translate always leaves exactly one set of words readable in both directions (R506)',
+    'Translate always leaves exactly one set of words readable in both directions (R507)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
       await toBack(page);

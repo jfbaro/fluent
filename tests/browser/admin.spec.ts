@@ -341,7 +341,7 @@ async function whileReading(page: Page, path: string, open: () => Promise<void>,
 }
 
 test(
-  'Overview and Catalog give a slow read a visible place until the panel arrives (R504)',
+  'Overview and Catalog give a slow read a visible place until the panel arrives (R505)',
   { tag: '@regression' },
   async ({ admin: { page } }) => {
     await page.goto('/admin/#users');
@@ -371,7 +371,7 @@ test(
 
 test.describe('people', () => {
   test(
-    'People shows a result only after the current search answers (R503)',
+    'People shows a result only after the current search answers (R504)',
     { tag: '@regression' },
     async ({ admin: { page } }) => {
       await page.goto('/admin/#overview');
