@@ -1,11 +1,20 @@
 // A passkey made of plain code, for tests: it signs what a phone would sign, with a real ES256 key, and every part of
 // an answer can be made wrong. The browser tests use Chrome's own virtual authenticator instead.
-import { isoCBOR } from '@simplewebauthn/server/helpers';
 import { fromBase64Url, toBase64Url } from '@fluent/shared/bytes';
 
 const utf8 = (text) => new TextEncoder().encode(text);
 const sha256 = async (bytes) => new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
 const join = (...parts) => new Uint8Array(parts.flatMap((part) => [...part]));
+
+/** The few shapes of CBOR a key needs, written by hand so nothing here comes from the library under test */
+function cbor(value) {
+  const start = (kind, n) =>
+    n < 24 ? [(kind << 5) | n] : n < 256 ? [(kind << 5) | 24, n] : [(kind << 5) | 25, n >> 8, n & 255];
+  if (typeof value === 'number') return value < 0 ? start(1, -1 - value) : start(0, value);
+  if (typeof value === 'string') return [...start(3, value.length), ...utf8(value)];
+  if (value instanceof Uint8Array) return [...start(2, value.length), ...value];
+  return [...start(5, value.size), ...[...value].flatMap(([key, part]) => [...cbor(key), ...cbor(part)])];
+}
 
 const PRESENT = 0x01;
 const VERIFIED = 0x04;
@@ -49,7 +58,7 @@ export async function passkey({ origin, aaguid = 'ea9b8d66-4d01-1d21-3ce4-b6b48c
     async create(options, over = {}) {
       owner = options.user.id;
       const flags = PRESENT | NEW_KEY | (over.verified === false ? 0 : VERIFIED);
-      const publicKey = isoCBOR.encode(
+      const publicKey = cbor(
         new Map([
           [1, 2],
           [3, -7],
@@ -68,7 +77,7 @@ export async function passkey({ origin, aaguid = 'ea9b8d66-4d01-1d21-3ce4-b6b48c
         rawId,
         publicKey
       );
-      const attestation = isoCBOR.encode(
+      const attestation = cbor(
         new Map([
           ['fmt', 'none'],
           ['attStmt', new Map()],

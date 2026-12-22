@@ -385,6 +385,9 @@
     color: var(--ink-2);
     text-align: center;
   }
+  .first {
+    margin-bottom: 12px;
+  }
   .to-email {
     margin-top: 12px;
     background: var(--field);

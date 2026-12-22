@@ -68,7 +68,7 @@ async function signedInDaysAgo(page: Page): Promise<() => Promise<void>> {
   return () => page.unroute(url);
 }
 
-test('a passkey opens Fluent twice with no address, and stops once it is removed @smoke @C-SIGN-IN-07', async ({
+test('a passkey opens Fluent twice with no address, and stops once it is removed @smoke @C-SIGNIN-15', async ({
   page,
   browserName
 }) => {
@@ -104,7 +104,7 @@ test('a passkey opens Fluent twice with no address, and stops once it is removed
   await toFirstCard(page);
 });
 
-test('changing passkeys long after signing in asks who it is, then comes back to them @C-SIGN-IN-08', async ({
+test('changing passkeys long after signing in asks who it is, then comes back to them @C-SIGNIN-16', async ({
   page,
   browserName
 }) => {
@@ -137,7 +137,7 @@ test('changing passkeys long after signing in asks who it is, then comes back to
   await page.waitForURL('**/settings/account');
 });
 
-test('confirming with Google, which replaces the page, comes back to the passkeys too @C-SIGN-IN-08', async ({
+test('confirming with Google, which replaces the page, comes back to the passkeys too @C-SIGNIN-16', async ({
   page,
   browserName
 }) => {
@@ -163,7 +163,7 @@ test('confirming with Google, which replaces the page, comes back to the passkey
   await page.waitForURL('**/settings/account');
 });
 
-test('closing the dialog or losing the connection keeps every way in, and a second key is refused @C-SIGN-IN-09', async ({
+test('closing the dialog or losing the connection keeps every way in, and a second key is refused @C-SIGNIN-17', async ({
   page,
   browserName
 }) => {
@@ -196,7 +196,7 @@ test('closing the dialog or losing the connection keeps every way in, and a seco
   await toFirstCard(page);
 });
 
-test('a passkey of another account opens that account, and the first one’s cards stay its own @C-SIGN-IN-07', async ({
+test('a passkey of another account opens that account, and the first one’s cards stay its own @C-SIGNIN-15', async ({
   page,
   browserName
 }) => {
@@ -216,7 +216,7 @@ test('a passkey of another account opens that account, and the first one’s car
   await expect(page.getByText(first)).toHaveCount(0);
 });
 
-test('a phone that keeps no passkeys shows none of it, and asks for nothing @C-SIGN-IN-09', async ({ page }) => {
+test('a phone that keeps no passkeys shows none of it, and asks for nothing @C-SIGNIN-17', async ({ page }) => {
   const asked: string[] = [];
   page.on('request', (request) => {
     if (request.url().includes('passkey')) asked.push(request.url());
@@ -231,7 +231,7 @@ test('a phone that keeps no passkeys shows none of it, and asks for nothing @C-S
   expect(asked).toEqual([]);
 });
 
-test('a prepared phone opens its first card offline after the session ended, and asks for no passkey @C-STUDY-01', async ({
+test('a prepared phone opens its first card offline after the session ended, and asks for no passkey @C-UPDATES-01', async ({
   page,
   browserName
 }) => {

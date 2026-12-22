@@ -108,7 +108,12 @@
             </li>
           {/each}
         </ul>
-        <button class="btn-primary" disabled={busy} aria-busy={busy} onclick={create}>
+        <button
+          class={list.passkeys.length ? 'btn-secondary' : 'btn-primary'}
+          disabled={busy}
+          aria-busy={busy}
+          onclick={create}
+        >
           <ButtonLabel text={t('createPasskey')} />
         </button>
       {:else if !app.online}<p class="caption" role="status">{t('passkeysOffline')}</p>

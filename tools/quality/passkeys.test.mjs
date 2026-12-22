@@ -1,6 +1,7 @@
 /** Passkeys end to end through the Worker's router, on synthetic accounts and a key made of plain code (0534) */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import worker from '../../worker/src/index.ts';
+import { LearnerStore } from '../../worker/src/learner-store/learner-store.ts';
 import { openSession } from '../../worker/src/sign-in/auth.ts';
 import { CONFIRM_MS } from '../../worker/src/sign-in/passkeys.ts';
 import { cleanup } from '../../worker/src/operations/cleanup.ts';
@@ -336,6 +337,22 @@ describe('the keys of an account', () => {
     vi.setSystemTime(Date.now() + 2 * DAY);
     await cleanup(home.env, Date.now(), true);
     expect(count('passkey_challenges')).toBe(0);
+  });
+});
+
+describe('an account from before passkeys', () => {
+  it('keeps its open sessions when its store learns about them', async () => {
+    const ana = await home.phone('ana');
+    const { storage, db } = home.env.LEARNERS.get('ana');
+    // The store as the release before left it
+    db.exec('ALTER TABLE sessions DROP COLUMN proved_at');
+    db.exec('ALTER TABLE sessions DROP COLUMN key_id');
+    db.exec('DELETE FROM versions WHERE version=5');
+    new LearnerStore({ storage, blockConcurrencyWhile: (fn) => fn() }, home.env);
+    expect((await home.api('me', { cookie: ana, method: 'GET' })).body.user.id).toBe('ana');
+    expect((await home.list(ana)).body.confirmed).toBe(false);
+    const again = await home.phone('ana');
+    expect((await home.make(again, await passkey({ origin: ORIGIN }))).status).toBe(200);
   });
 });
 

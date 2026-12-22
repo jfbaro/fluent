@@ -137,11 +137,11 @@ export async function cleanup(env: Env, now = Date.now(), force = false) {
         )
         .bind(now - DAY_MS)
     );
-    remove(
-      'passkey_challenges',
+    // Passkey questions nobody answered (0534). Not counted, so the batch stays within its 40 statements
+    work.push(
       db
         .prepare(
-          'DELETE FROM passkey_challenges WHERE rowid IN (SELECT rowid FROM passkey_challenges WHERE expires_at<? LIMIT 500)'
+          'DELETE FROM passkey_challenges WHERE rowid IN (SELECT rowid FROM passkey_challenges WHERE expires_at<? LIMIT 2000)'
         )
         .bind(now - DAY_MS)
     );

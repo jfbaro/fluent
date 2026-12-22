@@ -17,6 +17,7 @@ import {
   uniqueEmail,
   useInterface
 } from '../support/fluent.ts';
+import { NAMED, passkeyPhone } from '../support/passkey.ts';
 import { recordedCards, saveMisses } from '../support/listen.ts';
 import { brokenWords, textIssues } from '../support/typography.ts';
 import { screenLoaded } from '../support/screen-loaded.ts';
@@ -81,7 +82,9 @@ async function checkPhone(page: Page, path: string, language: string) {
 
 for (const [name, code] of LANGUAGES) {
   test.describe('reading in ' + name, () => {
-    test.use({ viewport: { width: 320, height: 568 }, reducedMotion: 'reduce' });
+    // By name and with passkeys, so their row, their screen and their way in are read too (0534)
+    test.use({ baseURL: NAMED, viewport: { width: 320, height: 568 }, reducedMotion: 'reduce' });
+    test.beforeEach(async ({ page, browserName }) => void (await passkeyPhone(page, browserName)));
     test.describe('first visit', () => {
       test.use({ locale: code, languages: [code] });
       test('all first-visit screens keep words whole and on the type scale', async ({ page }) => {
@@ -108,6 +111,7 @@ for (const [name, code] of LANGUAGES) {
       await saveMisses(page, await recordedCards(page));
       if (code !== 'en') await useInterface(page, name, code);
       const labels = { en, 'pt-BR': pt, es, fr }[code];
+      const makeKey = page.getByRole('button', { name: labels.createPasskey, exact: true });
       for (const path of Object.values(paths)) {
         if (path === paths['listen-player']) {
           const play = page.getByRole('button', { name: labels.playMyList, exact: true });
@@ -121,6 +125,10 @@ for (const [name, code] of LANGUAGES) {
         } else await page.goto(path);
         if (path === paths.study) await cardAtRest(page);
         if (path === paths.library) await page.locator('.entry').first().waitFor();
+        if (path === paths.passkeys) {
+          await makeKey.click();
+          await page.locator('.rows li').waitFor();
+        }
         if (path === paths.edit) await page.locator('#term').waitFor();
         await checkPhone(page, path, code);
       }

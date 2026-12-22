@@ -20,7 +20,7 @@ have distinct [cache rules](cache-offline-release-spec.md).
 | GET | `/admin` | Public | 308 to `/admin/` |
 | GET | `/admin/alerts.js` | Public | Notification worker scoped to Admin. No fetch handler or offline Admin. |
 | GET | `/admin/*` | Public shell | Admin PWA; every admin API call requires the admin role |
-| GET | `/api/v1/auth/options` | Public | Sign-up mode, optional high-load flag, human check, Google availability and temporary Admin code access |
+| GET | `/api/v1/auth/options` | Public | Sign-up mode, optional high-load flag, human check, Google availability, temporary Admin code access and whether this address can ask for passkeys |
 | POST | `/api/v1/auth/google/start` | Public, rate limited | Begin a sign-in with `handoff`, optional `returnTo` and invitation. Return the sign-in URL. |
 | GET | `/api/v1/auth/google/callback` | Google return with state | Verify the provider result, record the outcome and return to the app. No session issued here. |
 | POST | `/api/v1/auth/google/collect` | Original handoff, rate limited | 202 while pending. Collect the session once after success. |
@@ -31,6 +31,9 @@ have distinct [cache rules](cache-offline-release-spec.md).
 | GET | `/api/v1/admin/users/:id/invitations` | Admin | Counts and links between accounts |
 | POST | `/api/v1/auth/request` | Public, human check, rate limited | Send a sign-in code: `{ email, humanCheck, language, invitation? }`, the email written in `language` (else Accept-Language, else English); `{ accepted: true }` and optional `highLoad` and `waitSeconds` after admission; sets the browser key cookie |
 | POST | `/api/v1/auth/verify` | Public, 5 attempts per code, rate limited | Exchange the code for a session cookie; creates the account on its first code. A paced newcomer can retry the same code after a minute (0243) |
+| POST | `/api/v1/auth/passkey/options` | Public, 60 per network and hour | A question any of the site's passkeys can sign, good once and for five minutes. Names no account. 404 at an address without passkeys (0534) |
+| POST | `/api/v1/auth/passkey` | Public, a question asked by this site | Exchange the signed answer for a session cookie of the key's own account. Never creates one |
+| GET, POST, DELETE | `/api/v1/passkeys` | Session, own account only | List the account's keys and whether the sign-in is recent. POST `/options` then POST make one; append its ID to remove one and end the other sessions it opened. Changes need a sign-in from the last ten minutes (`CONFIRM_ACCOUNT`) and allow 30 per hour |
 | POST | `/api/v1/auth/logout`, `/api/v1/auth/logout-all` | Session | End this or every session |
 | GET | `/api/v1/me` | Session | Account, invitation summary and Admin access when applicable. Refreshes the 180-day cookie. |
 | GET | `/api/v1/push-key` | Public | Public VAPID key, or 404 when reminders are unavailable |
@@ -103,11 +106,12 @@ responses. The Worker and learner service worker share [document headers](../../
 
 ## Sign-in and blocking
 
-Email and Google both use `issueSession`. A cookie names its account and carries a random
+Email, Google and passkeys all use `issueSession`. A cookie names its account and carries a random
 token and a signature over both. Verify the signature before routing. Only the fingerprint
 reaches the store. Old cookies find the account in D1 and get their signed route at renewal.
 A save checks the session again after reading the upload. Every admin request checks the
-current D1 role. Admin needs Google or a current emergency window. Owner device registration always
+current D1 role. Admin needs Google or a current emergency window, and refuses a session the learner app's passkey opened
+(0534). Owner device registration always
 requires the owner's Google session. A block leaves the offline copy on each phone alone.
 A valid recording pass can last five more minutes. Local sign-out clears both cookies.
 

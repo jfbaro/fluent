@@ -1,6 +1,6 @@
 # 0029 Learners sign in with Google or an email code; the admin with Google only
 
-**Status.** Accepted and built. `/admin` accepts only sessions signed in with Google; how, and the break-glass
+**Status.** Accepted and built. Learners can add a passkey since [0534](0534-passkeys-for-learners.md). `/admin` accepts only sessions signed in with Google; how, and the break-glass
 window for email codes, are in [0022](0022-sign-in-with-google.md).
 
 **Context.** Email codes cannot be emailed without a sending domain, so today an admin relays them

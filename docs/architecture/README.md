@@ -19,7 +19,7 @@ See [invitations](invitations.md) for admission, offline sharing, reservations, 
 | `apps/learner/src/sw` | Learner service worker, served at the stable URL `/sw.js` | The learner's phone |
 | `apps/admin` | Admin PWA at `/admin`, for a computer first and fine on a phone, online only ([0062](../decisions/0062-the-admin-looks-like-fluent.md), [0078](../decisions/0078-the-admin-lines-up-and-says-failures-in-words.md)) | Any browser |
 | `worker` | One Worker per site with a SQLite Durable Object class for private sessions and progress | Cloudflare Workers |
-| `worker/migrations` | D1 schema: accounts, legacy sessions, codes, submissions, publications, audit, usage statistics, encrypted mail, invitation and alert state, retained counts and frozen progress during migration ([0114](../decisions/0114-progress-is-kept-in-the-learners-account.md)) | Cloudflare D1 |
+| `worker/migrations` | D1 schema: accounts, legacy sessions, codes, passkeys, submissions, publications, audit, usage statistics, encrypted mail, invitation and alert state, retained counts and frozen progress during migration ([0114](../decisions/0114-progress-is-kept-in-the-learners-account.md)) | Cloudflare D1 |
 | `packages/shared` | Contracts shared by all three: release manifest, content shards, API types, usage statistics format, security headers, design tokens; base styles, text fitting, punctuation and the components both apps use | Build time |
 | `tools/catalog` | Catalog CSV to content-addressed text shards | Developer machine |
 | `tools/release` | Release assembly, publishing, deployment to staging and production with its gate and outside check, local development | Developer machine |
@@ -39,7 +39,7 @@ the [platform register](../quality/platform-optimisations.md). A module's first 
 | `study/` | The study session, its writes, FSRS scheduling, level, new-card choice, the card's swipe, turn and gestures, the gesture demonstration, catalog content |
 | `listen/` | Listen's selection, pass, script, timeline, recordings, media, player, lock screen and sounds |
 | `progress/` | Progress metrics, the learner profile, progress sync (log, merge, engine, status), backup and its offer |
-| `sign-in/` | Sign-in messages, the code field and keyboard clearance, the code request, staying signed in |
+| `sign-in/` | Sign-in messages, the code field and keyboard clearance, the code request, signing in with a passkey, staying signed in |
 | `storage/` | IndexedDB (`idb.ts`, the account database `db.ts`), small localStorage records, the phone's prompt state |
 | `platform/` | Which phone and browser, Add to Home Screen, edge swipe back, haptics, idle work |
 | `usage/` | Usage statistics, their store, faults, frame pacing, tap response, the last run, sessions, issue reports |
@@ -52,7 +52,7 @@ the [platform register](../quality/platform-optimisations.md). A module's first 
 | top level | `index.ts` (routing and the scheduled jobs), `env.ts`, HTTP helpers and security headers, crypto, the privacy and support pages, submissions |
 | `admin/` | The admin router and its lists in pages (`admin-lists.ts`, `admin-pages.ts`, [0401](../decisions/0401-admin-lists-in-pages.md)) |
 | `release/` | Immutable objects, publication, the learner page at the edge, the recording pass, Publish to production and GitHub |
-| `sign-in/` | Email codes, Google, sessions, abuse protection, invitations, the request's language |
+| `sign-in/` | Email codes, Google, passkeys, sessions, abuse protection, invitations, the request's language |
 | `mail/` | The mail queue, its sealed envelopes, Resend and the email templates |
 | `learner-store/` | The per-account SQLite Durable Object, its client and its sessions |
 | `progress/` | Progress sync, the checkpoint and the move from D1 |
@@ -353,6 +353,7 @@ The job runs separately from the repository scans and has no deployment permissi
 | `navigation.spec.ts` | Tab and screen navigation, history and return behaviour |
 | `phone-matrix.spec.ts` | The five tabs offline across languages, appearances and phone widths |
 | `sign-in.spec.ts` | Open sign-up, codes (wrong, expired, used, resent), the human check, new account pacing, two addresses per browser, sign-up modes, blocking, signing out |
+| `passkeys.spec.ts` | Making a passkey, signing in with it twice, removing it, confirming by code and by Google, closing the dialog, no connection, another account, a phone that keeps none, the first card offline. Chrome uses its own virtual authenticator, Safari a stand-in |
 | `google-sign-in.spec.ts` | Sign in with Google for a new and an existing account, a busy provider, cancelling, finishing in another browser view, paused sign-up, blocked accounts, the admin, the privacy policy |
 | `study.spec.ts` | Both faces, turning the card, rating by button, swipe and key, swipes from text, a tap and reversed or completed drags from Translate, hints, Undo, hiding, failed saves, missed cards returning, end-of-session states |
 | `gestures.spec.ts` | Swipe assignments and reset, what each swipe did, edge swipe back on iPhone, haptics on iPhone and Android |
@@ -403,6 +404,7 @@ flowchart LR
 ```mermaid
 flowchart LR
   SignIn[Sign in] --> Google[Continue with Google] --> Account
+  SignIn --> Passkey[Passkey, on a phone that keeps them] --> Account
   SignIn --> CodeChoice[Email or invitation code] --> Email[Email address] --> Mail[Paced delivery or relay]
   Mail -->|Email| Resend[Resend]
   Resend --> Code[Code field in Fluent]

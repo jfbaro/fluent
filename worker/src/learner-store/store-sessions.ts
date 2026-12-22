@@ -45,8 +45,8 @@ export async function issueSession(
     env.DB.prepare(
       `UPDATE users SET status='active',last_seen_at=?1,updated_at=?1
        WHERE id=?2 AND status IN ('invited','active')
-       AND (?3 IS NULL OR EXISTS (SELECT 1 FROM passkeys WHERE id=?3 AND user_id=?2)) RETURNING email,role`
-    ).bind(now, id, key)
+       ${key ? 'AND EXISTS (SELECT 1 FROM passkeys WHERE id=?3 AND user_id=?2)' : ''} RETURNING email,role`
+    ).bind(now, id, ...(key ? [key] : []))
   ]);
   const member = activation!.results[0] as User | undefined;
   if (!member) throw closed();
