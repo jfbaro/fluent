@@ -728,29 +728,30 @@ test(
   }
 );
 
-test(
-  'a phone too full to keep the page again still opens online, and keeps it once there is room (R508)',
-  { tag: '@regression' },
-  async ({ learner: { page }, context, browserName }) => {
-    test.skip(browserName !== 'chromium', 'only Chrome lets a test set how much a site may store');
-    await offlineReady(page);
-    const kept = await keptPages(page);
-    await losePage(page);
-    const origin = new URL(BASE).origin;
-    const cdp = await context.newCDPSession(page);
-    const used = await page.evaluate(async () => (await navigator.storage.estimate()).usage ?? 0);
-    await cdp.send('Storage.overrideQuotaForOrigin', { origin, quotaSize: used });
-    try {
-      await page.reload();
-      await page.waitForSelector('article.card');
-      await wait(1500); // time for a write that cannot happen
-      expect(await keptPages(page)).toEqual([]);
-      expect((await workerStatus(page)).offlineReady).toBe(false);
-    } finally {
-      await cdp.send('Storage.overrideQuotaForOrigin', { origin });
-    }
+// The write that keeps the page again can fail: the app still opens online (beside R508)
+test('a phone too full to keep the page again still opens online, and keeps it once there is room', async ({
+  learner: { page },
+  context,
+  browserName
+}) => {
+  test.skip(browserName !== 'chromium', 'only Chrome lets a test set how much a site may store');
+  await offlineReady(page);
+  const kept = await keptPages(page);
+  await losePage(page);
+  const origin = new URL(BASE).origin;
+  const cdp = await context.newCDPSession(page);
+  const used = await page.evaluate(async () => (await navigator.storage.estimate()).usage ?? 0);
+  await cdp.send('Storage.overrideQuotaForOrigin', { origin, quotaSize: used });
+  try {
     await page.reload();
     await page.waitForSelector('article.card');
-    await expect.poll(() => keptPages(page)).toEqual(kept);
+    await wait(1500); // time for a write that cannot happen
+    expect(await keptPages(page)).toEqual([]);
+    expect((await workerStatus(page)).offlineReady).toBe(false);
+  } finally {
+    await cdp.send('Storage.overrideQuotaForOrigin', { origin });
   }
-);
+  await page.reload();
+  await page.waitForSelector('article.card');
+  await expect.poll(() => keptPages(page)).toEqual(kept);
+});
