@@ -165,7 +165,7 @@ SAID_IN_FULL = {
         "4PL": "4-P-L", "ARR": "A-R-R", "TTM": "T-T-M", "$10M": "10 million dollars", "$40M": "40 million dollars",
         "Friend-shoring": "Friendshoring",
     },
-    "pt-BR": {"EUA": "Estados Unidos", "4PL": "4-P-L", "Apetite a risco": "Apetite à risco"},
+    "pt-BR": {"EUA": "Estados Unidos", "4PL": "quatro pê éle", "Apetite a risco": "Apetite à risco"},
 }
 SENTENCE_END = re.compile(r"[.!?…][\"”’»)]*$")
 
