@@ -124,8 +124,15 @@ const dictionary: Dictionary = {
   chooseAnotherFile: 'Choisir un autre fichier',
   reportPrivate: 'Message privé à Fluent',
   whatHappened: 'Que s’est-il passé ?',
-  reportNote:
-    'Seuls les administrateurs de Fluent voient votre message et l’adresse e-mail de votre compte. Évitez les mots de passe et les informations personnelles.',
+  reportNote: 'Seuls les administrateurs voient votre message, la capture et l’e-mail. Pas de mots de passe, merci.',
+  reportNoteDevice:
+    'Seuls les administrateurs voient votre message, la capture, l’e-mail et l’appareil. Pas de mots de passe, merci.',
+  reportPlaceholder: 'Décrivez le problème et les étapes pour le reproduire',
+  reportAddPicture: 'Ajouter une capture d’écran',
+  reportRemovePicture: 'Retirer la capture d’écran',
+  reportPictureAlt: 'Votre capture d’écran',
+  reportPictureFailed: 'Impossible d’utiliser cette image. Essayez-en une autre.',
+  reportDraftSaved: 'Brouillon enregistré sur ce téléphone',
   sendReport: 'Envoyer le signalement',
   reportSent: 'Merci pour votre retour.',
   reportSentBody:

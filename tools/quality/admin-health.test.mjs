@@ -286,7 +286,7 @@ describe('Admin › Health from day groups (decision 0400)', () => {
     await env.DB.batch(closeDay(env.DB, ago(33)));
     old.exec(readFileSync(new URL('../../worker/migrations/0016_health_counts.sql', import.meta.url), 'utf8'));
     // The migrations after it, which Health reads too (issue reports, 0491), change no count
-    for (const later of ['0017_admin_list_pages', '0018_fault_reports', '0019_issue_reports'])
+    for (const later of ['0017_admin_list_pages', '0018_fault_reports', '0019_issue_reports', '0020_report_pictures'])
       old.exec(readFileSync(new URL(`../../worker/migrations/${later}.sql`, import.meta.url), 'utf8'));
     const report = async (e) => (await healthReport(e, new URL('https://fixture.invalid/?days=90'))).json();
     expect(await report(oldEnv)).toEqual(await report(env));

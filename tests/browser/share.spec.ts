@@ -218,7 +218,7 @@ test('Report an issue keeps an offline draft and one private message after a los
   const first = await requests.jsonValue();
   expect(first).toHaveLength(1);
   const delivered = (await admin.call('GET', '/api/v1/admin/health')).json();
-  expect(delivered.reports.reports).toContainEqual({ email, message, at: expect.any(Number) });
+  expect(delivered.reports.reports).toContainEqual(expect.objectContaining({ email, message }));
   await send.click();
   await expect(page.getByText('Thank you for your feedback.')).toBeVisible();
   await expect(page.getByText(/typically within 2\u00a0business days/)).toBeVisible();
@@ -226,8 +226,8 @@ test('Report an issue keeps an offline draft and one private message after a los
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Report an issue' })).toBeFocused();
   const health = (await admin.call('GET', '/api/v1/admin/health')).json();
-  expect(health.reports.reports.filter((r: { email: string }) => r.email === email)).toEqual([
-    { at: expect.any(Number), email, message }
+  expect(health.reports.reports.filter((r: { email: string }) => r.email === email)).toMatchObject([
+    { email, message, picture: false }
   ]);
   expect(JSON.stringify(health.attempts)).not.toContain('onerror');
   await admin.page.goto('/admin/?reports#health');
@@ -318,3 +318,67 @@ test(
       .toEqual([{ title: 'Fluent', text: 'Acho que você vai gostar do Fluent.', url: `${BASE}/?lang=pt-BR` }]);
   }
 );
+
+// A 1 by 1 picture is enough: the phone decodes it and saves it again as a JPEG
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64'
+);
+
+test('Report an issue carries a screenshot and the device, keeps the draft over a reload and shows both to the admin only (0523)', async ({
+  learner: { page, email },
+  admin
+}) => {
+  await page.goto('/settings/report-issue');
+  const field = page.getByRole('textbox', { name: 'What happened?' });
+  await expect(
+    page.getByText(/Only Fluent administrators see your message, screenshot, email and device\./)
+  ).toBeVisible();
+  await field.fill('The next card flickers');
+  await expect(page.getByText('Draft saved on this phone')).toBeVisible();
+  const choose = (name = 'screen.png') =>
+    page.locator('input[type=file]').setInputFiles({ name, mimeType: 'image/png', buffer: PNG });
+  await choose();
+  const picture = page.getByRole('img', { name: 'Your screenshot' });
+  await expect(picture).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('fluent.reportDraft')?.includes('data:image/jpeg') ?? false))
+    .toBe(true);
+  // Closing the app and coming back keeps the words and the picture on this phone, and sends nothing
+  await page.reload();
+  await expect(field).toHaveValue('The next card flickers');
+  await expect(picture).toBeVisible();
+  await page.getByRole('button', { name: 'Remove the screenshot' }).click();
+  await expect(picture).toBeHidden();
+  await choose('again.png');
+  await expect(picture).toBeVisible();
+  const request = page.waitForRequest('**/api/v1/issue-reports');
+  await page.getByRole('button', { name: 'Send report' }).click();
+  await expect(page.getByText('Thank you for your feedback.')).toBeVisible();
+  const body = (await request).postDataJSON();
+  expect(body.picture).toMatch(/^\/9j\//);
+  expect(body.details).toMatchObject({ interfaceLanguage: 'en', platform: expect.any(String) });
+  expect(await page.evaluate(() => localStorage.getItem('fluent.reportDraft'))).toBeNull();
+  const kept = (await admin.call('GET', '/api/v1/admin/issue-reports'))
+    .json()
+    .reports.find((r: { email: string }) => r.email === email);
+  expect(kept).toMatchObject({ picture: true, details: { interfaceLanguage: 'en' } });
+  const shot = await admin.call('GET', `/api/v1/admin/issue-reports/${kept.id}/picture`);
+  expect(shot.status).toBe(200);
+  expect(shot.headers['content-type']).toBe('image/jpeg');
+  expect(shot.headers['x-content-type-options']).toBe('nosniff');
+  // Only a signed-in admin can see it
+  const asLearner = await page.request.get(`/api/v1/admin/issue-reports/${kept.id}/picture`);
+  expect(asLearner.status()).toBeGreaterThanOrEqual(401);
+  expect(asLearner.headers()['content-type']).not.toContain('image');
+});
+
+test('a file that is not a picture is refused kindly and nothing is attached (0523)', async ({ learner: { page } }) => {
+  await page.goto('/settings/report-issue');
+  await page
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'notes.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') });
+  await expect(page.getByRole('alert')).toContainText('couldn’t use that picture');
+  await expect(page.getByRole('img', { name: 'Your screenshot' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Add a screenshot' })).toBeVisible();
+});
