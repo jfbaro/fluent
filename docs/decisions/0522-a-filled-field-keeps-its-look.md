@@ -1,4 +1,4 @@
-# 0520 A field the browser filled keeps its look
+# 0522 A field the browser filled keeps its look
 
 Accepted on 22 December 2026. Amends [0264](0264-code-field-paste-menu.md).
 

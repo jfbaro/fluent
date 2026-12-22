@@ -71,7 +71,7 @@ An existing member signs in without taking one. The invitation includes no learn
   checks mail (0221); on Android an address on Gmail, Outlook, Yahoo Mail or Proton Mail also gets a button that
   opens that mail app, never a website (0492). Paste a whole line or use AutoFill. Keep all digits visible at large
   text sizes and the field above the keyboard. A connection failure allows another attempt
-  without retyping (0153, 0210). A field the browser filled keeps its colours in Day and Night (0520).
+  without retyping (0153, 0210). A field the browser filled keeps its colours in Day and Night (0522).
 - The configured human check, per-browser, address and network limits, and a daily cap on
   codes for new addresses protect delivery. A failed check refuses the request. If the check
   service is unavailable, existing accounts can still request codes. An optional pace limits
@@ -331,7 +331,9 @@ Count the tap separately, even if the writer cancels. With sharing off the tap i
 With sharing on, send pending statistics and the permitted technical details immediately.
 Send report shares only the message and account identity with Admin › Health. Explain who can read it,
 retain the text through connection failures and ask before discarding it
-([0462](../decisions/0462-private-issue-reports.md)). Share Fluent opens the
+([0462](../decisions/0462-private-issue-reports.md)). Once the server confirms, a calm screen thanks the
+learner, says the team tries to answer as fast as possible (typically within 2 business days, to the account email)
+and animates once, still with Reduce Motion ([0520](../decisions/0520-report-sent-screen.md)). Share Fluent opens the
 phone's share sheet ([0044](../decisions/0044-share-fluent.md)). By invitation replaces Share Fluent with
 [Invite](invitations.md). About Fluent shows version, check for updates and storage
 protection. Account & data groups progress saved to the account, the backup file,

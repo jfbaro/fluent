@@ -226,7 +226,7 @@
     gap: 8px;
   }
   .hidden-input {
-    /* A browser's tint on a filled field cannot be painted over here: the boxes show through (decision 0520) */
+    /* A browser's tint on a filled field cannot be painted over here: the boxes show through (decision 0522) */
     --autofill-fill: transparent;
     --autofill-ink: transparent;
     position: absolute;

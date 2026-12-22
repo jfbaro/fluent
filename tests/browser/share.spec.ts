@@ -220,7 +220,8 @@ test('Report an issue keeps an offline draft and one private message after a los
   const delivered = (await admin.call('GET', '/api/v1/admin/health')).json();
   expect(delivered.reports.reports).toContainEqual({ email, message, at: expect.any(Number) });
   await send.click();
-  await expect(page.getByText('Thanks for letting us know.')).toBeVisible();
+  await expect(page.getByText('Thank you for your feedback.')).toBeVisible();
+  await expect(page.getByText(/typically within 2\u00a0business days/)).toBeVisible();
   expect(await requests.jsonValue()).toEqual([first[0], first[0]]);
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Report an issue' })).toBeFocused();

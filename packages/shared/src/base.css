@@ -38,7 +38,7 @@ select {
 }
 
 /*
- * A field the browser filled keeps the look of the field (decision 0520). Browsers tint it and set its text black, in
+ * A field the browser filled keeps the look of the field (decision 0522). Browsers tint it and set its text black, in
  * Day and in Night alike: Chrome pale blue, Safari pale yellow, both !important in the browser's own style sheet, and
  * Chrome on iPhone adds its own `[chrome-autofilled]` rule to the page. The text keeps the colour of the look. A field
  * over other things (the sign-in code) sets `--autofill-fill` and `--autofill-ink` itself.

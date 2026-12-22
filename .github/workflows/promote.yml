@@ -90,6 +90,8 @@ jobs:
           FLUENT_SITE_FILES: ${{ secrets.FLUENT_SITE_FILES }}
         run: node tools/release/unpack-site-files.mjs
       - name: Install the browser for the outside check
+        # The commit may predate install-browsers.mjs. A slow mirror stops the run here, before it changes anything.
+        timeout-minutes: 10
         run: npx playwright install --with-deps chromium
       - name: Deploy to production
         env:

@@ -136,6 +136,126 @@ test(
   }
 );
 
+/** Whether the browser draws an outline round the element, as a learner sees it */
+async function outlineOf(locator: Locator): Promise<{ drawn: boolean; width: number; color: string }> {
+  return locator.evaluate((el) => {
+    const s = getComputedStyle(el);
+    const width = parseFloat(s.outlineWidth);
+    return { drawn: s.outlineStyle !== 'none' && width > 0, width, color: s.outlineColor };
+  });
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(
+    `a tap opens the Usage sheet with no ring round its text and a key brings the ring back, ${scheme === 'light' ? 'Day' : 'Night'} (R514)`,
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await planOnly(page, 'en-d11e4750b6ffe034');
+      await page.goto('/');
+      await cardAtRest(page);
+      await showMeaning(page);
+      const usage = page.getByRole('button', { name: 'Usage', exact: true });
+      const sheet = page.getByRole('dialog', { name: 'Usage' });
+      const content = sheet.locator('.content');
+
+      // Safari on iPhone does not focus a button that was tapped, so nothing holds the focus when the sheet moves it.
+      // Chrome focuses it, so stop that here and the same tap runs the same way in both.
+      await page.evaluate(() => document.addEventListener('mousedown', (e) => e.preventDefault(), true));
+      await usage.tap();
+      await expect(sheet).toBeVisible();
+      await expect(content).toBeFocused();
+      expect(await outlineOf(content), 'a touch draws no ring round the text').toMatchObject({ drawn: false });
+
+      // The first key shows where the focus is, and the ring is as clear as the one on the Close button
+      await page.keyboard.press('PageDown');
+      const ring = await outlineOf(content);
+      expect(ring, 'a key draws the ring').toMatchObject({ drawn: true });
+      expect(ring.width).toBeGreaterThanOrEqual(2);
+      expect(ring.color, 'the accent, as on every other focused control').toBe(
+        await page.evaluate(() => {
+          const probe = document.body.appendChild(document.createElement('i'));
+          probe.style.color = 'var(--accent)';
+          const accent = getComputedStyle(probe).color;
+          probe.remove();
+          return accent;
+        })
+      );
+    }
+  );
+}
+
+test('a keyboard opens the Usage sheet with the ring on its text at once, and Escape brings the focus back', async ({
+  learner: { page }
+}) => {
+  await planOnly(page, 'en-d11e4750b6ffe034');
+  await page.goto('/');
+  await cardAtRest(page);
+  await showMeaning(page);
+  const usage = page.getByRole('button', { name: 'Usage', exact: true });
+  for (let i = 0; i < 20 && !(await usage.evaluate((el) => el === document.activeElement)); i++)
+    await page.keyboard.press('Tab');
+  await expect(usage).toBeFocused();
+  await page.keyboard.press('Enter');
+  const content = page.getByRole('dialog', { name: 'Usage' }).locator('.content');
+  await expect(content).toBeFocused();
+  expect(await outlineOf(content), 'the ring is there before another key').toMatchObject({ drawn: true });
+  await page.keyboard.press('Escape');
+  await expect(usage).toBeFocused();
+});
+
+test('a tap on any sheet of Study or Settings leaves the focus inside it with no ring', async ({
+  learner: { page }
+}) => {
+  await planOnly(page, 'en-d11e4750b6ffe034');
+  await page.goto('/');
+  await cardAtRest(page);
+  await showMeaning(page);
+  // Safari on iPhone does not focus a button that was tapped (see the test above)
+  await page.evaluate(() => document.addEventListener('mousedown', (e) => e.preventDefault(), true));
+  const opened = [
+    ['Usage', page.getByRole('button', { name: 'Usage', exact: true })],
+    [/^Hide “/, page.getByRole('button', { name: 'Hide card', exact: true })],
+    ['More actions', page.getByRole('button', { name: 'More actions', exact: true })],
+    ['Today’s plan', page.locator('button.count')]
+  ] as const;
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    for (const [name, button] of opened) {
+      await button.tap();
+      const sheet = page.getByRole('dialog', { name });
+      await expect(sheet, `${name}, ${scheme}`).toBeVisible();
+      const focus = await sheet.evaluate((dialog) => {
+        const el = document.activeElement;
+        const s = el && getComputedStyle(el);
+        return {
+          inside: !!el && dialog.contains(el),
+          ring: !!s && s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0
+        };
+      });
+      expect(focus, `${name}, ${scheme}`).toEqual({ inside: true, ring: false });
+      await page.keyboard.press('Escape');
+      await expect(page.locator('dialog[open]')).toHaveCount(0);
+    }
+  }
+  await page.goto('/settings');
+  await page.locator('.screen').waitFor();
+  await page.getByRole('button', { name: /Support Fluent$/ }).tap();
+  const support = page.getByRole('dialog', { name: 'Support Fluent' });
+  await expect(support).toBeVisible();
+  expect(
+    await support.evaluate((dialog) => {
+      const el = document.activeElement;
+      const s = el && getComputedStyle(el);
+      return {
+        inside: !!el && dialog.contains(el),
+        ring: !!s && s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0
+      };
+    }),
+    'Support Fluent'
+  ).toEqual({ inside: true, ring: false });
+});
+
 test(
   'a keyboard can scroll Offline downloads after the last button disappears (R265)',
   { tag: '@regression' },
@@ -304,7 +424,7 @@ async function keepsItsLook(field: Locator, label: string, surface: Locator = fi
   expect.soft(changed.nativeTint ?? 0, `${label}, with the browser's own tint`).toBe(0);
 }
 
-// A browser tints a field it filled, and Chrome on an iPhone adds its own rule for that (decision 0520). The field must
+// A browser tints a field it filled, and Chrome on an iPhone adds its own rule for that (decision 0522). The field must
 // look exactly as it did: its colour, and the text in the colour of the look, not black on pale blue in Night.
 for (const scheme of ['light', 'dark'] as const) {
   const look = scheme === 'light' ? 'Day' : 'Night';
