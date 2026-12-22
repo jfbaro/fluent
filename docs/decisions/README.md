@@ -390,3 +390,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0521](0521-listen-time-in-the-top-bar.md) | Listen's player shows the time of the hour it is in, in the top bar as Study shows its plan | Proposed |
 | [0522](0522-a-filled-field-keeps-its-look.md) | A field the browser filled keeps its look: one shared rule paints over Chrome's, Safari's and Chrome on iPhone's tint, in Day and Night | Accepted, amends 0264 |
 | [0530](0530-cloudflare-settings-are-written-down.md) | Every Cloudflare setting is written down with its reason, and the guide is kept true with each change | Accepted, amends 0456 |
+| [0531](0531-the-worker-is-minified.md) | The deployed Worker is minified, so it is a third smaller and loads sooner; stack traces stay readable through the uploaded source map | Accepted, refines 0238 and 0306 |

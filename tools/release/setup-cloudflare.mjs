@@ -50,7 +50,7 @@ import { sitePublisher } from './publisher.mjs';
 import { checkoutCommit, productionProblems, requireFullRun } from './release-gate.mjs';
 import { RESEND_KEY_FILE, resendKey, senderProblem } from './resend-setup.mjs';
 import { bindLearnerStore } from './learner-config.mjs';
-import { bindAdminAnalytics, siteOf } from './sites.mjs';
+import { bindAdminAnalytics, shareWorkerSettings, siteOf } from './sites.mjs';
 import { newVapidKeys, REMINDER_CRON } from './vapid.mjs';
 import { ROOT } from '../local-files.mjs';
 
@@ -197,7 +197,7 @@ const wranglerConfig = {
   observability: { enabled: true, head_sampling_rate: 0.1 }
 };
 wranglerConfig.vars.MAIL_SLOTS = site.name === 'staging' ? 1 : 7;
-wranglerConfig.cache = { enabled: true };
+shareWorkerSettings(wranglerConfig);
 bindLearnerStore(wranglerConfig);
 bindAdminAnalytics(wranglerConfig, site);
 writeFileSync(config, JSON.stringify(wranglerConfig, null, 2));

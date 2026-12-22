@@ -33,7 +33,7 @@ import { sitePublisher } from './publisher.mjs';
 import { checkoutCommit, productionProblems, requestedReleaseProblems, requireFullRun } from './release-gate.mjs';
 import { readSiteFiles, siteFilesDigest } from './site-files.mjs';
 import { bindLearnerStore } from './learner-config.mjs';
-import { bindAdminAnalytics, siteOf } from './sites.mjs';
+import { bindAdminAnalytics, shareWorkerSettings, siteOf } from './sites.mjs';
 import { newVapidKeys, REMINDER_CRON } from './vapid.mjs';
 
 const { values } = parseArgs({ options: { staging: { type: 'boolean' }, note: { type: 'string' } } });
@@ -82,7 +82,7 @@ wranglerConfig.vars = { ...wranglerConfig.vars, VAPID_PUBLIC_KEY: deployment.vap
 wranglerConfig.workers_dev = onWorkersDev(wranglerConfig.vars.PUBLIC_ORIGIN, deployment.url);
 wranglerConfig.triggers = { crons: [REMINDER_CRON, '* * * * *'] };
 wranglerConfig.vars.MAIL_SLOTS = site.name === 'staging' ? 1 : 7;
-wranglerConfig.cache = { enabled: true };
+shareWorkerSettings(wranglerConfig);
 bindLearnerStore(wranglerConfig);
 bindAdminAnalytics(wranglerConfig, site);
 replaceText(config, JSON.stringify(wranglerConfig, null, 2));
