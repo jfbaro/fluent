@@ -104,7 +104,8 @@ export const setting: fc.Arbitrary<SettingChange> = fc.oneof(
     key: fc.constant('topics'),
     at: time,
     value: fc.subarray([...TOPIC_CHOICES], { minLength: 1 })
-  })
+  }),
+  fc.record({ k: fc.constant('setting'), key: fc.constant('confirmHide'), at: time, value: fc.boolean() })
 ) as fc.Arbitrary<SettingChange>;
 
 /** Any change, ratings most often, as in a real history */

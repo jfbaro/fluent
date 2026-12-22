@@ -3,7 +3,7 @@
 **Current scope.** The D1 destination and full-history restore are superseded by
 [0233](0233-phone-checkpoints.md) and [0234](0234-learner-store.md). See [0188](0188-sign-in-recovery.md) for
 initial restore, [0235](0235-session-routing.md) for sessions and [0241](0241-high-load.md) for automatic save
-timing.
+timing. [0550](0550-hide-question-follows-the-account.md) adds the answer to Hide card's question to what is kept.
 
 **Status.** Accepted. Recorded on 15 December 2026, at the owner's request. It replaces
 [0002](0002-learning-history-stays-on-the-device.md) (history stays on the phone), changes the "no cloud sync" line
