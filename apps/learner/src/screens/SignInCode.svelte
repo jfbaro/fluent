@@ -226,6 +226,9 @@
     gap: 8px;
   }
   .hidden-input {
+    /* A browser's tint on a filled field cannot be painted over here: the boxes show through (decision 0522) */
+    --autofill-fill: transparent;
+    --autofill-ink: transparent;
     position: absolute;
     inset: 0;
     width: 100%;
@@ -245,6 +248,10 @@
     user-select: text;
     font-size: var(--fs-input-min); /* 16px or more stops iOS from zooming into the field */
     z-index: 1;
+  }
+  /* Over the boxes, a field cannot be painted over, so a tint that starts is let to take longer than anyone looks */
+  .hidden-input:is(:autofill, :-webkit-autofill) {
+    transition: background-color 600000s;
   }
   .hidden-input::selection {
     background: transparent;

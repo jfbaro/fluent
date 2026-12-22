@@ -14,7 +14,7 @@ release: say which step, and film the screen if you can.
 | 6 | Turn on Airplane Mode. Close the app, open it, answer five cards, open every tab. | Everything opens. Nothing asks for a connection. |
 | 7 | Turn Airplane Mode off and wait a minute. Look at Settings, Account & data. | It says when the account was updated, and nothing is waiting. |
 | 8 | Drag from the left edge on two screens inside Settings. | The screen follows the finger back, as in other iPhone apps. |
-| 9 | Change the phone between light and dark with Fluent open. | Every screen changes with it. |
+| 9 | Change the phone between light and dark with Fluent open. In dark, open Sign in with email and let the browser fill the address, in Safari and in Chrome. | Every screen changes with it. A filled address keeps the dark field and light text, with no pale box. |
 | 10 | In Settings, About Fluent, check for updates. | It names the release staging serves. |
 
 Say in the pull request or the release note that this was done, on which iPhone and which iOS. An Android phone follows
