@@ -3,8 +3,8 @@
 The [Worker](../../worker/src/sign-in/google.ts) uses a web OAuth client and requests
 `openid email`. The app that started sign-in collects the session, even when a
 different browser opened Google. A verified email opens the matching Fluent
-account. Existing members keep their history. Keep the same client and all
-callbacks when adding a hostname ([0123](../decisions/0123-fluent-has-its-own-address-and-the-old-one-stays.md)).
+account. Existing members keep their history. Keep the same client when a site
+gets its own address ([0123](../decisions/0123-fluent-has-its-own-address-and-the-old-one-stays.md)).
 
 ## Choose the client
 
@@ -17,7 +17,7 @@ offering sign-in. Keep audience, testing and publication decisions separate
 from the Fluent sign-up mode. Check the project's actual access and billing
 settings before making any change.
 
-## Return to the original address
+## Callbacks
 
 The Worker builds the redirect URI from the request origin. Keep the exact
 callback for every address where a phone or administrator can begin sign-in.
@@ -25,9 +25,7 @@ callback for every address where a phone or administrator can begin sign-in.
 | Site | Authorised redirect URI |
 | --- | --- |
 | Staging | `https://staging.fluent.barolab.dev/api/v1/auth/google/callback` |
-| Staging installations | `https://fluent-staging.jfbaro.workers.dev/api/v1/auth/google/callback` |
 | Production | `https://fluent.barolab.dev/api/v1/auth/google/callback` |
-| Production installations | `https://fluent.jfbaro.workers.dev/api/v1/auth/google/callback` |
 
 Use the downloaded web client JSON. Keep the file private and outside the
 repository. Pass its path to setup. Setup saves the client ID in the site's
@@ -47,7 +45,7 @@ npm run deploy -- --staging --note "Google sign-in"
 Setup invalidates the earlier staging pass. The staging deploy records a new one.
 Test the learner, installed app and Admin before an authorised production change.
 Use the same option on production setup only for the commit that passed staging.
-Run `npm run check:parity` afterwards. Preserve the old callbacks.
+Run `npm run check:parity` afterwards.
 
 ## Check it
 

@@ -552,12 +552,7 @@ describe('an account made to start as new on staging (decision 0402)', () => {
 
   it('production answers as if there were no such route, and erases nothing', async () => {
     await sync('ana', { accountId: 'ana', cursor: 0, cursorId: null, push: [batch('ana-1', [review('c1', NOW)])] });
-    for (const host of [
-      'fluent.barolab.dev',
-      'fluent.jfbaro.workers.dev',
-      'staging.fluent.barolab.dev.example.com',
-      ''
-    ])
+    for (const host of ['fluent.barolab.dev', 'staging.fluent.barolab.dev.example.com', ''])
       await expect(startAsNew(env, host, 'ana', NOW), host).rejects.toMatchObject({ status: 404 });
     expect(rows()).toHaveLength(1);
     expect((await saved('ana')).erased).toBeUndefined();

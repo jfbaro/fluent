@@ -48,6 +48,10 @@ describe('staging is as close to production as it can be (decision 0077)', () =>
     expect(configGaps(config(production), config(staging))).toEqual([]);
   });
 
+  it('lets staging turn its workers.dev address off a release before production (0500)', () => {
+    expect(configGaps(config(production), config(staging, { workers_dev: false }))).toEqual([]);
+  });
+
   it('stops staging when it lacks a variable, a cron or a setting production has (Google on 13 Dec)', () => {
     const lacking = config(staging, { triggers: { crons: [] }, observability: { enabled: true } });
     delete lacking.vars.GOOGLE_CLIENT_ID;

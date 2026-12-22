@@ -359,11 +359,6 @@ const dictionary: Dictionary = {
   learning: 'Apprentissage',
   appearanceLanguage: 'Apparence et langue',
   interfaceLanguage: 'Langue de l’app',
-  movedTitle: 'Fluent change d’adresse',
-  movedBody:
-    'Enregistrez vos progrès ici ou faites une sauvegarde. Connectez-vous ensuite à la nouvelle adresse avec le même compte. Gardez cette copie le temps de vérifier vos progrès.',
-  movedSignIn: 'Connectez-vous à la nouvelle adresse. Si vous utilisez déjà Fluent, choisissez le même compte.',
-  openAddress: 'Ouvrir la nouvelle adresse',
   accountData: 'Compte et données',
   editAvatar: 'Modifier la photo de profil',
   initialsLabel: 'Initiales',

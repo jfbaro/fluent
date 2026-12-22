@@ -25,7 +25,7 @@ import { parseArgs } from 'node:util';
 import { releaseClips } from './clips.mjs';
 import { readPublication, requirePublication } from './checked-publication.mjs';
 import { copyRelease } from './copy-release.mjs';
-import { oldAddressProblem } from './domain.mjs';
+import { onWorkersDev } from './domain.mjs';
 import { listed, MATCHES, parityGaps } from './parity.mjs';
 import { shareSiteFiles } from './promotion.mjs';
 import { publishBuild } from './publish.mjs';
@@ -78,13 +78,8 @@ if (!deployment.vapidPublicKey) {
   replaceText(deploymentFile, JSON.stringify(deployment, null, 2));
 }
 const wranglerConfig = JSON.parse(configText);
-// Phones installed from the workers.dev address stay there (decision 0123): a deploy never turns it off
-const lost = oldAddressProblem(wranglerConfig);
-if (lost) {
-  console.error(`${site.name} refused: ${lost}`);
-  process.exit(1);
-}
 wranglerConfig.vars = { ...wranglerConfig.vars, VAPID_PUBLIC_KEY: deployment.vapidPublicKey };
+wranglerConfig.workers_dev = onWorkersDev(wranglerConfig.vars.PUBLIC_ORIGIN, deployment.url);
 wranglerConfig.triggers = { crons: [REMINDER_CRON, '* * * * *'] };
 wranglerConfig.vars.MAIL_SLOTS = site.name === 'staging' ? 1 : 7;
 wranglerConfig.cache = { enabled: true };

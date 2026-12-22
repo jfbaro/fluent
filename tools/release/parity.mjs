@@ -31,7 +31,9 @@ const OWN_VALUES = [
   /^ratelimits\.\d+\.namespace_id$/,
   /^vars\.VAPID_PUBLIC_KEY$/,
   // The address each site is known by (decision 0123)
-  /^vars\.PUBLIC_ORIGIN$/
+  /^vars\.PUBLIC_ORIGIN$/,
+  // Off once the site's own domain has answered; each site's next deploy writes it (decision 0500)
+  /^workers_dev$/
 ];
 
 /**
