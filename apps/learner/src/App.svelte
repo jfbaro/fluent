@@ -151,9 +151,10 @@
   });
   /** The screens of someone signed out: the welcome and the ways to sign in */
   const authRoute = $derived(route.name === 'welcome' || route.name.startsWith('sign-in'));
-  /** A learner whose session ended signs in again over the open profile, Google's answer included (decision 0106) */
+  /** A learner signs in again over the open profile, Google's answer included: the session ended (0106) or passkeys (0534) */
   const signingInAgain = $derived(
-    route.name.startsWith('sign-in') && (app.sessionEnded || (route.name === 'sign-in-google' && app.googlePending()))
+    route.name.startsWith('sign-in') &&
+      (app.sessionEnded || app.confirming || (route.name === 'sign-in-google' && app.googlePending()))
   );
 
   // History can lead anywhere (Back after signing out, Back after signing in). A locked profile always lands on
@@ -302,6 +303,7 @@
     {:then m}
       {#if r.name === 'settings'}<m.Settings />
       {:else if r.name === 'account'}<m.Account />
+      {:else if r.name === 'passkeys'}<m.Passkeys />
       {:else if r.name === 'about'}<m.About />
       {:else if r.name === 'report-issue'}<m.ReportIssue />
       {:else if r.name === 'invitations'}<m.Invitations />

@@ -1,10 +1,12 @@
 <script lang="ts">
   /** The learner controls how progress is saved, backed up and shared across their own phones (0114). */
+  import { passkeysWork } from '@fluent/shared/passkey';
   import { usage } from '../lib/usage/usage.ts';
   import ButtonLabel from '../components/ButtonLabel.svelte';
   import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
   import Icon from '../components/Icon.svelte';
   import ConfirmSheet from '../components/ConfirmSheet.svelte';
+  import NavRow from '../components/NavRow.svelte';
   import ToggleRow from '../components/ToggleRow.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { toast } from '../components/Toast.svelte';
@@ -37,6 +39,10 @@
   $effect(() => {
     void app.db?.meta<number>(LAST_BACKUP_KEY).then((v) => (lastBackup = v ?? null));
   });
+
+  /** Only a phone that can keep a passkey offers them (decision 0534) */
+  let passkeys = $state(false);
+  void passkeysWork().then((work) => (passkeys = work));
 
   let saving = $state(false);
 
@@ -135,6 +141,7 @@
         <p class="caption">{t('signedInAs')}</p>
         <p class="email"><EmailAddress address={app.account?.email ?? ''} /></p>
       </header>
+      {#if passkeys}<ul class="rows"><NavRow label={t('passkeys')} path="/settings/passkeys" /></ul>{/if}
       <h2 class="group-title">{t('accountProgress')}</h2>
       <p class="body prose">{t('accountProgressBody')}</p>
       <ul class="rows">

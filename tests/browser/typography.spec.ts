@@ -43,6 +43,7 @@ function signedIn(edit: string) {
     pronunciation: '/settings/pronunciation',
     downloads: '/settings/downloads',
     account: '/settings/account',
+    passkeys: '/settings/passkeys',
     appearance: '/settings/appearance',
     interface: '/settings/interface',
     explanations: '/settings/explanations',

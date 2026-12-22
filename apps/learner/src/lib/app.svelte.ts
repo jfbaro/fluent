@@ -42,6 +42,7 @@ import { study } from './study/study.svelte.ts';
 import { forgetLibrary } from './library/library-memo.ts';
 import { forgetDraft } from './library/add-draft.ts';
 import { homeScreen } from './platform/home-screen.svelte.ts';
+import { readLocal, removeLocal, writeLocal } from './storage/local-record.ts';
 import { runShown } from './usage/last-run.ts';
 import { sw } from './release/sw-client.svelte.ts';
 import { usage } from './usage/usage.ts';
@@ -55,6 +56,9 @@ const RESTORE_WAIT_MS = 15_000;
 const RESTORE_SLOW_MS = 4_000;
 /** How long Sign out waits for unsent progress to reach the account before it signs out anyway */
 const SIGN_OUT_SAVE_MS = 3_000;
+
+/** Kept because Google's page replaces this one: see `confirming` */
+const CONFIRMING_KEY = 'fluent.confirming';
 
 /** Nothing studied on this phone yet and Your way never answered: the first sign-in here (decision 0079) */
 function firstRun(): boolean {
@@ -92,6 +96,8 @@ class AppState {
   googleCancelled = $state(false);
   /** The Worker said this phone's session has ended: All done offers Sign in, and new releases wait for it (0106) */
   sessionEnded = $state(false);
+  /** The person signs in again to change their passkeys, which they then return to (decision 0534) */
+  confirming = $state(readLocal(CONFIRMING_KEY) === true);
   /** A new phone right after sign-in: the splash says its progress is on the way (decision 0114) */
   restoring = $state(false);
   /** That wait has passed RESTORE_SLOW_MS: the splash says Fluent opens anyway (decision 0188) */
@@ -388,10 +394,13 @@ class AppState {
     return 'signed-in';
   }
 
-  private async signedIn(res: MeResponse): Promise<void> {
+  /** Takes the answer of any sign-in that worked: by code, by Google or with a passkey */
+  async signedIn(res: MeResponse): Promise<void> {
     this.invitation = '';
     this.invitationLink = null;
     this.needsInvitation = false;
+    const { confirming } = this;
+    this.confirm(false);
     const previous = await readLocalAccount();
     const account: LocalAccount = { ...res.user, signedInAt: Date.now(), locked: false };
     if (this.boot === 'ready' && this.account?.id === account.id) {
@@ -401,7 +410,8 @@ class AppState {
       this.saveInvitations(res.invitations);
       this.sessionEnded = false;
       void this.db?.setMeta(SIGN_IN_CHECKED_KEY, Date.now()).catch(() => undefined);
-      router.go('/', { replace: true, direction: 'back' });
+      if (confirming) router.returnTo('/settings/passkeys');
+      else router.go('/', { replace: true, direction: 'back' });
       void sw.request({ type: 'setup' });
       resumeSync();
       return;
@@ -452,11 +462,25 @@ class AppState {
   /** Sign in again after the session ended, from All done or Check for updates. Study stays open behind Sign in. */
   signInAgain(): void {
     if (!this.account) return;
+    this.confirm(false);
     usage.count('signIn.again');
     // Check for updates may ask before the Worker's answer is in: the worker was already refused the release
     this.sessionEnded = true;
     this.pendingEmail = this.account.email;
     router.go('/sign-in');
+  }
+
+  /** Signs in again to change the account's passkeys, and comes back to them (decision 0534) */
+  confirmAccount(): void {
+    this.confirm(true);
+    this.pendingEmail = this.account?.email ?? '';
+    router.go('/sign-in');
+  }
+
+  private confirm(on: boolean): void {
+    this.confirming = on;
+    if (on) writeLocal(CONFIRMING_KEY, true);
+    else removeLocal(CONFIRMING_KEY);
   }
 
   /** Locks the local profile; study data stays on the device for the next sign-in with the same email. */

@@ -23,11 +23,13 @@ async function routed(env: Env, id: string, token: string) {
   return cookie(env, id + '.' + token + '.' + (await signature(env, id, token)));
 }
 
-export async function openSession(env: Env, id: string, now: number, method: User['via']) {
+/** `key`: the passkey that opened it, which must still exist when the session is written (decision 0534) */
+export async function openSession(env: Env, id: string, now: number, method: User['via'], key?: string) {
   const token = randomToken();
   const result = await sendToStore(env, id, 'open', undefined, now, {
     mac: await hmac(env.SESSION_PEPPER, token),
-    via: method ?? 'code'
+    via: method ?? 'code',
+    ...(key ? { key } : {})
   });
   if (!result.ok) throw new HttpError(result.status, 'SIGNED_OUT', 'Sign in to continue.');
   return routed(env, id, token);

@@ -20,6 +20,7 @@ export type RouteName =
   | 'pronunciation'
   | 'downloads'
   | 'account'
+  | 'passkeys'
   | 'appearance'
   | 'interface'
   | 'explanations'
@@ -59,6 +60,7 @@ const TABLE: [RegExp, RouteName][] = [
   [/^\/settings\/pronunciation$/, 'pronunciation'],
   [/^\/settings\/downloads$/, 'downloads'],
   [/^\/settings\/account$/, 'account'],
+  [/^\/settings\/passkeys$/, 'passkeys'],
   [/^\/settings\/appearance$/, 'appearance'],
   [/^\/settings\/interface$/, 'interface'],
   [/^\/settings\/explanations$/, 'explanations'],
@@ -99,6 +101,7 @@ export function tabOf(route: Route): Tab | null {
     case 'pronunciation':
     case 'downloads':
     case 'account':
+    case 'passkeys':
     case 'appearance':
     case 'interface':
     case 'explanations':
@@ -220,6 +223,14 @@ class Router {
     if (at < 0 || at === this.depth) return this.go(tab, { replace: true, direction });
     this.popDirection = direction;
     if (this.paths[at] !== tab) this.landOn = tab;
+    history.go(at - this.depth);
+  }
+
+  /** Back down to a screen opened before this one, however many ago; in place of this one after a reload */
+  returnTo(path: string): void {
+    const at = this.depth > 0 ? this.paths.lastIndexOf(path, this.depth - 1) : -1;
+    if (at < 0) return this.go(path, { replace: true, direction: 'back' });
+    this.popDirection = 'back';
     history.go(at - this.depth);
   }
 

@@ -59,6 +59,23 @@ export interface SignInOptions {
   google: { signUp: SignUpChoice } | null;
   /** The owner opened the break-glass window: the admin accepts email codes for now (decision 0022) */
   adminCodes: boolean;
+  /** This address can ask for a passkey (decision 0534); absent from a Worker that knows none */
+  passkeys?: boolean;
+}
+
+/** One passkey, as the account that made it sees it (decision 0534). `name`: what keeps it, when it says so */
+export interface Passkey {
+  id: string;
+  name: string | null;
+  createdAt: number;
+  lastUsedAt: number | null;
+}
+
+/** GET /api/v1/passkeys, and the answer to every change of them */
+export interface PasskeyList {
+  passkeys: Passkey[];
+  /** The session signed in recently enough to make or remove one */
+  confirmed: boolean;
 }
 
 /** POST /api/v1/auth/google/start: the app goes to this address to sign in with Google */
@@ -168,7 +185,11 @@ export const SECURITY_EVENTS = [
   'google.unverified',
   'google.signUpClosed',
   'google.blocked',
-  'google.failed'
+  'google.failed',
+  'passkey.created',
+  'passkey.removed',
+  'passkey.signedIn',
+  'passkey.refused'
 ] as const;
 export type SecurityEvent = (typeof SECURITY_EVENTS)[number];
 

@@ -331,7 +331,7 @@ export async function verifyCode(request: Request, env: Env, ctx?: ExecutionCont
 }
 
 /**
- * The answer to a sign-in that worked, by code or by Google: the account, its new session's cookie, and whether the
+ * The answer to a sign-in that worked, by code, by Google or with a passkey: the account, its new session's cookie, and whether the
  * account has progress saved on the server. A phone with no history waits for that progress before its first card
  * only when there is some (decisions 0114 and 0188).
  */
@@ -345,8 +345,14 @@ export async function invitationSummary(env: Env, user: User, now: number) {
         : ('paused' as const);
   return { mode, ...(mode === 'invitations' ? await balance(env, user.id, now) : { available: 0, earned: null }) };
 }
-export async function signedIn(env: Env, user: User, now: number, method: User['via']): Promise<Response> {
-  const cookie = await openSession(env, user.id, now, method);
+export async function signedIn(
+  env: Env,
+  user: User,
+  now: number,
+  method: User['via'],
+  key?: string
+): Promise<Response> {
+  const cookie = await openSession(env, user.id, now, method, key);
   if (method === 'google' && env.OTP_DELIVERY === 'email') {
     await env.DB.prepare(
       'UPDATE otp_challenges SET consumed_at=? WHERE email_mac=? AND consumed_at IS NULL AND expires_at=-1'
@@ -392,7 +398,8 @@ export async function adminCodesAllowed(env: Env, now = Date.now()): Promise<boo
   return Number(row?.value) > now;
 }
 
-/** Whether this administrator's session may use the admin */
+/** Whether this administrator's session may use the admin. One opened with the learner app's passkey never may (0534) */
 export async function adminAccess(env: Env, user: User): Promise<boolean> {
-  return user.role === 'admin' && (user.via === 'google' || (await adminCodesAllowed(env)));
+  if (user.role !== 'admin' || user.via === 'passkey') return false;
+  return user.via === 'google' || (await adminCodesAllowed(env));
 }
