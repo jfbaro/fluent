@@ -12812,6 +12812,14 @@
    "text": "Logística de cuarta parte (4PL); integrador estratégico que gestiona toda la cadena logística incluyendo múltiples 3PL."
   },
   {
+   "id": "en-406f7e4b96c85d13",
+   "slot": "meaning",
+   "lang": "pt-BR",
+   "sha256": "c619799cf3c28430ec5fbb1642ec0edd5e10c29e24d975ad1a0cebe8c96484b0",
+   "bytes": 31104,
+   "text": "Operador logístico integrador (4PL)."
+  },
+  {
    "id": "en-40713ae8caf6d15d",
    "slot": "meaning",
    "lang": "es",
