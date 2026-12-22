@@ -63,9 +63,8 @@ export function unmentionedCommands(files) {
   const scripts = JSON.parse(files.get('package.json')).scripts;
   const text = [...files].filter(([path]) => path !== 'package.json' && path !== 'package-lock.json').map(([, t]) => t);
   const all = [...text, ...Object.values(scripts)].join('\n');
-  return Object.keys(scripts).filter(
-    (name) => name !== 'prepare' && !new RegExp(`npm (run (-s )?)?${name}\\b`).test(all)
-  );
+  const mentioned = new Set([...all.matchAll(/npm (?:run (?:-s )?)?(\w+(?:[:-]\w+)*)/g)].map(([, name]) => name));
+  return Object.keys(scripts).filter((name) => name !== 'prepare' && !mentioned.has(name));
 }
 
 /** Decisions still Proposed after two weeks: built and never marked, or dropped and never said */
@@ -108,9 +107,10 @@ export function unusedTokens(files) {
     .filter(([path]) => /^(apps|packages|worker)\//.test(path))
     .map(([, t]) => t)
     .join('\n');
+  const read = new Set([...styles.matchAll(/(?:var\(\s*|['"`])(--[\w-]+)/g)].map(([, name]) => name));
   return [
     ...new Set([...files.get('packages/shared/src/tokens.css').matchAll(/^\s*(--[\w-]+):/gm)].map(([, name]) => name))
-  ].filter((name) => !new RegExp(`var\\(\\s*${name}\\b|['"\`]${name}\\b`).test(styles));
+  ].filter((name) => !read.has(name));
 }
 
 /** Copy that reads the same as the English in another language: right for a name, wrong for a sentence */
@@ -131,16 +131,18 @@ export function sameAsEnglish(files) {
   );
 }
 
+/** What may stand between a module's name and its ending */
+const MODULE_KINDS = new Set(['svelte', 'spec', 'test', 'config', 'd', 'worker']);
+
 /** Files whose name does not follow the table in AGENTS.md */
 export function oddNames(files) {
   return [...files.keys()].filter((path) => {
     const name = basename(path);
     if (!/^(apps|worker\/src|packages|tools|tests)\//.test(path)) return false;
     if (name.endsWith('.svelte')) return !/^[A-Z][A-Za-z0-9]*\.svelte$/.test(name);
-    return (
-      /\.(ts|mjs)$/.test(name) &&
-      !/^[a-z0-9]+(-[a-z0-9]+)*(\.(svelte|spec|test|config|d|worker))*\.(ts|mjs)$/.test(name)
-    );
+    const [stem, ...kinds] = name.split('.');
+    if (!['ts', 'mjs'].includes(kinds.pop())) return false;
+    return !stem.split('-').every((word) => /^[a-z0-9]+$/.test(word)) || !kinds.every((kind) => MODULE_KINDS.has(kind));
   });
 }
 

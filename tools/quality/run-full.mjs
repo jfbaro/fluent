@@ -64,5 +64,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       stdio: inherit ? 'inherit' : ['ignore', 'pipe', 'inherit']
     })?.trim()
   );
-  console.log(RUNS[kind].label + ' passed.', url);
+  console.log('Passed:', RUNS[kind].label, url);
 }

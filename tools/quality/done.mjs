@@ -25,13 +25,25 @@ const EMPTY = /^(none|n\/?a|no|not affected|-|\.*)$/i;
 /** The description without its comments, so the template's own hints never count as an answer */
 const written = (body) => body.replace(/<!--[\s\S]*?(-->|$)/g, '');
 
-const field = (body, name) => new RegExp(`^- ${name}:[ \\t]*(.*)$`, 'mi').exec(written(body))?.[1].trim() ?? '';
+/** What follows `- Name:` on the first line that has it */
+function field(body, name) {
+  const start = `- ${name}:`.toLowerCase();
+  const line = written(body)
+    .split(/\r?\n/)
+    .find((one) => one.toLowerCase().startsWith(start));
+  return line?.slice(start.length).trim() ?? '';
+}
 
 /** The text under a heading, up to the next one */
 function section(body, title) {
-  const [, text = ''] =
-    new RegExp(`^## ${title}[ \\t]*$([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'mi').exec(written(body)) ?? [];
-  return text.trim();
+  const lines = written(body).split(/\r?\n/);
+  const start = lines.findIndex((line) => line.trimEnd().toLowerCase() === `## ${title}`.toLowerCase());
+  if (start < 0) return '';
+  const end = lines.findIndex((line, index) => index > start && line.startsWith('## '));
+  return lines
+    .slice(start + 1, end < 0 ? undefined : end)
+    .join('\n')
+    .trim();
 }
 
 /** What is missing for this pull request to be done; `register` is the diff of the regression register */
