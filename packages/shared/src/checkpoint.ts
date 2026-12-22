@@ -42,9 +42,10 @@ export function buildCheckpoint(source: CheckpointSource): Checkpoint {
       if (r.at >= since || r.grade === 1) keep.add(r);
       if (r.grade !== 2) days.set(r.day, [...(days.get(r.day) ?? []), r]);
     }
-    // The last five rated days keep every answer that counts: when a late Undo takes back a day's first answer,
-    // Listen and Progress read the next one (R513)
-    for (const day of [...days.keys()].sort().slice(-SAMPLE_DAYS)) for (const r of days.get(day)!) keep.add(r);
+    // Each of the last five rated days keeps its first answers that count, as many as late Undos can take back and
+    // one more, so Listen and Progress still read the day's first answer left (R513)
+    for (const day of [...days.keys()].sort().slice(-SAMPLE_DAYS))
+      for (const r of days.get(day)!.slice(0, UNDO_DEPTH + 1)) keep.add(r);
     // The predecessor must be an actual answer, even if two phones studied concurrently.
     for (const r of ratings.slice(-UNDO_DEPTH - 1)) keep.add(r);
   }
