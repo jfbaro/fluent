@@ -1,6 +1,8 @@
 # Deploy and operate
 
-Use [Routine release](#routine-release) for an existing site. Both setup and deploy
+Use [Routine release](#routine-release) for an existing site. For what the Cloudflare
+account itself must look like, with the reason for each setting, see the
+[Cloudflare account guide](cloudflare.md). Both setup and deploy
 change the remote site. Each applies pending D1 migrations **before** switching
 Worker code. A failed outside check cannot undo those writes.
 
@@ -536,7 +538,7 @@ Domains. Check certificates on each, starting with staging.
 
 **Before.** The domain is in this Cloudflare account. In DNS > Records, the names `fluent` and `staging.fluent` must
 have no record of their own (Cloudflare refuses a Custom Domain on a name that has a CNAME). The email sender's
-records live under other names (`send.fluent`, `resend._domainkey.fluent`, `_dmarc.fluent`) and are not touched.
+records live under other names (`send.fluent`, `rsend.fluent`, `resend._domainkey.fluent`, and `_dmarc` at the root) and are not touched.
 
 **On the Mac**, use the reviewed main commit with Full passed and the site's pending
 migrations checked. Keep callbacks and any Turnstile hostname list in sync before
@@ -572,11 +574,13 @@ purpose, so Chrome logs a refusal, and the outside check would have counted it a
 refusal (the beacon script and nothing else) and prints a line saying so; any other script error, other refused script or
 other policy refusal still fails it.
 
-For staging, use a [Configuration Rule](https://developers.cloudflare.com/rules/configuration-rules/settings/)
+Use a [Configuration Rule](https://developers.cloudflare.com/rules/configuration-rules/settings/)
 with only **Disable Real User Monitoring (RUM)** enabled. Match exactly
-`(http.host eq "staging.fluent.barolab.dev")`. Check the public HTML for the
+`(http.host in {"staging.fluent.barolab.dev" "fluent.barolab.dev"})`: both sites, because the same policy
+refuses the script on each. Check the public HTML for the
 absence of the beacon and the console for refusals. Leave zone settings,
-compression and the script policy alone ([0456](../decisions/0456-staging-beacon.md)).
+compression and the script policy alone ([0456](../decisions/0456-staging-beacon.md), widened to both
+hostnames by [0530](../decisions/0530-cloudflare-settings-are-written-down.md)).
 
 **The first workers.dev addresses.** `https://fluent-staging.jfbaro.workers.dev` and `https://fluent.jfbaro.workers.dev`
 go off with each site's next deploy after 0500. Before it, check that the owner's own phones run the copy installed from
