@@ -235,7 +235,9 @@ test.describe('progress in your account', () => {
     learner: { page, email },
     browser
   }) => {
-    // "Don't ask me again" answered on a release from before 0550: saved on this phone, with no time to sync it by
+    // "Don't ask me again" answered on a release from before 0550: saved on this phone, with no time to sync it by.
+    // The first setup finishes first, so the reload below never cuts its downloads short
+    await offlineReady(page);
     await page.evaluate(async () => {
       const name = (await indexedDB.databases()).map((d) => d.name ?? '').find((n) => n.startsWith('fluent-user-'))!;
       const db = await new Promise<IDBDatabase>((resolve, reject) => {
@@ -258,6 +260,7 @@ test.describe('progress in your account', () => {
       db.close();
     });
     await page.reload();
+    await toFirstCard(page);
     await saveNow(page);
     expect(await changesOnServer(page)).toContainEqual({
       k: 'setting',
@@ -278,8 +281,10 @@ test.describe('progress in your account', () => {
     await asks.click();
     await settingsSaved(other, { confirmHide: true });
     await saveNow(other);
-    await saveNow(page);
-    await page.goto('/');
+    // The first phone, still on Account & data, takes that answer with its next save
+    await page.getByRole('button', { name: 'Save now' }).click();
+    await settingsSaved(page, { confirmHide: true });
+    await openTab(page, 'Study');
     await askToHide(page, await heroText(page));
     expect(errors).toEqual([]);
     await phone.close();
