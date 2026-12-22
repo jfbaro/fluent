@@ -10,12 +10,53 @@ import {
   showMeaning,
   signOutInApp,
   tabLink,
+  holdSlowWaits,
   useInterface
 } from '../support/fluent.ts';
+import { DUR_SLOW_MS } from '../../apps/learner/src/lib/motion.ts';
 import { recordedCards, saveMisses } from '../support/listen.ts';
 import { expect, test } from './fixtures.ts';
 
 const tabs = (page: Page) => page.locator('nav.tabs');
+
+/** Holds the next read of the learner's reviews until the test releases it (R501) */
+const holdReviews = (page: Page) =>
+  page.evaluateHandle(() => {
+    const read = IDBObjectStore.prototype.getAll;
+    const state = { held: false, release: () => undefined as void };
+    IDBObjectStore.prototype.getAll = function (...args) {
+      const request = read.apply(this, args);
+      if (this.name !== 'reviews') return request;
+      IDBObjectStore.prototype.getAll = read;
+      request.addEventListener(
+        'success',
+        (event) => {
+          event.stopImmediatePropagation();
+          state.held = true;
+          state.release = () => request.onsuccess?.call(request, event);
+        },
+        { once: true }
+      );
+      return request;
+    };
+    return state;
+  });
+
+/** The address on screen at each of the next `count` frames */
+const framesAt = (page: Page, count: number) =>
+  page.evaluate(
+    (count) =>
+      new Promise<string[]>((done) => {
+        const seen: string[] = [];
+        const next = () => {
+          seen.push(location.pathname);
+          if (seen.length === count) done(seen);
+          else requestAnimationFrame(next);
+        };
+        requestAnimationFrame(next);
+      }),
+    count
+  );
 const path = (page: Page) => new URL(page.url()).pathname;
 
 /** The same tab stands out without relying on colour, including when its name has not changed. */
@@ -106,39 +147,41 @@ test(
   { tag: '@regression' },
   async ({ learner: { page } }) => {
     for (const name of ['Progress', 'Listen'] as const) {
-      // Hold the real IndexedDB reply for two paint opportunities. Neither a blank panel nor
-      // a one-frame preparation message should replace Study while this short read finishes.
-      const beforeReply = await page.evaluateHandle(() => {
-        const read = IDBObjectStore.prototype.getAll;
-        const frames: string[] = [];
-        IDBObjectStore.prototype.getAll = function (...args) {
-          const request = read.apply(this, args);
-          if (this.name !== 'reviews') return request;
-          IDBObjectStore.prototype.getAll = read;
-          request.addEventListener(
-            'success',
-            (event) => {
-              event.stopImmediatePropagation();
-              const next = () => {
-                frames.push(location.pathname);
-                if (frames.length === 2) request.onsuccess?.call(request, event);
-                else requestAnimationFrame(next);
-              };
-              requestAnimationFrame(next);
-            },
-            { once: true }
-          );
-          return request;
-        };
-        return frames;
-      });
-      await openTab(page, name);
+      // The test, not the clock, ends the tab's wait: a busy computer must not decide the result
+      const waits = await holdSlowWaits(page, DUR_SLOW_MS);
+      const read = await holdReviews(page);
+      await tabLink(page, name).click();
+      await expect.poll(() => read.evaluate((r) => r.held)).toBe(true);
+      await expect.poll(() => waits.evaluate((w) => w.held())).toBeGreaterThan(0);
+      // Neither a blank panel nor a preparation message replaces Study while the short read finishes
+      expect(await framesAt(page, 3), name).toEqual(['/', '/', '/']);
+      await read.evaluate((r) => r.release());
+      await expect(page).toHaveURL(name === 'Progress' ? /\/progress$/ : /\/listen$/);
       await expect(page.locator('.layer .surface .state-title').first()).toBeVisible();
-      expect(await beforeReply.evaluate((frames) => frames), name).toEqual(['/', '/']);
+      await expect(page.locator('.layer [role="status"]').filter({ hasText: /Loading|Preparing/ })).toHaveCount(0);
+      await waits.evaluate((w) => w.run());
       await openTab(page, 'Study');
     }
   }
 );
+
+test('on a phone whose history takes longer than a sheet to read, Progress opens with its title and says it is loading', async ({
+  learner: { page }
+}) => {
+  const waits = await holdSlowWaits(page, DUR_SLOW_MS);
+  const read = await holdReviews(page);
+  await tabLink(page, 'Progress').click();
+  await expect.poll(() => read.evaluate((r) => r.held)).toBe(true);
+  // The wait runs out first: the tap is answered with the screen, not a blank panel or numbers made up
+  await waits.evaluate((w) => w.run());
+  await expect(page).toHaveURL(/\/progress$/);
+  const layer = page.locator('.layer:not([inert])');
+  await expect(layer.getByRole('heading', { name: 'Progress', exact: true })).toBeVisible();
+  await expect(layer.getByRole('status')).toHaveText('Loading…');
+  await read.evaluate((r) => r.release());
+  await expect(layer.locator('.state-title').first()).toBeVisible();
+  await expect(layer.getByRole('status').filter({ hasText: 'Loading…' })).toHaveCount(0);
+});
 
 test('Study keeps its card while another tab is open', async ({ learner: { page } }) => {
   const term = await heroText(page);
@@ -342,5 +385,39 @@ test(
     await openTab(page, 'Settings');
     await openTab(page, 'Study');
     await expect(page.locator('article.card')).toHaveCount(1);
+  }
+);
+
+test(
+  'a screen slides in and out with what the compositor can move alone, so a busy moment never leaves it behind (R511)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await openTab(page, 'Settings');
+    // What each moving screen animates, read as the push starts
+    const moved = await page.evaluateHandle(() => {
+      const seen: string[][] = [];
+      const stack = document.querySelector('.stack')!;
+      new MutationObserver(() => {
+        for (const a of document.getAnimations()) {
+          const target = (a.effect as KeyframeEffect | null)?.target;
+          if (!(target instanceof HTMLElement) || !target.matches('.stack > .layer')) continue;
+          const frames = (a.effect as KeyframeEffect).getKeyframes();
+          seen.push(
+            [...new Set(frames.flatMap((f) => Object.keys(f)))]
+              .filter((k) => !/^(offset|computedOffset|easing|composite)$/.test(k))
+              .sort()
+          );
+        }
+      }).observe(stack, { childList: true });
+      return seen;
+    });
+    await page.locator('.row').filter({ hasText: 'Pronunciation' }).first().click();
+    await expect(page).toHaveURL(/\/settings\/pronunciation$/);
+    const properties = await moved.evaluate((seen) => seen);
+    expect(properties.length, 'both screens slide').toBeGreaterThanOrEqual(2);
+    // A custom property (the edge shade) in a slide keeps the whole screen off the compositor: in Chrome a busy moment
+    // stopped the screen coming in while the one going out moved on, and the page behind showed through
+    for (const props of properties)
+      expect(props.filter((p) => !['opacity', 'transform', 'zIndex'].includes(p))).toEqual([]);
   }
 );
