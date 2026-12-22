@@ -21,7 +21,7 @@ import type {
   SettingChange,
   WireMemory
 } from '@fluent/shared/progress-sync';
-import type { SyncedSetting } from '@fluent/shared/synced-settings';
+import { SYNCED_SETTINGS, type SyncedSetting } from '@fluent/shared/synced-settings';
 import type { MemoryState, PersonalExpression, Snapshot } from '../storage/db.ts';
 
 /** A change waiting to be sent: `sync:c:<what it changes>` */
@@ -170,6 +170,8 @@ function isDefaultSetting(key: SyncedSetting, value: unknown): boolean {
         value.length === DEFAULT_TOPIC_CHOICES.length &&
         DEFAULT_TOPIC_CHOICES.every((t) => value.includes(t))
       );
+    case 'confirmHide':
+      return value === true;
   }
 }
 
@@ -194,6 +196,19 @@ export function winningSettings(
     const mine = { k: 'setting', key: change.key, at: settingAt(change.key, value, current.syncAt), value };
     return later<{ at: number }>(mine, change) === change;
   });
+}
+
+/**
+ * The settings chosen on this phone before they followed the account, with no time yet: before sync, or before a
+ * release added them to the list, as the answer to Hide card's question (decision 0550). Each goes once with
+ * LEGACY_AT, so a choice made since on any phone still wins over it, and a phone that never chose one sends nothing.
+ */
+export function chosenBeforeSync(
+  current: Partial<Record<SyncedSetting, unknown>> & { syncAt?: SettingTimes }
+): SettingChange[] {
+  return SYNCED_SETTINGS.filter(
+    (key) => current[key] !== undefined && current.syncAt?.[key] === undefined && !isDefaultSetting(key, current[key])
+  ).map((key) => settingChange(key, current[key] as never, LEGACY_AT));
 }
 
 export function settingChange<K extends SettingChange['key']>(

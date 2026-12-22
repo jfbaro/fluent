@@ -6,13 +6,14 @@ import { buildCheckpoint } from '@fluent/shared/checkpoint';
 import { keyOf } from '@fluent/shared/progress-order';
 import {
   BATCH_FORMAT,
+  CHECKPOINT_FORMAT,
   PROGRESS_LIMITS,
-  PROGRESS_FORMAT,
   parseChange,
   type CheckpointSource,
   type ProgressChange,
   type ProgressSyncRequest,
-  type ProgressSyncResponse
+  type ProgressSyncResponse,
+  versionFor
 } from '@fluent/shared/progress-sync';
 import { DAY_MS } from '@fluent/shared/time';
 import { HttpError } from '../http.ts';
@@ -141,7 +142,14 @@ export function readCheckpoint(
   stored: ProgressSyncResponse['stored']
 ): ProgressSyncResponse {
   const after = body.page?.upTo === head.seq && typeof body.page.after === 'string' ? body.page.after : '';
-  const batch = { seq: head.seq, id: head.id, v: PROGRESS_FORMAT, changes: [] as ProgressChange[] };
+  const changes: ProgressChange[] = [];
+  /** The part read so far as one batch, in the version the asking phone sees (decision 0550) */
+  const batch = () => ({
+    seq: head.seq,
+    id: head.id,
+    v: versionFor(body.format, CHECKPOINT_FORMAT, changes),
+    changes
+  });
   let size = 0,
     end = '';
   const rows = sql.exec<Part>('SELECT name,changes FROM checkpoint_parts WHERE name>? ORDER BY name', after);
@@ -150,17 +158,17 @@ export function readCheckpoint(
       return {
         stored,
         folded: true,
-        pull: [batch],
+        pull: [batch()],
         cursor: body.cursor,
         cursorId: body.cursorId,
         more: true,
         page: { upTo: head.seq, after: end }
       };
     }
-    batch.changes.push(...JSON.parse(row.changes));
+    changes.push(...JSON.parse(row.changes));
     size += row.changes.length;
     end = row.name;
   }
   if (!end) throw new HttpError(400, 'INVALID_PAGE');
-  return { stored, folded: true, pull: [batch], cursor: head.seq, cursorId: head.id, more: true };
+  return { stored, folded: true, pull: [batch()], cursor: head.seq, cursorId: head.id, more: true };
 }

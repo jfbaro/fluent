@@ -9,6 +9,7 @@ import {
   adminAccount,
   d1,
   addExpression,
+  askToHide,
   nextCode,
   codeCount,
   BASE,
@@ -226,6 +227,60 @@ test.describe('progress in your account', () => {
     });
     await other.goto('/settings/new-cards');
     await expect(other.getByRole('radio', { name: '15', exact: true })).toHaveAttribute('aria-checked', 'true');
+    expect(errors).toEqual([]);
+    await phone.close();
+  });
+
+  test('the answer to Hide card’s question follows the account, also one given before it did (0550)', async ({
+    learner: { page, email },
+    browser
+  }) => {
+    // "Don't ask me again" answered on a release from before 0550: saved on this phone, with no time to sync it by
+    await page.evaluate(async () => {
+      const name = (await indexedDB.databases()).map((d) => d.name ?? '').find((n) => n.startsWith('fluent-user-'))!;
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const r = indexedDB.open(name);
+        r.onsuccess = () => resolve(r.result);
+        r.onerror = () => reject(r.error);
+      });
+      const tx = db.transaction('meta', 'readwrite');
+      const meta = tx.objectStore('meta');
+      const read = meta.get('settings');
+      read.onsuccess = () => {
+        const { syncAt, ...saved } = read.result ?? {};
+        delete syncAt?.confirmHide;
+        meta.put({ ...saved, confirmHide: false, syncAt: syncAt ?? {} }, 'settings');
+      };
+      await new Promise((resolve, reject) => {
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+    });
+    await page.reload();
+    await saveNow(page);
+    expect(await changesOnServer(page)).toContainEqual({
+      k: 'setting',
+      key: 'confirmHide',
+      at: Date.UTC(2020, 0, 1),
+      value: false
+    });
+
+    const { phone, page: other, errors } = await newPhone(browser);
+    await signIn(other, email);
+    await other.getByRole('button', { name: 'Hide card' }).click();
+    await expect(other.locator('.toast')).toContainText('Card hidden');
+    await expect(other.locator('dialog[open]')).toHaveCount(0);
+    // Asked again from now on, on the second phone: the first one asks again too
+    await other.goto('/settings/study');
+    const asks = other.getByRole('switch', { name: 'Confirm before hiding' });
+    await expect(asks).toHaveAttribute('aria-checked', 'false');
+    await asks.click();
+    await settingsSaved(other, { confirmHide: true });
+    await saveNow(other);
+    await saveNow(page);
+    await page.goto('/');
+    await askToHide(page, await heroText(page));
     expect(errors).toEqual([]);
     await phone.close();
   });

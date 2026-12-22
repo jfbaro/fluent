@@ -7,7 +7,15 @@ import type { LocaleCode } from '@fluent/shared/release';
 import type { UserDb } from './storage/db.ts';
 import { APPEARANCE_KEY, pendingPrefsKey } from './storage/local-prefs.ts';
 import { transactionDone } from './storage/idb.ts';
-import { changeAt, queue, queued, settingChange, winningSettings, type SettingTimes } from './progress/progress-log.ts';
+import {
+  changeAt,
+  chosenBeforeSync,
+  queue,
+  queued,
+  settingChange,
+  winningSettings,
+  type SettingTimes
+} from './progress/progress-log.ts';
 import { DEFAULT_LAYOUT, readSavedLayout, type SwipeLayout } from './study/gestures.ts';
 import { keptTopics } from './study/new-card-choice.ts';
 import {
@@ -52,6 +60,7 @@ export interface Preferences {
   newPerDay: number;
   /** The topics new catalog cards come from, at least one (decision 0082) */
   topics: TopicChoice[];
+  /** Hide card asks first until Don't ask me again; the answer follows the account to every phone (decision 0550) */
   confirmHide: boolean;
   /** Save asks before an expression goes to the editor, until Don't ask me again (decision 0184) */
   confirmShare: boolean;
@@ -240,7 +249,11 @@ class Settings {
       const at = pending?.syncAt?.[key];
       return at !== undefined && at !== saved?.syncAt?.[key];
     }).map((key) => settingChange(key, $state.snapshot(this.prefs[key]) as never, this.prefs.syncAt[key]!));
-    if (pending) await this.persist(unsent);
+    // A setting chosen here before it followed the account, such as the answer to Hide card's question before 0550,
+    // goes once with the time of a choice made long ago
+    const untimed = chosenBeforeSync($state.snapshot(this.prefs));
+    for (const change of untimed) this.prefs.syncAt = { ...this.prefs.syncAt, [change.key]: change.at };
+    if (pending || untimed.length) await this.persist([...unsent, ...untimed]);
   }
 
   /** Calls `listener` with the key of each preference set to a new value */

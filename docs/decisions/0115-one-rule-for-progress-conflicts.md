@@ -2,7 +2,8 @@
 
 **Current scope.** The merge rules survive. The phone selects retained history in
 [0233](0233-phone-checkpoints.md). The store checks the proposal and removes only covered batches under
-[0234](0234-learner-store.md).
+[0234](0234-learner-store.md). [0550](0550-hide-question-follows-the-account.md) raises the format to 3: a release
+that would refuse a change is shown its batch as a newer one and waits for its update.
 
 **Status.** Accepted. Recorded on 15 December 2026, with [0114](0114-progress-is-kept-in-the-learners-account.md).
 

@@ -396,6 +396,42 @@ describe('progress sync between phones', () => {
     expect((await b.view()).reviews).toEqual([`a.1@${START}:3`]);
   });
 
+  it('the answer to Hide card’s question reaches every phone, and the latest answer wins (0550)', async () => {
+    const world = new World();
+    const a = await Phone.open(world, 'a');
+    const b = await Phone.open(world, 'b');
+    await a.setSetting('confirmHide', false);
+    await a.settle();
+    await b.settle();
+    expect((await b.db.meta('settings')).confirmHide).toBe(false);
+    world.time += MINUTE;
+    await b.setSetting('confirmHide', true);
+    await b.settle();
+    await a.settle();
+    expect((await a.db.meta('settings')).confirmHide).toBe(true);
+    await expectConverged(world, [a, b]);
+  });
+
+  it('a release from before 0550 waits for an update at the answer to Hide card’s question, then takes it', async () => {
+    const world = new World();
+    const a = await Phone.open(world, 'a');
+    const b = await Phone.open(world, 'b');
+    await a.rate('a.1', 3);
+    await a.setSetting('confirmHide', false);
+    await a.settle();
+    // A release from before decision 0550 reads format 2: it would refuse the answer and pass it for good
+    const post = world.post;
+    world.post = (request, phone) => post(phone === b ? { ...request, format: 2 } : request, phone);
+    expect((await b.sync()).needsUpdate).toBe(true);
+    expect(await readState(b.db)).toMatchObject({ cursor: 0, skipped: 0 });
+    expect((await b.view()).reviews).toEqual([]);
+    // Once updated, it reads the batch it waited at
+    world.post = post;
+    await b.settle();
+    expect((await b.db.meta('settings')).confirmHide).toBe(false);
+    await expectConverged(world, [a, b]);
+  });
+
   it('a rating saved by a release from before sync goes out with the memory after it', async () => {
     const world = new World();
     const a = await Phone.open(world, 'a');

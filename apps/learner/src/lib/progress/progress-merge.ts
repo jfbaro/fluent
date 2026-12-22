@@ -10,6 +10,7 @@
  */
 import {
   BATCH_FORMAT,
+  CHECKPOINT_FORMAT,
   PROGRESS_FORMAT,
   PROGRESS_LIMITS,
   parseChange,
@@ -642,7 +643,7 @@ export async function applyPulled(
   hooks: MergeHooks,
   now: number
 ): Promise<Pulled> {
-  const newer = answer.pull.findIndex((b) => b.v > (answer.folded ? PROGRESS_FORMAT : BATCH_FORMAT));
+  const newer = answer.pull.findIndex((b) => b.v > (answer.folded ? CHECKPOINT_FORMAT : BATCH_FORMAT));
   const usable: PulledBatch[] = newer < 0 ? answer.pull : answer.pull.slice(0, newer);
   const lastUsable = usable.at(-1);
   const cursor =
