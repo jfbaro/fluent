@@ -612,6 +612,8 @@ async function navigate(event: FetchEvent): Promise<Response> {
       }
       // An installed app without its own page: the browser removed it while its records stayed (decision 0116)
       noteFault('offline', null, 'page');
+      // A look at the network keeps the same bytes again, for the next launch without a connection (R508)
+      event.waitUntil(discover(true));
     }
   } catch (err) {
     console.warn('navigation fallback', err);
@@ -703,6 +705,9 @@ function meta(html: string, name: string): string | null {
   return re.exec(html)?.[1] ?? null;
 }
 
+const hasPage = async (snapshotId: string) =>
+  !!(await (await caches.open(HTML_CACHE)).match(SNAPSHOT_PREFIX + snapshotId));
+
 /**
  * Looks for a new release and downloads it. `install` comes only from the signed-in app's setup: the Worker serves
  * releases without a session (decision 0113), so a phone with nothing installed yet waits for it, and someone who never
@@ -755,7 +760,9 @@ function discover(force = false, install = false): Promise<void> {
       if (existing?.state === 'quarantined' && existing.bootAttempts > 0) return;
       if (existing?.state !== 'quarantined' && (snapshotId === ctl.active || snapshotId === ctl.candidate)) {
         if (snapshotId === ctl.candidate) await stage(snapshotId);
-        return;
+        // The page of the release in use, gone while its records stayed, is kept again below with the same bytes
+        // (R508). A phone too full to keep it still opens online, and the next look tries again.
+        if (snapshotId === ctl.candidate || (await hasPage(snapshotId))) return;
       }
       await (
         await caches.open(HTML_CACHE)
@@ -765,6 +772,7 @@ function discover(force = false, install = false): Promise<void> {
           headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Fluent-Publication': String(generation) }
         })
       );
+      if (snapshotId === ctl.active && existing?.state !== 'quarantined') return;
       const rec: ReleaseRecord = {
         snapshotId,
         generation,
@@ -1042,7 +1050,9 @@ async function status(): Promise<SwStatus> {
   const cand = await getRelease(ctl.candidate);
   let verifiedBytes = 0;
   let totalBytes = 0;
-  let requiredOk = !!inv;
+  // Without its page the release cannot open offline, whatever else is on the phone (R508). An inventory means an
+  // active release.
+  let requiredOk = !!inv && (await hasPage(ctl.active!));
   if (inv) {
     for (const a of [...inv.required, ...inv.optional]) {
       totalBytes += a.bytes;
