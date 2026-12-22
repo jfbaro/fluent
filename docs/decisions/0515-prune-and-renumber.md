@@ -41,6 +41,10 @@ controls now fail the test. In the
 [Full run of 22 December](https://github.com/jfbaro/fluent/actions/runs/50944279482) those six guards skipped
 nothing in either browser, so they hid no failure that day.
 
+**Code only tests use.** The row by row usage reports that [0237](0237-admin-analytics.md) replaced still sat in the Worker,
+because the tests compare the new totals with them. They now live beside those tests, so what the Worker holds is what it runs. A function only its own unit test called
+is gone from the learner.
+
 **Decisions.** [0303](0303-library-download.md), [0304](0304-email-to-code.md),
 [0305](0305-refuse-the-intended-write.md), [0307](0307-code-before-disabled-button.md) and
 [0309](0309-check-the-installed-worker.md) are built and tested, so they are Accepted.

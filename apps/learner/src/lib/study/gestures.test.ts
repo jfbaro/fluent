@@ -13,7 +13,6 @@ import {
   isLayout,
   RATING_KEYS,
   readSavedLayout,
-  ratingOf,
   type SwipeLayout
 } from './gestures.ts';
 
@@ -106,9 +105,9 @@ describe('swipes and actions', () => {
     expect(actionOf(DEFAULT_LAYOUT, 'up')).toBe('known');
     expect(actionOf(DEFAULT_LAYOUT, 'down')).toBe('hide');
     const mine: SwipeLayout = { left: 'hide', right: 'known', up: 'knew', down: 'missed' };
-    expect(ratingOf(mine, 'left')).toBeNull();
-    expect(ratingOf(mine, 'right')).toBe('known');
-    expect(ratingOf(mine, 'down')).toBe('missed');
+    expect(actionOf(mine, 'left')).toBe('hide');
+    expect(actionOf(mine, 'right')).toBe('known');
+    expect(actionOf(mine, 'down')).toBe('missed');
   });
 
   it('sends a button or key the way its action swipes, whatever the layout', () => {

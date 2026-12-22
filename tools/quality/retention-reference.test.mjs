@@ -1,10 +1,11 @@
+// The old calculation of who comes back, which admin-analytics.test.mjs compares the new totals with, is itself right (0066, 0237).
 import { describe, expect, it } from 'vitest';
-import { cohorts, stopped, type LearnerActivity } from './retention.ts';
+import { cohorts, stopped } from './support/retention-reference.ts';
 
 // Sunday 13 December 2026, afternoon UTC
 const now = Date.UTC(2026, 11, 13, 15, 0);
-const at = (day: string, hour = 12) => Date.parse(`${day}T${String(hour).padStart(2, '0')}:00:00Z`);
-const learner = (email: string, signedUp: string, studyDays: string[], extra: Partial<LearnerActivity> = {}) => ({
+const at = (day, hour = 12) => Date.parse(`${day}T${String(hour).padStart(2, '0')}:00:00Z`);
+const learner = (email, signedUp, studyDays, extra = {}) => ({
   email,
   createdAt: at(signedUp),
   lastSeenAt: null,

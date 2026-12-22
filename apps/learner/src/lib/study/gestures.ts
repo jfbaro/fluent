@@ -69,12 +69,6 @@ export function exitLabel(layout: SwipeLayout, exit: Exit) {
   return ACTION_LABELS[layout[exit]];
 }
 
-/** The rating a swipe gives, or null when it hides the card */
-export function ratingOf(layout: SwipeLayout, exit: Exit): Outcome | null {
-  const action = layout[exit];
-  return action === 'hide' ? null : action;
-}
-
 /** The swipe that does `action`, so its button and key send the card the same way */
 export function exitOf(layout: SwipeLayout, action: Action): Exit {
   return EXITS.find((e) => layout[e] === action) ?? 'left';
