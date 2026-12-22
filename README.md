@@ -53,12 +53,12 @@ flowchart LR
 What that buys, each with the rule or test that holds it:
 
 - **Offline first.** The installed app opens and studies from the phone's own copy with no network. Nothing waits for
-  the network before the first card ([rules 24 and 55](docs/commandments.md#6-offline-first)).
+  the network before the first card ([rules 26 and 28](docs/commandments.md#6-offline-first)).
 - **Immutable releases.** Every file is named by its hash and cached for a year. Only the page changes, and a
   publication purges it from the edge at once ([0306](docs/decisions/0306-learner-page-at-the-edge.md)). A release
   becomes active only when every file is verified, and only at a navigation.
 - **Every update is rehearsed.** Before a release ships, Chrome and Safari install each production generation still
-  on phones and update it: offline, cut off halfway, signed in, with history ([rule 57](docs/commandments.md#6-offline-first)).
+  on phones and update it: offline, cut off halfway, signed in, with history ([rule 30](docs/commandments.md#6-offline-first)).
 - **Small and fast.** The learner has one runtime dependency (`ts-fsrs`). Size budgets in
   [`budgets.json`](tools/quality/budgets.json) fail the build; swipes write only `transform` and `opacity`.
 - **Private.** Progress lives on the phone and, if the learner keeps it on, in their own account, which only their

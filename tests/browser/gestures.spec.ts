@@ -593,7 +593,9 @@ test.describe('installed iPhone app', () => {
 });
 
 test.describe('Android', () => {
-  test.beforeEach(({ browserName }) => test.skip(browserName !== 'chromium', 'Android phones run Chrome'));
+  test.beforeEach(({ browserName }) =>
+    test.skip(browserName !== 'chromium', 'Android phones run Chrome (checked 2026-12-22)')
+  );
 
   test('a light vibration marks the commit point, and there is no edge swipe (Android has its own back)', async ({
     learner: { page }

@@ -5,7 +5,7 @@
 [0021](0021-card-turns-over.md) (the card turns over like a coin) and two grades on the sides. Takes in Codex's
 proposal 0056 from pull request 38 (one coin turn for every motion, and the Coin animations switch), which never got
 a number on `main`. Amends [0003](0003-mockups-are-the-visual-authority.md) (study mockups 03, 05 and 06) and
-commandment 32 of [0040](0040-engineering-commandments.md) (it now points here).
+commandment 44 of [0040](0040-engineering-commandments.md) (it now points here).
 
 **Context.** On 13 December 2026 the owner tried the two-grade card on an iPhone and asked for a simpler model: a
 tap turns the card and another tap turns it back; the back does not repeat the expression, so the meaning and the

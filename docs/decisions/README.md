@@ -52,7 +52,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0037](0037-what-fluent-does-not-do.md) | Exclude social features, streaks, advertising and runtime AI | Device-only restriction superseded by 0114 |
 | [0038](0038-backup-file-not-sync.md) | Keep file backups and 180-day sessions | No-sync rule superseded by 0114. Sessions amended by 0106 and 0235 |
 | [0039](0039-immutable-releases.md) | Releases are immutable and switch at launch, with automatic rollback | Accepted, amended by 0055 and 0063 |
-| [0040](0040-engineering-commandments.md) | Engineering commandments: one short list of rules every change follows, for people and every agent | Accepted, amended by 0052, 0059, 0156, 0271, 0308 and 0510 |
+| [0040](0040-engineering-commandments.md) | Engineering commandments: one short list of rules every change follows, for people and every agent | Accepted, amended by 0052, 0059, 0156, 0271, 0308, 0510 and 0515 |
 | [0041](0041-trunk-based-development.md) | Trunk-based development: small branches that live for hours and merge when green; unfinished work behind a flag | Amended by 0054, 0061, 0178 and 0510 |
 | [0042](0042-common-idioms-are-covered.md) | The catalog covers the common English idioms; a test keeps the audit list covered | Accepted, amended by 0085 and 0440 |
 | [0043](0043-scale-measure-before-changing.md) | Scale: measure now, change when a trigger is reached; the numbers live in `operations/scale.md` | Amended by 0234 and 0237. Local load test in 0244 |
@@ -279,13 +279,13 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0300](0300-translate-stays-put.md) | Keep Translate in place on long cards | Accepted |
 | [0301](0301-room-for-both-labels.md) | Give both Translate labels the same room at large text sizes | Accepted |
 | [0302](0302-test-vertical-drags.md) | Test a downward drag with and without room to scroll | Accepted |
-| [0303](0303-library-download.md) | Download the library in small groups | Proposed |
-| [0304](0304-email-to-code.md) | Keep the code field still during sign-in | Proposed |
-| [0305](0305-refuse-the-intended-write.md) | Simulate a full disk at the write being tested | Proposed |
+| [0303](0303-library-download.md) | Download the library in small groups | Accepted |
+| [0304](0304-email-to-code.md) | Keep the code field still during sign-in | Accepted |
+| [0305](0305-refuse-the-intended-write.md) | Simulate a full disk at the write being tested | Accepted |
 | [0306](0306-learner-page-at-the-edge.md) | Keep the learner page at the edge and purge it on publish | Accepted |
-| [0307](0307-code-before-disabled-button.md) | Give a visible code field priority over a disabled button | Proposed |
+| [0307](0307-code-before-disabled-button.md) | Give a visible code field priority over a disabled button | Accepted |
 | [0308](0308-code-by-context.md) | Group the code by context and ask the platform in one place | Accepted |
-| [0309](0309-check-the-installed-worker.md) | Verify the active worker and its scope in a fresh browser | Proposed |
+| [0309](0309-check-the-installed-worker.md) | Verify the active worker and its scope in a fresh browser | Accepted |
 | [0310](0310-cpu-budgets-from-the-runner.md) | Take the action CPU baselines from the runner that checks them | Accepted |
 | [0311](0311-progress-at-large-sizes.md) | Keep Progress totals whole and give large chart labels their own rows | Accepted |
 | [0312](0312-text-size-through-navigation.md) | Keep the whole screen in step with system text | Accepted |
@@ -378,3 +378,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0512](0512-fixed-test-catalog.md) | The journeys run on a fixed catalog; the published one has its own checks; one line names the Playwright release | Accepted |
 | [0513](0513-verify-the-code-verify-staging.md) | Full verifies the code with no site; `npm run verify:staging` verifies the release staging serves; production requires both | Accepted |
 | [0514](0514-the-contract.md) | Each promise to a learner or an administrator has an ID, and the tests that prove it carry it | Accepted |
+| [0515](0515-prune-and-renumber.md) | The commandments shorter and numbered in order; a skipped test says why and since when | Accepted |

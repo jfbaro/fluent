@@ -538,4 +538,4 @@ flowchart LR
 Update both views when a store, binding, service, queue, cron job or outside
 party changes, or when a request reads or writes a different store. Move
 completed pieces into AS-IS in the same pull request. Record any new direction
-in TARGET with the decision that sets it. See [rule 58](../commandments.md#4-structure).
+in TARGET with the decision that sets it. See [rule 19](../commandments.md#4-structure).

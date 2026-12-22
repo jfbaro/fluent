@@ -1,7 +1,7 @@
 # 0308 Group the code by context and ask the platform in one place
 
-Accepted on 19 December 2026. Amends [0040](0040-engineering-commandments.md) (adds rules 61 to 66) and
-[0060](0060-words-stay-whole.md) (now cited by rule 59). Keeps [0156](0156-architecture-diagrams-stay-current.md).
+Accepted on 19 December 2026. Amends [0040](0040-engineering-commandments.md) (adds rules 14, 20, 21, 35, 58 and 59) and
+[0060](0060-words-stay-whole.md) (now cited by rule 46). Keeps [0156](0156-architecture-diagrams-stay-current.md).
 
 ## Decision
 
@@ -9,16 +9,16 @@ Accepted on 19 December 2026. Amends [0040](0040-engineering-commandments.md) (a
   `listen/`, `progress/`, `sign-in/`, `storage/`, `platform/`, `usage/`, `i18n/`, `release/` and `library/` on the
   phone; `release/`, `sign-in/`, `mail/`, `learner-store/`, `progress/`, `usage/`, `operations/` and `reminders/` in
   the Worker. The top level keeps the shell and helpers every context uses. The
-  [code layout](../architecture/README.md#code-layout) says what each folder holds (rule 61).
+  [code layout](../architecture/README.md#code-layout) says what each folder holds (rule 20).
 - **One door to the platform.** Every question about the browser, OS or a capability goes through
   `lib/platform/`. The 14 engine-specific branches in the code are listed in the
   [platform register](../quality/platform-optimisations.md#engine-adaptations-in-the-code-19-december-2026), each
-  with its fallback (rule 62).
-- **Each module opens with what it is for** (rule 63).
-- **The cache rule is a commandment** (rule 64): immutable when named by its bytes, a 304 when a deploy changes it,
+  with its fallback (rule 21).
+- **Each module opens with what it is for** (rule 14).
+- **The cache rule is a commandment** (rule 35): immutable when named by its bytes, a 304 when a deploy changes it,
   edge plus purge for the learner page ([0306](0306-learner-page-at-the-edge.md)), `no-store` when private.
-- **Documents say a fact once** and point to its owner (rule 65). **The README shows** the app and how it is
-  built, with pictures, commands and one diagram (rule 66).
+- **Documents say a fact once** and point to its owner (rule 58). **The README shows** the app and how it is
+  built, with pictures, commands and one diagram (rule 59).
 - Admin requests time out after `REQUEST_TIMEOUT_MS`, like the learner's, from `packages/shared/src/api.ts`.
 
 ## Why

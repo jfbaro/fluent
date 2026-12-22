@@ -480,7 +480,7 @@ test(
   'a phone out of space says so when it checks for updates, and takes the release once there is room (R110)',
   { tag: ['@regression', '@C-UPDATES-08'] },
   async ({ learner: { page }, context, browserName }) => {
-    test.skip(browserName !== 'chromium', 'only Chrome lets a test set how much a site may store');
+    test.skip(browserName !== 'chromium', 'only Chrome lets a test set how much a site may store (checked 2026-12-22)');
     const genA = await publish('A7');
     await adopt(page, genA);
     const origin = new URL(BASE).origin;

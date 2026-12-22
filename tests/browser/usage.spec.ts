@@ -506,7 +506,7 @@ test.describe('faults (decision 0116)', () => {
     context,
     browserName
   }) => {
-    test.skip(browserName !== 'chromium', 'only Chrome can end a page on request');
+    test.skip(browserName !== 'chromium', 'only Chrome can end a page on request (checked 2026-12-22)');
     await page.goto('/library');
     await expect(page.getByRole('heading', { name: 'Library' })).toBeVisible();
     await wait(500);

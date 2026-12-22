@@ -1,7 +1,7 @@
 # 0295 Hold every gesture to the phone's active refresh rate
 
 Accepted on 18 December 2026. Extends [0025](0025-quality-and-security-checks.md)
-and rules 26, 27 and 49.
+and rules 31, 32 and 39.
 
 The same pause costs twice as many frames at 120 Hz as at 60 Hz. Check the
 99% target separately for each interaction, device and mode. Report the

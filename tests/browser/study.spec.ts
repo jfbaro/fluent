@@ -1179,7 +1179,7 @@ test.describe('rating', () => {
     'a touch drag carries the card itself under the finger, and it leaves from where the finger let go (R480)',
     { tag: ['@regression', '@C-STUDY-06', '@frames'] },
     async ({ learner: { page }, browserName }) => {
-      test.skip(browserName !== 'chromium', 'real touch input needs the Chrome DevTools protocol');
+      test.skip(browserName !== 'chromium', 'real touch input needs the Chrome DevTools protocol (checked 2026-12-22)');
       await cardAtRest(page);
       const term = await heroText(page);
       await page.evaluate(() => {
@@ -1205,7 +1205,7 @@ test.describe('rating', () => {
     learner: { page },
     browserName
   }) => {
-    test.skip(browserName !== 'chromium', 'real touch input needs the Chrome DevTools protocol');
+    test.skip(browserName !== 'chromium', 'real touch input needs the Chrome DevTools protocol (checked 2026-12-22)');
     await cardAtRest(page);
     const term = await heroText(page);
     await touchSwipe(page, 'article.card .hero', 240);
@@ -1222,7 +1222,7 @@ test.describe('rating', () => {
     learner: { page },
     browserName
   }) => {
-    test.skip(browserName !== 'chromium', 'real touch input needs the Chrome DevTools protocol');
+    test.skip(browserName !== 'chromium', 'real touch input needs the Chrome DevTools protocol (checked 2026-12-22)');
     await showMeaning(page);
     await settle();
     const term = await heroText(page);
@@ -1334,7 +1334,7 @@ test.describe('rating', () => {
     learner: { page },
     browserName
   }) => {
-    test.skip(browserName !== 'chromium', 'real touch input needs the Chrome DevTools protocol');
+    test.skip(browserName !== 'chromium', 'real touch input needs the Chrome DevTools protocol (checked 2026-12-22)');
     const term = await heroText(page);
     await showMeaning(page);
     await settle();

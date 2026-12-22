@@ -1,6 +1,6 @@
 # 0307 Keep the code in place when the button is disabled
 
-Proposed on 19 December 2026. Refines 0210 and 0304.
+Accepted on 19 December 2026. Refines 0210 and 0304.
 
 On short phones the six digits already fit above the keyboard. The form
 scrolled them up to show the disabled button, then dropped them back when

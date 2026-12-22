@@ -136,10 +136,6 @@ The provider shortcuts and staging link experiment have been retired. R135 in `s
 In `data.spec.ts`, R236 opens an installed library with the old `mine` store offline. It checks
 the first card, the saved rating, the private expression and note, and the empty submission outbox.
 
-Eight cases formerly limited to Chrome also run in WebKit. Seven depend
-on Chrome capabilities. Investigate any further skips, including missing
-recordings or Media Session support.
-
 The [phone matrix](../../tests/browser/phone-matrix.spec.ts) covers 120 offline
 learner tab visits per browser across four languages, both appearances and
 320, 390 and 440 pt. It checks 44 pt learner tabs. Admin covers eight sections
@@ -215,8 +211,10 @@ in four languages regardless of the document language.
 
 ## Which cases need Chrome
 
-Of 14 earlier skips, the first three rows now run in both engines. Six remain.
-One more case needs a change of time zone while the report stays open.
+The first three rows once ran only in Chrome and now run in both engines. The rest are the only skips left: eight
+`test.skip` lines, each with what Chrome alone can do and the day it was checked ([0515](../decisions/0515-prune-and-renumber.md)).
+Any other skip fails `tools/quality/skipped-tests.test.mjs`. A missing recording or lock screen control fails the
+journey instead of hiding it.
 
 | Cases | Original dependency | Coverage decision |
 | --- | --- | --- |
@@ -224,7 +222,7 @@ One more case needs a change of time zone while the report stays open.
 | 2 in updates | Lose the recording index (R51) or refuse a release | Interrupt the request on a temporary loopback HTTP server in both engines |
 | 1 in audio | Hold two recording requests during Download library (R54) | Hold them on that server and observe concurrent clients |
 | 1 in updates | Override origin quota (R110) | Chrome DevTools only. Test real storage pressure on iPhone |
-| 3 in study | Drive real low-level touch sequences | Chrome DevTools only. Synthetic DOM gestures cannot prove native scrolling |
+| 4 in study | Drive real low-level touch sequences | Chrome DevTools only. Synthetic DOM gestures cannot prove native scrolling |
 | 1 in usage | Force page termination | Chrome DevTools only. Closing a tab does not simulate termination |
 | 1 in gestures | Android vibration and system back | Keep the Android case on Chrome. iOS edge back has its own journey |
 | 1 in progress | Fly between time zones with the same report open (R455) | Chrome DevTools can change the zone of an open page. Check a flight on iPhone |

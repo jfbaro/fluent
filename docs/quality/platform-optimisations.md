@@ -1,7 +1,7 @@
 # Platform optimisation register
 
 Created 13 December 2026. This is a living register, not a list of permanent browser facts.
-Follow [commandments](../commandments.md#12-sustained-performance).
+Follow [commandments](../commandments.md#7-performance).
 
 ## Release review
 

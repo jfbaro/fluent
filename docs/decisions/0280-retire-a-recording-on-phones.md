@@ -60,7 +60,7 @@ Reading the code (main `08deb94`) found five gaps:
    - Nothing downloads a retired file again, not even for an old page.
    - The cleanup touches only Cache Storage (recordings, release files and saved release pages) and the download
      records. It never touches the learner's database: history, notes, settings, the Listen place or work not yet
-     sent (commandment 56).
+     sent (commandment 29).
 4. **Withdraw only when a recording must never be heard again**, such as a legal request or a wrong or offensive
    recording. After the release without it is live on both sites, `npm run audio:withdraw` deletes the object from R2
    on staging and production and purges Cloudflare's copies. Cloudflare
@@ -99,9 +99,9 @@ Reading the code (main `08deb94`) found five gaps:
   where the page check already answers with a 304. When it expires offline, the app either keeps using it, which
   changes nothing, or hides recordings, which breaks offline first.
 - **Recordings that expire after some days without a network.** A learner on a long trip would lose audio.
-  Commandment 55: no network is the normal case.
+  Commandment 28: no network is the normal case.
 - **Hiding a retired recording as soon as the new release is found, before it starts.** It breaks the rule that a
-  release changes only at a navigation (0039, commandment 25) to win minutes: the app already moves to a ready
+  release changes only at a navigation (0039, commandment 27) to win minutes: the app already moves to a ready
   release when the learner comes back after five minutes away (0055).
 - **Deleting everything only the release before uses.** It would delete recordings that a Republish needs and make
   Download library fetch them again. Only retired ones go early.

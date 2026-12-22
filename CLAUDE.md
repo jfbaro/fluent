@@ -5,7 +5,7 @@
 ## Working in this repository with Claude Code
 
 - Read [`docs/done.md`](docs/done.md) before starting and before opening the pull request: every item in it is checked.
-- Follow [`docs/commandments.md`](docs/commandments.md) in every change, including its priority order and sustained
+- Follow [`docs/commandments.md`](docs/commandments.md) in every change, including its priority order and
   performance rules. For performance or platform-specific work, follow the protocol and dated register linked there.
 - Start every task by reading the decision records that touch it (`docs/decisions/`) and, for UI work, the
   matching mockup in `docs/design/mockups/day/` and render in `docs/design/rendered/night/`.

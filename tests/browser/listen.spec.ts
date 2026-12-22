@@ -258,7 +258,7 @@ test.describe('playing', () => {
     'the lock screen names the expression playing, over the app icon filling its square (R106)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
-      test.skip(!(await page.evaluate(() => 'mediaSession' in navigator)), 'this browser has no lock screen controls');
+      expect(await page.evaluate(() => 'mediaSession' in navigator), 'the browser has lock screen controls').toBe(true);
       const nowPlaying = () =>
         page.evaluate(() => {
           const m = navigator.mediaSession.metadata;

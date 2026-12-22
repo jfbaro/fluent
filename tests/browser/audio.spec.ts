@@ -112,10 +112,7 @@ test.describe('the phone’s own voice', () => {
   test('reads the expression, meaning and example in US English at the chosen speed', async ({ learner: { page } }) => {
     const clips = await audioIndex(page);
     const term = spokenText((await page.locator('article.card .hero').textContent())!);
-    test.skip(
-      Object.keys(clips[await cardIdOf(page, term)] ?? {}).length > 0,
-      'this card has recordings; the device voice is covered by a card without them'
-    );
+    expect(clips[await cardIdOf(page, term)] ?? {}, 'the first card of the test release has no recordings').toEqual({});
     await recordPlays(page);
     await page.reload();
     await page.waitForSelector('article.card .hero');
@@ -335,7 +332,7 @@ test.describe('recordings', () => {
   }) => {
     const clips = await audioIndex(page);
     const first = Object.values(clips).flatMap((c) => Object.values(c))[0];
-    test.skip(!first, 'this release has no recordings');
+    expect(first, 'the test release has recordings').toBeDefined();
     const [url, , bytes] = first!;
     await offlineReady(page);
     await page.evaluate((u) => fetch(u).then((r) => r.arrayBuffer()), url);
@@ -685,7 +682,7 @@ test(
     const ids = Object.keys(index)
       .filter((id) => Object.keys(index[id]!).length === 3)
       .slice(0, 11);
-    test.skip(ids.length !== 11, 'requires eleven complete recordings');
+    expect(ids, 'the test release has eleven cards with all three recordings').toHaveLength(11);
     // Leave one card in the plan and exactly ten more visible. The test release records only twelve cards.
     await page.evaluate(async (ids) => {
       const meta = document.querySelector<HTMLMetaElement>('meta[name="fluent-release-manifest"]')!.content;
@@ -842,7 +839,7 @@ test('the background queue prepares recordings far beyond the next round for an 
   await offlineReady(page);
   const index = await audioIndex(page);
   const id = Object.keys(index).find((id) => Object.keys(index[id]!).length === 3);
-  test.skip(!id, 'requires a recorded card');
+  expect(id, 'the test release has a card with all three recordings').toBeDefined();
   const urls = Object.values(index[id!]!).map((clip) => clip[0]);
   await page.evaluate((id) => {
     const ids = Array.from({ length: 199 }, (_, i) => 'absent' + i);
@@ -1134,7 +1131,7 @@ test.describe('library packs (decision 0351)', () => {
   });
 
   test('a recording from a pack is stored exactly as one downloaded on its own', async ({ page, network }) => {
-    test.skip(!packed.length, 'needs the packed download above');
+    expect(packed.length, 'the packed download above stored its recordings').toBeGreaterThan(0);
     // Every pack fails, so each recording comes on its own as before decision 0351.
     const { asked, stored } = await downloadLibrary(page, network, (path) =>
       path.startsWith('/audio/pack-') ? 500 : 0
