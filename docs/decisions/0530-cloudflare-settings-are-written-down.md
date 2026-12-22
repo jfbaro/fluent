@@ -23,7 +23,7 @@ secret names and two Admin settings, not the zone, the registrar or the notifica
    HTTP DDoS attack alert.
 5. Left off on purpose, with the reasons in the guide: Bot Fight Mode, 0-RTT, Early Hints, Speed Brain, Smart Placement and any
    edge rewriting of Fluent's files. Turnstile and the other missing secrets wait for the owner.
-6. The owner decided on 22 December 2026 to stay on the Free plan, and agreed to turn DNSSEC on once staging is verified. The guide
+6. The owner decided on 22 December 2026 to stay on the Free plan, and turned DNSSEC on that evening, once staging generation 37 was verified. The guide
    says when to look at the plan again (the triggers of [scale.md](../operations/scale.md)) and how to turn DNSSEC on, check it
    and undo it (remove the DS record first, wait, then stop signing).
 

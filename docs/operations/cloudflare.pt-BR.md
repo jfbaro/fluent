@@ -63,7 +63,7 @@ o proxy nos dois nomes do Fluent, nada do que está aqui (HTTPS, regras, cache) 
 | Renovação automática | Ligada, paga com anos de folga | Um domínio vencido leva os dois sites e todas as cópias instaladas junto ([0123](../decisions/0123-fluent-has-its-own-address-and-the-old-one-stays.md)) |
 | Trava do registrar | Ligada | Impede uma transferência que ninguém pediu |
 | Privacidade do WHOIS | Ligada | Mantém os dados de contato do dono fora do registro público |
-| DNSSEC | **Desligado** até o staging ser verificado, depois ligado | Veja [DNSSEC](#dnssec) |
+| DNSSEC | **Ligado** desde 22 dez 2026, esperando o registrar publicar a chave | Veja [DNSSEC](#dnssec) |
 
 ## HTTPS e TLS
 
@@ -106,7 +106,7 @@ partir de São Paulo, o do staging cerca de 25 ms.
 | Email obfuscation, Server-side excludes, Replace insecure JS libraries | Ligados (padrões) | Reescrevem o HTML na borda só quando acham um e-mail, etiquetas `<!--sse-->` ou uma biblioteca antiga. As páginas do Fluent não têm nada disso, então hoje não fazem nada. Não testado com uma página que tenha. | Nada | Padrão |
 | Notificações | **HTTP DDoS Attack Alert** por e-mail, mais o alerta de orçamento padrão | Avisa o dono por e-mail quando um ataque começa ou qualquer cobrança aparece. O alerta de orçamento só avisa, não consegue parar o gasto. | O dono descobriria pelos alunos | Mão |
 | Turnstile (verificação humana) | **Não existe nenhum widget**, então a verificação está desligada nos dois sites | A [0014](../decisions/0014-open-sign-up-and-abuse-protection.md) prevê; é grátis, e veja [vale mudar](#vale-mudar-e-não-foi-feito) | Pedidos de código para endereços novos dependem dos outros limites e do teto diário | Mão, depois as opções do `setup:cloudflare` |
-| DNSSEC | Desligado até o staging ser verificado, depois ligado | Veja [DNSSEC](#dnssec) | Uma resposta de DNS falsa poderia apontar o nome para outro lugar | Mão |
+| DNSSEC | Ligado desde 22 dez 2026 (estado pendente até o registrar publicar a chave) | Veja [DNSSEC](#dnssec) | Uma resposta de DNS falsa poderia apontar o nome para outro lugar | Mão |
 
 O Worker põe a própria proteção na frente de tudo isso: os bindings `AUTH_LIMITER` (20 pedidos de acesso por minuto por rede) e
 `REQUEST_LIMITER` (600 outros pedidos por minuto por rede), os limites de código por endereço, por rede e por navegador, e o teto
@@ -192,8 +192,14 @@ Passar para o Workers Paid precisa de uma decisão própria.
 ## DNSSEC
 
 O DNSSEC assina a zona, para que um resolvedor consiga distinguir uma resposta verdadeira de uma falsa sobre
-`fluent.barolab.dev`. É grátis. O dono concordou em 22 de dezembro de 2026 em ligar, **depois de o staging ser verificado**, para
+`fluent.barolab.dev`. É grátis. O dono concordou em 22 de dezembro de 2026 em ligar quando o staging fosse verificado, para
 que um problema de nome não seja confundido com uma falha da versão.
+
+**Situação.** Ligado às 19:09 UTC de 22 de dezembro de 2026, em DNS > Settings. A zona está assinada (algoritmo 13, digest tipo 2) e o
+Cloudflare Registrar coloca a chave no registro do `.dev` sozinho, o que leva de um a dois dias. Até lá o estado fica *pendente*, o resolvedor
+não acha chave no nível de cima e responde como antes, então nada pode quebrar. As primeiras conferências, logo depois de ligar: os dois
+sites, as opções de acesso, os registros MX, SPF, DKIM e DMARC e o estado do Email Routing (pronto) responderam pelos resolvedores do Google
+e da Cloudflare. O passo que importa, a validação depois que a chave for publicada, será escrito aqui quando for visto.
 
 - **Onde.** O domínio está registrado no Cloudflare Registrar, então a Cloudflare adiciona o registro DS (delegation signer) por
   você: em Domain Registration > Manage Domains > `barolab.dev` > Configuration > Enable DNSSEC (ou DNS > Settings > DNSSEC). O
