@@ -582,6 +582,8 @@ self.addEventListener('fetch', (event) => {
 });
 
 async function navigate(event: FetchEvent): Promise<Response> {
+  /** The installed release whose page is gone: the network answer may give it back (R508) */
+  let lost: string | null = null;
   try {
     let ctl = await control();
     // Safe boundary: a fresh navigation adopts a verified, staged release.
@@ -612,6 +614,7 @@ async function navigate(event: FetchEvent): Promise<Response> {
       }
       // An installed app without its own page: the browser removed it while its records stayed (decision 0116)
       noteFault('offline', null, 'page');
+      lost = activeId;
     }
   } catch (err) {
     console.warn('navigation fallback', err);
@@ -619,7 +622,9 @@ async function navigate(event: FetchEvent): Promise<Response> {
   }
   // No committed snapshot yet (first visit) or metadata damage: use the network.
   try {
-    return await fetch(event.request);
+    const res = await fetch(event.request);
+    if (lost) event.waitUntil(keepPageAgain(lost, res.clone()));
+    return res;
   } catch {
     return new Response(needsConnectionPage(self.navigator.languages ?? []), {
       status: 503,
@@ -703,6 +708,40 @@ function meta(html: string, name: string): string | null {
   return re.exec(html)?.[1] ?? null;
 }
 
+/** Keeps a release's page under its id. The id is the SHA-256 of these bytes, so only that release's page fits. */
+async function keepPage(snapshotId: string, html: string): Promise<void> {
+  await (
+    await caches.open(HTML_CACHE)
+  ).put(
+    SNAPSHOT_PREFIX + snapshotId,
+    new Response(html, {
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'X-Fluent-Publication': meta(html, 'fluent-publication') ?? ''
+      }
+    })
+  );
+}
+
+const hasPage = async (snapshotId: string) =>
+  !!(await (await caches.open(HTML_CACHE)).match(SNAPSHOT_PREFIX + snapshotId));
+
+/**
+ * An installed release whose page the browser no longer has opens from the network (R508). When the network sends
+ * the same bytes, they are kept again, so the next launch without a connection opens too. Nothing changes which
+ * release is active. A phone too full to keep them still opens online, and tries again at the next launch.
+ */
+async function keepPageAgain(snapshotId: string, res: Response): Promise<void> {
+  try {
+    if (res.status !== 200 || res.redirected || !(res.headers.get('Content-Type') ?? '').startsWith('text/html'))
+      return;
+    const html = await res.text();
+    if ((await sha256Hex(html)) === snapshotId) await keepPage(snapshotId, html);
+  } catch (err) {
+    if (isStorageFull(err)) updateStopped = 'space';
+  }
+}
+
 /**
  * Looks for a new release and downloads it. `install` comes only from the signed-in app's setup: the Worker serves
  * releases without a session (decision 0113), so a phone with nothing installed yet waits for it, and someone who never
@@ -755,16 +794,11 @@ function discover(force = false, install = false): Promise<void> {
       if (existing?.state === 'quarantined' && existing.bootAttempts > 0) return;
       if (existing?.state !== 'quarantined' && (snapshotId === ctl.active || snapshotId === ctl.candidate)) {
         if (snapshotId === ctl.candidate) await stage(snapshotId);
+        // The page of the release in use, gone while its records stayed, comes back with the same bytes (R508)
+        else if (!(await hasPage(snapshotId))) await keepPage(snapshotId, html);
         return;
       }
-      await (
-        await caches.open(HTML_CACHE)
-      ).put(
-        SNAPSHOT_PREFIX + snapshotId,
-        new Response(html, {
-          headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Fluent-Publication': String(generation) }
-        })
-      );
+      await keepPage(snapshotId, html);
       const rec: ReleaseRecord = {
         snapshotId,
         generation,
@@ -1042,7 +1076,8 @@ async function status(): Promise<SwStatus> {
   const cand = await getRelease(ctl.candidate);
   let verifiedBytes = 0;
   let totalBytes = 0;
-  let requiredOk = !!inv;
+  // Without its page the release cannot open offline, whatever else is on the phone (R508)
+  let requiredOk = !!inv && !!active && (await hasPage(active.snapshotId));
   if (inv) {
     for (const a of [...inv.required, ...inv.optional]) {
       totalBytes += a.bytes;
