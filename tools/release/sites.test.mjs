@@ -1,6 +1,9 @@
+import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import { codeDelivery } from '../../worker/src/mail/emails.ts';
-import { siteOf } from './sites.mjs';
+import { shareWorkerSettings, siteOf } from './sites.mjs';
+
+const wrangler = createRequire(new URL('../../worker/package.json', import.meta.url))('wrangler');
 
 describe('the two copies of Fluent on Cloudflare', () => {
   it('keeps the names production was created with, so a deploy never makes new production resources', () => {
@@ -29,5 +32,18 @@ describe('the two copies of Fluent on Cloudflare', () => {
   it('gives staging a test learner no email reaches, so a site that emails codes relays its code (decision 0107)', () => {
     const staging = siteOf({ staging: true });
     expect(codeDelivery({ OTP_DELIVERY: 'email' }, staging.checkAccount)).toBe('relay');
+  });
+
+  it('puts the same cache and minified bundle in a new or an older site file (decisions 0238, 0531)', () => {
+    const older = { name: 'fluent', cache: { enabled: false } };
+    shareWorkerSettings(older);
+    expect(older).toMatchObject({ cache: { enabled: true }, minify: true });
+  });
+
+  it('develops and tests on the minified bundle that ships (decision 0531)', () => {
+    const config = wrangler.unstable_readConfig({
+      config: new URL('../../worker/wrangler.jsonc', import.meta.url).pathname
+    });
+    expect(config.minify).toBe(true);
   });
 });
