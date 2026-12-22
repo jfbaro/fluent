@@ -924,6 +924,22 @@ export async function offlineReady(page: Page, timeoutMs = 30_000): Promise<void
   throw new Error('the service worker did not become offline ready');
 }
 
+/**
+ * Waits until the welcome has what it asks for as it draws: its icon, its recording (decision 0092) and the sign-in
+ * options. A test that goes offline before the first setup does it after these, so it checks the sheet and not a file
+ * still on its way, which Safari reports as an error of the page (R381).
+ */
+export async function welcomeLoaded(page: Page): Promise<void> {
+  await page.waitForFunction(() => {
+    const arrived = (part: string) => performance.getEntriesByType('resource').some((r) => r.name.includes(part));
+    return (
+      arrived('/assets/welcome-') &&
+      arrived('/api/v1/auth/options') &&
+      Array.from(document.images).every((img) => img.complete)
+    );
+  });
+}
+
 /** Reads records of an IndexedDB store in the page */
 export async function idbAll<T = any>(page: Page, dbName: string, store: string): Promise<T[]> {
   return page.evaluate(

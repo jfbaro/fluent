@@ -14,7 +14,8 @@ import {
   signIn,
   settled,
   uniqueEmail,
-  wait
+  wait,
+  welcomeLoaded
 } from '../support/fluent.ts';
 import { splitWords } from '../support/typography.ts';
 import { expect, test } from './fixtures.ts';
@@ -452,6 +453,7 @@ test.describe('Android welcome in Samsung Internet', () => {
       await page.goto('/');
       const add = page.getByRole('button', { name: 'Add to Home Screen' });
       await expect(add).toBeVisible();
+      await welcomeLoaded(page);
       await context.setOffline(true);
       await add.click();
       await expect(steps(page)).toHaveText(['Tap ☰ in the bar at the bottom.', 'Add page to → Home screen']);
@@ -542,6 +544,7 @@ test.describe('the drawn install steps', () => {
       await page.goto('/');
       const add = page.getByRole('button', { name: 'Add to Home screen', exact: true });
       await expect(add).toBeVisible();
+      await welcomeLoaded(page);
       await context.setOffline(true);
       await add.click();
       await expect(steps(page)).toHaveText(CHROME_STEPS);
