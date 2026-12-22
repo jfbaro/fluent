@@ -11,7 +11,7 @@ import { invitationRules } from '../sign-in/invitation-days.ts';
 import { googleEnabled } from '../sign-in/google.ts';
 import { healthReport } from '../usage/health.ts';
 import { faultExamples, sourceMap } from '../usage/fault-reports.ts';
-import { reportsPage } from '../usage/issue-reports.ts';
+import { reportPicture, reportsPage } from '../usage/issue-reports.ts';
 import { personActivity } from '../usage/person-activity.ts';
 import { cleanUpNow } from '../operations/cleanup.ts';
 import { SECURITY_EVENTS, type SecurityEvent, type SecurityReport, type UsersPage } from '@fluent/shared/api';
@@ -295,6 +295,7 @@ export async function handleAdmin(request: Request, env: Env, path: string, ctx?
   if (section === 'fault-reports' && method === 'GET' && !id) return faultExamples(env, new URL(request.url));
   if (section === 'issue-reports' && method === 'GET' && !id)
     return json(await reportsPage(env, new URL(request.url).searchParams.get('before')));
+  if (section === 'issue-reports' && method === 'GET' && id && action === 'picture') return reportPicture(env, id);
   if (section === 'source-maps' && method === 'GET' && id && !action) return sourceMap(env, id);
   if (section === 'cleanup' && method === 'POST' && !id) {
     const run = await cleanUpNow(env);

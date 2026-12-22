@@ -15,6 +15,7 @@
  * with a fault is sent an hour after the last upload rather than a day. Recording a fault can never break the app:
  * every step is guarded, and the owner can switch details off from the admin (the Worker's answer to an upload).
  */
+import type { IssueDetails } from '@fluent/shared/api';
 import {
   addCount,
   addFault,
@@ -378,6 +379,20 @@ class UsageCollector {
     this.sendReports();
     if (sharing && this.uploading) await this.uploading;
     if (sharing && this.accountId === account && this.sharing && settings.prefs.shareUsage) await this.upload(true);
+  }
+
+  /**
+   * What a report says about the app and device (decision 0523), only while the learner shares usage statistics, as
+   * the tap does. Never faults: those go with the tap.
+   */
+  reportDetails(language: string): IssueDetails | undefined {
+    if (!this.accountId || !this.sharing || !settings.prefs.shareUsage) return undefined;
+    return {
+      release: releaseName('·') ?? undefined,
+      platform: platform(),
+      standalone: standalone(),
+      interfaceLanguage: language
+    };
   }
 
   private retryAttempts(): void {
