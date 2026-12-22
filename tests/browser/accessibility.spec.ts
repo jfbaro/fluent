@@ -145,7 +145,7 @@ async function outlineOf(locator: Locator): Promise<{ drawn: boolean; width: num
 
 for (const scheme of ['light', 'dark'] as const) {
   test(
-    `a tap opens the Usage sheet with no ring round its text and a key brings the ring back, ${scheme === 'light' ? 'Day' : 'Night'} (R512)`,
+    `a tap opens the Usage sheet with no ring round its text and a key brings the ring back, ${scheme === 'light' ? 'Day' : 'Night'} (R514)`,
     { tag: '@regression' },
     async ({ learner: { page } }) => {
       await page.emulateMedia({ colorScheme: scheme });

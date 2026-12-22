@@ -36,7 +36,7 @@
   let panel: HTMLDivElement | undefined = $state();
   let content: HTMLDivElement | undefined = $state();
   let shown = $state(false);
-  /** Whether the text area shows its focus ring: only once a key, not a touch, has put the focus there (R512) */
+  /** Whether the text area shows its focus ring: only once a key, not a touch, has put the focus there (R514) */
   let ring = $state(false);
   let closing: ReturnType<typeof setTimeout> | undefined;
 
@@ -48,7 +48,7 @@
       closing = undefined;
       if (!dialog.open) {
         // A tap, in Safari, leaves nothing focused: the browser then takes the sheet's own focus for a keyboard's and
-        // rings the text. The control that opened the sheet tells which it was: only a key's focus rings (R512).
+        // rings the text. The control that opened the sheet tells which it was: only a key's focus rings (R514).
         ring = !!document.activeElement?.matches(':focus-visible');
         dialog.showModal();
         // Start at the title each time. Listen then brings the playing expression into view.
@@ -221,7 +221,7 @@
     overscroll-behavior: contain;
     padding: 5px var(--pad) calc(22px + env(safe-area-inset-bottom));
   }
-  /* The ring of every focused control, drawn when a key has the focus here and never after a touch (R512) */
+  /* The ring of every focused control, drawn when a key has the focus here and never after a touch (R514) */
   .content.ring:focus {
     outline: 2.5px solid var(--accent);
     border-radius: 8px;
