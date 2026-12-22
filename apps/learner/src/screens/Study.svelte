@@ -774,7 +774,7 @@
 {/snippet}
 
 <div class="screen study">
-  <TopBar>
+  <TopBar wide>
     {#snippet center()}
       <button
         class="count"
@@ -1143,9 +1143,6 @@
 </Sheet>
 
 <style>
-  .study :global(header.bar) {
-    grid-template-columns: 0 minmax(0, 1fr) auto;
-  }
   .count {
     display: flex;
     align-items: center;

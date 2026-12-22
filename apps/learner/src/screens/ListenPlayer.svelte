@@ -99,8 +99,8 @@
   }
 </script>
 
-<div class="screen listen">
-  <TopBar>
+<div class="screen">
+  <TopBar wide>
     {#snippet left()}<button class="icon-btn" aria-label={playing ? t('pauseAndGoBack') : t('back')} onclick={leave}>
         <Icon name="back" size={28} />
       </button>{/snippet}
@@ -114,7 +114,7 @@
           label={t('listeningTime')}
           valuetext={t('listeningTimeUpTo', { done, end })}
         />
-        <p class="marks" aria-hidden="true"><span>{done}</span><span>{end}</span></p>
+        <div class="marks caption" aria-hidden="true"><span>{done}</span><span>{end}</span></div>
       </div>
     {/snippet}
     {#snippet right()}<button
@@ -269,32 +269,15 @@
   }
   /* Study's header: a slim bar between the way back and the actions, with the time at each end beneath it, so both
      always fit, down to a 320 pt phone with large text. The top bar gives it the room the title had. */
-  .listen :global(header.bar) {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
   .time {
-    display: flex;
-    flex-direction: column;
+    display: grid;
     gap: var(--grid);
     width: 100%;
-    min-width: 0;
-    padding-inline: var(--grid);
-  }
-  .time :global(.bar) {
-    flex: none;
   }
   .marks {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-    gap: 0 var(--text-gap);
-    margin: 0;
-    font-size: var(--fs-footnote);
-    font-weight: 600;
-    letter-spacing: var(--track-small);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-    color: var(--ink-2);
   }
   /* The answer keeps its place under the expression in every phase, so nothing jumps at the reveal. */
   .answer {

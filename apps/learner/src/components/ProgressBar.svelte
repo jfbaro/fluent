@@ -49,11 +49,7 @@
   .bar.slim {
     flex: 1 0 var(--tap);
     height: var(--grid);
-    border-radius: calc(var(--grid) / 2);
     background: var(--track);
-  }
-  .bar.slim span {
-    border-radius: calc(var(--grid) / 2);
   }
   .bar span {
     display: block;
