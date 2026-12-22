@@ -613,6 +613,8 @@ export const en = {
   listenLeftOutMany: '{n} missed expressions have no recordings yet and are left out.',
   listenPausedOn: 'Paused on',
   listenPlace: 'Expression {i} of\u00a0{n}',
+  listeningTime: 'Listening time',
+  listeningTimeUpTo: '{done}, up to about {end}',
   resumeList: 'Resume',
   startFromBeginning: 'Start from the beginning',
   timeToThink: 'Time to think',

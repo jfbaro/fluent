@@ -788,7 +788,7 @@
           <span class="tally" bind:this={tallyEl}>{shownDone}</span>
           {suffix}
         </span>
-        {#if goal}<ProgressBar thin percent={(100 * shownDone) / goal} label="" />{/if}
+        {#if goal}<ProgressBar thin slim percent={(100 * shownDone) / goal} label="" />{/if}
       </button>
     {/snippet}
     {#snippet right()}
@@ -1176,11 +1176,6 @@
     max-height: 2lh;
     white-space: normal;
     text-wrap: balance;
-  }
-  .count :global(.bar.thin) {
-    flex: 1 0 var(--tap);
-    height: var(--grid);
-    background: var(--track);
   }
   .tally {
     display: inline-block;

@@ -71,7 +71,7 @@ An existing member signs in without taking one. The invitation includes no learn
   checks mail (0221); on Android an address on Gmail, Outlook, Yahoo Mail or Proton Mail also gets a button that
   opens that mail app, never a website (0492). Paste a whole line or use AutoFill. Keep all digits visible at large
   text sizes and the field above the keyboard. A connection failure allows another attempt
-  without retyping (0153, 0210).
+  without retyping (0153, 0210). A field the browser filled keeps its colours in Day and Night (0522).
 - The configured human check, per-browser, address and network limits, and a daily cap on
   codes for new addresses protect delivery. A failed check refuses the request. If the check
   service is unavailable, existing accounts can still request codes. An optional pace limits
@@ -291,8 +291,9 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
   screen shows where the pass stopped, Resume and Start from the beginning. An icon in the top bar opens the
   choices in Settings › Listen ([0144](../decisions/0144-listen-shows-its-choices-on-first-use-only.md)). Restart preserves the saved place until playback begins. New
   expressions missed since then come right after the one playing, even if the pass played them already. At the end
-  of a pass the next one starts by itself in a new order. The player and Resume show the expression’s
-  position. Earlier rows are muted because a jump may skip them ([0427](../decisions/0427-listen-place-and-recall.md)).
+  of a pass the next one starts by itself in a new order. Resume shows the expression’s position; the player's top bar
+  shows the hour of listening the learner is in, as Study's shows its plan, with the time since the pass began at one end
+  and where the hour ends at the other, and the position stays for a screen reader ([0521](../decisions/0521-listen-time-in-the-top-bar.md)). Earlier rows are muted because a jump may skip them ([0427](../decisions/0427-listen-place-and-recall.md)).
 - Previous, Play or Pause and Next, the list in a sheet, Hear meaning now and Skip intro.
   Speed and Time to think each offer three values with a checkmark. Tap a value or outside to dismiss
   ([0209](../decisions/0209-listen-values-only.md)). The lock screen controls the same list and shows the expression playing over the app icon
@@ -393,8 +394,8 @@ Copy key button and QR code
   explains the wait. Remaining changes can arrive after study starts (0188).
   Answers are immutable and deduplicated. For other items the most recent change wins.
   The account restores the last 35 days in full. For earlier days it keeps the answers needed for
-  schedules, Undo, level and Listen, with estimates and deletion markers. Original phones retain
-  their complete local history ([0233](../decisions/0233-phone-checkpoints.md)).
+  schedules, Undo, level and Listen, every miss included, with estimates and deletion markers. Original phones
+  retain their complete local history ([0233](../decisions/0233-phone-checkpoints.md), [0518](../decisions/0518-checkpoints-keep-every-miss.md)).
   Account & data can export a checksummed file and merge it on another phone. The receiving
   phone keeps its choices for automatic saving, usage sharing and sharing confirmation.
   When the progress has not reached

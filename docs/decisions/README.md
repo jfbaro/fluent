@@ -108,7 +108,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0095](0095-hide-card-reads-like-the-other-gestures.md) | Hide card shows its down arrow on its button, drag label and result, in the type of Know it by heart, under it in every language | Accepted, buttons amended by 0130 |
 | [0096](0096-missed-it-rates-from-the-front.md) | Missed it rates from the front by swipe, button or key, as the other ratings do; a swipe never turns the card | Accepted |
 | [0097](0097-the-play-triangle-centres-by-its-weight.md) | The play triangle is drawn with its weight on the middle of its box, so it looks centred in any circle; no button nudges it | Accepted |
-| [0099](0099-listen-plays-missed-expressions-then-the-whole-catalog.md) | Listen plays missed expressions, then the catalog | Accepted |
+| [0099](0099-listen-plays-missed-expressions-then-the-whole-catalog.md) | Listen plays missed expressions, then the catalog | Accepted, amended by 0521 |
 | [0100](0100-the-face-flies-up.md) | A turn flies the words of the face left up and fades them while the other face rises in; the card and its buttons stay still; no Coin animations switch | Superseded by 0127 for the turn motion; the switch stays gone |
 | [0101](0101-continue-in-safari-warns-first.md) | Continue in Safari is a step quieter on the welcome, and opens a short warning (no reminders, progress stays in the browser) with Add to Home Screen first | Accepted |
 | [0102](0102-the-lock-screen-names-the-expression.md) | While Listen plays, the lock screen names the expression playing, by Fluent, over the app icon drawn as a full square | Accepted |
@@ -185,7 +185,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0184](0184-privacy-on-restore.md) | Keep sharing choices on this phone | Accepted |
 | [0185](0185-admin-decisions.md) | Confirm consequential admin changes | Accepted. See 0232 and 0460 |
 | [0186](0186-intentional-taps.md) | Count a deliberate second tap | Accepted |
-| [0187](0187-listen-feedback.md) | Say what changed in Listen | Accepted |
+| [0187](0187-listen-feedback.md) | Say what changed in Listen | Accepted, amended by 0521 |
 | [0188](0188-sign-in-recovery.md) | Separate sign-in choices from errors | Accepted |
 | [0189](0189-library-meaning.md) | Edit personal expressions and reserve basic cards for the right level | Editor packaging amended by 0455 |
 | [0190](0190-sheet-and-keyboard.md) | Give sheets and choices predictable controls | Accepted |
@@ -262,7 +262,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0261](0261-owner-approves-production-on-github.md) | Staging's button only asks; the owner approves every publish to production on GitHub, which holds the production keys | Accepted |
 | [0262](0262-codes-leave-at-once.md) | Send a code at once, proven on Cloudflare's runtime | Accepted |
 | [0263](0263-crowd-test.md) | Check every learner's end state with a crowd on a local Worker | Accepted |
-| [0264](0264-code-field-paste-menu.md) | Keep the code field painted so iPhone can show Paste | Accepted |
+| [0264](0264-code-field-paste-menu.md) | Keep the code field painted so iPhone can show Paste | Accepted, amended by 0522 |
 | [0270](0270-one-question-sheet.md) | Ask every question in one sheet | Accepted |
 | [0271](0271-reading-column.md) | One reading column for explanations | Accepted |
 | [0280](0280-retire-a-recording-on-phones.md) | Retire a recording that phones already hold | Proposed |
@@ -385,4 +385,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0515](0515-prune-and-renumber.md) | The commandments shorter and numbered in order; a skipped test says why and since when | Accepted |
 | [0516](0516-consolidate.md) | One command after a batch says whether the repository is whole and what was left behind | Accepted |
 | [0517](0517-weekly-report.md) | Every Monday, four numbers say whether Fluent is getting steadier | Accepted |
+| [0518](0518-checkpoints-keep-every-miss.md) | A checkpoint keeps every miss and the first answers of each sampled day, so a late Undo cannot uncover one already folded | Accepted |
 | [0520](0520-report-sent-screen.md) | After Report an issue, a calm screen that thanks the learner, says when to expect an answer and animates once | Accepted |
+| [0521](0521-listen-time-in-the-top-bar.md) | Listen's player shows the time of the hour it is in, in the top bar as Study shows its plan | Proposed |
+| [0522](0522-a-filled-field-keeps-its-look.md) | A field the browser filled keeps its look: one shared rule paints over Chrome's, Safari's and Chrome on iPhone's tint, in Day and Night | Accepted, amends 0264 |

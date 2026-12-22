@@ -60,6 +60,7 @@ Library, Progress and Settings have journeys but no promises here yet, except wh
 | C-LISTEN-07 | A new speed applies at once. A new wait and Shuffle apply from the next expression. | journey |
 | C-LISTEN-08 | A recording the phone refuses or cuts off is loaded again by itself. If it still fails, Listen says so and Resume tries again. | journey |
 | C-LISTEN-09 | With no network and nothing downloaded, Listen says what to do and gets ready once back online. | journey |
+| C-LISTEN-11 | The player's top bar shows where the listening is in time, an hour at most, and nothing on it moves as it runs. | journey |
 | C-LISTEN-10 | A language without recordings is named, with a way to listen in English. | journey |
 
 ## Sign-in and first open
