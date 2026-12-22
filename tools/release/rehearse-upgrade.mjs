@@ -18,7 +18,7 @@
  * (.github/workflows/rehearsal.yml), and `npm run deploy` refuses production without it (release-gate.mjs).
  */
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -34,6 +34,8 @@ if (!values.from || !['chrome', 'safari'].includes(values.project ?? ''))
 /** Outside this checkout, so that its own tools never read the base's files */
 const work = process.env.REHEARSAL_DIR ?? join(tmpdir(), 'fluent-rehearsal');
 const base = join(work, 'base');
+/** The packages of the Playwright test runner, as this commit installed them */
+const PLAYWRIGHT_PACKAGES = ['@playwright/test', 'playwright', 'playwright-core'];
 const commitOf = (ref) => execFileSync('git', ['rev-parse', `${ref}^{commit}`], { cwd: ROOT, encoding: 'utf8' }).trim();
 // A Worker rollback only from the release production serves now: that is the Worker a rollback goes back to
 const bases = JSON.parse(readFileSync(join(ROOT, 'tools/release/upgrade-bases.json'), 'utf8')).production;
@@ -50,13 +52,11 @@ const env = {
   REHEARSAL_ROLLBACK: rollback ? '1' : '',
   REHEARSAL_SETUP_CAN_STALL: SETUP_CAN_STALL.has(generation) ? '1' : ''
 };
-// Keep both halves' diagnostics in the checkout. The upload step cannot see a host-only temporary path. The base never
-// removes a browser it does not know, such as this commit's own (R497).
-const baseEnv = { ...env, WRANGLER_LOG: join(ROOT, 'build/rehearsal-base.log'), PLAYWRIGHT_SKIP_BROWSER_GC: '1' };
+// Keep both halves' diagnostics in the checkout. The upload step cannot see a host-only temporary path.
 const run = (cwd, cmd, args) =>
   execFileSync(cmd, args, {
     cwd,
-    env: cwd === base ? baseEnv : env,
+    env: cwd === base ? { ...env, WRANGLER_LOG: join(ROOT, 'build/rehearsal-base.log') } : env,
     stdio: 'inherit'
   });
 
@@ -79,9 +79,14 @@ rmSync(work, { recursive: true, force: true });
 mkdirSync(work, { recursive: true });
 run(ROOT, 'git', ['worktree', 'add', '--detach', base, values.from]);
 run(base, 'npm', ['ci', '--no-audit', '--no-fund']);
-// The container carries the browsers of this commit's Playwright release only. A base on an older release starts the
-// browser build of its own, so install that one beside them; for a base on the same release it is already there (R497).
-run(base, 'npx', ['playwright', 'install', values.project === 'safari' ? 'webkit' : 'chromium']);
+// The base runs this commit's Playwright release, whose browsers the container carries, so the phone is set up and
+// then updated by one browser build, as in every run before 21 December. With a profile made by one WebKit and opened
+// by the next, Full lost a release's start confirmation in Safari in two runs of four (R497). Only the test runner is
+// swapped; the release keeps its own packages.
+for (const name of PLAYWRIGHT_PACKAGES) {
+  rmSync(join(base, 'node_modules', name), { recursive: true, force: true });
+  cpSync(join(ROOT, 'node_modules', name), join(base, 'node_modules', name), { recursive: true });
+}
 copyFileSync(join(ROOT, 'tests/upgrade/install-base.spec.ts'), join(base, 'tests/browser/upgrade-base.spec.ts'));
 copyFileSync(join(ROOT, 'tests/upgrade/install-base.config.ts'), join(base, 'tests/browser/install-base.config.ts'));
 copyFileSync(join(ROOT, 'tests/upgrade/phone.ts'), join(base, 'tests/browser/phone.ts'));

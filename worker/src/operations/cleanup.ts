@@ -3,6 +3,7 @@
  * small slices under a lease, and reports how the last run went.
  */
 import { FAULT_REPORT_DAYS } from '@fluent/shared/fault-reports';
+import { ISSUE_REPORT_MONTHS } from '@fluent/shared/api';
 import { DAY_MS, monthsBefore, utcDay } from '@fluent/shared/time';
 import type { Env } from '../env.ts';
 import { closeDay } from '../usage/usage-totals.ts';
@@ -87,6 +88,14 @@ export async function cleanup(env: Env, now = Date.now(), force = false) {
           'DELETE FROM issue_attempts WHERE rowid IN (SELECT rowid FROM issue_attempts WHERE attempted_at<? LIMIT 500)'
         )
         .bind(monthsBefore(now, 3))
+    );
+    remove(
+      'issue_reports',
+      db
+        .prepare(
+          'DELETE FROM issue_reports WHERE rowid IN (SELECT rowid FROM issue_reports WHERE received_at<? LIMIT 500)'
+        )
+        .bind(monthsBefore(now, ISSUE_REPORT_MONTHS))
     );
     remove(
       'sessions',

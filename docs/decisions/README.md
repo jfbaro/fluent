@@ -373,4 +373,5 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0488](0488-staging-browser-checks.md) | Keep interactive staging sessions on the Mac | Accepted |
 | [0489](0489-weekly-staging-sessions.md) | Give the hosted review its own staging sessions | Accepted |
 | [0490](0490-learners-in-every-state.md) | Test Fluent as the people who use it, from the first visit to a month away | Accepted |
+| [0491](0491-issue-reports-in-pages.md) | Keep issue reports for 13 months, in a table of their own, read in pages | Accepted |
 | [0492](0492-open-the-mail-app-on-android.md) | On Android the code screen has a button that opens the learner's mail app (Gmail, Outlook, Yahoo Mail, Proton Mail), never a website; none on iPhone, computers, other domains or relayed codes; amends 0221 | Accepted |
