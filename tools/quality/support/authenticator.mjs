@@ -13,6 +13,7 @@ function cbor(value) {
   if (typeof value === 'number') return value < 0 ? start(1, -1 - value) : start(0, value);
   if (typeof value === 'string') return [...start(3, value.length), ...utf8(value)];
   if (value instanceof Uint8Array) return [...start(2, value.length), ...value];
+  if (Array.isArray(value)) return [...start(4, value.length), ...value.flatMap(cbor)];
   return [...start(5, value.size), ...[...value].flatMap(([key, part]) => [...cbor(key), ...cbor(part)])];
 }
 
@@ -41,14 +42,55 @@ async function head(site, flags, count) {
 
 const clientData = (type, challenge, origin) => utf8(JSON.stringify({ type, challenge, origin, crossOrigin: false }));
 
+/** The two kinds of key Fluent asks for: how each is made, signs and writes its public half */
+const KINDS = {
+  ES256: {
+    made: { name: 'ECDSA', namedCurve: 'P-256' },
+    sign: async (key, bytes) =>
+      der(new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, bytes))),
+    publicKey: ({ x, y }) => [
+      [1, 2],
+      [3, -7],
+      [-1, 1],
+      [-2, fromBase64Url(x)],
+      [-3, fromBase64Url(y)]
+    ]
+  },
+  RS256: {
+    made: {
+      name: 'RSASSA-PKCS1-v1_5',
+      modulusLength: 2048,
+      publicExponent: new Uint8Array([1, 0, 1]),
+      hash: 'SHA-256'
+    },
+    sign: async (key, bytes) => new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, bytes)),
+    publicKey: ({ n, e }) => [
+      [1, 3],
+      [3, -257],
+      [-1, fromBase64Url(n)],
+      [-2, fromBase64Url(e)]
+    ]
+  }
+};
+
+/** Signs as an ES256 key does, in the form a phone sends */
+export const signES256 = KINDS.ES256.sign;
+
 /**
  * A key for one account of one site. `create` answers a question to make it, and `sign` one to sign in with it.
- * `over` changes any part: origin, site, verified, count, handle.
- * @param {{ origin: string, aaguid?: string, counts?: boolean }} phone
+ * `over` changes any part: origin, site, verified, count, handle, and for a new key `prove`, which returns the proof of
+ * the device's model (its format and statement) for the bytes it is given and the key that signs.
+ * @param {{ origin: string, aaguid?: string, counts?: boolean, kind?: 'ES256' | 'RS256' }} phone
  */
-export async function passkey({ origin, aaguid = 'ea9b8d66-4d01-1d21-3ce4-b6b48cb575d4', counts = false }) {
-  const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
-  const point = await crypto.subtle.exportKey('jwk', pair.publicKey);
+export async function passkey({
+  origin,
+  aaguid = 'ea9b8d66-4d01-1d21-3ce4-b6b48cb575d4',
+  counts = false,
+  kind = 'ES256'
+}) {
+  const { made, sign, publicKey } = KINDS[kind];
+  const pair = await crypto.subtle.generateKey(made, true, ['sign', 'verify']);
+  const jwk = await crypto.subtle.exportKey('jwk', pair.publicKey);
   const rawId = crypto.getRandomValues(new Uint8Array(32));
   const id = toBase64Url(rawId);
   let uses = 0;
@@ -58,15 +100,6 @@ export async function passkey({ origin, aaguid = 'ea9b8d66-4d01-1d21-3ce4-b6b48c
     async create(options, over = {}) {
       owner = options.user.id;
       const flags = PRESENT | NEW_KEY | (over.verified === false ? 0 : VERIFIED);
-      const publicKey = cbor(
-        new Map([
-          [1, 2],
-          [3, -7],
-          [-1, 1],
-          [-2, fromBase64Url(point.x)],
-          [-3, fromBase64Url(point.y)]
-        ])
-      );
       const authData = join(
         await head(over.site ?? options.rp.id, flags, 0),
         aaguid
@@ -75,12 +108,18 @@ export async function passkey({ origin, aaguid = 'ea9b8d66-4d01-1d21-3ce4-b6b48c
           .map((pair) => parseInt(pair, 16)),
         [0, rawId.length],
         rawId,
-        publicKey
+        cbor(new Map(publicKey(jwk)))
       );
+      const data = clientData(
+        over.type ?? 'webauthn.create',
+        over.challenge ?? options.challenge,
+        over.origin ?? origin
+      );
+      const proof = await over.prove?.(join(authData, await sha256(data)), pair.privateKey);
       const attestation = cbor(
         new Map([
-          ['fmt', 'none'],
-          ['attStmt', new Map()],
+          ['fmt', proof?.format ?? 'none'],
+          ['attStmt', new Map(Object.entries(proof?.statement ?? {}))],
           ['authData', authData]
         ])
       );
@@ -90,9 +129,7 @@ export async function passkey({ origin, aaguid = 'ea9b8d66-4d01-1d21-3ce4-b6b48c
         type: 'public-key',
         clientExtensionResults: {},
         response: {
-          clientDataJSON: toBase64Url(
-            clientData(over.type ?? 'webauthn.create', over.challenge ?? options.challenge, over.origin ?? origin)
-          ),
+          clientDataJSON: toBase64Url(data),
           attestationObject: toBase64Url(attestation),
           transports: ['internal', 'hybrid']
         }
@@ -103,11 +140,7 @@ export async function passkey({ origin, aaguid = 'ea9b8d66-4d01-1d21-3ce4-b6b48c
       const flags = PRESENT | (over.verified === false ? 0 : VERIFIED);
       const authData = await head(over.site ?? options.rpId, flags, uses);
       const data = clientData(over.type ?? 'webauthn.get', over.challenge ?? options.challenge, over.origin ?? origin);
-      const signature = await crypto.subtle.sign(
-        { name: 'ECDSA', hash: 'SHA-256' },
-        over.privateKey ?? pair.privateKey,
-        join(authData, await sha256(data))
-      );
+      const signature = await sign(over.privateKey ?? pair.privateKey, join(authData, await sha256(data)));
       return {
         id: over.id ?? id,
         rawId: over.id ?? id,
@@ -116,7 +149,7 @@ export async function passkey({ origin, aaguid = 'ea9b8d66-4d01-1d21-3ce4-b6b48c
         response: {
           clientDataJSON: toBase64Url(data),
           authenticatorData: toBase64Url(authData),
-          signature: toBase64Url(der(new Uint8Array(signature))),
+          signature: toBase64Url(signature),
           userHandle: over.handle ?? owner
         }
       };

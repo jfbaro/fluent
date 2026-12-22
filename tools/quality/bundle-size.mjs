@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * Size budgets for what a phone downloads, read from the production build (`npm run build` first). Scripts, styles
- * and the service worker are measured gzipped, as they travel; fonts and the offline release (every object the
- * learner needs before it studies with no network) as stored. A `page` budget counts the scripts that page loads
+ * Size budgets for what a phone downloads and for the Worker, read from the production build (`npm run build` first).
+ * Scripts, styles and the service worker are measured gzipped, as they travel; fonts and the offline release (every
+ * object the learner needs before it studies with no network) as stored, and the Worker as Cloudflare compiles it each
+ * time it starts a copy (decision 0536). A `page` budget counts the scripts that page loads
  * before it starts (its module script and the modules it preloads), so screens loaded later, such as Listen, do not
  * count against the first card. `plusLargestOf` adds the largest of the files it names, for a script the page loads
  * before it starts that depends on the phone: the interface language's copy (decision 0083). Budgets are in

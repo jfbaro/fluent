@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev --config wrangler.jsonc",
+    "build": "WRANGLER_SEND_METRICS=false wrangler deploy --dry-run --outdir ../build/worker",
     "check": "tsc -p tsconfig.json"
   },
   "dependencies": {

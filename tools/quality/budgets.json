@@ -45,6 +45,10 @@
       "files": "build/admin/assets/*.css",
       "gzipKb": 9
     },
+    "Worker": {
+      "files": "build/worker/index.js",
+      "kb": 415
+    },
     "offline release": {
       "release": "build/release/release.json",
       "kb": 5219

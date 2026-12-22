@@ -53,11 +53,27 @@ export function bindAdminAnalytics(config, site) {
 }
 
 /**
+ * The packages SimpleWebAuthn reads certificates with, each replaced by one small file of ours in every bundle of the
+ * Worker and in every test (decision 0536). `worker/wrangler.jsonc` holds the same list, and a test compares them.
+ */
+export const CERTIFICATES_LEFT_OUT = Object.fromEntries(
+  [
+    '@peculiar/asn1-android',
+    '@peculiar/asn1-rsa',
+    '@peculiar/asn1-x509',
+    '@peculiar/asn1-x509-post-quantum',
+    '@peculiar/x509',
+    'reflect-metadata'
+  ].map((name) => [name, '@fluent/worker/src/sign-in/no-certificates.ts'])
+);
+
+/**
  * What both Workers always have, however their site was set up: the cache the learner page and immutable files are
- * kept in (decisions 0238 and 0306) and a minified bundle (decision 0531). Setup and every deploy write it, so an older
- * site file gets it too.
+ * kept in (decisions 0238 and 0306), a minified bundle (decision 0531) and no certificate code (decision 0536). Setup
+ * and every deploy write it, so an older site file gets it too.
  */
 export function shareWorkerSettings(config) {
   config.cache = { enabled: true };
   config.minify = true;
+  config.alias = CERTIFICATES_LEFT_OUT;
 }
