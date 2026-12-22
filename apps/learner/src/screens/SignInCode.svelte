@@ -11,6 +11,7 @@
   import { app } from '../lib/app.svelte.ts';
   import { t, formatMoment } from '../lib/i18n/i18n.svelte.ts';
   import { aboveKeyboard } from '../lib/above-keyboard.ts';
+  import { mailAppFor } from '../lib/platform/mail-app.ts';
   import { router } from '../lib/router.svelte.ts';
   import { RESEND_AFTER_S, resendLabel, signInError } from '../lib/sign-in/sign-in.ts';
   import { CODE_LENGTH, codeFrom } from '../lib/sign-in/sign-in-code.ts';
@@ -18,6 +19,8 @@
   let code = $state('');
   /** An administrator relays codes (decision 0076): the person who invited you gives it, no email comes */
   const relayed = $derived(app.signInOptions?.signUp === 'invite');
+  /** On Android, the learner's own mail app: opened by a tap, never a website (decision 0492) */
+  const mailApp = $derived(relayed ? null : mailAppFor(app.pendingEmail));
   let busy = $state(false);
   let error = $state('');
   let paced = $state(false);
@@ -147,6 +150,9 @@
           {:else if app.codeWait >= 30}{t('codeMinutes', { n: Math.ceil(app.codeWait / 60) })}{/if}
         </p>
       {/if}
+      {#if mailApp}
+        <a class="btn-secondary mail-app" href={mailApp.href}>{t('openMailApp', { name: mailApp.name })}</a>
+      {/if}
       <label class="boxes" aria-label={t('codeLabel')}>
         <input
           use:aboveKeyboard
@@ -206,6 +212,11 @@
   .screen-lead strong {
     color: var(--ink);
     font-weight: 600;
+  }
+  .mail-app {
+    flex: none;
+    margin-bottom: 20px;
+    text-decoration: none;
   }
   .boxes {
     position: relative;

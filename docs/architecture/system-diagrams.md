@@ -7,10 +7,8 @@ separate. Dashed lines in TARGET show work still to build. See
 
 ## AS-IS
 
-An installed phone reads its own copy first. One Worker per site serves both the
-custom domain and the original `workers.dev` address. Each address keeps its own
-browser storage, cookies, service worker and push subscriptions. An online move
-offer never redirects an old install ([0225](../decisions/0225-moved-release.md)).
+An installed phone reads its own copy first. One Worker per site serves one address,
+the site's own domain ([0500](../decisions/0500-each-site-has-one-address.md)).
 
 ```mermaid
 flowchart TB

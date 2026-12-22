@@ -28,10 +28,9 @@ different failure cases. Neither can recover an unsent change lost with the only
 
 ## 3. Resource model and headers
 
-One Worker serves each site. The learner and Admin share an origin. On each site
-the custom domain and `workers.dev` address both continue serving the app. They
-have different browser storage. Keep both Google callback addresses and both
-update paths. See [0225](../decisions/0225-moved-release.md).
+One Worker serves each site, at one address. The learner and Admin share that origin.
+The free `workers.dev` address is off once the site's own domain answers. See
+[0500](../decisions/0500-each-site-has-one-address.md).
 
 ### 3.1 HTTP and edge policy
 
@@ -52,7 +51,7 @@ also apply to local HTML. A public release lets an older phone update even if
 its account session has ended ([0113](../decisions/0113-releases-need-no-session.md)).
 
 The HTML pointer is the highest publication generation. The router computes the
-variant: language, the address the page names and any old-address notice. It
+variant: language and the address the page names. It
 asks the `LearnerPage` entrypoint for it with those values in the query, because
 Workers Cache keys by path, query and Worker version, never by host or header.
 A hit skips D1 and R2. A miss reads the pointer (each Worker instance keeps it
@@ -340,7 +339,7 @@ This sweep never deletes the learner's databases or server objects.
   automatic saving, usage sharing and sharing confirmation choices. Keep the
   file private. It contains readable personal data.
 - Never clear site data, unregister the learner worker as a rescue, redirect
-  the old address, reset the publication sequence or erase a local account
+  an address with installed phones, reset the publication sequence or erase a local account
   to force an upgrade. See [recovery](../decisions/0109-the-way-out-of-a-bad-release.md).
 
 ## 12. Performance and measurement

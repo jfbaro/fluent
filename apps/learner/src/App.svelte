@@ -6,6 +6,7 @@
   import Toast, { dismissToast, toast } from './components/Toast.svelte';
 
   import Study from './screens/Study.svelte';
+  import TopBar from './components/TopBar.svelte';
   import TabBar from './components/TabBar.svelte';
   import InstallSteps from './components/InstallSteps.svelte';
   import { allowSoundOnTap, player } from './lib/audio.svelte.ts';
@@ -36,24 +37,6 @@
   /** The tab of the screen on show, so the tab bar shows under it (decision 0084); none while signed out */
   const tab = $derived(app.boot === 'ready' ? tabOf(route) : null);
 
-  // Read the moved release marker once, after the first screen. Leave deep links and offline launches alone.
-  let destination = $state('');
-  $effect(() => {
-    if (app.boot !== 'ready' && app.boot !== 'signed-out') return;
-    const tag = document.querySelector<HTMLMetaElement>('meta[name="fluent-moved"]');
-    if (!tag?.content.startsWith('https://')) return;
-    const address = tag.content;
-    tag.remove();
-    if (
-      navigator.onLine &&
-      ['study', 'welcome', 'sign-in'].includes(router.route.name) &&
-      !app.invitationLink &&
-      !app.invitation &&
-      !app.alreadyJoined
-    )
-      requestAnimationFrame(() => requestAnimationFrame(() => (destination = address)));
-  });
-
   // The screens of someone signed out load only for them, so a signed-in learner's first card never waits for them
   // (decision 0075). Account, where a learner signs out, fetches them ahead, so Sign in slides in at once. Your way,
   // right after the first sign-in, comes with them (decision 0079). So does a session that ended, for Sign in
@@ -63,7 +46,6 @@
   $effect(() => {
     if (signedOut || signedOutFailed) return;
     if (
-      !destination &&
       app.boot !== 'signed-out' &&
       route.name !== 'account' &&
       route.name !== 'your-way' &&
@@ -265,6 +247,17 @@
   </div>
 {/snippet}
 
+{#snippet loading(title: string)}
+  <div class="screen">
+    <TopBar {title} />
+    <div class="surface">
+      <div class="scroll">
+        <p class="caption" role="status">{t('loadingScreen')}</p>
+      </div>
+    </div>
+  </div>
+{/snippet}
+
 {#snippet screen(r: Route)}
   {#if r.name === 'study'}<Study />
   {:else if r.name === 'welcome' && signedOut}<signedOut.Welcome />
@@ -274,23 +267,29 @@
   {:else if r.name === 'sign-in-code' && signedOut}<signedOut.SignInCode />
   {:else if r.name === 'sign-in-google' && signedOut}<signedOut.SignInGoogle />
   {:else if r.name === 'library' || r.name === 'progress' || r.name === 'expression'}
-    {#await libraryPages() then m}
+    {#await libraryPages()}
+      {@render loading(r.name === 'progress' ? t('progress') : t('library'))}
+    {:then m}
       {#if r.name === 'library'}<m.Library />
       {:else if r.name === 'progress'}<m.Progress />
       {:else if r.param}<m.Expression id={r.param} />{/if}
     {:catch}
       {@render couldNotOpen()}
     {/await}
-  {:else if r.name === 'add' || (r.name === 'edit' && r.param)}{#await libraryPages() then m}<m.AddExpression
-        editId={r.param ?? undefined}
+  {:else if r.name === 'add' || (r.name === 'edit' && r.param)}{#await libraryPages()}{@render loading(
+        t('library')
+      )}{:then m}<m.AddExpression editId={r.param ?? undefined} />{:catch}{@render couldNotOpen()}{/await}
+  {:else if r.name === 'listen'}{#await listenScreens()}{@render loading(t('listen'))}{:then m}<m.Listen
       />{:catch}{@render couldNotOpen()}{/await}
-  {:else if r.name === 'listen'}{#await listenScreens() then m}<m.Listen />{:catch}{@render couldNotOpen()}{/await}
-  {:else if r.name === 'listen-player'}{#await ListenPlayer() then m}<m.default
+  {:else if r.name === 'listen-player'}{#await ListenPlayer()}{@render loading(t('listen'))}{:then m}<m.default
       />{:catch}{@render couldNotOpen()}{/await}
-  {:else if r.name === 'settings-listen'}{#await listenScreens() then m}<m.ListenSettings
-      />{:catch}{@render couldNotOpen()}{/await}
+  {:else if r.name === 'settings-listen'}{#await listenScreens()}{@render loading(
+        t('listenSettings')
+      )}{:then m}<m.ListenSettings />{:catch}{@render couldNotOpen()}{/await}
   {:else if tabOf(r) === '/settings' || r.name === 'report-issue'}
-    {#await settingsPages() then m}
+    {#await settingsPages()}
+      {@render loading(r.name === 'report-issue' ? t('reportIssue') : t('settings'))}
+    {:then m}
       {#if r.name === 'settings'}<m.Settings />
       {:else if r.name === 'account'}<m.Account />
       {:else if r.name === 'about'}<m.About />
@@ -362,9 +361,6 @@
 <Toast />
 <!-- One sheet of steps where the browser has no one-step prompt, from the welcome, All done, Settings and Reminders (0074, 0088) -->
 {#if homeScreen.offered}<InstallSteps />{/if}
-{#if destination && app.online && signedOut && !onDesktop && ['study', 'welcome', 'sign-in'].includes(route.name)}
-  <signedOut.Moved address={destination} onclose={() => (destination = '')} />
-{/if}
 {#if onDesktop}<DesktopNote oncontinue={continueHere} />{/if}
 
 <style>

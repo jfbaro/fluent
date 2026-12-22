@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { codePlace, eventPlace, faultName, fileKind, mediaFault, speechFault } from './faults.ts';
 
-const ORIGIN = 'https://fluent.jfbaro.workers.dev';
+const ORIGIN = 'https://fluent.barolab.dev';
 
 describe('fault names (decision 0116)', () => {
   it('keeps a built-in or own error name, and nothing that could be text', () => {

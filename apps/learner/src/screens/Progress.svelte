@@ -1,3 +1,22 @@
+<script module lang="ts">
+  /** Read local history once for this visit. Calculate day-based figures when the screen opens. */
+  import type { Snapshot, UserDb } from '../lib/storage/db.ts';
+  import { study } from '../lib/study/study.svelte.ts';
+  import type { DismissedSuggestion } from '../lib/progress/profile.ts';
+  import { tabRead } from '../lib/tab-read.ts';
+
+  const DISMISSED_KEY = 'suggestionDismissed';
+
+  export const progressRead = tabRead((db: UserDb) =>
+    Promise.all([
+      db.allReviews(),
+      db.all<Snapshot>('snapshots'),
+      study.estimate(),
+      db.meta<DismissedSuggestion>(DISMISSED_KEY)
+    ])
+  );
+</script>
+
 <script lang="ts">
   /** The learner’s own recall estimate and activity, read from this phone. */
   import { untrack } from 'svelte';
@@ -8,18 +27,16 @@
   import Segmented from '@fluent/shared/components/Segmented.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { app } from '../lib/app.svelte.ts';
-  import type { Snapshot } from '../lib/storage/db.ts';
   import { LEVEL_RULES, placing, shownBand, type Band } from '../lib/study/level.ts';
   import { catalogGraded } from '../lib/study/new-card-choice.ts';
   import type { StringKey } from '../lib/i18n/strings.ts';
   import { formatDayRange, formatDuration, t, weekdayShort } from '../lib/i18n/i18n.svelte.ts';
   import { startOfDay } from '../lib/local-day.ts';
-  import { offeredSuggestion, type DismissedSuggestion } from '../lib/progress/profile.ts';
+  import { offeredSuggestion } from '../lib/progress/profile.ts';
   import { syncStatus } from '../lib/progress/sync-status.svelte.ts';
   import { dueForecast, estimateChange, periodStats, reportHistory, type Period } from '../lib/progress/progress.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
-  import { study } from '../lib/study/study.svelte.ts';
   import { joinMeta } from '@fluent/shared/typeset';
   import { overflows } from '../lib/overflow.ts';
   import { usage } from '../lib/usage/usage.ts';
@@ -33,7 +50,9 @@
   /** The level shows once the catalog grades its cards (decision 0082) */
   const graded = catalogGraded(catalogCards());
 
-  const DISMISSED_KEY = 'suggestionDismissed';
+  const visit = untrack(() => router.route);
+  let failed = $state(false);
+  let retries = $state(0);
 
   const returning = history.state?.report;
   let period = $state<Period>(returning?.period ?? '7');
@@ -71,21 +90,22 @@
   $effect(() => {
     const db = app.db;
     if (!db) return;
-    void revision;
+    void retries;
+    failed = false;
     const day = today;
     let current = true;
-    void Promise.all([
-      db.allReviews(),
-      db.all<Snapshot>('snapshots'),
-      study.estimate(),
-      db.meta<DismissedSuggestion>(DISMISSED_KEY)
-    ]).then(([r, s, e, d]) => {
-      if (!current) return;
-      report = reportHistory(r, day, (id) => !!card(id) && !study.states.get(id)?.hidden);
-      change = estimateChange(s, e.estimate, day);
-      estimate = e;
-      dismissed = d ?? null;
-    });
+    void progressRead
+      .take(visit, db, revision)
+      .then(([r, s, e, d]) => {
+        if (!current || app.db !== db) return;
+        report = reportHistory(r, day, (id) => !!card(id) && !study.states.get(id)?.hidden);
+        change = estimateChange(s, e.estimate, day);
+        estimate = e;
+        dismissed = d ?? null;
+      })
+      .catch(() => {
+        if (current && app.db === db) failed = true;
+      });
     return () => {
       current = false;
     };
@@ -162,7 +182,20 @@
   <TopBar title={t('progress')} />
   <div class="surface">
     {#if !report}
-      <!-- Nothing until the phone's history is read, so a first day never flashes empty charts -->
+      <!-- No charts, counts or first-day claim until the phone's history answers (0090). -->
+      <div class="scroll first-day">
+        <span class="state-mark" aria-hidden="true"><Icon name="chart" size={34} stroke={2.2} /></span>
+        {#if failed}
+          <p class="caption" role="alert">{t('screenFailed')}</p>
+        {:else}
+          <p class="caption" role="status">{t('loadingScreen')}</p>
+        {/if}
+      </div>
+      {#if failed}
+        <div class="foot">
+          <button class="btn-primary" onclick={() => retries++}>{t('tryAgain')}</button>
+        </div>
+      {/if}
     {:else if !report.hasReviews}
       <!-- Decision 0090: before the first rating, one sentence instead of empty charts and dashes -->
       <div class="scroll first-day">

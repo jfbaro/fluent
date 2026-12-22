@@ -33,14 +33,14 @@ have run on either site.
 
 ## Sites and origins
 
-| Site | Worker | Public address | Keep serving existing installations |
-| --- | --- | --- | --- |
-| Staging | `fluent-staging` | `https://staging.fluent.barolab.dev` | `https://fluent-staging.jfbaro.workers.dev` |
-| Production | `fluent` | `https://fluent.barolab.dev` | `https://fluent.jfbaro.workers.dev` |
+| Site | Worker | Address |
+| --- | --- | --- |
+| Staging | `fluent-staging` | `https://staging.fluent.barolab.dev` |
+| Production | `fluent` | `https://fluent.barolab.dev` |
 
 These are the addresses in the operating plan. Check the site's deployment
 record, configured hostnames, callback list and current generation before a change.
-Keep both origins on each Worker, with learner, `/admin` and `/api/v1` together.
+The learner, `/admin` and `/api/v1` share the address.
 
 ## Cost ceiling (decision 0019)
 
@@ -98,7 +98,7 @@ Setup creates or updates `.fluent/wrangler.staging.jsonc`,
 It invites the owner and the dedicated outside-check account
 `site-check@example.com`. Check the actual delivery method, human check
 and sign-up controls in Admin. Use [Google setup](google-sign-in.md)
-for all four callbacks. Emergency access is site-specific. On staging
+for both callbacks. Emergency access is site-specific. On staging
 use `npm run admin:break-glass -- --staging`.
 
 For an existing pair of sites, configure a new option on staging first.
@@ -526,18 +526,10 @@ To go back to relayed codes: `npm run setup:cloudflare -- --otp-delivery admin-r
 
 ## Own domain ([0123](../decisions/0123-fluent-has-its-own-address-and-the-old-one-stays.md))
 
-Installed apps belong to the address they were installed from: their study history, service worker, sign-in cookie and
-reminders live there. So a domain is **added** to each Worker, and the workers.dev address stays on, serving the same
-app, for as long as any phone uses it. Never turn `workers.dev` off and never redirect it, or every phone installed
-from it stays on its last release for good (its service worker refuses a redirected page and `/sw.js`). Setup always
-writes `"workers_dev": true`, and `npm run deploy` refuses a configuration that does not.
-
-The moved release (0225) offers the matching public address after the first screen.
-At the staging release step, open an old install online and offline. Check Save now,
-a file backup, sign-in at the new address and the restored history. Keep the old
-install and both callbacks until verified. The `install.oldAddress` count covers
-only shared displays. To withdraw the offer, publish a new generation without
-the marker, keeping all data readers. Never remove a domain in use.
+Each site answers at one address, in the owner's domain. The free workers.dev address serves a site only while it has
+no domain, or until its domain has answered once; the next deploy then turns it off
+([0500](../decisions/0500-each-site-has-one-address.md)). A phone keeps an installed Fluent under the address it came from, so
+once real learners use an address, never redirect it, remove it or change it.
 
 Production is `https://fluent.barolab.dev`, staging `https://staging.fluent.barolab.dev`. Configure both as Custom
 Domains. Check certificates on each, starting with staging.
@@ -561,8 +553,8 @@ migrations, may already have run.
 
 1. Google Cloud > Clients > the OAuth client > Authorized redirect URIs: add
    `https://staging.fluent.barolab.dev/api/v1/auth/google/callback` and
-   `https://fluent.barolab.dev/api/v1/auth/google/callback`. Keep the workers.dev ones: a sign-in begun there returns
-   there. Under Branding, the application home page and privacy policy can now be `https://fluent.barolab.dev/` and
+   `https://fluent.barolab.dev/api/v1/auth/google/callback`. Under Branding, the application home page and privacy
+   policy can now be `https://fluent.barolab.dev/` and
    `https://fluent.barolab.dev/privacy`, with `barolab.dev` under Authorized domains.
 2. `npm run deploy -- --staging --note "Own domain"`: setup on staging cleared its pass, so staging passes again.
    Open `https://staging.fluent.barolab.dev/admin/`, sign in with Google, and study a card on a phone.
@@ -571,7 +563,7 @@ migrations, may already have run.
 4. If the human check (Turnstile) is on: Cloudflare dashboard > Turnstile > the widget > Hostnames: add both new names.
    If challenged, inspect the security event and response. Keep protections active.
 5. Ko-fi, when its webhook is turned on: the webhook address is `https://fluent.barolab.dev/api/v1/webhooks/ko-fi`.
-6. Verify the original and public addresses, including an update from an older installation.
+6. Deploy each site once more: that turns its workers.dev address off. Open the site and update an older installation.
 
 **Cloudflare's analytics beacon.** A name on the `barolab.dev` zone goes through Cloudflare's proxy, and when Web
 Analytics' automatic setup is on for that zone, Cloudflare adds its beacon (`static.cloudflareinsights.com/beacon.min.js`)
@@ -586,13 +578,11 @@ with only **Disable Real User Monitoring (RUM)** enabled. Match exactly
 absence of the beacon and the console for refusals. Leave zone settings,
 compression and the script policy alone ([0456](../decisions/0456-staging-beacon.md)).
 
-**Moving a learner.** An existing installation keeps working on its original
-address. Use Account & data › Save now and verify confirmation. Keep a backup
-file as well, especially if automatic saving is off or the phone has a longer
-history. On the new origin use the same account. Verify the restore and merge
-the file if needed. Compare the library, recent study and pending changes
-before moving reminders. Keep the original copy available. Removing a route
-or redirecting an old origin can strand existing installs.
+**The first workers.dev addresses.** `https://fluent-staging.jfbaro.workers.dev` and `https://fluent.jfbaro.workers.dev`
+go off with each site's next deploy after 0500. Before it, check that the owner's own phones run the copy installed from
+barolab.dev: a copy from workers.dev still opens offline but no longer updates. After production's deploy, remove the two
+workers.dev redirect URIs from the Google OAuth client, and the two host names from Turnstile if it is on. To bring one
+back in a hurry, enable workers.dev under the Worker's Settings > Domains & Routes; the next deploy turns it off again.
 
 ## Local development
 

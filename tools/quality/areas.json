@@ -92,8 +92,6 @@
     "apps/learner/src/components/Waveform.svelte": ["study", "sign-in", "look"],
 
     "apps/learner/src/lib/": ["shell"],
-    "apps/learner/src/lib/address.ts": ["sign-in", "settings"],
-    "apps/learner/src/lib/address.test.ts": ["sign-in"],
     "apps/learner/src/lib/audio.svelte.ts": ["study", "listen", "library", "sign-in"],
     "apps/learner/src/lib/avatar-photo.ts": ["settings"],
     "apps/learner/src/lib/avatar-photo.test.ts": ["settings"],
@@ -128,7 +126,6 @@
     "apps/learner/src/screens/Listen": ["listen", "look"],
     "apps/learner/src/screens/ListenSettings.svelte": ["listen", "settings", "look"],
     "apps/learner/src/screens/listen-screens.ts": ["listen"],
-    "apps/learner/src/screens/Moved.svelte": ["settings", "look"],
     "apps/learner/src/screens/Progress.svelte": ["progress", "look"],
     "apps/learner/src/screens/Pronunciation.svelte": ["settings", "study", "look"],
     "apps/learner/src/screens/Reminders.svelte": ["settings", "look"],

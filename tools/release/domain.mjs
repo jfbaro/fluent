@@ -1,10 +1,8 @@
 /**
  * A site's own address on a domain in the owner's Cloudflare account (decision 0123).
  *
- * A custom domain is added to the Worker, never swapped for the free workers.dev address: a phone that installed
- * Fluent from workers.dev keeps its storage, its service worker and its sign-in there, so that address must go on
- * serving the same app, unredirected, for as long as any phone uses it. Production and staging each get a domain
- * (`fluent.example.dev`, `staging.fluent.example.dev`); the Worker answers on both addresses.
+ * Production and staging each get one (`fluent.example.dev`, `staging.fluent.example.dev`). A site has one address:
+ * the free workers.dev one serves only a site with no domain, or until its domain has answered once (decision 0500).
  */
 
 import { setTimeout as wait } from 'node:timers/promises';
@@ -51,14 +49,14 @@ export function domainConfig(domain) {
 }
 
 /**
- * The reason a configuration may not be deployed, or null. Installed phones stay on the address they were installed
- * from, so workers.dev is never turned off (decision 0123), by this tool or by a hand edit of the file.
+ * Whether a site answers on its free workers.dev address (`workers_dev`, decision 0500): only with no domain, or until
+ * the domain has answered once, which is when setup records it as the site's address. A new domain that is slow to
+ * answer never leaves a site with no address at all.
+ * @param {string | undefined} publicOrigin the domain's address, PUBLIC_ORIGIN
+ * @param {string | undefined} recorded the address in the site's deployment record
  */
-export function oldAddressProblem(config) {
-  return config.workers_dev === true
-    ? null
-    : 'The configuration turns the workers.dev address off. Phones installed from it would stop updating for good. ' +
-        'Keep "workers_dev": true (decision 0123).';
+export function onWorkersDev(publicOrigin, recorded) {
+  return !publicOrigin || publicOrigin !== recorded;
 }
 
 /**

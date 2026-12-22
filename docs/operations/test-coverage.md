@@ -120,7 +120,8 @@ compares the old and new reports at 7, 30 and 90 days. It covers a partial
 cleanup at upgrade, duplicate and corrected uploads, missing or sampled
 parts, an update during publication, role changes and a UTC day boundary.
 
-The old address offers a move after the first screen (0225, `link-preview.spec.ts`).
+Which address a site answers at, and the parity rule for it, are in `tools/release/domain.test.mjs`
+and `parity.test.mjs` (0500).
 In `audio.spec.ts`, a 200-card forecast survives an offline restart, a recording
 at position 200 plays offline and the daily plan keeps its original size (0226).
 The background recording check uses the standard audio fixtures like R172.
@@ -132,6 +133,7 @@ The speech stand-in records which voice receives each line. The recording
 tests play real fixture audio in the browser.
 
 The provider shortcuts and staging link experiment have been retired. R135 in `sign-in.spec.ts` covers the same code form on five domains (0221).
+Since 0492, `sign-in.spec.ts` also proves who gets the Android mail app button (Gmail, Outlook, Yahoo Mail, Proton Mail on Android) and that an iPhone, iCloud and other domains get none; opening the app needs a real phone.
 
 In `data.spec.ts`, R236 opens an installed library with the old `mine` store offline. It checks
 the first card, the saved rating, the private expression and note, and the empty submission outbox.
@@ -148,20 +150,20 @@ R428 opens Account offline with the Settings code absent from Study’s first lo
 
 ## Learner
 
-| Area | Cases listed on 21 December | Boundary or gap |
+| Area | Files and what they cover | Boundary or gap |
 | --- | --- | --- |
-| First visit | first-open (12), home-screen (44). Welcome, installed or tab, iOS versions, Android welcome with an early, late or absent install prompt, embedded browsers, Samsung Internet and Firefox menus, refusal, reminders, permission, Your way, first card and gesture demonstration | Actual Home Screen relaunch, prompts and notifications need a device |
-| Identity | sign-in (49), google-sign-in (18). New and returning, paused, invite, caps, human check, email, paste, verify, resend, failure, return link, Google callback, collection from a separate browser view (R464), cancellation and recovery | Local mail and identity provider substitutes. No real inbox or Google consent |
-| Navigation | navigation (12), gestures (39). Tabs, history, deep links, back, edge swipe, swipe assignments, scroll, thresholds, motion, dots, keyboard and undo | Android vibration and genuine touch input have platform limits |
-| Study | study (85). Front and back, meaning, usage and translation, ratings, hide, restore, schedule, topics, plan, counts, extra rounds, review order, rollover and undo | Long histories also covered by scheduler and progress tests. Real touch needs a phone |
-| Library | library (37), share (9). Search and filters, Mine, details, offline language changes and emphasis, hidden cards, Undo across tabs and accounts, add, edit, draft, notes, matching, sharing, editor consent and submissions | Check private fields separately at the Worker boundary |
-| Progress | progress (21). Counts, periods, charts, clock changes, return after midnight or a month away, estimates, difficult cards, drill down, return, large text with history and the whole report in both themes | Switching zones with the report open needs Chrome (R455). Both engines cover the spring and autumn clock changes and offline navigation in both themes at all three widths |
-| Listening | listen (46), audio (34). Check pause, reopen, resume with just the missing files and the completion announcement (R364). One buffer snapshot per trace entry. Locked and ready lists, French fallback, playback, thinking time, speed, pause, queue, navigation, shuffle, restart, resume, media controls, audio ranges, cache, downloads and reconnect | R54 holds two requests on a local server in both browsers. Check actual lock screen and headphones by hand |
-| Settings | settings (40), support (3), link-preview (7). Language, appearance, explanations, voice, downloads, plan, topics, swipes, reminders, listening, account, avatar, privacy, About and its update result (R373, R374), private issue editor, Pix, support and sharing metadata | External links and payment destinations are not real transactions |
-| Progress and backup | account-progress (16), data (13). Save now, automatic save, sharing off, reconnect, two devices, live updates to Progress, restore, merge, invalid file, privacy, sign out, first offline setup and an account that starts as new (0402) | Light adds the file round trip (R207) to the account sync smoke check |
-| Updates | updates (14). Check a new manifest even after a previous run (R375). Keep the local Worker running during assembly (R300), keep Listen available offline (R290, R295), download only changes, interruptions, rollback, old worker, refused release, retry, out of space, activation on navigation and rescue | Light exercises one update. Full also starts from each production base in both browsers |
-| Usage and failures | usage (19). Private issue messages with sharing off, anonymous taps, offline restarts, consent, daily counters, upload, faults, return from background and Admin visibility | Real page termination remains a Chrome control |
-| Cross-cutting | layout (78), typography (8), accessibility (12). Four languages, small phones, text size, whole words, tap areas, keyboard, focus, motion, contrast, axe and sheets | Axe samples Day at 320 and 390, Night at 390. The phone matrix supplements axe with layout checks |
+| First visit | first-open, home-screen. Welcome, installed or tab, iOS versions, Android welcome with an early, late or absent install prompt, embedded browsers, Samsung Internet and Firefox menus, refusal, reminders, permission, Your way, first card and gesture demonstration | Actual Home Screen relaunch, prompts and notifications need a device |
+| Identity | sign-in, google-sign-in. New and returning, paused, invite, caps, human check, email, paste, verify, resend, failure, return link, Google callback, collection from a separate browser view (R464), cancellation and recovery | Local mail and identity provider substitutes. No real inbox or Google consent |
+| Navigation | navigation, gestures. Tabs, history, deep links, back, edge swipe, swipe assignments, scroll, thresholds, motion, dots, keyboard and undo | Android vibration and genuine touch input have platform limits |
+| Study | study. Front and back, meaning, usage and translation, ratings, hide, restore, schedule, topics, plan, counts, extra rounds, review order, rollover and undo | Long histories also covered by scheduler and progress tests. Real touch needs a phone |
+| Library | library, share. Search and filters, Mine, details, offline language changes and emphasis, hidden cards, Undo across tabs and accounts, add, edit, draft, notes, matching, sharing, editor consent and submissions | Check private fields separately at the Worker boundary |
+| Progress | progress. Counts, periods, charts, clock changes, return after midnight or a month away, estimates, difficult cards, drill down, return, large text with history and the whole report in both themes | Switching zones with the report open needs Chrome (R455). Both engines cover the spring and autumn clock changes and offline navigation in both themes at all three widths |
+| Listening | listen, audio. Check pause, reopen, resume with just the missing files and the completion announcement (R364). One buffer snapshot per trace entry. Locked and ready lists, French fallback, playback, thinking time, speed, pause, queue, navigation, shuffle, restart, resume, media controls, audio ranges, cache, downloads and reconnect | R54 holds two requests on a local server in both browsers. Check actual lock screen and headphones by hand |
+| Settings | settings, support, link-preview. Language, appearance, explanations, voice, downloads, plan, topics, swipes, reminders, listening, account, avatar, privacy, About and its update result (R373, R374), private issue editor, Pix, support and sharing metadata | External links and payment destinations are not real transactions |
+| Progress and backup | account-progress, data. Save now, automatic save, sharing off, reconnect, two devices, live updates to Progress, restore, merge, invalid file, privacy, sign out, first offline setup and an account that starts as new (0402) | Light adds the file round trip (R207) to the account sync smoke check |
+| Updates | updates. Check a new manifest even after a previous run (R375). Keep the local Worker running during assembly (R300), keep Listen available offline (R290, R295), download only changes, interruptions, rollback, old worker, refused release, retry, out of space, activation on navigation and rescue | Light exercises one update. Full also starts from each production base in both browsers |
+| Usage and failures | usage. Private issue messages with sharing off, anonymous taps, offline restarts, consent, daily counters, upload, faults, return from background and Admin visibility | Real page termination remains a Chrome control |
+| Cross-cutting | layout, typography, accessibility. Four languages, small phones, text size, whole words, tap areas, keyboard, focus, motion, contrast, axe and sheets | Axe samples Day at 320 and 390, Night at 390. The phone matrix supplements axe with layout checks |
 
 R306 checks the first frame with Reduce Motion. R305 tracks both forms while the email keyboard closes and checks that Back keeps the address. R311 and R312 cover short and narrow phones with a disabled submit button.
 R303 and R412 check that real overflow scrolls but spare padding gives way to the drag.

@@ -69,6 +69,7 @@ export const en = {
   signIn: 'Sign in',
   resendCode: 'Resend code',
   changeEmail: 'Change email',
+  openMailApp: 'Open the {name} app',
   quickGoogle: 'Google is the quickest way to sign in right now.',
   slowCode: 'Your code may take a few minutes. It works for 10 minutes from the time we send it.',
   codeMinutes: 'Allow about {n} min.',
@@ -178,6 +179,7 @@ export const en = {
   preparing: 'Preparing your library…',
   preparingFailed: 'Fluent couldn’t load your library. Check your connection and try again.',
   tryAgain: 'Try again',
+  loadingScreen: 'Loading…',
   screenFailed: 'This screen couldn’t open. Check your connection and try again.',
 
   showMeaning: 'Show meaning',
@@ -352,11 +354,6 @@ export const en = {
   learning: 'Learning',
   appearanceLanguage: 'Appearance & language',
   interfaceLanguage: 'Interface language',
-  movedTitle: 'Fluent has moved',
-  movedBody:
-    'Save your progress here or make a backup. Then sign in with the same account at the new address. Keep this copy until you’ve checked your progress.',
-  movedSignIn: 'Use the new address to sign in. If you already use Fluent, choose the same account.',
-  openAddress: 'Open new address',
   accountData: 'Account & data',
   editAvatar: 'Edit profile picture',
   initialsLabel: 'Initials',

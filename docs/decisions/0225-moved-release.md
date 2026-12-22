@@ -1,5 +1,8 @@
 # 0225 Help people move without cutting off an installed phone
 
+**Status.** Superseded by [0500](0500-each-site-has-one-address.md): the old addresses go off and the notice is
+removed. The original decision follows.
+
 Accepted on 18 December 2026. Amends point 4 of 0123 now that account saving
 works. A redirect would break old service workers and leave progress behind.
 

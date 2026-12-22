@@ -68,7 +68,8 @@ An existing member signs in without taking one. The invitation includes no learn
   means relay. The separate choice `invitations` requires a member or Admin invitation for
   a new account. Google follows the site's chosen setting (0212).
 - Email sign-in uses a six-digit code. Fluent stays on the code screen while the learner
-  checks mail (0221). Paste a whole line or use AutoFill. Keep all digits visible at large
+  checks mail (0221); on Android an address on Gmail, Outlook, Yahoo Mail or Proton Mail also gets a button that
+  opens that mail app, never a website (0492). Paste a whole line or use AutoFill. Keep all digits visible at large
   text sizes and the field above the keyboard. A connection failure allows another attempt
   without retyping (0153, 0210).
 - The configured human check, per-browser, address and network limits, and a daily cap on

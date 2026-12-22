@@ -665,6 +665,64 @@ test.describe('Translation assistance in English (decision 0118)', () => {
   });
 
   test(
+    'Translate always leaves exactly one set of words readable in both directions (R507)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await toBack(page);
+      await settled(page);
+      const card = page.locator('article.card');
+      for (const language of ['pt-BR', 'en'] as const) {
+        // Sample the actual CSS transitions, even on a runner that skips a paint in the middle.
+        const samples = await card.evaluate(async (node) => {
+          const lines = node.querySelector('.lines')!;
+          const motions = () =>
+            document
+              .getAnimations()
+              .filter((a) => a instanceof CSSTransition && lines.contains((a.effect as KeyframeEffect).target));
+          const started = new Promise<Animation[]>((resolve) => {
+            const watch = new MutationObserver(() => {
+              watch.disconnect();
+              resolve(motions());
+            });
+            watch.observe(lines, { attributeFilter: ['class'] });
+          });
+          node.querySelector<HTMLButtonElement>('button.translate')!.click();
+          const changes = await started;
+          const groups = [...lines.querySelectorAll(':scope > div')].map((group) => [
+            ...group.querySelectorAll('.line:not(.kept)')
+          ]);
+          const scores: number[][] = [];
+          for (const change of changes) change.pause();
+          for (let ms = 0; ms <= 400; ms += 8) {
+            for (const change of changes) change.currentTime = ms;
+            scores.push(
+              groups.map((group) =>
+                Math.min(
+                  ...group.map((line) => {
+                    const style = getComputedStyle(line);
+                    return style.visibility === 'visible' ? Number(style.opacity) : 0;
+                  })
+                )
+              )
+            );
+          }
+          for (const change of changes) change.finish();
+          return scores;
+        });
+        for (const [i, pair] of samples.entries()) {
+          expect(
+            pair.filter((opacity) => opacity >= 0.8),
+            language + ' at ' + i * 8 + ' ms'
+          ).toHaveLength(1);
+          expect(Math.min(...pair)).toBe(0);
+        }
+        await settled(page);
+        expect(await shownLines(page)).toEqual(linesIn(language));
+      }
+    }
+  );
+
+  test(
     'the translation changes by opacity and transform alone within 400 ms and at once with Reduce Motion (R417)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {

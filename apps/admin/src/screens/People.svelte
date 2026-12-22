@@ -13,9 +13,10 @@
   import Segmented from '@fluent/shared/components/Segmented.svelte';
   import { joinMeta } from '@fluent/shared/typeset';
   import PageHeader from '../components/PageHeader.svelte';
+  import LoadingRows from '../components/LoadingRows.svelte';
   import Panel from '../components/Panel.svelte';
   import ScrollTable from '../components/ScrollTable.svelte';
-  import { api } from '../lib/api.ts';
+  import { api, ApiFailure } from '../lib/api.ts';
   import { flash } from '../lib/feedback.svelte.ts';
   import { formatCountry, wrappingDate, formatDateInUtc, formatDay, plural } from '../lib/format.ts';
   import { peoplePath, type PeopleFilter } from '../lib/people.ts';
@@ -26,6 +27,7 @@
   let { self }: { self: string } = $props();
 
   let users = $state<UserView[]>([]);
+  let results = $state<'pending' | 'ready' | 'failed'>('pending');
   let next = $state<string | null>(null);
   let total = $state<number | null>(null);
   let paging = $state(false);
@@ -46,21 +48,32 @@
 
   /** The first page for the search and filter on screen (decision 0401); a later answer never shows an older ask */
   let asked = 0;
+  function readFailed(err: unknown, ask: number, retry: () => Promise<void>) {
+    // A previous query cannot replace the current results. A refusal of the session still applies.
+    if (ask === asked) fail(err, retry);
+    else if (err instanceof ApiFailure && (err.status === 401 || err.code === 'ADMIN_NEEDS_GOOGLE')) fail(err);
+  }
+
   async function load() {
     const ask = ++asked;
+    paging = false;
+    if (results === 'failed') results = 'pending';
     try {
       const page = await api<UsersPage>(peoplePath(filter, query));
       if (ask !== asked) return;
       ({ users, next, total } = page);
       startsAsNew = !!page.startsAsNew;
-      codes = (await api<{ codes: typeof codes }>('/api/v1/admin/sign-in-codes')).codes;
+      results = 'ready';
+      const reply = await api<{ codes: typeof codes }>('/api/v1/admin/sign-in-codes');
+      if (ask === asked) codes = reply.codes;
     } catch (err) {
-      fail(err, load);
+      if (ask === asked && results === 'pending') results = 'failed';
+      readFailed(err, ask, load);
     }
   }
 
   async function more() {
-    if (!next || paging) return;
+    if (results !== 'ready' || !next || paging) return;
     paging = true;
     const ask = asked;
     try {
@@ -69,9 +82,9 @@
       users = [...users, ...page.users];
       next = page.next;
     } catch (err) {
-      fail(err, more);
+      readFailed(err, ask, more);
     } finally {
-      paging = false;
+      if (ask === asked) paging = false;
     }
   }
 
@@ -138,6 +151,10 @@
   // A new search or filter asks the server again, a moment after the last key
   $effect(() => {
     void [filter, query];
+    // Invalidate the previous search now, including the time spent waiting for the last keystroke.
+    asked++;
+    results = 'pending';
+    paging = false;
     const timer = setTimeout(load, query ? 250 : 0);
     return () => clearTimeout(timer);
   });
@@ -243,9 +260,11 @@
 
   <Panel
     title="Accounts"
-    note={total !== null
-      ? plural(total, 'account', 'accounts')
-      : `${plural(users.length, 'account', 'accounts')} shown`}
+    note={results !== 'ready'
+      ? undefined
+      : total !== null
+        ? plural(total, 'account', 'accounts')
+        : `${plural(users.length, 'account', 'accounts')} shown`}
   >
     {#snippet action()}
       <Segmented
@@ -273,9 +292,11 @@
         </button>
       </div>
     {/if}
-    {#if !users.length}
+    {#if results === 'pending'}
+      <LoadingRows />
+    {:else if results === 'ready' && !users.length}
       <p class="empty" role="status">{wording.noAccounts}</p>
-    {:else}
+    {:else if results === 'ready'}
       <ScrollTable label="People" class="people records">
         <thead class="head-when-wide">
           <tr>

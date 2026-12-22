@@ -107,8 +107,7 @@ describe('a phone whose account starts as new (decision 0402)', () => {
 
   it('never empties a phone in production, whatever the server answers', async () => {
     const { db, account } = await used();
-    for (const host of ['fluent.barolab.dev', 'fluent.jfbaro.workers.dev'])
-      await expect(eraseCopy(db, account, 'request-1', host), host).rejects.toThrow('staging only');
+    await expect(eraseCopy(db, account, 'request-1', 'fluent.barolab.dev')).rejects.toThrow('staging only');
     expect(await db.all('reviews')).toHaveLength(1);
     expect(await db.meta('settings')).toMatchObject({ choicesMade: true });
     expect(localStorage.getItem(APPEARANCE_KEY)).toBe('night');

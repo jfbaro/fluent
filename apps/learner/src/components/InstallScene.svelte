@@ -11,7 +11,6 @@
    * shows, so the sheet lights that step. A tap moves on at once. Only opacity and transforms change while it plays.
    */
   import appIcon from '../assets/icons/icon.svg';
-  import { fluentOrigin } from '../lib/address.ts';
   import { t } from '../lib/i18n/i18n.svelte.ts';
   import type { StringKey } from '../lib/i18n/strings.ts';
 
@@ -86,7 +85,7 @@
   const confirm = $derived((names[1] ?? '').trim());
   /** The dialog's confirm button grows with its label (Firefox's "Adicionar automaticamente"); Cancel gives way */
   const confirmWidth = $derived(Math.min(232, Math.max(88, Math.ceil(confirm.length * 7.2) + 24)));
-  const host = new URL(fluentOrigin()).host;
+  const host = location.host;
   let at = $state(0);
   let timer: ReturnType<typeof setTimeout> | undefined;
 

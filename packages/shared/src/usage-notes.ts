@@ -104,7 +104,6 @@ export const COUNTER_NOTES: Record<string, string> = {
   'daypart.afternoon': 'Sessions started between 12:00 and 17:59 local time',
   'daypart.evening': 'Sessions started between 18:00 and 22:59 local time',
   'daypart.night': 'Sessions started between 23:00 and 04:59 local time',
-  'install.oldAddress': 'Move notices shown on the old address while online, including repeat visits',
   'install.shown': 'Add to Home Screen offered on All done in a browser tab',
   'install.prompted': 'Install tapped where the browser installs in one step (Android)',
   'install.dismissed': 'The browser’s own install prompt closed without installing; the offer waits two weeks',

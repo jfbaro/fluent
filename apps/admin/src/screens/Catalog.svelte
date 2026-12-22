@@ -10,6 +10,7 @@
   import { joinMeta } from '@fluent/shared/typeset';
   import Facts from '../components/Facts.svelte';
   import PageHeader from '../components/PageHeader.svelte';
+  import LoadingRows from '../components/LoadingRows.svelte';
   import Panel from '../components/Panel.svelte';
   import { clipCount, loadCatalog, PAGE_SIZE, searchCards, type PublishedCatalog } from '../lib/catalog.ts';
   import { formatCount, plural } from '../lib/format.ts';
@@ -50,6 +51,7 @@
     wide.addEventListener('change', present);
     return () => wide.removeEventListener('change', present);
   });
+  let loading = $state(true);
   let catalog = $state<PublishedCatalog | null>(null);
   let query = $state('');
   let selected = $state<CardRecord | null>(null);
@@ -72,9 +74,11 @@
   );
 
   function load() {
+    loading = true;
     loadCatalog()
       .then((c) => (catalog = c))
-      .catch((err) => fail(err, load));
+      .catch((err) => fail(err, load))
+      .finally(() => (loading = false));
   }
 
   $effect(load);
@@ -157,6 +161,10 @@
       </dialog>
     {/if}
   </div>
+{:else if loading}
+  <Panel title="Published cards">
+    <LoadingRows />
+  </Panel>
 {/if}
 
 <style>
