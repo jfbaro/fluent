@@ -121,7 +121,7 @@ describe('the security check of the release staging serves (0513)', () => {
     expect(stagingVerified([], 35, passedAt)).toBeUndefined();
   });
 
-  it('refuses a run from before the last staging deploy, which keeps the generation when only the Worker changed', () => {
+  it('refuses a run from before the last staging deploy, which keeps the generation when only the Worker changed (R509)', () => {
     const deployedAgain = Date.UTC(2026, 11, 22, 12, 30);
     expect(stagingVerified([verified], 35, deployedAgain)).toBeUndefined();
     const after = { ...verified, id: 7, created_at: '2026-12-22T12:31:00Z' };
