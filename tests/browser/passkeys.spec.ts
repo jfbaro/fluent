@@ -104,96 +104,101 @@ test('a passkey opens Fluent twice with no address, and stops once it is removed
   await toFirstCard(page);
 });
 
-test('changing passkeys long after signing in asks who it is, then comes back to them @C-SIGNIN-16', async ({
-  page,
-  browserName
-}) => {
-  await passkeyPhone(page, browserName);
-  const email = uniqueEmail('confirm');
-  await signIn(page, email, undefined, { origin: NAMED });
-  const now = await signedInDaysAgo(page);
-  await openPasskeys(page);
-  await create(page).click();
-  const question = page.getByRole('dialog', { name: 'Confirm it’s you' });
-  await question.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await page.waitForURL('**/sign-in');
-  await screenSettled(page);
-  // Leaving without signing in changes nothing: the passkeys are where they were
-  await page.getByRole('button', { name: 'Back', exact: true }).click();
-  await page.waitForURL('**/settings/passkeys');
-  await screenSettled(page);
-  await create(page).click();
-  await question.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await page.waitForURL('**/sign-in');
-  await screenSettled(page);
-  await now();
-  await codeSignIn(page, email);
-  await page.waitForURL('**/settings/passkeys');
-  await screenSettled(page);
-  await create(page).click();
-  await expect(toast(page, 'Passkey created')).toBeVisible();
-  // Back goes up through the screens it came from, not through the sign-in
-  await page.getByRole('button', { name: 'Back', exact: true }).click();
-  await page.waitForURL('**/settings/account');
-});
+test.describe('answers changed on their way to the page', () => {
+  // Safari leaves them alone once a service worker has the page
+  test.use({ serviceWorkers: 'block' });
 
-test('confirming with Google, which replaces the page, comes back to the passkeys too @C-SIGNIN-16', async ({
-  page,
-  browserName
-}) => {
-  await passkeyPhone(page, browserName);
-  const email = uniqueEmail('confirm-google');
-  await signIn(page, email, undefined, { origin: NAMED });
-  const now = await signedInDaysAgo(page);
-  await openPasskeys(page);
-  await create(page).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Sign in', exact: true }).click();
-  await page.waitForURL('**/sign-in');
-  await screenSettled(page);
-  await now();
-  await page.getByRole('button', { name: 'Continue with Google' }).click();
-  await page.waitForURL('**/dev-account**');
-  await page.getByRole('textbox').fill(email);
-  await page.getByRole('button', { name: /continue/i }).click();
-  await page.waitForURL('**/settings/passkeys');
-  await screenSettled(page);
-  await create(page).click();
-  await expect(toast(page, 'Passkey created')).toBeVisible();
-  await page.getByRole('button', { name: 'Back', exact: true }).click();
-  await page.waitForURL('**/settings/account');
-});
+  test('changing passkeys long after signing in asks who it is, then comes back to them @C-SIGNIN-16', async ({
+    page,
+    browserName
+  }) => {
+    await passkeyPhone(page, browserName);
+    const email = uniqueEmail('confirm');
+    await signIn(page, email, undefined, { origin: NAMED });
+    const now = await signedInDaysAgo(page);
+    await openPasskeys(page);
+    await create(page).click();
+    const question = page.getByRole('dialog', { name: 'Confirm it’s you' });
+    await question.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await page.waitForURL('**/sign-in');
+    await screenSettled(page);
+    // Leaving without signing in changes nothing: the passkeys are where they were
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await page.waitForURL('**/settings/passkeys');
+    await screenSettled(page);
+    await create(page).click();
+    await question.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await page.waitForURL('**/sign-in');
+    await screenSettled(page);
+    await now();
+    await codeSignIn(page, email);
+    await page.waitForURL('**/settings/passkeys');
+    await screenSettled(page);
+    await create(page).click();
+    await expect(toast(page, 'Passkey created')).toBeVisible();
+    // Back goes up through the screens it came from, not through the sign-in
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await page.waitForURL('**/settings/account');
+  });
 
-test('closing the dialog or losing the connection keeps every way in, and a second key is refused @C-SIGNIN-17', async ({
-  page,
-  browserName
-}) => {
-  const phone = await passkeyPhone(page, browserName);
-  const email = uniqueEmail('cancelled');
-  await signIn(page, email, undefined, { origin: NAMED });
-  await openPasskeys(page);
-  await phone.dismisses(true);
-  await create(page).click();
-  await expect(create(page)).toBeEnabled();
-  await expect(page.locator('.rows li')).toHaveCount(0);
-  await phone.dismisses(false);
-  await create(page).click();
-  await expect(toast(page, 'Passkey created')).toBeVisible();
-  await create(page).click();
-  await expect(toast(page, 'This phone already has a passkey')).toBeVisible();
-  await expect(page.locator('.rows li')).toHaveCount(1);
+  test('confirming with Google, which replaces the page, comes back to the passkeys too @C-SIGNIN-16', async ({
+    page,
+    browserName
+  }) => {
+    await passkeyPhone(page, browserName);
+    const email = uniqueEmail('confirm-google');
+    await signIn(page, email, undefined, { origin: NAMED });
+    const now = await signedInDaysAgo(page);
+    await openPasskeys(page);
+    await create(page).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Sign in', exact: true }).click();
+    await page.waitForURL('**/sign-in');
+    await screenSettled(page);
+    await now();
+    await page.getByRole('button', { name: 'Continue with Google' }).click();
+    await page.waitForURL('**/dev-account**');
+    await page.getByRole('textbox').fill(email);
+    await page.getByRole('button', { name: /continue/i }).click();
+    await page.waitForURL('**/settings/passkeys');
+    await screenSettled(page);
+    await create(page).click();
+    await expect(toast(page, 'Passkey created')).toBeVisible();
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await page.waitForURL('**/settings/account');
+  });
 
-  await signOut(page);
-  await phone.dismisses(true);
-  await withPasskey(page).click();
-  await expect(toast(page, 'No passkey used')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeEnabled();
-  await phone.dismisses(false);
-  await page.route('**/api/v1/auth/passkey', (route) => route.abort('internetdisconnected'));
-  await withPasskey(page).click();
-  await expect(page.getByRole('alert')).toContainText('Connect to the internet');
-  await page.unroute('**/api/v1/auth/passkey');
-  await withPasskey(page).click();
-  await toFirstCard(page);
+  test('closing the dialog or losing the connection keeps every way in, and a second key is refused @C-SIGNIN-17', async ({
+    page,
+    browserName
+  }) => {
+    const phone = await passkeyPhone(page, browserName);
+    const email = uniqueEmail('cancelled');
+    await signIn(page, email, undefined, { origin: NAMED });
+    await openPasskeys(page);
+    await phone.dismisses(true);
+    await create(page).click();
+    await expect(create(page)).toBeEnabled();
+    await expect(page.locator('.rows li')).toHaveCount(0);
+    await phone.dismisses(false);
+    await create(page).click();
+    await expect(toast(page, 'Passkey created')).toBeVisible();
+    await create(page).click();
+    await expect(toast(page, 'This phone already has a passkey')).toBeVisible();
+    await expect(page.locator('.rows li')).toHaveCount(1);
+
+    await signOut(page);
+    await phone.dismisses(true);
+    await withPasskey(page).click();
+    await expect(toast(page, 'No passkey used')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeEnabled();
+    await phone.dismisses(false);
+    await page.route('**/api/v1/auth/passkey', (route) => route.abort('internetdisconnected'));
+    await withPasskey(page).click();
+    await expect(page.getByRole('alert')).toContainText('Connect to the internet');
+    await page.unroute('**/api/v1/auth/passkey');
+    await withPasskey(page).click();
+    await toFirstCard(page);
+  });
 });
 
 test('a passkey of another account opens that account, and the first one’s cards stay its own @C-SIGNIN-15', async ({
