@@ -1,4 +1,5 @@
 import { it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { findings, reportMarkup } from './codeql-report.mjs';
 
 const rule = (score) => ({ id: 'rule', properties: { 'security-severity': score } });
@@ -22,4 +23,11 @@ it('quotes text from the report and leaves out snippets', () => {
   const result = reportMarkup(findings(data));
   expect(result).toContain('&lt;img&gt;');
   expect(result).not.toContain('source');
+});
+
+it('does not try to upload the CodeQL database with the read-only workflow token', () => {
+  const workflow = readFileSync(new URL('../../.github/workflows/security.yml', import.meta.url), 'utf8');
+  const analyze = workflow.split('      - uses: github/codeql-action/analyze@')[1]?.split('\n      - ')[0];
+  expect(analyze).toContain('\n          upload: never\n');
+  expect(analyze).toContain('\n          upload-database: false\n');
 });
