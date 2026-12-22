@@ -1,5 +1,8 @@
 <script lang="ts">
-  /** The message stays in this editor until the learner sends or discards it (0462). */
+  /**
+   * One card holds the screenshot and the words (decisions 0462 and 0523). The report stays on this phone as a draft until
+   * the learner sends or discards it, and nothing is sent until Send report.
+   */
   import { ISSUE_MESSAGE_LIMIT } from '@fluent/shared/api';
   import ButtonLabel from '../components/ButtonLabel.svelte';
   import ConfirmSheet from '../components/ConfirmSheet.svelte';
@@ -7,24 +10,56 @@
   import TopBar from '../components/TopBar.svelte';
   import { ApiFailure } from '../lib/api.ts';
   import { app } from '../lib/app.svelte.ts';
-  import { t } from '../lib/i18n/i18n.svelte.ts';
+  import { t, uiLanguage } from '../lib/i18n/i18n.svelte.ts';
   import { aboveKeyboard } from '../lib/above-keyboard.ts';
   import { router } from '../lib/router.svelte.ts';
+  import { forgetReportDraft, loadReportDraft, saveReportDraft } from '../lib/usage/report-draft.ts';
   import { reportSender } from '../lib/usage/report.ts';
+  import { shrinkScreenshot } from '../lib/usage/report-picture.ts';
+  import { usage } from '../lib/usage/usage.ts';
 
-  const send = reportSender(app.account!.id);
-  let message = $state('');
+  const accountId = app.account!.id;
+  const send = reportSender(accountId);
+  const draft = loadReportDraft(accountId);
+  let message = $state(draft?.message ?? '');
+  let picture = $state(draft?.picture ?? '');
   let busy = $state(false);
   let sent = $state(false);
   let asking = $state(false);
+  let picking = $state(false);
+  let fileInput: HTMLInputElement | undefined = $state();
   const tooLong = $derived(message.length > ISSUE_MESSAGE_LIMIT);
-  const canSend = $derived(!busy && !sent && app.online && !tooLong && !!message.trim());
-  let failure = $state<'reportFailed' | 'reportLimit' | 'signInAgainTitle' | null>(null);
+  const canSend = $derived(!busy && !picking && !sent && app.online && !tooLong && !!message.trim());
+  const details = $derived(usage.reportDetails(uiLanguage()));
+  let failure = $state<'reportFailed' | 'reportLimit' | 'signInAgainTitle' | 'reportPictureFailed' | null>(null);
+  const kept = $derived(!sent && (!!message.trim() || !!picture));
+
+  // The draft waits on the phone a moment after each change, and at once when the page is hidden.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  function keep() {
+    clearTimeout(timer);
+    if (!sent) saveReportDraft(accountId, message, picture);
+  }
+  $effect(() => {
+    void message;
+    void picture;
+    timer = setTimeout(keep, 400);
+    return () => clearTimeout(timer);
+  });
+  $effect(() => {
+    const hidden = () => document.visibilityState === 'hidden' && keep();
+    document.addEventListener('visibilitychange', hidden);
+    addEventListener('pagehide', keep);
+    return () => {
+      document.removeEventListener('visibilitychange', hidden);
+      removeEventListener('pagehide', keep);
+    };
+  });
 
   function confirmBack() {
     if (router.route.name !== 'report-issue') return false;
     if (busy) return true;
-    if (!message.trim()) return false;
+    if (!message.trim() && !picture) return false;
     asking = true;
     return true;
   }
@@ -37,9 +72,28 @@
   });
 
   function discard() {
+    clearTimeout(timer);
     message = '';
+    picture = '';
+    forgetReportDraft();
     asking = false;
     router.back();
+  }
+
+  async function choose(event: Event) {
+    const input = event.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    picking = true;
+    failure = null;
+    try {
+      picture = await shrinkScreenshot(file);
+    } catch {
+      failure = 'reportPictureFailed';
+    } finally {
+      picking = false;
+    }
   }
 
   async function submit(event: SubmitEvent) {
@@ -48,8 +102,11 @@
     busy = true;
     failure = null;
     try {
-      await send(message);
+      await send({ message, picture, details });
+      clearTimeout(timer);
+      forgetReportDraft();
       message = '';
+      picture = '';
       sent = true;
     } catch (error) {
       const status = error instanceof ApiFailure ? error.status : 0;
@@ -82,20 +139,52 @@
       </div>
     {:else}
       <form class="scroll" onsubmit={submit}>
-        <label class="field-label" for="issue">{t('whatHappened')}</label>
-        <div>
+        <div class="compose">
+          {#if picture}
+            <div class="tile">
+              <img src={picture} alt={t('reportPictureAlt')} />
+              <button
+                type="button"
+                class="remove"
+                aria-label={t('reportRemovePicture')}
+                disabled={busy}
+                onclick={() => (picture = '')}
+              >
+                <Icon name="close" size={14} stroke={2.6} />
+              </button>
+            </div>
+          {/if}
           <textarea
             id="issue"
-            class="entry-field"
+            class="plain"
             rows="5"
+            placeholder={t('reportPlaceholder')}
+            aria-label={t('whatHappened')}
             autocomplete="off"
             aria-invalid={tooLong}
             aria-describedby={tooLong ? 'report-note report-length' : 'report-note'}
             readonly={busy}
             bind:value={message}
             use:aboveKeyboard></textarea>
+          <div class="foot-row">
+            {#if !picture}
+              <button type="button" class="attach" disabled={busy || picking} onclick={() => fileInput?.click()}>
+                <Icon name="plus" size={20} stroke={2.2} />
+                <ButtonLabel text={t('reportAddPicture')} />
+              </button>
+            {/if}
+            {#if kept}<span class="saved">{t('reportDraftSaved')}</span>{/if}
+          </div>
+          <input
+            bind:this={fileInput}
+            class="file"
+            type="file"
+            accept="image/*"
+            tabindex="-1"
+            aria-hidden="true"
+            onchange={choose}
+          />
         </div>
-        <p class="caption" id="report-note">{t('reportNote')}</p>
         {#if tooLong}
           <p id="report-length" class="caption" role="alert">{t('reportTooLong', { n: ISSUE_MESSAGE_LIMIT })}</p>
         {/if}
@@ -104,6 +193,7 @@
         <button class="btn-primary submit" type="submit" disabled={!canSend} aria-busy={busy}>
           <ButtonLabel text={t(busy ? 'sendingCode' : 'sendReport')} />
         </button>
+        <p class="caption note" id="report-note">{t(details ? 'reportNoteDevice' : 'reportNote')}</p>
       </form>
     {/if}
   </div>
@@ -122,6 +212,112 @@
 {/if}
 
 <style>
+  /* The screenshot and the words share one card, as in a message composer */
+  .compose {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 12px;
+    border-radius: 22px;
+    background: var(--field);
+  }
+  .plain {
+    width: 100%;
+    border: 0;
+    outline: 0;
+    resize: none;
+    background: transparent;
+    padding: 4px 6px;
+    font-size: var(--fs-callout);
+    letter-spacing: var(--track-small);
+    line-height: 1.45;
+  }
+  .plain:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+  .tile {
+    position: relative;
+    justify-self: start;
+    width: 96px;
+    height: 128px;
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .tile img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+  }
+  /* The target is the full 44 points while the mark stays small */
+  .remove {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: transparent;
+    color: #fff;
+  }
+  .remove::before {
+    content: '';
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: rgba(40, 42, 50, 0.72);
+  }
+  .remove :global(svg) {
+    position: relative;
+  }
+  .foot-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+    min-height: 44px;
+  }
+  .attach {
+    display: flex;
+    min-width: 0;
+    max-width: 100%;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 6px;
+    border: 0;
+    background: transparent;
+    color: var(--accent-text);
+    font-size: var(--fs-callout);
+    font-weight: 600;
+  }
+  .attach:disabled {
+    opacity: 0.5;
+  }
+  .saved {
+    margin-left: auto;
+    padding: 0 6px;
+    font-size: var(--fs-caption);
+    color: var(--ink-3);
+  }
+  .file {
+    display: none;
+  }
+  .submit {
+    margin-top: 16px;
+  }
+  .note {
+    margin-top: 14px;
+  }
   /* The words sit a little above the middle, where the eye rests, with the button kept at the foot */
   .sent {
     display: flex;

@@ -29,7 +29,7 @@ const pages = {
       ],
       [
         'Reporting an issue',
-        'Fluent records a tap on Report an issue even if you send nothing. A random key prevents duplicate counts. With sharing on, Fluent sends usage statistics right away. Administrators see your account, the time, version, language, device, browser and up to five recent faults when diagnostics are on. With sharing off, the tap is an anonymous daily count. In either case, choosing Send report shares your message and account email privately with Fluent administrators. Cloudflare keeps a sent report for 13 months and a tap for three calendar months. Deleting your account removes its linked reports.'
+        'Fluent records a tap on Report an issue even if you send nothing. A random key prevents duplicate counts. With sharing on, Fluent sends usage statistics right away. Administrators see your account, the time, version, language, device, browser and up to five recent faults when diagnostics are on. With sharing off, the tap is an anonymous daily count. In either case, choosing Send report shares your message and account email privately with Fluent administrators. You can attach one screenshot, which goes only with that report; with sharing on, the report also names your app version and device. Cloudflare keeps a sent report for 13 months and a tap for three calendar months. A screenshot is deleted after 60 days. Deleting your account removes its linked reports.'
       ],
       [
         'Other services and your choices',
@@ -62,7 +62,7 @@ const pages = {
       ],
       [
         'Relatar um problema',
-        'O Fluent registra o toque em Relatar um problema mesmo sem envio. Uma chave aleatória evita duplicações. Com o compartilhamento ativo, o Fluent envia as estatísticas na hora. A administração vê sua conta, horário, versão, idioma, aparelho, navegador e, se o diagnóstico estiver ativo, até cinco falhas recentes. Com o compartilhamento desativado, só o toque entra na contagem diária anônima. Em ambos os casos, ao escolher Enviar relato, você compartilha a mensagem e o e-mail da conta em particular com a administração do Fluent. A Cloudflare guarda cada relato enviado por 13 meses e cada toque por três meses. Excluir a conta apaga os relatos vinculados a ela.'
+        'O Fluent registra o toque em Relatar um problema mesmo sem envio. Uma chave aleatória evita duplicações. Com o compartilhamento ativo, o Fluent envia as estatísticas na hora. A administração vê sua conta, horário, versão, idioma, aparelho, navegador e, se o diagnóstico estiver ativo, até cinco falhas recentes. Com o compartilhamento desativado, só o toque entra na contagem diária anônima. Em ambos os casos, ao escolher Enviar relato, você compartilha a mensagem e o e-mail da conta em particular com a administração do Fluent. Você pode anexar uma captura de tela, que vai só com esse relato; com o compartilhamento ativo, o relato também informa a versão do app e o aparelho. A Cloudflare guarda cada relato enviado por 13 meses e cada toque por três meses. A captura de tela é apagada após 60 dias. Excluir a conta apaga os relatos vinculados a ela.'
       ],
       [
         'Outros serviços e suas escolhas',
@@ -95,7 +95,7 @@ const pages = {
       ],
       [
         'Informar de un problema',
-        'Fluent registra el toque en Informar de un problema aunque no envíes nada. Una clave aleatoria evita duplicados. Si compartes estadísticas, Fluent las envía al instante. Los administradores ven tu cuenta, hora, versión, idioma, dispositivo, navegador y hasta cinco fallos recientes si el diagnóstico está activo. Si no compartes estadísticas, el toque solo se suma al recuento diario anónimo. En ambos casos, al pulsar Enviar informe compartes tu mensaje y el correo de tu cuenta en privado con los administradores de Fluent. Cloudflare guarda cada informe enviado durante 13 meses y cada toque durante tres meses. Al eliminar tu cuenta se borran los informes asociados.'
+        'Fluent registra el toque en Informar de un problema aunque no envíes nada. Una clave aleatoria evita duplicados. Si compartes estadísticas, Fluent las envía al instante. Los administradores ven tu cuenta, hora, versión, idioma, dispositivo, navegador y hasta cinco fallos recientes si el diagnóstico está activo. Si no compartes estadísticas, el toque solo se suma al recuento diario anónimo. En ambos casos, al pulsar Enviar informe compartes tu mensaje y el correo de tu cuenta en privado con los administradores de Fluent. Puedes adjuntar una captura de pantalla, que va solo con ese informe; si compartes estadísticas, el informe también indica la versión de la app y el dispositivo. Cloudflare guarda cada informe enviado durante 13 meses y cada toque durante tres meses. La captura se borra a los 60 días. Al eliminar tu cuenta se borran los informes asociados.'
       ],
       [
         'Otros servicios y tus opciones',
@@ -128,7 +128,7 @@ const pages = {
       ],
       [
         'Signaler un problème',
-        'Fluent compte les appuis sur Signaler un problème, même sans envoi. Une clé aléatoire évite les doublons. Si le partage est activé, les statistiques partent immédiatement. Les administrateurs voient votre compte, l’heure, la version, la langue, l’appareil, le navigateur et jusqu’à cinq erreurs récentes si le diagnostic est activé. Sinon, sans partage, seul le total quotidien anonyme des appuis est visible. Dans les deux cas, avec Envoyer le signalement, vous transmettez votre message et l’adresse e-mail du compte en privé aux administrateurs de Fluent. Cloudflare conserve chaque signalement envoyé 13 mois et chaque appui trois mois. La suppression du compte efface ses signalements.'
+        'Fluent compte les appuis sur Signaler un problème, même sans envoi. Une clé aléatoire évite les doublons. Si le partage est activé, les statistiques partent immédiatement. Les administrateurs voient votre compte, l’heure, la version, la langue, l’appareil, le navigateur et jusqu’à cinq erreurs récentes si le diagnostic est activé. Sinon, sans partage, seul le total quotidien anonyme des appuis est visible. Dans les deux cas, avec Envoyer le signalement, vous transmettez votre message et l’adresse e-mail du compte en privé aux administrateurs de Fluent. Vous pouvez joindre une capture d’écran, qui part seulement avec ce signalement ; si le partage est activé, le signalement indique aussi la version de l’app et l’appareil. Cloudflare conserve chaque signalement envoyé 13 mois et chaque appui trois mois. La capture est supprimée après 60 jours. La suppression du compte efface ses signalements.'
       ],
       [
         'Autres services et vos choix',

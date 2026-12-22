@@ -120,8 +120,14 @@ export const en = {
   chooseAnotherFile: 'Choose another file',
   reportPrivate: 'Private message to Fluent',
   whatHappened: 'What happened?',
-  reportNote:
-    'Only Fluent administrators can see your message and account email. Leave out passwords and private details.',
+  reportNote: 'Only Fluent administrators see your message, screenshot and email. No passwords, please.',
+  reportNoteDevice: 'Only Fluent administrators see your message, screenshot, email and device. No passwords, please.',
+  reportPlaceholder: 'Describe the issue and the steps to reproduce it',
+  reportAddPicture: 'Add a screenshot',
+  reportRemovePicture: 'Remove the screenshot',
+  reportPictureAlt: 'Your screenshot',
+  reportPictureFailed: 'We couldn’t use that picture. Try another one.',
+  reportDraftSaved: 'Draft saved on this phone',
   sendReport: 'Send report',
   reportSent: 'Thank you for your feedback.',
   reportSentBody:

@@ -330,7 +330,9 @@ After a day without studying, Every week), Offline downloads (cards and pronunci
 Screen while in a browser tab. **About** includes Report an issue. Open a private editor in Fluent.
 Count the tap separately, even if the writer cancels. With sharing off the tap is anonymous.
 With sharing on, send pending statistics and the permitted technical details immediately.
-Send report shares only the message and account identity with Admin › Health. Explain who can read it,
+The form is one card with the words and, if the learner picks one from the phone, a screenshot with a ✕ to remove it
+([0523](../decisions/0523-report-form-screenshot.md)). The draft stays on the phone for a week. Send report shares only the
+message, the screenshot, the account identity and, when usage sharing is on, the app and device with Admin › Health. Explain who can read it,
 retain the text through connection failures and ask before discarding it
 ([0462](../decisions/0462-private-issue-reports.md)). Once the server confirms, a calm screen thanks the
 learner, says the team tries to answer as fast as possible (typically within 2 business days, to the account email)

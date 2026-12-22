@@ -789,6 +789,7 @@ test('Report an issue with sharing off sends a one-use retry key without cookies
   // Sending is a separate, explicit choice. The anonymous key never travels with the message.
   const draft = 'Please check the audio on my phone';
   await page.getByRole('textbox', { name: 'What happened?' }).fill(draft);
+  await expect(page.getByText(/Only Fluent administrators see your message, screenshot and email\./)).toBeVisible();
   const request = page.waitForRequest('**/api/v1/issue-reports');
   await page.getByRole('button', { name: 'Send report' }).click();
   await expect(page.getByText('Thank you for your feedback.')).toBeVisible();
@@ -797,7 +798,15 @@ test('Report an issue with sharing off sends a one-use retry key without cookies
   expect(body.id).not.toBe(JSON.parse((await page.locator('body').getAttribute('data-report'))!)[1].id);
   const after = (await admin.call('GET', '/api/v1/admin/health')).json();
   expect(JSON.stringify(after.attempts)).not.toContain(email);
-  expect(after.reports.reports).toContainEqual({ email, at: expect.any(Number), message: draft });
+  // Sharing is off, so the report names no app or device, and the note on the screen does not promise them
+  expect(after.reports.reports).toContainEqual({
+    id: expect.any(String),
+    email,
+    at: expect.any(Number),
+    message: draft,
+    picture: false,
+    details: null
+  });
 });
 
 test('Health reads the kept issue reports a page at a time, newest first (decision 0491)', async ({ admin }) => {
@@ -807,7 +816,14 @@ test('Health reads the kept issue reports a page at a time, newest first (decisi
   expect(first).toEqual({ reports: expect.any(Array), next: first.reports.length < 50 ? null : expect.any(String) });
   // 51 kept reports: Health shows 50 and asks for the rest along the cursor the server gave.
   const at = Date.now();
-  const report = (n: number) => ({ at: at - n * 60000, email: `reader${n}@example.com`, message: `Message ${n}` });
+  const report = (n: number) => ({
+    id: crypto.randomUUID(),
+    at: at - n * 60000,
+    email: `reader${n}@example.com`,
+    message: `Message ${n}`,
+    picture: false,
+    details: null
+  });
   await page.route('**/api/v1/admin/health?*', async (route) => {
     const response = await route.fetch();
     const data = await response.json();
@@ -825,7 +841,7 @@ test('Health reads the kept issue reports a page at a time, newest first (decisi
   const entries = panel.locator('details');
   await expect(entries).toHaveCount(50);
   await expect(entries.first()).toContainText('reader0@example.com');
-  await expect(panel).toContainText('Newest first, kept 13 months.');
+  await expect(panel).toContainText('Newest first, kept 13 months; screenshots are kept 60 days.');
   await panel.getByRole('button', { name: 'Show older reports' }).click();
   await expect(entries).toHaveCount(51);
   await expect(entries.last()).toContainText('reader50@example.com');

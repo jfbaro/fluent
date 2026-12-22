@@ -22,6 +22,7 @@ have run on either site.
 | 0014 | [Admin totals](#admin-totals-on-both-sites) initialise from existing data. Check size and time. |
 | 0015 | [Mail](#mail-admission-0240) needs its queue, permits, stable site secret and minute trigger. |
 | 0019 | Sent issue reports move from `issue_attempts` to `issue_reports` ([0491](../decisions/0491-issue-reports-in-pages.md)). Count `report:` rows before and reports after. |
+| 0020 | Reports gain `details` and `has_picture`, and `issue_report_pictures` keeps screenshots 60 days ([0523](../decisions/0523-report-form-screenshot.md)). Adds only; nothing moves. A Worker from before it ignores both. |
 
 ## Requirements
 

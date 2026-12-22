@@ -456,10 +456,20 @@ export interface IssueAttempt {
 export const ISSUE_MESSAGE_LIMIT = 1600;
 /** Months a report is kept before the daily cleanup removes it (decision 0491); taps are kept three */
 export const ISSUE_REPORT_MONTHS = 13;
+/** A screenshot sent with a report: a JPEG as base64, at most this many characters (about 300 KB of picture) */
+export const ISSUE_PICTURE_LIMIT = 400_000;
+/** Days a report's screenshot is kept; the message stays ISSUE_REPORT_MONTHS (decision 0523) */
+export const ISSUE_PICTURE_DAYS = 60;
 export interface IssueReport {
+  /** The report's own key, which names its picture */
+  id: string;
   at: number;
   email: string;
   message: string;
+  /** A screenshot is still kept for it */
+  picture: boolean;
+  /** The app and device the phone told, only when its usage sharing was on (decision 0523) */
+  details: IssueDetails | null;
 }
 
 /** GET /api/v1/admin/issue-reports: the kept reports, newest first, a page at a time (decision 0491) */
