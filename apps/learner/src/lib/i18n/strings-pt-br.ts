@@ -524,6 +524,7 @@ const dictionary: Dictionary = {
   remove: 'Remover',
   passkeyNotUsed: 'Nenhuma chave de acesso usada. Tente de novo ou escolha outra forma de entrar.',
   passkeyGone: 'Esta chave de acesso foi removida do Fluent. Escolha outra forma de entrar.',
+  passkeyOtherApp: 'Esta chave de acesso abre o Fluent Admin. Escolha outra.',
   signOutTitle: 'Sair do Fluent?',
   signOutBody: 'Uma cópia do seu progresso fica neste celular. Entre de novo com o mesmo email para continuar.',
   desiredRetention: 'Retenção desejada',

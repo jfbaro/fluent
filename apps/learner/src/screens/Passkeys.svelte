@@ -59,7 +59,7 @@
       return api<PasskeyList>(PATH, { body: { answer } });
     });
     if (!made) return;
-    notePasskey(true);
+    notePasskey('learner', true);
     toast(t('passkeyCreated'));
   }
 
@@ -72,7 +72,7 @@
     const id = removing?.id;
     removing = null;
     if (!(await run(() => api<PasskeyList>(`${PATH}/${id}`, { method: 'DELETE' })))) return;
-    if (!list?.passkeys.length) notePasskey(false);
+    if (!list?.passkeys.length) notePasskey('learner', false);
     toast(t('passkeyRemoved'));
   }
 </script>

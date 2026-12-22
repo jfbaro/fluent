@@ -3,7 +3,7 @@
  * checkpoint, its upload limit, the latest request to start as new (0402) and its sessions. Only this Worker reaches it,
  * and only for its own account.
  */
-import { expireSessions, identify, issueSession, liveSession, removeKey, revoke } from './store-sessions.ts';
+import { demote, expireSessions, identify, issueSession, liveSession, removeKey, revoke } from './store-sessions.ts';
 import type { Env } from '../env.ts';
 import { fail, HttpError, json } from '../http.ts';
 import { erasureOf, exchange, progressRequest } from '../progress/progress.ts';
@@ -134,6 +134,10 @@ export class LearnerStore implements DurableObject {
         const key = { id: request.headers.get('key')!, profile: request.headers.get('profile')! };
         await this.serial(() => removeKey(storage, this.env, id, key, mac, now));
         return json({ removed: true });
+      }
+      if (path === '/demote') {
+        await this.serial(() => demote(storage, this.env, id, now));
+        return json({ demoted: true });
       }
       if (path === '/block' || path === '/logout' || path === '/logout-all') {
         await this.serial(async () => {

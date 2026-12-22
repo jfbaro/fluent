@@ -464,7 +464,7 @@ it('keeps the documented access matrix in step with the router and Admin section
 
 /** Admin routes whose documented access is narrower than every administrator (0081, 0261, 0402) */
 const ADMIN_POLICIES = {
-  'admin/alerts': 'Google owner',
+  'admin/alerts': 'Owner, by Google or passkey',
   'admin/promotion': 'Admin, staging only',
   'admin/users/:id/start-as-new': 'Admin, staging and local only'
 };

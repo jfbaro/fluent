@@ -61,10 +61,13 @@ export interface User {
   email: string;
   role: 'learner' | 'admin';
   status: 'invited' | 'active' | 'blocked';
-  /** How this session was signed in (decisions 0022 and 0534) */
-  via?: 'code' | 'google' | 'passkey';
+  /** How this session was signed in (decisions 0022, 0534 and 0535): 'passkey' is the learner app's own key */
+  via?: 'code' | 'google' | 'passkey' | 'admin-passkey';
   /** When it was: changing the account's passkeys needs a recent sign-in. Unknown for a session from before 0534 */
   provedAt?: number;
   /** The session's fingerprint, never sent to a phone */
   session?: string;
 }
+
+/** Signed in one of the two ways the admin always takes: with Google, or with a passkey made for it (0535) */
+export const forAdmin = (user: User) => user.via === 'google' || user.via === 'admin-passkey';

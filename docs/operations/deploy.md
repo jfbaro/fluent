@@ -80,7 +80,8 @@ The address is `https://fluent.<your-subdomain>.workers.dev`, with the admin at 
 Without a sending domain, sign-in runs in admin-relay mode (decision 0008): request a code on the phone, then
 read it in `/admin` > People.
 
-The admin itself takes **Sign in with Google only** (decision 0022), so set up Google first
+The admin itself takes **Sign in with Google** (decision 0022). An administrator who has signed in that way can add a
+passkey (decision 0535), so set up Google first
 ([google-sign-in.md](google-sign-in.md)). If Google sign-in ever fails, break glass from the Mac:
 `npm run admin:break-glass` lets the admin take an email code for one hour (`-- --minutes 30` for less), shows a
 "Break-glass sign-in" form on `/admin`, and prints a relayed code after Send code. In email mode check the inbox.

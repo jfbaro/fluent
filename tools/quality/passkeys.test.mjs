@@ -2,63 +2,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import worker from '../../worker/src/index.ts';
 import { LearnerStore } from '../../worker/src/learner-store/learner-store.ts';
-import { openSession } from '../../worker/src/sign-in/auth.ts';
 import { CONFIRM_MS } from '../../worker/src/sign-in/passkeys.ts';
 import { cleanup } from '../../worker/src/operations/cleanup.ts';
 import { passkey } from './support/authenticator.mjs';
-import { d1, migratedDatabase } from './support/d1-sqlite.mjs';
-import { learnerStores } from './support/learner-store.mjs';
+import { site } from './support/passkey-site.mjs';
 
 const ORIGIN = 'https://fluent.example.com';
 const STAGING = 'https://staging.fluent.example.com';
 const DAY = 86_400_000;
-
-/** One site: its own address, database and secrets */
-function site(origin) {
-  const db = migratedDatabase(['ana', 'ben', 'owner']);
-  db.exec("UPDATE users SET role='admin' WHERE id='owner'");
-  const env = {
-    DB: d1(db),
-    OTP_DELIVERY: 'dev-log',
-    OTP_PEPPER: 'synthetic'.repeat(5),
-    SESSION_PEPPER: 'test-only'.repeat(5),
-    PUBLIC_ORIGIN: origin
-  };
-  env.LEARNERS = learnerStores(env);
-  const api = async (path, { cookie = '', method = 'POST', body, from = origin, headers } = {}) => {
-    const request = new Request(`${from}/api/v1/${path}`, {
-      method,
-      headers: { origin: from, cookie, ...headers },
-      body: body && JSON.stringify(body)
-    });
-    const response = await worker.fetch(request, env);
-    return {
-      status: response.status,
-      body: await response.json(),
-      cookie: response.headers.get('Set-Cookie')?.split(';')[0]
-    };
-  };
-  return {
-    db,
-    env,
-    api,
-    phone: async (id, method = 'google') => (await openSession(env, id, Date.now(), method)).split(';')[0],
-    async make(cookie, key, over) {
-      const { body: options } = await api('passkeys/options', { cookie });
-      return api('passkeys', { cookie, body: { answer: await key.create(options, over) } });
-    },
-    async signIn(key, over) {
-      const { body: options } = await api('auth/passkey/options');
-      return api('auth/passkey', { body: { answer: await key.sign(options, over) } });
-    },
-    list: (cookie) => api('passkeys', { cookie, method: 'GET' }),
-    remove: (cookie, id) => api(`passkeys/${id}`, { cookie, method: 'DELETE' }),
-    close() {
-      env.LEARNERS.close();
-      db.close();
-    }
-  };
-}
 
 let home;
 beforeEach(() => {
@@ -353,20 +304,5 @@ describe('an account from before passkeys', () => {
     expect((await home.list(ana)).body.confirmed).toBe(false);
     const again = await home.phone('ana');
     expect((await home.make(again, await passkey({ origin: ORIGIN }))).status).toBe(200);
-  });
-});
-
-describe('Admin', () => {
-  it('stays closed to a session the learner app’s passkey opened, even in the owner’s emergency window', async () => {
-    const key = await passkey({ origin: ORIGIN });
-    await home.make(await home.phone('owner'), key);
-    const { cookie } = await home.signIn(key);
-    expect((await home.api('me', { cookie, method: 'GET' })).body.user).toMatchObject({ role: 'admin' });
-    const admin = async () => (await home.api('admin/overview', { cookie, method: 'GET' })).body.error;
-    expect(await admin()).toBe('ADMIN_NEEDS_GOOGLE');
-    home.db
-      .prepare("INSERT OR REPLACE INTO app_settings(key,value,updated_at) VALUES('adminCodesUntil',?,0)")
-      .run(String(Date.now() + DAY));
-    expect(await admin()).toBe('ADMIN_NEEDS_GOOGLE');
   });
 });

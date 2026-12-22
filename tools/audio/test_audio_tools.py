@@ -256,6 +256,16 @@ class SpokenLinesTest(unittest.TestCase):
         self.assertEqual(len(prompts), 20)
         self.assertEqual(len({p["group"] for p in prompts if p["locale"] == "en"}), 5)
 
+    def test_the_sample_never_holds_a_card_twice(self):
+        """Twice in the list is recorded twice at once: paid twice, and one take could take the other's file away"""
+        few = spoken_lines.load_cards(FIXTURE_CATALOG)
+        self.assertEqual([spoken_lines.tricky_kind(c) for c in few], ["hinted", "spelled", None])
+        for n in range(1, 6):
+            ids = [c["id"] for c in spoken_lines.sample_cards(few, n)]
+            self.assertEqual(sorted(set(ids)), sorted(ids))
+            self.assertEqual(len(ids), min(n, len(few)))
+        self.assertEqual(len({c["id"] for c in spoken_lines.sample_cards(self.cards, 40)}), 40)
+
 
 class VoicesTest(unittest.TestCase):
     """How each provider is asked to read a line"""

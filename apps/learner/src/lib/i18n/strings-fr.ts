@@ -534,6 +534,7 @@ const dictionary: Dictionary = {
   remove: 'Supprimer',
   passkeyNotUsed: 'Aucune clé d’accès utilisée. Réessayez ou choisissez une autre façon de vous connecter.',
   passkeyGone: 'Cette clé d’accès a été supprimée de Fluent. Choisissez une autre façon de vous connecter.',
+  passkeyOtherApp: 'Cette clé d’accès ouvre Fluent Admin. Choisissez-en une autre.',
   signOutTitle: 'Se déconnecter de Fluent\u00a0?',
   signOutBody:
     'Ce téléphone garde une copie de vos progrès. Reconnectez-vous avec la même adresse e-mail pour continuer.',
