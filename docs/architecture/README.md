@@ -144,9 +144,10 @@ the phone and use the same rules for search and ordering.
    live-pinned releases are deleted.
 7. **Listen** ([0050](../decisions/0050-listen-on-the-phone.md), [0051](../decisions/0051-listen-plays-one-recording.md),
    [0071](../decisions/0071-listen-plays-one-long-playlist.md),
-   [0099](../decisions/0099-listen-plays-missed-expressions-then-the-whole-catalog.md)). The Listen tab reads local
-   reviews when it opens to check eligibility (`lib/listen/listen-entry.ts`). Listen's screens and player load on
-   demand. Pure modules choose the misses and the catalog order (`listen-selection.ts`), rebuild a pass from its saved
+   [0099](../decisions/0099-listen-plays-missed-expressions-then-the-whole-catalog.md),
+   [0533](../decisions/0533-listen-opens-on-the-player.md)). The Listen tab reads local
+   reviews when it opens to check eligibility (`lib/listen/listen-entry.ts`, which also holds the one `<audio>` element,
+   so a tap on the tab can unlock it). Listen's screen and player load on demand, in one file. Pure modules choose the misses and the catalog order (`listen-selection.ts`), rebuild a pass from its saved
    place (`listen-pass.ts`), write the script of
    a block (`listen-script.ts`) and place it in time (`listen-timeline.ts`); `listen-media.ts` fetches, verifies and
    decodes clips and joins them into one WAV; `listen-recordings.ts` keeps the indexes, decodes what the blocks
@@ -363,7 +364,7 @@ The job runs separately from the repository scans and has no deployment permissi
 | `settings.spec.ts` | Appearance, interface language, explanations and Translate, pronunciation, study choices, the Settings list |
 | `audio.spec.ts` | Installed voices, speed, playback through translation, Undo and navigation, range requests, offline downloads and recovery |
 | `learners.spec.ts` | Someone who has never seen Fluent, from the welcome to the end of a first round; then every main screen, online and offline, for learners in each state ([0490](../decisions/0490-learners-in-every-state.md)) |
-| `listen.spec.ts` | Listen locked until five expressions were missed, the hands-free playlist hardest first, moving between expressions, passes that start again, Resume and Start from the beginning, new misses joining, the wait, languages without recordings, refused recordings, offline |
+| `listen.spec.ts` | Listen locked until five expressions were missed, the hands-free playlist hardest first, moving between expressions, passes that start again, silent until Play, Play when opened, Start from the beginning, new misses joining, the wait, languages without recordings, refused recordings, offline |
 | `data.spec.ts` | Offline study, library and progress; the offline sign-in message; backup across phones and its refusals |
 | `account-progress.spec.ts` | Progress saved in the account: a D1 copy and checkpoint without the old phone, a new phone gets the answers, hidden cards, expressions and notes; Undo across phones; Save automatically off sends nothing; offline; a session that ended; a slow account |
 | `usage.spec.ts` | Usage statistics kept offline and uploaded, the admin report, learner pages and export, switching statistics off; faults reaching Health without their message, a launch that could not open the learner's data, a real crash, a full phone, a missing page, the fault-details switch and the cleanup warning |
@@ -545,18 +546,18 @@ flowchart LR
   Read -->|Metadata, refusal or leaving Listen| Release[Release the previous address]
 ```
 
-#### Before and after the first pass (0144, 0161, 0187, 0325)
+#### From opening Listen to the first sound (0161, 0187, 0533)
 
 ```mermaid
 flowchart LR
-  Open[Open Listen] --> Settings[Listening settings]
-  Open --> Ready{List ready?}
+  Open[Open Listen] --> Ready{List ready?}
   Ready -->|No| State[Progress, preparation or help]
-  Ready -->|First visit| Choices[Four choices]
-  Ready -->|Saved place| Saved[Expression and position]
-  Choices -->|Play| Player[Player]
-  Saved -->|Continue or restart| Player
-  Player -->|Recording starts| Keep[Save position]
+  Ready -->|Yes| Silent[Player, silent: saved expression, or how it works]
+  Silent -->|Previous, Next, list| Silent
+  Silent -->|Play or Start from the beginning| Start[Unlock the sound in the tap, load the recording]
+  Tab[Tap on Listen's tab with Play when opened on] --> Start
+  Start -->|Leaving, or a failure| Silent
+  Start -->|The recording sounds| Keep[Save the place, count the start, download ahead]
 ```
 
 #### Library routes (0189, 0328, 0334)

@@ -6,7 +6,7 @@
 import { expect, type Page } from '@playwright/test';
 import { wholeWords } from '../../packages/shared/src/fit-text.ts';
 
-/** Stay on the player. The other button, Pause and go back, leaves it (0187). */
+/** Pauses the list; the player stays */
 export async function pauseOnPlayer(page: Page) {
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();

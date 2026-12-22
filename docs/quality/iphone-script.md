@@ -10,7 +10,7 @@ release: say which step, and film the screen if you can.
 | 2 | Swipe ten cards, slowly and fast, in the four directions. Undo two of them. | The card stays under the finger. The next one is already there. Nothing blinks. There is a light tick at the point where letting go acts. |
 | 3 | Tap cards to turn them, and drag starting on Play and on an answer button. | The turn is smooth. A drag never presses the button. |
 | 4 | Play three expressions. Turn on Play automatically and go through three more. | The sound starts at once and stops when the card leaves. |
-| 5 | Start Listen, lock the phone and listen for a minute. Use Pause and Next on the lock screen. | It goes on with the screen locked and shows the expression. |
+| 5 | Open Listen: it is silent. Tap Play, lock the phone and listen for a minute. Use Pause and Next on the lock screen. | It goes on with the screen locked and shows the expression. |
 | 6 | Turn on Airplane Mode. Close the app, open it, answer five cards, open every tab. | Everything opens. Nothing asks for a connection. |
 | 7 | Turn Airplane Mode off and wait a minute. Look at Settings, Account & data. | It says when the account was updated, and nothing is waiting. |
 | 8 | Drag from the left edge on two screens inside Settings. | The screen follows the finger back, as in other iPhone apps. |

@@ -40,7 +40,7 @@ export const HISTOGRAMS = {
   launchMs: [250, 500, 750, 1000, 1500, 2000, 3000, 5000, 8000],
   /** Play tap to audible (recorded clip `playing`, or device voice `start`) */
   audioStartMs: [50, 100, 150, 250, 400, 600, 1000, 2000],
-  /** Play my list (or Resume) tap to the first sound of Listen (decision 0128) */
+  /** The tap on Play (or on Listen's tab, 0533) to the first sound of Listen (decision 0128) */
   listenStartMs: [500, 1000, 1500, 2500, 4000, 6000, 10_000, 20_000],
   /** Card state and review event written in one IndexedDB transaction */
   saveMs: [5, 10, 20, 40, 80, 160, 320],
@@ -197,7 +197,8 @@ export const COUNTED_CHOICES = [
   'listenThink',
   'listenSpeed',
   'listenGuidance',
-  'listenShuffle'
+  'listenShuffle',
+  'listenAutoPlay'
 ] as const;
 export type CountedChoice = (typeof COUNTED_CHOICES)[number];
 

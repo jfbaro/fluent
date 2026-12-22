@@ -13,7 +13,11 @@ export const INSTALL_SCREENSHOTS = [
     file: 'screenshot-meaning.png',
     label: 'The back of the card: its meaning and an example'
   },
-  { render: '19-listen', file: 'screenshot-listen.png', label: 'Listen: the expressions you missed, hands-free' },
+  {
+    render: '20-listen-player',
+    file: 'screenshot-listen.png',
+    label: 'Listen: the expressions you missed, hands-free'
+  },
   { render: '11-progress', file: 'screenshot-progress.png', label: 'Progress: how many expressions you remember' }
 ];
 

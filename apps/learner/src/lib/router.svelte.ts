@@ -33,7 +33,6 @@ export type RouteName =
   | 'report-issue'
   | 'reminders'
   | 'listen'
-  | 'listen-player'
   | 'settings-listen';
 
 export interface Route {
@@ -73,8 +72,7 @@ const TABLE: [RegExp, RouteName][] = [
   [/^\/settings\/report-issue$/, 'report-issue'],
   [/^\/settings\/reminders$/, 'reminders'],
   [/^\/settings\/listen$/, 'settings-listen'],
-  [/^\/listen$/, 'listen'],
-  [/^\/listen\/player$/, 'listen-player']
+  [/^\/listen$/, 'listen']
 ];
 
 /** The tabs at the bottom, by the path of each one's first screen (decision 0084) */
@@ -83,7 +81,7 @@ export type Tab = (typeof TABS)[number];
 
 /**
  * The tab a screen belongs to; null for the screens with no tab bar: signing in, Your way, Add expression and its
- * editing, Report an issue and the player
+ * editing, and Report an issue
  */
 export function tabOf(route: Route): Tab | null {
   switch (route.name) {
@@ -126,6 +124,8 @@ function parentPath(path: string): string {
 }
 
 export function parse(path: string): Route {
+  // The player had an address of its own before decision 0533: a reload or a Back that lands there opens Listen.
+  if (path === '/listen/player') path = '/listen';
   for (const [re, name] of TABLE) {
     const m = re.exec(path);
     if (m)

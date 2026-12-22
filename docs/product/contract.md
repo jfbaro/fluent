@@ -58,10 +58,12 @@ Library, Progress and Settings have journeys but no promises here yet, except wh
 | C-LISTEN-05 | Listening rates nothing and sends nothing about the list. | journey |
 | C-LISTEN-06 | Previous, Next, Pause and the list move between expressions. | journey |
 | C-LISTEN-07 | A new speed applies at once. A new wait and Shuffle apply from the next expression. | journey |
-| C-LISTEN-08 | A recording the phone refuses or cuts off is loaded again by itself. If it still fails, Listen says so and Resume tries again. | journey |
-| C-LISTEN-09 | With no network and nothing downloaded, Listen says what to do and gets ready once back online. | journey |
+| C-LISTEN-08 | A recording the phone refuses or cuts off is loaded again by itself. If it still fails, Listen says so and Play tries again. | journey |
+| C-LISTEN-09 | With no network and nothing downloaded, Listen says what to do, gets ready once back online and waits for Play. | journey |
 | C-LISTEN-11 | The player's top bar shows where the listening is in time, an hour at most, and nothing on it moves as it runs. | journey |
 | C-LISTEN-10 | A language without recordings is named, with a way to listen in English. | journey |
+| C-LISTEN-12 | Listen opens on its player, silent, where it stopped. Until Play nothing sounds, counts as listened or moves the place. | journey |
+| C-LISTEN-13 | With Play when opened on, a tap on Listen's tab plays from where it stopped. Nothing else starts it. | journey |
 
 ## Sign-in and first open
 

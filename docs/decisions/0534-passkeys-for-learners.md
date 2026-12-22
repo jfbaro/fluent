@@ -62,8 +62,8 @@ is as safe as the person's Apple or Google account. A phone that cannot keep key
 someone who lost a phone removes its key from another phone that can.
 
 **Cost.** One migration that only adds, two columns in the learner store's sessions, and no new service. A sign-in
-with a passkey writes a question, a use and the session. The learner's scripts go from 213.3 to 216.4 KB gzipped, and
-their budget from 213.75 to 217: the screen, the four languages and the button. The launch budget does not change.
+with a passkey writes a question, a use and the session. The learner's scripts go from 211.4 to 214.5 KB gzipped, and
+their budget from 213.75 to 215: the screen, the four languages and the button. The launch budget does not change.
 
 **Not done.** Offering the passkey inside the keyboard's suggestions as the email field opens: it would ask the server
 for a question on every visit to Sign in, and the request was for a dialog only after a tap.

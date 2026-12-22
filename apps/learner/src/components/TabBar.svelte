@@ -7,7 +7,7 @@
   import { prefersReducedMotion } from '../lib/platform/platform.ts';
   import { fitText } from '@fluent/shared/fit-text';
   import { t } from '../lib/i18n/i18n.svelte.ts';
-  import { listenPublished } from '../lib/listen/listen-entry.ts';
+  import { listenPublished, tabTapped } from '../lib/listen/listen-entry.ts';
   import { router, type Tab } from '../lib/router.svelte.ts';
   import type { StringKey } from '../lib/i18n/strings.ts';
   import { openTab, sectionOf } from '../screens/section-code.ts';
@@ -32,6 +32,8 @@
   function open(event: MouseEvent, tab: Tab) {
     event.preventDefault();
     const ask = ++asked;
+    // Sound can only be asked for inside the tap (decision 0533)
+    tabTapped(tab === '/listen', router.route.path === tab);
     if (router.route.path === tab) {
       document
         .querySelector('.stack > .layer:not(.under):not([inert]) :is(.scroll,[data-tab-scroll])')

@@ -161,7 +161,8 @@ const SETTING_NOTES: Record<CountedChoice, string> = {
   listenThink: 'Listen: time to think changed',
   listenSpeed: 'Listen: playback speed changed',
   listenGuidance: 'Listen: guidance changed',
-  listenShuffle: 'Listen: order of the missed expressions changed (hardest first or shuffled)'
+  listenShuffle: 'Listen: order of the missed expressions changed (hardest first or shuffled)',
+  listenAutoPlay: 'Listen: play as soon as its tab is tapped switched'
 };
 
 for (const [key, note] of Object.entries(SETTING_NOTES)) COUNTER_NOTES[`setting.${key}`] = note;
@@ -170,7 +171,7 @@ const LISTEN_NOTES: Record<ListenCounter, string> = {
   opened: 'Listen opened, from Study’s menu or Settings',
   locked: 'Listen opened while still locked (fewer than 5 recently missed expressions)',
   started: 'Listening passes the learner started from the first expression (a new pass, or Start from the beginning)',
-  resumed: 'Listening sessions that continued a pass from its saved place',
+  resumed: 'Listening sessions that played on from the pass’s saved place',
   finished: 'Listening passes played to their last expression (the next pass then starts by itself)',
   playMs: 'Time Listen was playing (paused time not counted)'
 };

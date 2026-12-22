@@ -549,40 +549,41 @@ test(
     await saveMisses(page, (await recordedCards(page)).slice(0, 5));
     await page.reload();
     await openTab(page, 'Listen');
-    await page.getByRole('button', { name: 'Play my list' }).click();
+    await page.getByRole('button', { name: 'Play', exact: true }).click();
     await page.getByRole('button', { name: 'Pause', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
     await expectPlayCentred(page, '.transport .main', 'Listen');
   }
 );
 
-/** Listen's first screen in Portuguese, with five missed expressions to play, at the size given */
+/** Listen in Portuguese, with five missed expressions to play, at the size given */
 async function openListenIn(page: Page, email: string, size: { width: number; height: number }): Promise<void> {
   await signIn(page, uniqueEmail(email));
   await saveMisses(page, (await recordedCards(page)).slice(0, 5));
   await useInterface(page, 'Português', 'pt-BR');
   await page.setViewportSize(size);
   await page.goto('/listen');
-  await page.locator('.foot .btn-primary').waitFor();
+  await page.locator('.transport .main:enabled').waitFor();
 }
 
 test(
-  'Listen fits a 320 pt phone with 130% text in Portuguese: Play my list, Previous, Play and Next stay whole on the screen (R148)',
+  'Listen fits a 320 pt phone with 130% text in Portuguese, before and after Play: Previous, Play and Next stay whole on the screen (R148)',
   { tag: '@regression' },
   async ({ page }) => {
     // The audit's phone: 320 × 568 with the browser's zoom at 130%
     await openListenIn(page, 'layout-listen-zoom', { width: 320, height: 568 });
     await page.evaluate(() => (document.documentElement.style.zoom = '1.3'));
     await settled(page);
-    expect(await overflowing(page), 'Listen').toEqual([]);
-    await page.locator('.foot .btn-primary').click();
-    await page.waitForURL(/\/listen\/player$/);
-    await page.locator('.transport .main').waitFor();
-    await screenSettled(page);
-    await settled(page);
-    expect(await overflowing(page), 'player').toEqual([]);
-    for (const control of ['.transport .side:first-child', '.transport .main', '.transport .side:last-child'])
-      expect(await tappable(page, control), control).toBe(true);
+    await page.locator('.transport .side:last-child').click();
+    for (const state of ['before Play', 'playing']) {
+      await settled(page);
+      expect(await overflowing(page), state).toEqual([]);
+      for (const control of ['.transport .side:first-child', '.transport .main', '.transport .side:last-child'])
+        expect(await tappable(page, control), `${state} ${control}`).toBe(true);
+      if (state === 'playing') break;
+      await page.locator('.transport .main').click();
+      await expect(page.getByRole('button', { name: 'Pausar', exact: true })).toBeVisible();
+    }
   }
 );
 
@@ -596,8 +597,7 @@ test(
     for (const [language, code] of LANGUAGES.filter(([, c]) => c !== 'fr')) {
       await useInterface(page, language, code);
       await page.goto('/listen');
-      await page.locator('.foot .btn-primary').click();
-      await page.waitForURL(/\/listen\/player$/);
+      await page.locator('.transport .main:enabled').waitFor();
       await page.locator('.options .chip').first().click();
       await expect(page.locator('dialog[open] [role=menuitemradio]').first()).toBeVisible();
       const cut = await page.evaluate(() =>
@@ -1709,7 +1709,8 @@ test(
       await useInterface(page, name, code);
       for (const path of ['/settings', '/settings/topics', '/settings/account', '/listen']) {
         await page.goto(path);
-        await page.waitForSelector(path === '/listen' ? '.foot .btn-primary' : '.screen');
+        // French has no narration, so its screen offers English; in the others the player has Settings' long labels
+        await page.waitForSelector(path === '/listen' ? '.foot .btn-primary, .transport .main:enabled' : '.screen');
         await screenLoaded(page);
         await page.evaluate(() => {
           document.documentElement.style.fontSize = '300%';
@@ -1810,7 +1811,7 @@ test.describe('sheets on a short phone with triple text', () => {
     async ({ learner: { page } }) => {
       await saveMisses(page, await recordedCards(page));
       await page.goto('/listen');
-      await page.getByRole('button', { name: 'Play my list' }).click();
+      await page.getByRole('button', { name: 'Play', exact: true }).click();
       await page.getByRole('button', { name: 'Skip intro' }).click();
       await page.locator('.hero').waitFor();
       await page.getByRole('button', { name: 'Pause', exact: true }).click();

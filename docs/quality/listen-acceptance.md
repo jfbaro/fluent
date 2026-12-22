@@ -20,14 +20,14 @@ and checked on physical phones.
 | Row | Result | Evidence |
 | --- | --- | --- |
 | L01 unlock | Different | The owner's rule (0050): 5 different expressions with a recent miss, not "10 ratings on 5 cards". Unit: `listen-selection.test.ts` › Listen unlock; browser: `listen.spec.ts` › unlocking (0 of 5, 4 of 5, open). Personal cards never count. |
-| L02 no recent misses | Different | 0099: misses come first, then the whole catalog, so Listen is never empty once unlocked. Unit: the miss list still drops cards without a recent miss, even with an old one. Browser: after Back, the screen says no missed expressions are waiting and the catalog plays on. |
+| L02 no recent misses | Different | 0099: misses come first, then the whole catalog, so Listen is never empty once unlocked. Unit: the miss list still drops cards without a recent miss, even with an old one. Browser: once no missed expression waits, the catalog plays on. |
 | L03 first rating of the day | Met | Unit: samples the first rating of each day, by time then by the order it was saved. |
 | L04 days | Met | Unit: uses the latest five rated days, whatever the gaps. Days are the recorded study day. |
 | L05 worked example | Different | 0071 plays the hardest first: unit plays D, F, C, B, A and leaves E out. |
 | L06 ten hardest, easiest first | Different | 0071: every card with a recent miss, hardest first, no cap; 0099 adds Shuffle for these and then the whole catalog, the first 30% very difficult and difficult only, easier ones mixed in more and more after that. Unit: twelve cards play L to A, 400 cards all play, and the catalog order (`listen-selection.test.ts`). Browser: twelve expressions, the one missed on two days first; Shuffle changes the order from the next expression. |
 | L07 full tie | Met | Unit: breaks a full tie by card ID, whatever the input order (A to L). |
-| L08 unavailable cards | Met | Unit: hidden, retired and personal cards stay out, one card is a list. A saved place drops a card hidden since (`listen-pass.test.ts`). Browser: a card with no recording in the Meaning language is left out and the screen says so. |
-| L09 frozen list | Different | 0071 and 0099: what a pass has played is kept, the rest is ranked again when Listen opens, and a miss newer than its last hearing plays next, right after the expression it stopped on. Unit: `listen-pass.test.ts`. Browser: Back pauses and Listen offers to resume; Start from the beginning; three new misses come right after the place, which is kept. The saved place lives in the account's own database, so it cannot cross sign-out. |
+| L08 unavailable cards | Met | Unit: hidden, retired and personal cards stay out, one card is a list. A saved place drops a card hidden since (`listen-pass.test.ts`). Browser: a card with no recording in the Meaning language is left out and the list says so. |
+| L09 frozen list | Different | 0071 and 0099: what a pass has played is kept, the rest is ranked again when Listen opens, and a miss newer than its last hearing plays next, right after the expression it stopped on. Unit: `listen-pass.test.ts`. Browser: leaving stops it and Listen opens again where it stopped, silent (0533); Start from the beginning; three new misses come right after the place, which is kept. The saved place lives in the account's own database, so it cannot cross sign-out. |
 
 ## Audio and media (A)
 

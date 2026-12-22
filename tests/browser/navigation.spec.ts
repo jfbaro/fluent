@@ -254,7 +254,7 @@ test('the tabs stay out of the way of the screen above them', async ({ learner: 
 });
 
 test(
-  'no tabs while signed out, on Add expression or in the Listen player while a list plays (R116)',
+  'no tabs while signed out or on Add expression; the Listen player keeps them, before Play and while a list plays (R116)',
   { tag: '@regression' },
   async ({ learner: { page } }) => {
     await openTab(page, 'Library');
@@ -266,16 +266,19 @@ test(
     await page.waitForURL('**/library');
     await expect(tabs(page)).toBeVisible();
 
-    // The player, with a list playing. Opened with none, it goes straight back to Listen's first screen, which has
-    // the tabs: a check made before the app had started used to pass without ever seeing the player (R116).
+    // The player is Listen's tab itself (0533), so its tabs stay where they are when a list starts. A check made before
+    // the app had started used to pass without ever seeing the player (R116).
     await saveMisses(page, (await recordedCards(page)).slice(0, 5));
     await page.goto('/');
     await page.waitForSelector('article.card');
     await openTab(page, 'Listen');
-    await page.getByRole('button', { name: 'Play my list' }).click();
-    await page.waitForURL('**/listen/player');
+    await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeEnabled();
+    await expect(tabs(page)).toBeVisible();
+    const place = await tabs(page).boundingBox();
+    await page.getByRole('button', { name: 'Play', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Skip intro' })).toBeVisible();
-    await expect(tabs(page)).toHaveCount(0);
+    expect(await tabs(page).boundingBox()).toEqual(place);
+    await expect(tabLink(page, 'Listen')).toHaveAttribute('aria-current', 'page');
 
     await page.goto('/');
     await page.waitForSelector('article.card');
@@ -321,9 +324,9 @@ test.describe('a screen that loads when it is opened', () => {
     'says so when its file does not come, instead of a blank page and an unhandled error, and Try again opens it (R93)',
     { tag: '@regression' },
     async ({ learner: { page } }) => {
-      const file = '**/assets/ListenPlayer-*.js';
+      const file = '**/assets/listen-screens-*.js';
       await page.route(file, (route) => route.fulfill({ status: 503, body: '' }));
-      await page.goto('/listen/player');
+      await page.goto('/listen');
       const failed = page.getByText('This screen couldn’t open. Check your connection and try again.');
       await expect(failed).toBeVisible();
       await page.unroute(file);

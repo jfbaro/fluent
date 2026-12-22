@@ -2,12 +2,14 @@
   /** Keep a screen’s name between the way back and the actions for this screen. */
   import type { Snippet } from 'svelte';
   import { fitText } from '@fluent/shared/fit-text';
+  /** `wide`: the centre takes all the room the actions leave (Study's plan, Listen's time) */
   let {
     title = '',
+    wide = false,
     left,
     right,
     center
-  }: { title?: string; left?: Snippet; right?: Snippet; center?: Snippet } = $props();
+  }: { title?: string; wide?: boolean; left?: Snippet; right?: Snippet; center?: Snippet } = $props();
   // Run after the list and its rows exist, including lazy screens. The preview behind an edge swipe is inert.
   function heading(node: HTMLElement, text: string) {
     const layer = node.closest('.layer');
@@ -43,7 +45,7 @@
   }
 </script>
 
-<header class="bar">
+<header class="bar" class:wide>
   <div class="side left">{@render left?.()}</div>
   <div class="center">
     {#if center}{@render center()}{:else if title}<h1
@@ -69,6 +71,9 @@
     column-gap: 8px;
     align-items: center;
     padding: 0 14px;
+  }
+  .wide {
+    grid-template-columns: auto minmax(0, 1fr) auto;
   }
   .side {
     display: flex;

@@ -335,16 +335,18 @@ for (const scheme of ['light', 'dark']) {
   await snap('18-listen-locked');
   await saveMisses(p, recorded.slice(2, 10), 2);
   await p.goto(`${BASE}/listen`);
-  await p.getByRole('button', { name: 'Play my list' }).waitFor();
+  // Listen opens on its player, silent (decision 0533): here before its first Play
+  const play = p.locator('.transport .main:enabled');
+  await play.waitFor();
   await snap('19-listen');
   // Listen's tab in Portuguese, as its mockup was drawn (decision 0084)
   await chooseInterface(p, 'Português');
   await p.goto(`${BASE}/listen`);
-  await p.locator('.screen .btn-primary').waitFor();
+  await play.waitFor();
   await snap('33-listen-tabs');
   await chooseInterface(p, 'English');
   await p.goto(`${BASE}/listen`);
-  await p.getByRole('button', { name: 'Play my list' }).click();
+  await play.click();
   await p.getByRole('button', { name: 'Skip intro' }).click();
   await p.getByText(/^Meaning in [3-5]\u00a0s$/).waitFor({ timeout: 15_000 });
   await snap('20-listen-player', 0);
@@ -359,7 +361,7 @@ for (const scheme of ['light', 'dark']) {
   await p.getByRole('button', { name: 'Listening list' }).click();
   await snap('22-listening-list');
   await p.keyboard.press('Escape');
-  await p.getByRole('button', { name: 'Back', exact: true }).click();
+  await p.goto(`${BASE}/listen`);
   await p.getByRole('button', { name: 'Start from the beginning' }).waitFor();
   await snap('23-listen-resume');
   await p.goto(`${BASE}/settings/listen`);

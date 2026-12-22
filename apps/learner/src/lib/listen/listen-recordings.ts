@@ -64,6 +64,11 @@ export class Recordings {
     this.meanings = meanings;
   }
 
+  /** Whether both languages' indexes are here (since `open`, until `clear`) */
+  get opened(): boolean {
+    return !!this.languages;
+  }
+
   /** The three recordings of a card in these languages, or null when one is not published */
   clipsOf(id: string): CardClips | null {
     const term = clip(id, 'term');
