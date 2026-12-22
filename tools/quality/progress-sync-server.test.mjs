@@ -385,6 +385,73 @@ it('refuses a checkpoint built by the rule before R513, folds nothing and keeps 
   expect(rows().map((r) => r.seq)).toEqual([41]);
 });
 
+describe('the answer to Hide card’s question, which releases before 0550 would refuse (decision 0550)', () => {
+  const asks = (at, value) => ({ k: 'setting', key: 'confirmHide', at, value });
+  const read = async (format, now = NOW) =>
+    (await sync('ana', { accountId: 'ana', cursor: 0, cursorId: null, format, push: [] }, { now })).body;
+
+  it('is kept with the account and refused in any other form', async () => {
+    for (const value of ['no', 0, null]) {
+      const res = await sync('ana', {
+        accountId: 'ana',
+        cursor: 0,
+        cursorId: null,
+        push: [batch('bad', [asks(NOW, value)])]
+      });
+      expect(res).toMatchObject({ status: 400, body: { error: 'INVALID_BATCH' } });
+    }
+    expect((await sync('ana', { accountId: 'ana', cursor: 0, format: '3' })).status).toBe(400);
+    await sync('ana', { accountId: 'ana', cursor: 0, cursorId: null, push: [batch('asks', [asks(NOW, false)])] });
+    expect((await read(3)).pull[0].changes).toEqual([asks(NOW, false)]);
+  });
+
+  it('shows such a release its batch as a newer format, so it waits for an update instead of passing it', async () => {
+    await sync('ana', {
+      accountId: 'ana',
+      cursor: 0,
+      cursorId: null,
+      format: 3,
+      push: [batch('plain', [review('c1', NOW)]), batch('asks', [review('c2', NOW), asks(NOW, false)])]
+    });
+    // A release reads a batch up to version 1 and a checkpoint page up to version 2, and stops at anything newer
+    for (const format of [undefined, 2]) expect((await read(format)).pull.map((b) => b.v)).toEqual([1, 3]);
+    expect((await read(3)).pull.map((b) => b.v)).toEqual([1, 1]);
+  });
+
+  it('folds like any other setting, and a checkpoint page that holds it is newer for such a release too', async () => {
+    const sent = await sync('ana', {
+      accountId: 'ana',
+      cursor: 0,
+      cursorId: null,
+      format: 3,
+      push: [batch('asks', [review('c1', NOW), asks(NOW, false)])]
+    });
+    const later = NOW + 36 * DAY;
+    const ask = { accountId: 'ana', cursor: sent.body.cursor, cursorId: sent.body.cursorId, format: 3, push: [] };
+    const { source } = (await sync('ana', ask, { now: later })).body;
+    expect((await sync('ana', { ...ask, checkpoint: buildCheckpoint(source) }, { now: later })).status).toBe(200);
+    expect(rows()).toHaveLength(0);
+    const page = (await read(3, later)).pull[0];
+    expect(page.v).toBe(2);
+    expect(page.changes).toContainEqual(asks(NOW, false));
+    expect((await read(2, later)).pull[0].v).toBe(3);
+  });
+
+  it('still lets such a release fold what it can read', async () => {
+    const sent = await sync('ana', {
+      accountId: 'ana',
+      cursor: 0,
+      cursorId: null,
+      push: [batch('plain', [review('c1', NOW)])]
+    });
+    const later = NOW + 36 * DAY;
+    const ask = { accountId: 'ana', cursor: sent.body.cursor, cursorId: sent.body.cursorId, format: 2, push: [] };
+    const { source } = (await sync('ana', ask, { now: later })).body;
+    expect((await sync('ana', { ...ask, checkpoint: buildCheckpoint(source) }, { now: later })).status).toBe(200);
+    expect((await read(2, later)).pull[0].v).toBe(2);
+  });
+});
+
 it('keeps the only copy for a dormant learner and retires D1 only 30 days after verification', async () => {
   seed(4);
   await maintainStores(env, NOW);

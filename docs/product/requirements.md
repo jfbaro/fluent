@@ -129,8 +129,8 @@ An existing member signs in without taking one. The invitation includes no learn
    When enabled, the result travels to the counter. During the flight the notice shows only
    Undo. Without the flight the notice includes the result. A screen reader hears both (0165).
 4. **Hide.** Use Hide card, its assigned swipe or H on either face.
-   It asks first unless the learner chose "Don't ask me again",
-   and Undo restores the card.
+   It asks first unless the learner chose "Don't ask me again", an answer that follows the account to their other
+   phones ([0550](../decisions/0550-hide-question-follows-the-account.md)), and Undo restores the card.
 5. **End of a session.** The app tells apart a finished plan ("All done for today", with the next review time)
    and an empty plan. A round ends with a summary of today's answers, Learn 10 more and See your progress; with
    missed cards left it says "Round complete" and offers to review them ([0370](../decisions/0370-round-summary.md)). It never stops to wait for a learning step
@@ -393,8 +393,9 @@ Copy key button and QR code
 - Learning history, progress, personal notes and settings are written on the phone first, and Fluent never waits for
   the network to study. **Save progress to the cloud** ([0114](../decisions/0114-progress-is-kept-in-the-learners-account.md),
   [0115](../decisions/0115-one-rule-for-progress-conflicts.md)): a copy of the answers, hidden cards, expressions with
-  their private notes, Progress estimates and four study settings (new cards per day, topics,
-  retention and maximum interval) syncs with the learner's own phones. Settings › Account & data
+  their private notes, Progress estimates, four study settings (new cards per day, topics,
+  retention and maximum interval) and the answer to Hide card's question ([0550](../decisions/0550-hide-question-follows-the-account.md))
+  syncs with the learner's own phones. A release that cannot read part of it waits for its update there and says so. Settings › Account & data
   shows Last account update, pending changes and Save now. Save automatically starts on. When
   switched off, no progress goes to the account until Save now (0162).
   Ordinary automatic saves are scheduled three seconds after launch, within four minutes of a

@@ -13,7 +13,13 @@ import { DAY_MS } from './time.ts';
 
 /** Version of the change format inside a batch. A phone stops at a batch with a newer one until it is updated. */
 export const BATCH_FORMAT = 1;
-export const PROGRESS_FORMAT = 2;
+/** Version of a checkpoint page (decision 0233): a release from before checkpoints stops at one until it is updated */
+export const CHECKPOINT_FORMAT = 2;
+/**
+ * What a release reads, sent with each request: 2 reads checkpoint pages (0233), 3 also the answer to Hide card's
+ * question (decision 0550). Raised whenever a release reads a change an older one would refuse (0115).
+ */
+export const PROGRESS_FORMAT = 3;
 
 export const PROGRESS_LIMITS = {
   /** Changes in one batch */
@@ -269,9 +275,29 @@ function parseSetting(key: unknown, value: unknown): SettingChange['value'] | un
       const known = value.filter((t): t is TopicChoice => TOPIC_CHOICES.includes(t as TopicChoice));
       return known.length === value.length && new Set(known).size === known.length ? known : undefined;
     }
+    case 'confirmHide':
+      return typeof value === 'boolean' ? value : undefined;
     default:
       return undefined;
   }
+}
+
+/** The format a release must read for each setting that came after the first ones (decision 0550) */
+const SETTING_FORMAT: Partial<Record<SyncedSetting, number>> = { confirmHide: 3 };
+
+/**
+ * The version a phone that reads `format` sees for a stored batch or checkpoint page: its own, or PROGRESS_FORMAT
+ * when it holds a change that phone's release would refuse. That release then stops before it and says it needs an
+ * update, as for any newer format (0114), instead of passing the change for good (decision 0550). A release from
+ * before checkpoints sends no format.
+ */
+export function versionFor(format: number | undefined, v: number, changes: readonly unknown[]): number {
+  const reads = format ?? BATCH_FORMAT;
+  if (reads >= PROGRESS_FORMAT) return v;
+  const unknown = changes.some(
+    (c) => isObj(c) && c.k === 'setting' && (SETTING_FORMAT[c.key as SyncedSetting] ?? BATCH_FORMAT) > reads
+  );
+  return unknown ? PROGRESS_FORMAT : v;
 }
 
 /** The change as a clean copy with only the fields of its kind, or null when anything in it is out of range */

@@ -9,13 +9,15 @@
  */
 import {
   BATCH_FORMAT,
-  PROGRESS_FORMAT,
+  CHECKPOINT_FORMAT,
   isRandomId,
   type ProgressSyncRequest,
   PROGRESS_LIMITS,
+  type PulledBatch,
   parseBatch,
   type ProgressBatch,
-  type ProgressSyncResponse
+  type ProgressSyncResponse,
+  versionFor
 } from '@fluent/shared/progress-sync';
 import { DAY_MS } from '@fluent/shared/time';
 import type { Env } from '../env.ts';
@@ -28,6 +30,9 @@ export async function syncProgress(request: Request, env: Env, now = Date.now(),
   return withSession(request, env, 'sync', now, highLoad);
 }
 
+/** The phone's release reads checkpoint pages (decision 0233), so it may fold the account's old batches into one */
+const readsCheckpoints = (body: ProgressSyncRequest): boolean => (body.format ?? BATCH_FORMAT) >= CHECKPOINT_FORMAT;
+
 export async function progressRequest(request: Request, userId: string) {
   const body = await readJson<ProgressSyncRequest>(request, PROGRESS_LIMITS.requestBytes);
   if (body.accountId !== userId)
@@ -39,6 +44,7 @@ export async function progressRequest(request: Request, userId: string) {
   if (cursorId !== null && typeof cursorId !== 'string') throw new HttpError(400, 'INVALID_CURSOR');
   const erased = body.erased;
   if (erased !== undefined && erased !== null && !isRandomId(erased)) throw new HttpError(400, 'INVALID_CURSOR');
+  if (body.format !== undefined && !Number.isSafeInteger(body.format)) throw new HttpError(400, 'INVALID_FORMAT');
   const sent = body.push ?? [];
   if (!Array.isArray(sent) || sent.length > PROGRESS_LIMITS.pushBatches) throw new HttpError(400, 'INVALID_BATCH');
   const push: ProgressBatch[] = [];
@@ -50,8 +56,7 @@ export async function progressRequest(request: Request, userId: string) {
   }
   if (new Set(push.map((b) => b.id)).size !== push.length) throw new HttpError(400, 'INVALID_BATCH');
 
-  if (body.checkpoint && (push.length || body.format !== PROGRESS_FORMAT))
-    throw new HttpError(400, 'INVALID_CHECKPOINT');
+  if (body.checkpoint && (push.length || !readsCheckpoints(body))) throw new HttpError(400, 'INVALID_CHECKPOINT');
   return { ...body, cursorId, erased, push };
 }
 
@@ -125,10 +130,11 @@ export function exchange(sql: SqlStorage, body: ProgressSyncRequest, now: number
     answer.cursorId = row.id;
     if (!own.has(row.id)) {
       bytes += row.changes.length;
-      answer.pull.push({ ...row, changes: JSON.parse(row.changes) });
+      const changes: PulledBatch['changes'] = JSON.parse(row.changes);
+      answer.pull.push({ ...row, v: versionFor(body.format, row.v, changes), changes });
     }
   }
-  if (!answer.more && body.format === PROGRESS_FORMAT && answer.cursor > head.seq && !answer.pull.length)
+  if (!answer.more && readsCheckpoints(body) && answer.cursor > head.seq && !answer.pull.length)
     answer.source = offer(sql, head, now, answer.cursor);
   if (highLoad && !answer.more) answer.automaticWaitSeconds = 900;
   return json(answer);
