@@ -206,11 +206,11 @@ sequenceDiagram
     W->>D: Save handoff fingerprint and state
     W->>D: Record verified callback outcome
     P->>W: Collect with original handoff secret
-  else Passkey (0534)
+  else Passkey, one set for the learner app and one for Admin (0534, 0535)
     P->>W: Ask for a question, on a tap
     W->>D: Keep its fingerprint for five minutes
     P->>W: The question signed by a key of this site
-    W->>D: Spend the question, check the key and move its use count
+    W->>D: Spend the question, check the key, for Admin the role, and move its use count
   end
   Note over W,D: New account creation checks mode, pace and any seat together
   W->>S: Issue a session for this account
@@ -233,6 +233,11 @@ sequenceDiagram
     W->>S: Remove this key of this account
     S->>D: Delete the public key
     S->>S: End the other sessions it opened
+  end
+  opt An administrator becomes a learner (0535)
+    W->>S: Change the role
+    S->>S: End the sessions an Admin passkey opened
+    S->>D: Set the role and delete the Admin passkeys together
   end
 ```
 
@@ -382,7 +387,7 @@ flowchart LR
   Totals --> State
   State --> Health[Admin Health]
   State -->|One claim per incident| Notify[Notify owner]
-  Owner[Owner with Google] --> Devices[(Up to three devices)]
+  Owner[Owner with Google or the Admin passkey] --> Devices[(Up to three devices)]
   Devices --> Notify
   Notify --> Push[Admin push worker]
   Push -->|Tap| Health

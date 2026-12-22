@@ -188,7 +188,8 @@ async function serveAdmin(request: Request, env: Env, url: URL): Promise<Respons
  * the publisher (its token) and webhooks (their senders' secrets). Every other API call and the learner page count
  * against the per-network request limiter, sign-in options and sign-out included.
  */
-const OWN_LIMITER = /^\/api\/v1\/(?:auth\/(?:request|verify|invitation|google\/|(?:admin-)?passkey)|publish\/|webhooks\/)/;
+const OWN_LIMITER =
+  /^\/api\/v1\/(?:auth\/(?:request|verify|invitation|google\/|(?:admin-)?passkey)|publish\/|webhooks\/)/;
 
 function limitedRequest(path: string): boolean {
   if (OWN_LIMITER.test(path)) return false;

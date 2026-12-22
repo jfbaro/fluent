@@ -175,7 +175,8 @@ export async function passkeySignIn(
       .bind(answer.id)
       .first<KeyRow>();
     if (!key) throw new HttpError(401, 'PASSKEY_UNKNOWN', 'This passkey was removed.');
-    if (key.profile !== profile) throw new HttpError(403, 'PASSKEY_OTHER_APP', 'This passkey opens the other app.');
+    if (key.profile !== profile)
+      throw new HttpError(403, 'PASSKEY_OTHER_APP', 'This passkey opens the learner app. Choose the one marked Admin.');
     if (answer.response?.userHandle !== toBase64Url(await handleOf(key.user_id, profile))) throw refused();
     const result = await checked(
       verifyAuthenticationResponse({

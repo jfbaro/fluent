@@ -1,7 +1,8 @@
 # 0534 A learner can sign in with a passkey
 
 **Accepted** on 22 December 2026, on the owner's request. Extends [0022](0022-sign-in-with-google.md) and
-[0029](0029-sign-in-methods.md). Admin has its own record.
+[0029](0029-sign-in-methods.md). Admin has its own record,
+[0535](0535-passkeys-for-the-admin.md).
 
 **Why.** Someone who signed out had to repeat Google or wait for a code. A passkey is a key that the phone or its
 password manager keeps: the phone checks who is holding it, and nothing has to be typed. It is free, it works in the

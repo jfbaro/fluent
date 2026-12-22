@@ -120,7 +120,7 @@ Library, Progress and Settings have journeys but no promises here yet, except wh
 
 | ID | Promise | Proof |
 | --- | --- | --- |
-| C-ADMIN-01 | Only an administrator signed in with Google opens Admin. | journey |
+| C-ADMIN-01 | Only an administrator signed in with Google, or with a passkey made for Admin, opens Admin. | journey |
 | C-ADMIN-02 | Sign out hides everything at once and says when the server has not confirmed it. | journey |
 | C-ADMIN-03 | The owner can pause and resume sign-ups, and Admin says who did it and when. | journey |
 | C-ADMIN-04 | Blocking, changing a role and starting an account as new ask first. Cancel changes nothing. | journey |
@@ -131,3 +131,4 @@ Library, Progress and Settings have journeys but no promises here yet, except wh
 | C-ADMIN-09 | When a request gets no answer, Admin never says it is done, nor shows an older answer as the new one. | journey |
 | C-ADMIN-10 | Health receives faults with their place in the code and never the learner’s words. | journey |
 | C-ADMIN-11 | Every section fits a 320 pt phone. | journey |
+| C-ADMIN-12 | A passkey made for Admin opens only Admin. It is made after Google and ends when it is removed or the role is lost. | journey |

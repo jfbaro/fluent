@@ -83,7 +83,7 @@
   /** What the last way tried has to say, shown under its own button */
   let tried = $state<'google' | 'passkey'>('google');
   let passkeyNote = $state('');
-  const returning = passkeyUsedHere();
+  const returning = passkeyUsedHere('learner');
   let able = $state(false);
   void passkeysWork().then((work) => (able = work));
   const passkeys = $derived(returning ? options?.passkeys !== false : able && !!options?.passkeys);
@@ -171,7 +171,7 @@
   async function passkey() {
     if (!begin('passkey')) return;
     try {
-      await app.signedIn(await signInWithPasskey(api));
+      await app.signedIn(await signInWithPasskey('learner', api));
     } catch (err) {
       if (passkeyDismissed(err)) passkeyNote = t('passkeyNotUsed');
       else error = signInError(err);

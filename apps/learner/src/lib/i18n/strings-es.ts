@@ -525,6 +525,7 @@ const dictionary: Dictionary = {
   remove: 'Eliminar',
   passkeyNotUsed: 'No se usó ninguna llave de acceso. Inténtalo de nuevo o elige otra forma de entrar.',
   passkeyGone: 'Esta llave de acceso se eliminó de Fluent. Elige otra forma de entrar.',
+  passkeyOtherApp: 'Esta clave de acceso abre Fluent Admin. Elige otra.',
   signOutTitle: '¿Cerrar sesión en Fluent?',
   signOutBody: 'Este teléfono conserva una copia de tu progreso. Vuelve a entrar con el mismo correo para continuar.',
   desiredRetention: 'Retención deseada',

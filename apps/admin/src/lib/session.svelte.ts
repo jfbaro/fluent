@@ -1,10 +1,11 @@
 /**
- * Who is signed in to the admin, and whether that session may use it: administrators signed in with Google, or with
- * an email code while the break-glass window is open (decisions 0022 and 0029).
+ * Who is signed in to the admin, and whether that session may use it: administrators signed in with Google, with a
+ * passkey made for the admin, or with an email code while the break-glass window is open (0022, 0029 and 0535).
  */
 import { pause } from '@fluent/shared/time';
-import type { GoogleHandoff, GoogleStart, MeResponse } from '@fluent/shared/api';
+import type { GoogleHandoff, GoogleStart, MeResponse, SignInOptions } from '@fluent/shared/api';
 import { beginHandoff, clearHandoff, pendingHandoff } from '@fluent/shared/google-sign-in';
+import { passkeysWork } from '@fluent/shared/passkey';
 import { api, ApiFailure, discardPendingReplies, PreviousWorkspace } from './api.ts';
 import { errorMessage } from './errors.ts';
 import { clearError, feedback, showError } from './feedback.svelte.ts';
@@ -81,10 +82,39 @@ export async function startSession(): Promise<void> {
   session.step = session.me || signedOut ? null : 'checkFailed';
 }
 
+/** Whether this site and this browser take passkeys: not at an address without a name, nor in an older browser */
+export async function passkeysHere(): Promise<boolean> {
+  if (!(await passkeysWork())) return false;
+  const options = await api<SignInOptions>('/api/v1/auth/options').catch(() => null);
+  return !!options?.passkeys;
+}
+
+const SECTION = 'fluent.admin.section';
+
+/** The section left for Google's page, whose way back names none. Read once. */
+export function takeSection(): string {
+  try {
+    const hash = sessionStorage.getItem(SECTION) ?? '';
+    sessionStorage.removeItem(SECTION);
+    return hash;
+  } catch {
+    return '';
+  }
+}
+
+function keepSection(): void {
+  try {
+    sessionStorage.setItem(SECTION, location.hash);
+  } catch {
+    // The way back opens the first section
+  }
+}
+
 /** Sign in with Google (decision 0022): leave for Google's account chooser; it sends the admin back here */
 export async function startGoogle(): Promise<void> {
   const body: GoogleHandoff = { handoff: beginHandoff('admin'), returnTo: 'admin' };
   try {
+    keepSection();
     location.assign((await api<GoogleStart>('/api/v1/auth/google/start', { body, safeToRepeat: true })).url);
   } catch (err) {
     // Nothing to collect when the page comes back: an attempt left pending would fail with 410 on the next visit

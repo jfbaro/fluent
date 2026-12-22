@@ -1,15 +1,17 @@
 <script lang="ts">
   /**
-   * The admin's sign-in: Google only (decision 0029), and an email code while the break-glass window is open
-   * (decision 0022, `npm run admin:break-glass`).
+   * The admin's sign-in: Google (decision 0029), a passkey made for the admin on a browser that can keep one (0535),
+   * and an email code while the break-glass window is open (decision 0022, `npm run admin:break-glass`).
    */
   import type { MeResponse, SignInOptions } from '@fluent/shared/api';
   import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
   import { humanCheck, type HumanCheck } from '@fluent/shared/human-check';
+  import { passkeyDismissed, passkeysWork, passkeyUsedHere, signInWithPasskey } from '@fluent/shared/passkey';
   import { api, ApiFailure } from '../lib/api.ts';
   import { errorMessage } from '../lib/errors.ts';
   import { clearError, feedback } from '../lib/feedback.svelte.ts';
   import { fail, session, startGoogle, startSession } from '../lib/session.svelte.ts';
+  import { wording } from '../lib/wording.ts';
 
   let email = $state('');
   let code = $state('');
@@ -22,6 +24,14 @@
   let failedIn = $state<'google' | 'code'>('google');
   /** This server has no Google client: a new staging, say. Nothing to press until it is set up */
   let googleOff = $state(false);
+  const text = wording.passkeys;
+  /** A browser that has used one here shows it first; another that can keep one, as a quiet line */
+  const returning = passkeyUsedHere('admin');
+  let able = $state(false);
+  const passkeys = $derived(returning ? options?.passkeys !== false : able && !!options?.passkeys);
+  let passkeyNote = $state('');
+
+  void passkeysWork().then((work) => (able = work));
 
   $effect(() => {
     if (options && !options.google) googleOff = true;
@@ -30,12 +40,29 @@
   async function google() {
     busy = true;
     failedIn = 'google';
+    passkeyNote = '';
     clearError();
     try {
       await startGoogle();
     } catch (err) {
       if (err instanceof ApiFailure && err.code === 'GOOGLE_OFF') googleOff = true;
       else fail(err);
+      busy = false;
+    }
+  }
+
+  async function passkey() {
+    busy = true;
+    failedIn = 'google';
+    passkeyNote = '';
+    clearError();
+    try {
+      await signInWithPasskey('admin', api);
+      await startSession();
+    } catch (err) {
+      if (passkeyDismissed(err)) passkeyNote = text.notUsed;
+      else fail(err);
+    } finally {
       busy = false;
     }
   }
@@ -117,14 +144,32 @@
         </p>
       {:else}
         <p class="note">
-          {#if session.me}
+          {#if passkeys}
+            {text.ways}
+            {#if session.me}{text.as} <EmailAddress address={session.me.email} />.{/if}
+          {:else if session.me}
             The admin takes Google sign-in only. Continue with Google as <EmailAddress address={session.me.email} />.
           {:else}
             Administrators sign in with their Google account.
           {/if}
         </p>
-        <button type="button" class="button primary wide" disabled={busy} onclick={google}>Continue with Google</button>
+        {#if passkeys && returning}
+          <button type="button" class="button primary wide" disabled={busy} onclick={passkey}>{text.signIn}</button>
+        {/if}
+        <button
+          type="button"
+          class="button wide"
+          class:primary={!passkeys || !returning}
+          disabled={busy}
+          onclick={google}
+        >
+          Continue with Google
+        </button>
       {/if}
+      {#if passkeys && (googleOff || !returning)}
+        <button type="button" class="link" disabled={busy} onclick={passkey}>{text.signIn}</button>
+      {/if}
+      {#if passkeyNote}<p class="note" role="status">{passkeyNote}</p>{/if}
       {@render error(failedIn === 'google' || !options?.adminCodes)}
     </section>
     {#if options?.adminCodes}
