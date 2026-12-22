@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * A switch beside its label with the explanation across the column below (rule 59), for Settings rows.
+   * A switch beside its label with the explanation across the column below (rule 46), for Settings rows.
    */
   let {
     checked,

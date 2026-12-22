@@ -10,7 +10,7 @@
  *
  *   node tools/quality/bundle-size.mjs
  */
-import { appendFileSync, globSync, readFileSync } from 'node:fs';
+import { appendFileSync, globSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { ROOT } from '../../tests/support/fluent.ts';
@@ -25,6 +25,8 @@ function launchScripts(page) {
 const budgets = JSON.parse(readFileSync(join(ROOT, 'tools/quality/budgets.json'), 'utf8')).bundle;
 const kb = (bytes) => Math.round(bytes / 100) / 10;
 const rows = [];
+/** The same rows with the exact share used, for the weekly report */
+const shares = [];
 const failures = [];
 
 for (const [name, b] of Object.entries(budgets)) {
@@ -59,10 +61,12 @@ for (const [name, b] of Object.entries(budgets)) {
     limit: `${limit} ${unit}`,
     used: `${Math.round((bytes / 1000 / limit) * 100)}%`
   });
+  shares.push({ ...rows.at(-1), used: bytes / 1000 / limit });
   if (bytes / 1000 > limit) failures.push(`${name}: ${kb(bytes)} ${unit} is over its budget of ${limit} ${unit}`);
 }
 
 console.table(rows);
+writeFileSync(join(ROOT, 'build/bundle-size.json'), JSON.stringify(shares));
 if (process.env.GITHUB_STEP_SUMMARY) {
   const md = [
     '### Bundle size',

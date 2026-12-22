@@ -55,7 +55,7 @@ async function saveBackup(page: Page): Promise<string> {
 test.describe('offline', () => {
   test(
     'an older library opens offline with its rating and private expression after an update (R236)',
-    { tag: '@regression' },
+    { tag: ['@regression', '@C-UPDATES-06'] },
     async ({ learner: { page }, context }) => {
       await offlineReady(page);
       await context.setOffline(true);
@@ -91,7 +91,7 @@ test.describe('offline', () => {
     }
   );
 
-  test('after the first sign-in, Fluent opens, studies and browses with no network @smoke', async ({
+  test('after the first sign-in, Fluent opens, studies and browses with no network @smoke @C-UPDATES-01', async ({
     learner: { page },
     context
   }) => {
@@ -131,7 +131,7 @@ test.describe('offline', () => {
   ] as const)
     test(
       `before Fluent has finished setting up, its page for no connection speaks the phone’s language, ${locale} (R85)`,
-      { tag: '@regression' },
+      { tag: ['@regression', '@C-UPDATES-02'] },
       async ({ browser }) => {
         const context = await browser.newContext({ locale });
         const page = await incompleteSetup(context);
@@ -144,7 +144,7 @@ test.describe('offline', () => {
 
   test(
     'before Fluent has finished setting up, its page for no connection follows Night and offers Try again, which opens Fluent once back online (R166)',
-    { tag: '@regression' },
+    { tag: ['@regression', '@C-UPDATES-02'] },
     async ({ browser }) => {
       const context = await browser.newContext({ locale: 'en-US', colorScheme: 'dark' });
       const page = await incompleteSetup(context);
@@ -306,7 +306,7 @@ test.describe('backup', () => {
 
   test(
     'a backup saved on one phone restores the history on another (R2)',
-    { tag: '@regression' },
+    { tag: ['@regression', '@C-SYNC-08'] },
     async ({ page, browser }) => {
       await restoreBetweenPhones(page, browser);
     }
@@ -355,7 +355,10 @@ test.describe('backup', () => {
     expect(sent).toEqual([]);
   });
 
-  test('a backup from another account, or a file that is not a backup, is refused', async ({ page, browser }) => {
+  test('a backup from another account, or a file that is not a backup, is refused @C-SYNC-08', async ({
+    page,
+    browser
+  }) => {
     await downloadsInsteadOfSharing(page);
     await signIn(page, uniqueEmail('backup-owner'));
     await knewIt(page, 1);

@@ -8,7 +8,7 @@
  *
  * --audio-fixtures publishes the short test recordings in tests/fixtures/audio instead of content/audio (the browser
  * tests use them). Without it, clips this computer does not have are left out, and phones read those cards with the
- * device voice.
+ * device voice. --catalog-fixture builds from the fixed catalog of the browser tests (0512).
  */
 import { execFileSync, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -17,19 +17,22 @@ import { appendFileSync, constants, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { fixtureEnv } from '../audio/audio-folders.mjs';
+import { fixtureCatalogEnv } from '../catalog/catalog-file.mjs';
 import { newVapidKeys } from './vapid.mjs';
 
 const { values } = parseArgs({
   options: {
     owner: { type: 'string', default: 'owner@example.com' },
     port: { type: 'string', default: '8787' },
-    'audio-fixtures': { type: 'boolean' }
+    'audio-fixtures': { type: 'boolean' },
+    'catalog-fixture': { type: 'boolean' }
   }
 });
 const env = {
   ...process.env,
   WRANGLER_SEND_METRICS: 'false',
-  ...(values['audio-fixtures'] ? fixtureEnv(ROOT) : {})
+  ...(values['audio-fixtures'] ? fixtureEnv(ROOT) : {}),
+  ...(values['catalog-fixture'] ? fixtureCatalogEnv(ROOT) : {})
 };
 const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { cwd: ROOT, stdio: 'inherit', env, ...opts });
 

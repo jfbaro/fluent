@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { fixtureEnv } from '../../tools/audio/audio-folders.mjs';
+import { fixtureCatalogEnv } from '../../tools/catalog/catalog-file.mjs';
 import {
   BASE,
   ROOT,
@@ -42,7 +43,7 @@ const publishToken = () =>
 function buildContent(manifests = fixtureEnv(ROOT).FLUENT_AUDIO_MANIFESTS): void {
   execFileSync('node', ['tools/catalog/build-content.mjs'], {
     cwd: ROOT,
-    env: { ...process.env, ...fixtureEnv(ROOT), FLUENT_AUDIO_MANIFESTS: manifests },
+    env: { ...process.env, ...fixtureEnv(ROOT), ...fixtureCatalogEnv(ROOT), FLUENT_AUDIO_MANIFESTS: manifests },
     stdio: 'ignore'
   });
 }
@@ -131,7 +132,7 @@ test('assembling a learner update leaves the running Worker alone (R300)', { tag
 
 test(
   'a new release downloads only what changed, waits for the next launch, and works offline @smoke (R215)',
-  { tag: '@regression' },
+  { tag: ['@regression', '@C-UPDATES-03'] },
   async ({ learner: { page }, context }) => {
     const genA = await publish('A');
     await adopt(page, genA);
@@ -177,7 +178,7 @@ test(
   }
 );
 
-test('a release that fails to start twice rolls back by itself', async ({
+test('a release that fails to start twice rolls back by itself @C-UPDATES-05', async ({
   learner: { page },
   context,
   consoleErrors
@@ -234,7 +235,7 @@ test('a release that fails to start twice rolls back by itself', async ({
 
 test(
   'a new release that could not be read in full is tried again at the next check, not refused for good (R51)',
-  { tag: '@regression' },
+  { tag: ['@regression', '@C-UPDATES-04'] },
   async ({ networkPage: page, network }) => {
     const genA = await publish('A3');
     await adopt(page, genA);
@@ -265,7 +266,7 @@ test(
 
 test(
   'an app left open finds a new release when it comes back, and opens it on the study card after five minutes away (R52)',
-  { tag: '@regression' },
+  { tag: ['@regression', '@C-UPDATES-07'] },
   async ({ learner: { page } }) => {
     const genA = await publish('A4');
     await adopt(page, genA);
@@ -290,7 +291,7 @@ test(
 
 test(
   'a new release opened while signed out is kept, not rolled back as if it had failed to start (R53)',
-  { tag: '@regression' },
+  { tag: ['@regression', '@C-UPDATES-07'] },
   async ({ learner: { page } }) => {
     const genA = await publish('A5');
     await adopt(page, genA);
@@ -310,7 +311,7 @@ test(
 
 test(
   'a release an older service worker refused because its download was cut off is taken all the same (R113)',
-  { tag: '@regression' },
+  { tag: ['@regression', '@C-UPDATES-04'] },
   async ({ learner: { page } }) => {
     const genA = await publish('A9');
     await adopt(page, genA);
@@ -389,7 +390,7 @@ const signInCheckDue = (page: Page) =>
 
 test(
   'a phone whose session ended keeps studying, still takes every new release, and asks to sign in again (R108)',
-  { tag: '@regression' },
+  { tag: ['@regression', '@C-SYNC-05', '@C-UPDATES-07'] },
   async ({ learner: { page, email }, context }) => {
     const genA = await publish('A6');
     await adopt(page, genA);
@@ -438,7 +439,7 @@ test(
 
 test(
   'Check for updates says a new release waits for a sign-in when the Worker refuses it (R375)',
-  { tag: '@regression' },
+  { tag: ['@regression', '@C-UPDATES-10'] },
   async ({ networkPage: page, network }) => {
     const genA = await publish('A7');
     await adopt(page, genA);
@@ -477,9 +478,9 @@ test(
 
 test(
   'a phone out of space says so when it checks for updates, and takes the release once there is room (R110)',
-  { tag: '@regression' },
+  { tag: ['@regression', '@C-UPDATES-08'] },
   async ({ learner: { page }, context, browserName }) => {
-    test.skip(browserName !== 'chromium', 'only Chrome lets a test set how much a site may store');
+    test.skip(browserName !== 'chromium', 'only Chrome lets a test set how much a site may store (checked 2026-12-22)');
     const genA = await publish('A7');
     await adopt(page, genA);
     const origin = new URL(BASE).origin;
@@ -505,7 +506,7 @@ test(
   }
 );
 
-test('with the page unable to run any code, the browser alone installs a repaired service worker on the next launch, and the learner keeps everything (escape hatch, 0109)', async ({
+test('with the page unable to run any code, the browser alone installs a repaired service worker on the next launch, and the learner keeps everything (escape hatch, 0109) @C-UPDATES-06', async ({
   browserName
 }, testInfo) => {
   const project: PhoneProject = browserName === 'webkit' ? 'safari' : 'chrome';
@@ -611,7 +612,7 @@ const listenFiles = (page: Page, locale: string) =>
 
 test(
   'Listen still plays with no network after an update that changed its recordings (R290)',
-  { tag: '@regression' },
+  { tag: ['@regression', '@C-UPDATES-09'] },
   async ({ learner: { page }, context }) => {
     buildContent();
     await adopt(page, await publish(`listen-a-${Date.now().toString(36)}`));
@@ -641,7 +642,7 @@ test(
 
 test(
   'the cleanup after an update keeps the Listen recordings the new release still uses (R295)',
-  { tag: '@regression' },
+  { tag: ['@regression', '@C-UPDATES-09'] },
   async ({ learner: { page } }) => {
     buildContent();
     await adopt(page, await publish(`listen-a-${Date.now().toString(36)}`));

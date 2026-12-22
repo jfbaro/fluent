@@ -32,7 +32,7 @@ iPhone sheet had three steps and a paragraph, and it said Share without saying w
 - **Android is unchanged.** Install opens Chrome's prompt in one tap. `navigator.install()` is not used: Fluent is
   for phones, and Chrome 158 offers it on computers only.
 - **Not the pwa-install component.** The owner suggested `@khmyznikov/pwa-install` 0.7.0 (MIT, September 2026). It
-  is good, but it is built on Lit, a second UI framework (commandment 17), and adds about 38 KB gzip plus Lit and an
+  is good, but it is built on Lit, a second UI framework (commandment 16), and adds about 38 KB gzip plus Lit and an
   in-app detector to a learner script already at 118 of 136 KB. Its sheet draws its own styles and words inside a
   shadow root, outside the tokens, the mockups and `strings.ts`. Its Android path is the same `beforeinstallprompt`
   call, and its Web Install API path only helps computers. Two of its ideas are taken instead: the View More step in

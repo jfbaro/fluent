@@ -13,8 +13,8 @@
  * pass on staging with the commit.
  *
  * Production refuses before building anything unless this checkout is a commit on main as GitHub has it, every check
- * GitHub ran on it is green with every journey in Chrome and Safari, and staging passed on the same commit and still
- * serves the release that passed (release-gate.mjs). Then it builds and deploys the Worker from the commit, copies the
+ * GitHub ran on it is green with every journey in Chrome and Safari, staging passed on the same commit and still
+ * serves the release that passed, and npm run verify:staging passed on that generation (release-gate.mjs). Then it builds and deploys the Worker from the commit, copies the
  * release staging serves byte for byte (copy-release.mjs), checks production from outside and tells staging what
  * production now serves. Staging's Publish to production button runs this same command on GitHub
  * (.github/workflows/promote.yml), with the site files GitHub keeps (site-files.mjs).
@@ -143,7 +143,9 @@ if (site.name === 'staging') {
       manifestKey: release.manifestKey,
       productionGaps: gaps.map((gap) => gap.text)
     });
-    console.log(`Staging passed on ${commit.slice(0, 7)}. Production can take it once every check on GitHub is green.`);
+    console.log(
+      `Staging passed on ${commit.slice(0, 7)}. Now run npm run verify:staging: production takes generation ${release.generation} only after it.`
+    );
   }
   await shareSiteFiles(ROOT);
 } else {

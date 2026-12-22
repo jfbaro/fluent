@@ -1,6 +1,6 @@
 # 0303 Download the library in small groups
 
-Proposed on 19 December 2026. Refines the four background slots in 0073 for
+Accepted on 19 December 2026. Refines the four background slots in 0073 for
 an explicit library download only. Keep 0226, 0239 and 0241.
 
 Carry forward the phone improvements from [#197](https://github.com/jfbaro/fluent/pull/197).

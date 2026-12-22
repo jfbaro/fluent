@@ -13,7 +13,6 @@ import {
   isLayout,
   RATING_KEYS,
   readSavedLayout,
-  ratingOf,
   type SwipeLayout
 } from './gestures.ts';
 
@@ -68,25 +67,26 @@ describe('swipe layout', () => {
 
   it('keeps a saved four-action layout', () => {
     const saved = { left: 'hide', right: 'knew', up: 'known', down: 'missed' };
-    expect(readSavedLayout(saved)).toEqual({ layout: saved, fourWay: false, leftWasEffortless: false });
+    expect(readSavedLayout(saved)).toEqual(saved);
   });
 
   it('keeps a layout saved with two sides (before 0130) as it was: its up and down never moved', () => {
     expect(readSavedLayout({ left: 'knew', right: 'missed' })).toEqual({
-      layout: { left: 'knew', right: 'missed', up: 'known', down: 'hide' },
-      fourWay: false,
-      leftWasEffortless: false
+      left: 'knew',
+      right: 'missed',
+      up: 'known',
+      down: 'hide'
     });
   });
 
-  it('starts a four-way layout from before 0030 at the default, and says whether left was Effortless', () => {
+  it('starts a four-way layout from before 0030 at the default', () => {
     const oldDefault = { left: 'effortless', right: 'recalled', up: 'reallyHard', down: 'hide' };
-    expect(readSavedLayout(oldDefault)).toEqual({ layout: DEFAULT_LAYOUT, fourWay: true, leftWasEffortless: true });
+    expect(readSavedLayout(oldDefault)).toEqual(DEFAULT_LAYOUT);
     const custom = { left: 'recalled', right: 'effortless', up: 'reallyHard', down: 'hide' };
-    expect(readSavedLayout(custom)).toEqual({ layout: DEFAULT_LAYOUT, fourWay: true, leftWasEffortless: false });
+    expect(readSavedLayout(custom)).toEqual(DEFAULT_LAYOUT);
   });
 
-  it('gives the default for a missing or broken layout, with nothing to tell', () => {
+  it('gives the default for a missing or broken layout', () => {
     for (const value of [
       undefined,
       null,
@@ -95,7 +95,7 @@ describe('swipe layout', () => {
       { left: 'knew', right: 'knew' },
       { left: 'missed', right: 'knew', up: 'known', down: 'known' }
     ]) {
-      expect(readSavedLayout(value)).toEqual({ layout: DEFAULT_LAYOUT, fourWay: false, leftWasEffortless: false });
+      expect(readSavedLayout(value)).toEqual(DEFAULT_LAYOUT);
     }
   });
 });
@@ -106,9 +106,9 @@ describe('swipes and actions', () => {
     expect(actionOf(DEFAULT_LAYOUT, 'up')).toBe('known');
     expect(actionOf(DEFAULT_LAYOUT, 'down')).toBe('hide');
     const mine: SwipeLayout = { left: 'hide', right: 'known', up: 'knew', down: 'missed' };
-    expect(ratingOf(mine, 'left')).toBeNull();
-    expect(ratingOf(mine, 'right')).toBe('known');
-    expect(ratingOf(mine, 'down')).toBe('missed');
+    expect(actionOf(mine, 'left')).toBe('hide');
+    expect(actionOf(mine, 'right')).toBe('known');
+    expect(actionOf(mine, 'down')).toBe('missed');
   });
 
   it('sends a button or key the way its action swipes, whatever the layout', () => {

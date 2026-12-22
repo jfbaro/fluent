@@ -16,11 +16,9 @@ import {
   USAGE_MAX_BODY_BYTES,
   USAGE_MAX_DAYS_PER_UPLOAD,
   sanitizeDay,
-  type UsageDay,
   type UsageUploadResult
 } from '@fluent/shared/usage';
 import type { UsageReport } from '@fluent/shared/api';
-import { type Total } from './usage-totals.ts';
 import type { Env } from '../env.ts';
 import { requireUser } from '../sign-in/auth.ts';
 import { exceededLimit } from '../sign-in/protection.ts';
@@ -130,34 +128,6 @@ export function periodOf(url: URL): { days: number; from: string } {
 }
 
 const recentFrom = () => utcDay(Date.now() - (USAGE_KEEP_UNSENT_DAYS - 1) * DAY_MS);
-function rawSince(env: Env, from: string) {
-  return env.DB.prepare(
-    `SELECT u.email,d.install_id,d.day,d.received_at,d.data
-  FROM usage_days d JOIN users u ON u.id=d.user_id
-  WHERE d.day>=? AND NOT EXISTS (SELECT 1 FROM usage_totals t WHERE t.day=d.day) ORDER BY d.day`
-  ).bind(from);
-}
-
-/** One snapshot so a day cannot be counted twice or skipped during cleanup. */
-export async function rowsSince(env: Env, from: string) {
-  const [raw, archive] = await env.DB.batch([
-    rawSince(env, from),
-    env.DB.prepare('SELECT * FROM usage_totals WHERE day>=? ORDER BY day').bind(from)
-  ]);
-  return {
-    rows: raw!.results as unknown as Row[],
-    archive: archive!.results as unknown as Total[],
-    recent: recentFrom()
-  };
-}
-
-export function parse(row: Row): UsageDay | null {
-  try {
-    return sanitizeDay(JSON.parse(row.data));
-  } catch {
-    return null;
-  }
-}
 
 /** Asking for names is separate from loading a large report. */
 export async function usageLearners(env: Env, url: URL) {

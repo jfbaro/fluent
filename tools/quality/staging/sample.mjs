@@ -3,6 +3,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import { readPublication, requirePublication } from '../../release/checked-publication.mjs';
 import { STAGING_ORIGIN, archive } from './policies.mjs';
 
+/** The two workflows that take a sample from the Mac */
+const WORKFLOWS = ['Verify staging', 'Weekly security'];
 const MAX_AGE_MS = 15 * 60 * 1000;
 const digest = (value) => createHash('sha256').update(value).digest('hex');
 
@@ -13,7 +15,7 @@ export function encodeSample({ generation, rows }, release, sha, workflow, run, 
     !Number.isSafeInteger(run) ||
     run < 1 ||
     !/^[a-f0-9]{40}$/.test(sha) ||
-    !['CI', 'Weekly security'].includes(workflow)
+    !WORKFLOWS.includes(workflow)
   )
     throw Error('Cannot bind the staging check to this release.');
   const data = { generation, rows, release, sha, workflow, run, createdMs, nonce: randomUUID() };
@@ -45,7 +47,7 @@ export async function receiveSample(env, get, now = Date.now()) {
       age > MAX_AGE_MS ||
       !/^[a-f0-9]{40}$/.test(sample.sha) ||
       sample.sha !== env.GITHUB_SHA ||
-      !['CI', 'Weekly security'].includes(sample.workflow) ||
+      !WORKFLOWS.includes(sample.workflow) ||
       sample.workflow !== env.GITHUB_WORKFLOW ||
       String(sample.release.generation) !== sample.generation
     )

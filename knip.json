@@ -6,27 +6,28 @@
   "workspaces": {
     ".": {
       "entry": [
-        "tools/**/*.mjs",
+        "tools/**/*.mjs!",
+        "!tools/**/*.test.mjs!",
         "tests/perf/*.mjs",
         "tests/browser/**/*.spec.ts",
         "tests/upgrade/*.spec.ts",
         "tests/upgrade/playwright.config.ts"
       ],
-      "project": ["tools/**/*.mjs", "tests/**/*.{mjs,ts}"]
+      "project": ["tools/**/*.{mjs,ts}!", "!tools/**/*.test.mjs!", "tests/**/*.{mjs,ts}"]
     },
     "apps/learner": {
-      "entry": ["src/main.ts", "src/sw/service-worker.ts"],
-      "project": ["src/**/*.{ts,svelte}"]
+      "entry": ["src/main.ts!", "src/sw/service-worker.ts!"],
+      "project": ["src/**/*.{ts,svelte}!", "!src/**/*.test.ts!"]
     },
     "apps/admin": {
-      "entry": ["src/main.ts"],
-      "project": ["src/**/*.{ts,svelte}"]
+      "entry": ["src/main.ts!"],
+      "project": ["src/**/*.{ts,svelte}!", "!src/**/*.test.ts!"]
     },
     "worker": {
-      "project": ["src/**/*.ts"]
+      "project": ["src/**/*.ts!", "!src/**/*.test.ts!"]
     },
     "packages/shared": {
-      "project": ["src/**/*.ts"]
+      "project": ["src/**/*.ts!", "!src/**/*.test.ts!"]
     }
   }
 }

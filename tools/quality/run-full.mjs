@@ -1,12 +1,26 @@
-/** Check the two local Chrome profiles before starting one clean main run (0206, 0488). */
+/**
+ * Starts one clean main run on GitHub and follows it (0206, 0513):
+ *
+ *   npm run test:full         everything the code can prove, with no site and no account
+ *   npm run verify:staging    the security of the release staging serves, before production takes it
+ *   npm run test:weekly       the weekly security review, now
+ *
+ * The last two first check the two staging accounts in their Chrome profiles on the trusted Mac (0488).
+ */
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { repository } from '../release/release-gate.mjs';
 import { REPOSITORY } from '../../packages/shared/src/repository.ts';
 import { prepare } from './staging/prepare.mjs';
 
-export async function full(command, preflight = prepare, weekly = false) {
-  const label = weekly ? 'Weekly security' : 'Full';
+const RUNS = {
+  full: { label: 'Full', file: 'ci.yml' },
+  staging: { label: 'Verify staging', file: 'verify-staging.yml', accounts: true, generation: true },
+  weekly: { label: 'Weekly security', file: 'weekly-security.yml', accounts: true }
+};
+
+export async function start(kind, command, preflight = prepare) {
+  const { label, file, accounts, generation } = RUNS[kind];
   const git = (...args) => command('git', args);
   function cleanMain() {
     const sha = git('rev-parse', 'HEAD');
@@ -20,39 +34,35 @@ export async function full(command, preflight = prepare, weekly = false) {
     return sha;
   }
   const sha = cleanMain();
-  const sample = await preflight(sha, weekly ? 'Weekly security' : 'CI');
-  if (!/^[a-f0-9]{64}$/.test(sample)) throw Error('Missing staging evidence. No workflow started.');
-  if (cleanMain() !== sha) throw Error('The checkout changed during staging sign-in.');
-  const repo = REPOSITORY;
-  const gh = (...args) => command('gh', [...args, '--repo', repo]);
-  const url = gh(
-    'workflow',
-    'run',
-    weekly ? 'weekly-security.yml' : 'ci.yml',
-    '--ref',
-    'main',
-    '--raw-field',
-    'staging_sample=' + sample
-  );
+  const inputs = [];
+  if (accounts) {
+    const sample = await preflight(sha, label);
+    if (!/^[a-f0-9]{64}$/.test(sample?.id) || !/^[1-9]\d*$/.test(sample.generation))
+      throw Error('Missing staging evidence. No workflow started.');
+    if (cleanMain() !== sha) throw Error('The checkout changed during staging sign-in.');
+    inputs.push('--raw-field', 'staging_sample=' + sample.id);
+    if (generation) inputs.push('--raw-field', 'generation=' + sample.generation);
+  }
+  const gh = (...args) => command('gh', [...args, '--repo', REPOSITORY]);
+  const url = gh('workflow', 'run', file, '--ref', 'main', ...inputs);
   const id = url.match(/\/actions\/runs\/(\d+)\/?$/)?.[1];
   if (!id) throw Error('The dispatch did not return a run URL. Check Actions before dispatching again.');
   const info = JSON.parse(gh('run', 'view', id, '--json', 'headSha,headBranch,event'));
   if (info.headSha !== sha || info.headBranch !== 'main' || info.event !== 'workflow_dispatch')
     throw Error('The dispatched run does not match this main commit. See ' + url);
   console.log(label, sha, url);
-  command('gh', ['run', 'watch', id, '--repo', repo, '--exit-status', '--interval', '20'], true);
+  command('gh', ['run', 'watch', id, '--repo', REPOSITORY, '--exit-status', '--interval', '20'], true);
   return url;
 }
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const weekly = process.argv[2] === '--weekly';
-  const url = await full(
-    (program, args, inherit) =>
-      execFileSync(program, args, {
-        encoding: 'utf8',
-        stdio: inherit ? 'inherit' : ['ignore', 'pipe', 'inherit']
-      })?.trim(),
-    prepare,
-    weekly
+  const kind = process.argv[2]?.replace(/^--/, '') ?? 'full';
+  if (!Object.hasOwn(RUNS, kind)) throw Error('Usage: run-full.mjs [--staging | --weekly]');
+  const url = await start(kind, (program, args, inherit) =>
+    execFileSync(program, args, {
+      encoding: 'utf8',
+      stdio: inherit ? 'inherit' : ['ignore', 'pipe', 'inherit']
+    })?.trim()
   );
-  console.log(weekly ? 'Weekly security passed.' : 'Full passed.', url);
+  console.log('Passed:', RUNS[kind].label, url);
 }

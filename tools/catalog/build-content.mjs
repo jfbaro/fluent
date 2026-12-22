@@ -7,7 +7,8 @@
  *   content/audio/audio-manifest.json      ->  build/content/audio-index.<sha>.json
  *   content/audio/listen-manifest.json     ->  build/content/listen-<voice>-<locale>.<sha>.json (optional)
  *
- * FLUENT_AUDIO_MANIFESTS reads both audio manifests from another folder (tools/audio/audio-folders.mjs).
+ * FLUENT_CATALOG reads another catalog (tools/catalog/catalog-file.mjs), and FLUENT_AUDIO_MANIFESTS both audio
+ * manifests from another folder (tools/audio/audio-folders.mjs).
  *
  * Output names use the first 32 hex characters of the SHA-256 of the exact bytes; the full digest
  * is recorded in build/content/content-index.json for the release manifest.
@@ -20,11 +21,12 @@ import { fileURLToPath } from 'node:url';
 import { typeset } from '../../packages/shared/src/typeset.ts';
 import { compareCards, normalize } from '../../packages/shared/src/library-order.ts';
 import { audioFolders } from '../audio/audio-folders.mjs';
+import { catalogFile } from './catalog-file.mjs';
 import { parseCsv } from './csv.mjs';
 import { highlight } from './highlight.mjs';
 import { ROOT } from '../local-files.mjs';
 
-const CATALOG = join(ROOT, 'content/catalog/catalog.csv');
+const CATALOG = catalogFile(ROOT);
 const { studyManifest: AUDIO_MANIFEST, listenManifest: LISTEN_MANIFEST } = audioFolders(ROOT);
 /** The same lists as LISTEN_LOCALES and VOICE_ID in packages/shared/src/release.ts; a test keeps them equal */
 export const LISTEN_LOCALES = ['en', 'pt-BR', 'es', 'fr'];

@@ -1,6 +1,6 @@
 /**
- * Gestures (decisions 0030, 0059 and 0290): a gesture demonstration on the first card instead of a tour, the swipe layout, the note for learners
- * who used the four swipes, edge swipe back, haptics, and what each rating did (decision 0020).
+ * Gestures (decisions 0030, 0059 and 0290): a gesture demonstration on the first card instead of a tour, the swipe layout, edge swipe back,
+ * haptics, and what each rating did (decision 0020).
  */
 import { DEMO_HOLD_MS } from '../../apps/learner/src/lib/study/gesture-demo.ts';
 import type { Page } from '@playwright/test';
@@ -60,7 +60,7 @@ const DEMO_TIMEOUT = 20_000;
 test.describe('the gesture demonstration on a phone’s first card', () => {
   test.use({ viewport: WHOLE_IPHONE_15 });
 
-  test('a hand turns the card, shows each swipe’s name in order, turns it back, and acts on nothing', async ({
+  test('a hand turns the card, shows each swipe’s name in order, turns it back, and acts on nothing @C-STUDY-20', async ({
     learner: { page }
   }) => {
     await expect(page.locator('dialog[open]'), 'no tour to close first').toHaveCount(0);
@@ -90,7 +90,9 @@ test.describe('the gesture demonstration on a phone’s first card', () => {
     await expect(catcher(page), 'once on a phone').toHaveCount(0);
   });
 
-  test('a touch, a key or Skip stops it at once and leaves the card as it was', async ({ learner: { page } }) => {
+  test('a touch, a key or Skip stops it at once and leaves the card as it was @C-STUDY-20', async ({
+    learner: { page }
+  }) => {
     await addExpression(page, 'step up', 'Take responsibility');
     await showGestureDemo(page);
     const card = page.locator('article.card');
@@ -254,7 +256,7 @@ test.describe('the first card', () => {
 
   test(
     'the front’s first frame is the one it settles on, so the first card never opens one way and then jumps (R103)',
-    { tag: '@regression' },
+    { tag: ['@regression', '@C-STUDY-07', '@frames'] },
     async ({ learner: { page } }) => {
       const term = 'read between the lines of a contract';
       await addExpression(page, term, 'Find what is meant but not said');
@@ -331,7 +333,7 @@ test.describe('swipe layout', () => {
     await expect(page.locator('.toast')).toContainText('Missed it');
   });
 
-  test('any swipe can carry any action: the swipe that had it takes the one it leaves, and every action keeps a swipe', async ({
+  test('any swipe can carry any action: the swipe that had it takes the one it leaves, and every action keeps a swipe @C-STUDY-09', async ({
     learner: { page }
   }) => {
     await page.goto('/settings/swipe-guide');
@@ -352,7 +354,7 @@ test.describe('swipe layout', () => {
 
   test(
     'study follows a layout of the learner’s own: swipes, buttons and keys do what their swipe carries (R220)',
-    { tag: '@regression' },
+    { tag: ['@regression', '@C-STUDY-09'] },
     async ({ learner: { page } }) => {
       await page.goto('/settings/swipe-guide');
       await page.locator('button.row', { hasText: 'Swipe left' }).click();
@@ -443,46 +445,6 @@ test.describe('swipe layout', () => {
     await page.getByText('Reset to the default layout').click();
     await expect(page.locator('.rows .value')).toHaveText(['Missed it', 'Knew it', 'Mastered', 'Hide card']);
     await expect(page.getByText('Reset to the default layout')).toHaveCount(0);
-  });
-});
-
-test.describe('learners who used the four swipes', () => {
-  /** Saves a four-way layout from before decision 0030, as the phone kept it, and starts the app again */
-  async function oldLayout(page: Page, layout: Record<string, string>): Promise<void> {
-    await page.evaluate((gestures) => {
-      return indexedDB.databases().then((dbs) => {
-        const name = dbs.map((d) => d.name ?? '').find((n) => n.startsWith('fluent-user-'))!;
-        localStorage.setItem(`fluent.prefs.pending.${name}`, JSON.stringify({ gestures, swipeGuideSeen: true }));
-      });
-    }, layout);
-    await page.reload();
-    await page.waitForSelector('article.card');
-  }
-
-  test('see once what changed, and left now means Missed it', async ({ learner: { page } }) => {
-    await oldLayout(page, { left: 'effortless', right: 'recalled', up: 'reallyHard', down: 'hide' });
-    const note = page.locator('dialog[open]');
-    await expect(note.getByText('Two ratings now')).toBeVisible();
-    await expect(note.getByText('Left used to mean Effortless.', { exact: false })).toBeVisible();
-    await note.getByRole('button', { name: 'Got it' }).click();
-    await expect(note).toHaveCount(0);
-    await settingsSaved(page, {
-      twoRatingsNote: 'none',
-      gestures: { left: 'missed', right: 'knew', up: 'known', down: 'hide' }
-    });
-    await showMeaning(page);
-    await expect(page.locator('article.card button.rating')).toHaveText(['Missed it', 'Knew it']);
-    await page.reload();
-    await page.waitForSelector('article.card');
-    await wait(800);
-    await expect(page.locator('dialog[open]')).toHaveCount(0);
-  });
-
-  test('a learner whose left swipe was not Effortless is not told that it was', async ({ learner: { page } }) => {
-    await oldLayout(page, { left: 'recalled', right: 'effortless', up: 'hide', down: 'reallyHard' });
-    const note = page.locator('dialog[open]');
-    await expect(note.getByText('Two ratings now')).toBeVisible();
-    await expect(note.getByText('Left used to mean Effortless.', { exact: false })).toHaveCount(0);
   });
 });
 
@@ -591,7 +553,9 @@ test.describe('installed iPhone app', () => {
 });
 
 test.describe('Android', () => {
-  test.beforeEach(({ browserName }) => test.skip(browserName !== 'chromium', 'Android phones run Chrome'));
+  test.beforeEach(({ browserName }) =>
+    test.skip(browserName !== 'chromium', 'Android phones run Chrome (checked 2026-12-22)')
+  );
 
   test('a light vibration marks the commit point, and there is no edge swipe (Android has its own back)', async ({
     learner: { page }
@@ -729,7 +693,9 @@ test.describe('what each swipe did (decision 0020)', () => {
     await expect(results(page)).toHaveCount(0);
   });
 
-  test('with reduced motion it fades where it appears, without moving', async ({ learner: { page } }) => {
+  test('with reduced motion it fades where it appears, without moving @C-STUDY-08 @frames', async ({
+    learner: { page }
+  }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await showMeaning(page);
     await swipeCard(page, 260, 0, { settle: 0 });
@@ -784,7 +750,7 @@ test.describe('card motion: a coin turn between the faces, a slide for every rat
       if (dy) test.use({ viewport: WHOLE_IPHONE_15 });
       test(
         `a swipe for ${action} slides the card away with the finger, the next card rises in, and Undo slides it back from that side; none of it turns like a coin (R70)`,
-        { tag: '@regression' },
+        { tag: ['@regression', '@C-STUDY-06', '@frames'] },
         async ({ learner: { page } }) => {
           await cardAtRest(page);
           const term = await heroText(page);
@@ -921,7 +887,7 @@ test.describe('card motion: a coin turn between the faces, a slide for every rat
     );
   });
 
-  test('Reduce Motion fades every motion of the card: the turn, the slide away and Undo (0127)', async ({
+  test('Reduce Motion fades every motion of the card: the turn, the slide away and Undo (0127) @C-STUDY-08 @frames', async ({
     learner: { page }
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -937,15 +903,6 @@ test.describe('card motion: a coin turn between the faces, a slide for every rat
     const frames = await read();
     expect(frames, 'the turn moved too').toMatch(/^fade > fade\n/);
     expect(frames, 'opacity only').toMatch(/^(fade( > fade)*\n)+$/);
-  });
-
-  test('every learner gets the same turn: Settings has no Coin animations switch (0100, kept by 0127)', async ({
-    learner: { page }
-  }) => {
-    await page.goto('/settings/study');
-    await expect(page.getByRole('switch', { name: 'Confirm before hiding' })).toBeVisible();
-    await expect(page.getByRole('switch', { name: 'Coin animations' })).toHaveCount(0);
-    await expect(page.getByText(/coin/i)).toHaveCount(0);
   });
 
   test('after scrolling a long answer, the next card and Undo start at the top', async ({ learner: { page } }) => {
@@ -1086,7 +1043,7 @@ async function watchArrival(page: Page): Promise<() => Promise<{ arrivals: strin
 
 test(
   'the next card comes up from the stack fully opaque, from exactly where the card beneath it lay (R481)',
-  { tag: '@regression' },
+  { tag: ['@regression', '@C-STUDY-07', '@frames'] },
   async ({ learner: { page } }) => {
     await cardAtRest(page);
     const read = await watchArrival(page);

@@ -24,7 +24,7 @@ Keep the single confirmation sheet and the order of its answers from
 same 24 pt title and 17 pt note here too, so all eight questions follow the
 rest of the app when these sizes change.
 
-Add [rule 59](../commandments.md#8-design-and-ux) to the commandments (0040).
+Add [rule 46](../commandments.md#8-design-and-ux) to the commandments (0040).
 Check alignment, type and reading width on real screens. The unit tests catch local
 changes to shared roles and side margins in new components. No new font, script for
 measuring lines, network request or change to stored text.

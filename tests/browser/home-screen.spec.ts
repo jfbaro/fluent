@@ -282,7 +282,7 @@ test.describe('a small iPhone in a browser tab', () => {
 test.describe('iPhone with Safari 26', () => {
   test.use({ userAgent: IPHONE_SAFARI_26_UA });
 
-  test('the steps start at ⋯ under the page, with an arrow pointing at it, then Share, then Add to Home Screen', async ({
+  test('the steps start at ⋯ under the page, with an arrow pointing at it, then Share, then Add to Home Screen @C-SIGNIN-13', async ({
     learner: { page }
   }) => {
     await stepsFromSettings(page);
@@ -319,7 +319,7 @@ test.describe('iPhone with Safari 27', () => {
 
   test(
     'someone new in Safari 27 is shown the Page Menu at the left of the address bar, with the arrow at it, then Share (R125)',
-    { tag: '@regression' },
+    { tag: ['@regression', '@C-SIGNIN-13'] },
     async ({ page }) => {
       await page.goto('/');
       await page.waitForURL('**/welcome');
@@ -635,7 +635,7 @@ test.describe('installed iPhone app', () => {
     }
   );
 
-  test('offers no Add to Home Screen anywhere', async ({ learner: { page } }) => {
+  test('offers no Add to Home Screen anywhere @C-SIGNIN-13', async ({ learner: { page } }) => {
     await finishSession(page);
     await wait(400);
     await expect(offer(page)).toHaveCount(0);
@@ -770,7 +770,7 @@ test.describe('Android', () => {
     }
   );
 
-  test('after a finished session, Install opens the browser’s own install prompt in one tap', async ({
+  test('after a finished session, Install opens the browser’s own install prompt in one tap @C-SIGNIN-13', async ({
     context,
     page
   }) => {
@@ -891,7 +891,7 @@ test.describe('reminders', () => {
       `SELECT p.frequency, p.next_at FROM push_subscriptions p JOIN users u ON u.id = p.user_id WHERE u.email = '${email}'`
     )[0] as { frequency: string; next_at: number } | undefined;
 
-  test('All done never offers reminders; Settings turns them on weekly, after a day without studying, or off (decision 0112)', async ({
+  test('All done never offers reminders; Settings turns them on weekly, after a day without studying, or off (decision 0112) @C-SIGNIN-14', async ({
     context,
     page
   }) => {

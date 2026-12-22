@@ -12,7 +12,7 @@ the sample or the font changes. Never measure a moving card on each frame.
 Use the same word fitting on row labels, their values and button labels.
 A real hyphen stays inside its word. Measure each side of an email
 address with its own hyphens in place. Leave the address itself alone.
-Rule 59 now matches 0159.
+Rule 46 now matches 0159.
 
 The Google label keeps the 14 to 20 ratio from 0151 as the font grows.
 The 20 point mark stays the same size. Test the email and code screens,

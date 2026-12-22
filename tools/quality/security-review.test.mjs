@@ -49,6 +49,39 @@ it('requires all four groups and matching public and authenticated generations',
   }
 });
 
+it('verifies staging only for the generation the run was started for, seen by both checks (0513)', () => {
+  const { public: site, staging } = jobs();
+  const both = () => structuredClone({ public: site, staging });
+  expect(review(both(), '8')).toMatchObject({ passed: true, text: expect.stringContaining('Verify staging · PASSED') });
+  // Production's gate reads the run's name, so a run named after another generation must fail
+  for (const wanted of ['7', '9', '', '08', 'latest']) expect(review(both(), wanted).passed, wanted).toBe(false);
+  for (const key of ['public', 'staging'])
+    for (const result of ['skipped', 'cancelled', 'failure', undefined]) {
+      const run = both();
+      run[key].result = result;
+      expect(review(run, '8').passed).toBe(false);
+    }
+  const moved = both();
+  moved.staging.outputs.review = '9';
+  expect(review(moved, '8').passed).toBe(false);
+  const workflow = readFileSync('.github/workflows/verify-staging.yml', 'utf8');
+  expect(workflow).toContain('run-name: Verify staging generation ${{ inputs.generation }}\n');
+  expect(workflow).toContain('VERIFY_GENERATION: ${{ inputs.generation }}');
+  expect(workflow).toContain('needs: [public, staging]');
+  expect(workflow).toContain('uses: $/.github/workflows/staging-public.yml');
+  expect(workflow).not.toMatch(/: write|secrets: inherit|deploy|pull_request|^  (push|schedule):/m);
+});
+
+it('a green job without authenticated staging evidence cannot verify staging (R423)', () => {
+  for (const observed of ['unconfigured', '', '0', '1.2', 'missing', undefined]) {
+    const { public: site, staging } = jobs();
+    staging.outputs = { review: observed };
+    const result = review({ public: site, staging }, '8');
+    expect(result.passed).toBe(false);
+    expect(result.text).toContain('INCOMPLETE');
+  }
+});
+
 it('the scheduled review has no write permission, inherited secrets or publishing job', () => {
   const workflow = readFileSync('.github/workflows/weekly-security.yml', 'utf8');
   expect(workflow).toContain("cron: '17 6 * * 1'");
@@ -66,8 +99,8 @@ it('the scheduled review has no write permission, inherited secrets or publishin
 it.each([
   ['schedule', 'Weekly security', 1, 'INCOMPLETE'],
   ['workflow_dispatch', 'Weekly security', 1, 'INCOMPLETE'],
-  ['workflow_dispatch', 'CI', 1, 'INCOMPLETE'],
-  ['schedule', 'CI', 1, 'INCOMPLETE']
+  ['workflow_dispatch', 'Verify staging', 1, 'INCOMPLETE'],
+  ['schedule', 'Verify staging', 1, 'INCOMPLETE']
 ])('records missing credentials for %s in %s', (event, workflow, status, message) => {
   const dir = mkdtempSync(join(tmpdir(), 'fluent-staging-check-'));
   try {

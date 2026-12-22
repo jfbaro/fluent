@@ -9,7 +9,8 @@ import {
 } from '@fluent/shared/api';
 import type { Env } from '../../../worker/src/env.ts';
 import type { PastFault } from '../../../worker/src/usage/usage-totals.ts';
-import { parse, periodOf, rowsSince } from '../../../worker/src/usage/usage.ts';
+import { periodOf } from '../../../worker/src/usage/usage.ts';
+import { parse, rowsSince } from './usage-rows.ts';
 
 /** The problem each kind of fault adds to */
 const PROBLEM_OF: Record<FaultKind, HealthProblem> = {

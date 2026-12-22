@@ -5,14 +5,16 @@ repetition and pronunciation audio, plus an online-only admin at `/admin`, all s
 
 ## Read first
 
-1. [`docs/commandments.md`](docs/commandments.md): the rules every change follows, including the binding priority order and
+1. [`docs/done.md`](docs/done.md): the ten items every change meets, checked on every pull request, and how to merge.
+2. [`docs/commandments.md`](docs/commandments.md): the reasons behind them, including the binding priority order and
    sustained performance rules. Look for existing code before writing new code. For performance or platform-specific
    work, read `docs/quality/performance-protocol.md` and `docs/quality/platform-optimisations.md`.
-2. `docs/README.md` for which document wins when they disagree.
-3. `docs/decisions/` for choices that override the specifications.
-4. `docs/product/requirements.md` for what the app does and the quality bar.
-5. `docs/design/mockups/` (Day) and `docs/design/rendered/night/`: the UI must match these.
-6. `docs/architecture/README.md` for how the code is organised and how it is checked.
+3. `docs/README.md` for which document wins when they disagree.
+4. `docs/decisions/` for choices that override the specifications.
+5. `docs/product/requirements.md` for what the app does and the quality bar, and `docs/product/contract.md` for the
+   promises that must never stop being true and the tests that carry their IDs (`@C-STUDY-01`, decision 0514).
+6. `docs/design/mockups/` (Day) and `docs/design/rendered/night/`: the UI must match these.
+7. `docs/architecture/README.md` for how the code is organised and how it is checked.
 
 ## Layout
 
@@ -46,11 +48,17 @@ npm run check:unused                     # must report nothing (knip)
 npm test                                 # unit tests
 npm run test:browser                     # every scenario in Chrome and Safari (tests/browser); starts npm run dev if needed
 npm run test:browser -- tests/browser/study.spec.ts   # one area; add --project=chrome for one browser
-npm run test:smoke                       # the journeys tagged @smoke, as a pull request runs them (about 2 minutes)
+npm run test:area                        # every journey of what this branch changed, as a pull request runs them (0511)
+npm run test:catalog                     # every word of the published catalog fits, after a change in content/catalog (0512)
+npm run check:done -- description.md     # a pull request description against docs/done.md, before opening it
+npm run consolidate                      # after a batch: the quick checks, and what it left behind (0516)
+npm run report:weekly                    # is it getting steadier: four numbers, failing tests, sizes, leftovers (0517)
+npm run test:smoke                       # the journeys tagged @smoke, which every pull request runs too (about 2 minutes)
 npm run test:light                       # between batches, core Chrome and Safari journeys with file restore
 npm run check:staging                    # on the trusted Mac, verify both Chrome profiles without starting CI
 npm run test:weekly                      # from clean main on the Mac, check staging and run the security review only
-npm run test:full                        # from clean main on the Mac, check staging and follow all release checks
+npm run test:full                        # from clean main, every check of the code; needs no site (0513)
+npm run verify:staging                   # after a staging deploy, on the Mac: the security of what staging serves (0513)
 npm run test:regressions                 # only the tests that keep fixed bugs fixed
 npm run test:properties                  # the property tests alone, fixed seed (decision 0380); npm test runs them too
 npm run test:soak -- --hours 48         # the property tests for hours with new seeds, locally; see build/soak/summary.md
@@ -66,7 +74,7 @@ npm run check:headers                    # security headers, against npm run dev
 npm run check:code-scan                  # Semgrep security rules (needs: pipx install semgrep)
 npm run check:pwa                        # pwa-check on the install manifest, launch images and worker, against npm run dev
 npm run deploy -- --staging --note "..." # staging first (after npm run setup:cloudflare -- --staging)
-npm run deploy -- --note "..."           # production: on main, green on GitHub, and passed on staging
+npm run deploy -- --note "..."           # production: on main, green on GitHub, passed and verified on staging
 npm run setup:promote                    # once: staging's Publish to production button runs that on GitHub (0081)
 npm run check:parity                     # every difference between staging and production (decision 0077)
 npm run check:site -- --url http://127.0.0.1:8787 --learner   # the outside check a deploy runs, against npm run dev
@@ -76,12 +84,13 @@ npm run email:test -- --to you@example.com --sender auth@fluent.example.com   # 
 ## Rules that must not be broken
 
 - Changes reach `main` only through a pull request with green CI (decision 0016). Agents work on a branch
-  (`fix/…`, `feat/…`, `docs/…`, `chore/…`), never push to `main` and never merge while CI is red. A pull request
-  runs quick checks, security and smoke journeys. Run Light between batches. Before either site changes, the exact commit
+  (`fix/…`, `feat/…`, `docs/…`, `chore/…`), never push to `main` and never merge while CI is red. Only one agent
+  merges at a time, on top of the latest `main` (0510). A pull request runs quick checks, security, smoke and every
+  journey of the areas it touches (0511). Run Light between batches. Before either site changes, the exact commit
   must have passed one complete Full run on main (0198, 0207). Keep the first failure and fix it by pull request.
-- A bug fix starts with a test that reproduces the bug and fails without the fix. Its name ends with the next ID
-  from `docs/quality/regressions.md` as `(Rn)`, browser tests also get `{ tag: '@regression' }`, and the bug is
-  added to that register. Never delete or weaken a regression test to make a change pass.
+- A bug fix starts with a test that reproduces the bug and fails without the fix. When a person could see the bug in
+  the app, the test's name ends with the next ID from `docs/quality/regressions.md` as `(Rn)`, browser tests also get
+  `{ tag: '@regression' }`, and the bug is added to that register. A fix to a test or a tool takes no ID (0510). Never delete or weaken a regression test to make a change pass.
 - The installed learner opens and studies with no network. Never put a network request, authentication
   check or update check before the first card renders.
 - The learner's progress is theirs alone (decisions 0114 and 0115). It goes to the server only as the learner's own
@@ -91,7 +100,7 @@ npm run email:test -- --to you@example.com --sender auth@fluent.example.com   # 
   are daily counts with no card or text (decision 0011); add a counter to `COUNTER_NOTES`
   (`packages/shared/src/usage-notes.ts`) with its meaning when you add one.
 - A release reaches production only through staging (decision 0063): `npm run deploy` refuses a commit that is
-  not on `main`, not green on GitHub with every journey, or not passed on staging. Never work around it. Staging runs
+  not on `main`, not green on GitHub with every journey, or not passed and verified on staging. Never work around it. Staging runs
   like production (decision 0077): a setting, secret or switch added to one site is added to the other (only staging
   holds `GITHUB_PROMOTE_TOKEN`, decision 0081).
 - Published objects are immutable and content-addressed. Never overwrite bytes under an existing key; a
@@ -125,11 +134,11 @@ npm run email:test -- --to you@example.com --sender auth@fluent.example.com   # 
 | Units in names | suffix | `activeMs`, `storageMb`, `maxInterval` (days, documented) |
 | D1 tables and columns | plural snake_case tables, snake_case columns; indexes `<table>_by_<columns>` | `usage_days`, `otp_challenges_by_email` |
 | Sign-in events | `area.event`, lower camel inside, listed in `SECURITY_EVENTS` | `code.sentNew`, `code.refusedByCheck` |
-| Browser tests | `tests/browser/<area>.spec.ts`, one per section of the requirements; test names say what a person sees; a core path a pull request must prove ends its title in `@smoke` | `sign-in.spec.ts` |
+| Browser tests | `tests/browser/<area>.spec.ts`, one per section of the requirements; test names say what a person sees; a core path a pull request must prove ends its title in `@smoke`; a test that proves a promise carries its ID, `@C-AREA-NN` | `sign-in.spec.ts` |
 | Migrations | `NNNN_what_it_adds.sql`, never edited after release | `0002_usage_statistics.sql` |
 | API paths | `/api/v1/<resource>[/<id>][/<action>]`, kebab-case | `/api/v1/admin/sign-in-codes` |
 | Routes | path segments match the screen; route names match the path | `/settings/swipe-guide` is `swipe-guide` |
-| Usage counters | `area.event`, lower camel inside | `note.twoRatings`, `frames.swipe.slow` |
+| Usage counters | `area.event`, lower camel inside | `study.reveal`, `frames.swipe.slow` |
 | String keys | camelCase, the English wording in short | `swipeGuide`, `shareUsageBody` |
 | Decision records | `NNNN-short-title.md` | `0012-gestures.md` |
 
@@ -140,10 +149,8 @@ Overview), human check (Cloudflare Turnstile), daily cap.
 
 ## Before you finish a change
 
-Run `npm run format`, `npm run check`, `npm run check:unused` and `npm test` (the pre-push hook runs them too).
-New behaviour needs a test: a browser test for a journey, a unit test for logic. A choice that changes direction
-needs a decision record. For UI or service-worker changes also run the browser tests of the area you changed and
+Check it against [`docs/done.md`](docs/done.md). Run `npm run format`, `npm run check`, `npm run check:unused` and
+`npm test` (the pre-push hook runs them too). For UI or service-worker changes also run `npm run test:area` and
 `npm run test:smoke` (not the whole suite), run `npm run render:screens` and look at
 `docs/design/rendered/compare/` (mockup beside render); after a change to the study card's look, run
-`npm run render:link-preview` and commit the image. Open a pull request with the template filled in and say what
-you ran and what you could not run.
+`npm run render:link-preview` and commit the image. Open a pull request with the template filled in.

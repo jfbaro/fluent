@@ -161,27 +161,29 @@ flowchart TD
   Main --> Light[Light between batches]
   Main --> Full[Manual Full on the release commit]
   Full --> Parts[Four parts per browser and all listed upgrade bases]
-  Full --> Jobs[Quality, security, licences and staging evidence]
+  Parts --> Promises[Every promise of the contract passed in both browsers, 0514]
+  Promises --> Gate
+  Full --> Jobs[Quality, security and licences]
   Jobs --> Frames[Chromium and WebKit frame reports by interaction]
   Full --> Install[Count usage and first sync in installation costs]
   Install --> Save[Measure Study and Save now separately]
   Save --> Gate
   Parts --> Updates[Local learner updates leave the running Worker in place, 0299]
   Updates --> Gate[One successful first attempt and matching commit]
-  Jobs --> Steps[Check each staging security step on that attempt]
-  Steps --> Gate
+  Jobs --> Gate
   Gate --> Stage[Check parity and deploy to staging]
   Stage --> Verify[Outside check with fixed test learner]
   Verify --> Match[Match checkout, generation and manifest]
   Match --> Pass[Record staging commit and release]
-  Pass --> Owner[Owner starts promotion or checked deploy]
-  Owner --> Recheck[Recheck Full, parity, live base and staged release]
+  Pass --> Security[Verify staging: headers and both accounts on that generation, 0513]
+  Security --> Owner[Owner starts promotion or checked deploy]
+  Owner --> Recheck[Recheck Full, parity, live base, staged release and each staging security step]
   Recheck --> Copy[Copy missing staged objects and commit publication]
   Copy --> Outside[Signed-out outside check and staging record]
 ```
 
-Light cannot authorise a release. Full itself publishes nothing. Staging security
-requires a sample of the generation already there. A release
+Light cannot authorise a release. Full itself publishes nothing and
+needs no site. Verify staging checks the generation staging already serves. A release
 check result can raise an alert but cannot create a staging pass. See the
 [release gates](../operations/deploy.md#routine-release).
 
@@ -456,17 +458,19 @@ flowchart LR
   Stores --> Verify
 ```
 
-### Staging security checks (0246, 0247, 0432, 0488 and 0489)
+### Staging security checks (0246, 0247, 0432, 0488, 0489 and 0513)
 
 ```mermaid
 flowchart LR
-  Mac[Full or weekly command on clean main] --> Profiles[Two private Chrome profiles]
+  Mac[Verify staging or weekly command on clean main] --> Profiles[Two private Chrome profiles]
   Profiles -->|Five marked reads| WAF
   Setup[Set up one hosted account] --> Google[Fresh Google sign-in on staging]
   Google --> Account[Verify address, access and renewal]
   Account -->|One role only| Protected[Protected environment on main]
   Protected --> Capture[Dedicated hosted sessions]
-  Full[Direct Full from Actions] --> Capture
+  Direct[Verify staging started from Actions] --> Capture
+  Direct --> Public
+  Mac --> Public
   Weekly[Monday review on main] --> Capture
   Weekly --> Public[Public release and policies]
   Weekly --> Local[Repository and isolated account checks]
@@ -485,7 +489,7 @@ flowchart LR
   ZAP --> Reports[HTML per tool and role]
   Nuclei --> Reports
   Reports --> Gate[Require complete evidence and no High or Critical]
-  Public --> Summary[Weekly summary and generation match]
+  Public --> Summary[Summary and generation match]
   Local --> Summary
   Gate --> Summary
   Verify -->|Incomplete| Stop
@@ -534,4 +538,4 @@ flowchart LR
 Update both views when a store, binding, service, queue, cron job or outside
 party changes, or when a request reads or writes a different store. Move
 completed pieces into AS-IS in the same pull request. Record any new direction
-in TARGET with the decision that sets it. See [rule 58](../commandments.md#4-structure).
+in TARGET with the decision that sets it. See [rule 19](../commandments.md#4-structure).

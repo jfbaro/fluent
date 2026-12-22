@@ -6,7 +6,8 @@
  *   2. every check GitHub ran on that commit is green, every journey ran in Chrome and Safari, and the update
  *      rehearsal took a phone from every production generation in upgrade-bases.json to it, in both browsers;
  *   3. the generation production serves now is one of those bases;
- *   4. staging passed its check on the same commit, and still serves the release that passed.
+ *   4. staging passed its check on the same commit, and still serves the release that passed;
+ *   5. Verify staging passed on the generation staging serves (npm run verify:staging, 0513).
  *
  * The staging admin's Publish to production panel shows the same conditions (worker/src/release/promotion.ts) and reads the
  * checks with the same function, checkProblems.
@@ -14,7 +15,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { checkProblems } from '../../packages/shared/src/release-checks.ts';
+import { VERIFY_STAGING_WORKFLOW, checkProblems, stagingVerified } from '../../packages/shared/src/release-checks.ts';
 
 const short = (commit) => commit.slice(0, 7);
 
@@ -91,7 +92,7 @@ export async function productionProblems(root, staging, production) {
   const bases = upgradeBases(root);
   problems.push(...basesProblems(bases, await production.status()));
   const [pass, served] = await Promise.all([staging.record('staging-pass'), staging.status()]);
-  problems.push(...stagingProblems(pass, served, commit));
+  problems.push(...stagingProblems(pass, served, commit), ...(await stagingReviewProblems(root, served.generation)));
   return { commit, pass, problems };
 }
 
@@ -107,7 +108,7 @@ export function fullRunPassed(run, commit) {
   );
 }
 
-/** Before setup or deploy can change anything on either site (0178). */
+/** What the code must have proved before setup or deploy can change anything on either site (0178, 0513) */
 export async function releaseProblems(root) {
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
   git('fetch', '--quiet', 'origin', 'main');
@@ -118,7 +119,7 @@ export async function releaseProblems(root) {
   else if (!onMain(root, commit))
     problems.push(`${short(commit)} is not on main as GitHub has it: both sites require a commit from main`);
   else {
-    const repo = repository(git('remote', 'get-url', 'origin'));
+    const repo = originRepository(root);
     const latest = await github(
       repo,
       'actions/workflows/ci.yml/runs?branch=main&event=workflow_dispatch&head_sha=' + commit + '&per_page=1'
@@ -164,6 +165,9 @@ export function repository(remote) {
   return match[1];
 }
 
+const originRepository = (root) =>
+  repository(execFileSync('git', ['remote', 'get-url', 'origin'], { cwd: root, encoding: 'utf8' }));
+
 async function github(repo, path) {
   const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'fluent-deploy' };
   const token = process.env.GITHUB_TOKEN ?? ghToken();
@@ -187,7 +191,7 @@ function stagingStepProblems(steps) {
   for (const name of STAGING_STEPS) {
     const found = Array.isArray(steps) ? steps.filter((step) => step?.name === name) : [];
     if (found.length !== 1 || found[0].status !== 'completed' || found[0].conclusion !== 'success')
-      problems.push(`Staging step "${name}" must pass once in Full`);
+      problems.push(`Staging step "${name}" must pass once in Verify staging`);
   }
   return problems;
 }
@@ -198,7 +202,7 @@ export function fullJobProblems(jobs, generations) {
   for (const name of [
     'Format, types, unused code, unit tests, build',
     'Quality / Lighthouse, installability, security headers, bundle size',
-    'Staging security / Authenticated headers',
+    'Every promise proved',
     'Dependency licences',
     'Action cost budgets',
     'Full security / Dependency advisories and signatures',
@@ -209,6 +213,34 @@ export function fullJobProblems(jobs, generations) {
   ]) {
     const found = jobs.filter((job) => job.name === name);
     if (found.length !== 1 || found[0].conclusion !== 'success') problems.push(name + ' must pass once in Full');
+  }
+  return problems;
+}
+
+/** Problems with the security check of the release staging serves, from the run that names its generation (0513) */
+async function stagingReviewProblems(root, generation) {
+  const repo = originRepository(root);
+  const list = await github(
+    repo,
+    `actions/workflows/${VERIFY_STAGING_WORKFLOW}/runs?branch=main&event=workflow_dispatch&status=success&per_page=50`
+  );
+  const run = stagingVerified(list.workflow_runs ?? [], generation);
+  if (!run)
+    return [`staging generation ${generation} has not passed its security check: run npm run verify:staging first`];
+  return stagingJobProblems(await pages(repo, `actions/runs/${run.id}/attempts/1/jobs`, 'jobs'));
+}
+
+/** Every job of Verify staging must have passed once, and so must each step of the check with both accounts (0486) */
+export function stagingJobProblems(jobs) {
+  const problems = [];
+  for (const name of [
+    'Public staging release / Release and headers',
+    'Staging security / Authenticated headers',
+    'Staging verified'
+  ]) {
+    const found = jobs.filter((job) => job.name === name);
+    if (found.length !== 1 || found[0].conclusion !== 'success')
+      problems.push(name + ' must pass once in Verify staging');
     else if (name.startsWith('Staging security / ')) problems.push(...stagingStepProblems(found[0].steps));
   }
   return problems;

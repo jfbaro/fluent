@@ -1,6 +1,6 @@
 # 0305 Refuse the write the learner makes
 
-Proposed on 19 December 2026. Keeps the offline and Undo guarantees of 0114 and 0115.
+Accepted on 19 December 2026. Keeps the offline and Undo guarantees of 0114 and 0115.
 
 In [Full on 2b00d943](https://github.com/jfbaro/fluent/actions/runs/50483962208/job/155772284713),
 Safari reported a full disk during progress sync. The test meant Undo to fail.

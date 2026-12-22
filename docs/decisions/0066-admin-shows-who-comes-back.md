@@ -28,7 +28,7 @@ redesigned admin ([0062](0062-the-admin-looks-like-fluent.md)) only shows the co
   (by Settings' names, the most changed first), **tap to next frame** per platform beside the other speeds, and the
   **new-cards suggestion** (shown, taken, put off).
 
-The report is worked out on each visit from `users` and `usage_days` (`worker/src/usage/retention.ts`). The database reads
+The report is worked out on each visit from `users` and `usage_days` (`worker/src/usage/usage-counts.ts` since 0237). The database reads
 the session count out of each stored day, so the Worker only sorts dates; that costs little next to parsing the
 period's days, which stays the page's limit ([scale](../operations/scale.md)).
 

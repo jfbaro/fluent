@@ -8,7 +8,15 @@
  * last got (production-release) and the digest of the Mac's site files (site-files).
  */
 import { isUnderWay, type PromotionCheck, type PromotionRun, type PromotionView } from '@fluent/shared/api';
-import { COMMIT, PROMOTE_WORKFLOW, checkProblems, type CheckRun } from '@fluent/shared/release-checks';
+import {
+  COMMIT,
+  PROMOTE_WORKFLOW,
+  VERIFY_STAGING_WORKFLOW,
+  checkProblems,
+  stagingVerified,
+  type CheckRun,
+  type StagingRun
+} from '@fluent/shared/release-checks';
 import { REPOSITORY } from '@fluent/shared/repository';
 import { recordEvent } from '../operations/audit.ts';
 import type { Env, User } from '../env.ts';
@@ -114,20 +122,25 @@ export async function handleRecord(request: Request, env: Env, kind: string): Pr
 /** What GitHub says about the commit that passed: whether main contains it, and what its checks lack */
 type CommitFacts = { onMain: boolean; problems: string[] } | { error: string };
 
+/** Whether Verify staging passed on the generation staging serves (0513) */
+type ReviewFacts = { verified: boolean } | { error: string };
+
 /** The facts behind the checks */
 interface Facts {
   /** The release staging serves now */
-  live: { releaseId: string; manifestKey: string } | null;
+  live: { generation: number; releaseId: string; manifestKey: string } | null;
   pass: StagingPass | null;
   production: ProductionRelease | null;
   commit: CommitFacts | null;
+  review: ReviewFacts | null;
 }
 
 export const ON_MAIN = 'The commit is on main';
+export const VERIFIED = 'Staging passed its security check';
 export const GREEN = 'Every check on GitHub is green, with every journey and the update rehearsal in Chrome and Safari';
 
 /** The conditions production's deploy also enforces, in the order a release meets them (decision 0081) */
-export function promotionChecks({ live, pass, production, commit }: Facts): PromotionCheck[] {
+export function promotionChecks({ live, pass, production, commit, review }: Facts): PromotionCheck[] {
   const later = 'Known once staging passes its check.';
   const passed = !!pass && live?.manifestKey === pass.manifestKey;
   const checks: PromotionCheck[] = [
@@ -139,6 +152,17 @@ export function promotionChecks({ live, pass, production, commit }: Facts): Prom
         : pass
           ? `Staging serves release ${live?.releaseId ?? 'none'}, but release ${pass.releaseId} passed. Deploy to staging again.`
           : 'Staging has not passed a check since it last changed. Deploy to staging again.'
+    },
+    {
+      label: VERIFIED,
+      ok: !!review && 'verified' in review && review.verified,
+      detail: !review
+        ? later
+        : 'error' in review
+          ? review.error
+          : review.verified
+            ? null
+            : `Generation ${live?.generation} has not passed its security check. Run npm run verify:staging on the Mac.`
     },
     {
       label: 'Staging runs like production',
@@ -201,7 +225,22 @@ async function commitFacts(env: Env, commit: string): Promise<CommitFacts> {
     }
     return { onMain: compare?.ahead_by === 0, problems: checkProblems(runs) };
   } catch (error) {
-    return { error: error instanceof HttpError ? error.message : 'GitHub did not answer. Try again in a minute.' };
+    return { error: unanswered(error) };
+  }
+}
+
+const unanswered = (error: unknown) =>
+  error instanceof HttpError ? error.message : 'GitHub did not answer. Try again in a minute.';
+
+async function reviewFacts(env: Env, generation: number): Promise<ReviewFacts> {
+  try {
+    const body = await github<{ workflow_runs: StagingRun[] }>(
+      env,
+      `/actions/workflows/${VERIFY_STAGING_WORKFLOW}/runs?branch=main&event=workflow_dispatch&status=success&per_page=50`
+    );
+    return { verified: !!stagingVerified(body?.workflow_runs ?? [], generation) };
+  } catch (error) {
+    return { error: unanswered(error) };
   }
 }
 
@@ -269,12 +308,17 @@ export async function promotionView(env: Env): Promise<PromotionView> {
     latestRecord(env, 'production-release'),
     latest<{ commit: string }>(env, 'production.request')
   ]);
-  const [commit, run] = await Promise.all([pass ? commitFacts(env, pass.commit) : null, latestRun(env, request)]);
+  const [commit, review, run] = await Promise.all([
+    pass ? commitFacts(env, pass.commit) : null,
+    pass && live ? reviewFacts(env, live.generation) : null,
+    latestRun(env, request)
+  ]);
   const checks = promotionChecks({
-    live: live && { releaseId: live.release_id, manifestKey: live.manifest_key },
+    live: live && { generation: live.generation, releaseId: live.release_id, manifestKey: live.manifest_key },
     pass,
     production,
-    commit
+    commit,
+    review
   });
   return {
     available: true,

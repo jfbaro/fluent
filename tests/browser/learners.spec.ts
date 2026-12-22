@@ -33,7 +33,7 @@ async function readable(page: Page, tab: TabName, when: string): Promise<void> {
 }
 
 test.describe('someone who has never seen Fluent', () => {
-  test('goes from the welcome to the end of a first round with every first-use screen on the way @smoke', async ({
+  test('goes from the welcome to the end of a first round with every first-use screen on the way @smoke @C-SIGNIN-12', async ({
     newcomer: page
   }) => {
     test.setTimeout(150_000);
@@ -79,7 +79,7 @@ test.describe('someone who has never seen Fluent', () => {
 });
 
 for (const learner of LEARNERS)
-  test(`every screen opens for ${learner.who}, online and offline, and an answer with its Undo changes nothing`, async ({
+  test(`every screen opens for ${learner.who}, online and offline, and an answer with its Undo changes nothing @C-UPDATES-01`, async ({
     learner: { page },
     context
   }) => {

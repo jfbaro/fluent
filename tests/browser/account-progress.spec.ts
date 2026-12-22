@@ -117,7 +117,7 @@ async function newPhone(
 test.describe('progress in your account', () => {
   test(
     'a previous save never covers a newer offline answer, including after reopening (R181)',
-    { tag: '@regression' },
+    { tag: ['@regression', '@C-SYNC-03'] },
     async ({ learner: { page }, context }) => {
       await offlineReady(page);
       await saveNow(page);
@@ -142,7 +142,7 @@ test.describe('progress in your account', () => {
 
   test(
     'manual saving offline asks me to save again and sends nothing on reconnect (R182)',
-    { tag: '@regression' },
+    { tag: ['@regression', '@C-SYNC-04'] },
     async ({ learner: { page }, context }) => {
       await page.goto('/settings/account');
       await page.getByRole('switch', { name: 'Save automatically' }).click();
@@ -195,7 +195,7 @@ test.describe('progress in your account', () => {
       await expect(page.locator('.last .value')).toHaveText('Never');
     }
   );
-  test('a new phone signed in to the account opens with the answers, hidden cards, expressions and notes of the old one @smoke', async ({
+  test('a new phone signed in to the account opens with the answers, hidden cards, expressions and notes of the old one @smoke @C-SYNC-01', async ({
     learner: { page, email },
     browser
   }) => {
@@ -259,7 +259,7 @@ test.describe('progress in your account', () => {
     }
   );
 
-  test('an answer taken back on one phone is gone from the other, and both phones end with the same history', async ({
+  test('an answer taken back on one phone is gone from the other, and both phones end with the same history @C-SYNC-02', async ({
     learner: { page, email },
     browser
   }) => {
@@ -293,7 +293,7 @@ test.describe('progress in your account', () => {
 
   test(
     'with Save automatically off, nothing leaves the phone until Save now (R121)',
-    { tag: '@regression' },
+    { tag: ['@regression', '@C-SYNC-04'] },
     async ({ learner: { page } }) => {
       await page.goto('/settings/account');
       const automatic = page.getByRole('switch', { name: 'Save automatically' });
@@ -329,7 +329,7 @@ test.describe('progress in your account', () => {
     }
   );
 
-  test('offline, Save now says so, and the answers go by themselves once the phone is back online', async ({
+  test('offline, Save now says so, and the answers go by themselves once the phone is back online @C-SYNC-03', async ({
     learner: { page },
     context
   }) => {
@@ -369,7 +369,7 @@ test.describe('progress in your account', () => {
 
   test(
     'when the session has ended, Settings says to sign in again, not that saving failed (R493)',
-    { tag: '@regression' },
+    { tag: ['@regression', '@C-SYNC-05'] },
     async ({ learner: { page }, context }) => {
       const line = page.locator('.account');
       await knewIt(page, 1);
@@ -383,7 +383,7 @@ test.describe('progress in your account', () => {
     }
   );
 
-  test('a new phone waits at most 15 seconds for the account, says so when it is slow, then studies, and the progress follows', async ({
+  test('a new phone waits at most 15 seconds for the account, says so when it is slow, then studies, and the progress follows @C-SYNC-06', async ({
     learner: { page, email },
     browser
   }) => {
@@ -478,7 +478,9 @@ test.describe('progress in your account', () => {
   });
 });
 
-test('a lost phone is unnecessary when a new phone restores an old D1 save and folds it', async ({ browser }) => {
+test('a lost phone is unnecessary when a new phone restores an old D1 save and folds it @C-SYNC-07', async ({
+  browser
+}) => {
   const email = uniqueEmail('old-save');
   const id = crypto.randomUUID();
   const at = Date.now() - 50 * 86400000;

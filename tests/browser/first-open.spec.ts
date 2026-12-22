@@ -122,7 +122,9 @@ test.describe('someone new on Android who put off installation', () => {
     await page.waitForURL('**/welcome');
   });
 
-  test('Your way comes once, after the first sign-in, and its choices shape the first day @smoke', async ({ page }) => {
+  test('Your way comes once, after the first sign-in, and its choices shape the first day @smoke @C-SIGNIN-12', async ({
+    page
+  }) => {
     const email = uniqueEmail('your way');
     await page.goto('/');
     await page.getByRole('button', { name: 'Get started' }).click();

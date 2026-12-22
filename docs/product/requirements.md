@@ -169,8 +169,7 @@ the back ([0096](../decisions/0096-missed-it-rates-from-the-front.md)).
 - A drag can start anywhere on either face, including Play, Translate, Usage and the four action buttons.
   A button acts on release if the finger stayed within tap range. Moving away and back cancels the tap.
   When the text needs to scroll, vertical drags still scroll it ([0464](../decisions/0464-drag-from-card-buttons.md)).
-- **Hints.** The gesture demonstration (see First open) takes the place of the one-line hints. A learner who
-  used the four swipes from before 0030 sees a short note about the ratings once.
+- **Hints.** The gesture demonstration (see First open) takes the place of the one-line hints.
 - **Swipe layout.** Settings › Study › Swipe guide explains the four swipes and lets the learner choose the action of each:
   choosing one that another swipe has swaps the two, so every action keeps a swipe ([0130](../decisions/0130-the-four-swipes-are-the-learners-to-assign.md)).
   The guide previews both assignments before a swap. The buttons follow the swipes. Keyboard keys belong to actions and never move. The layout stays on the phone.

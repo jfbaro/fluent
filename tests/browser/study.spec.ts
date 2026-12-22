@@ -5,8 +5,8 @@
  * back and the end states; new cards at the learner's level (decision 0082).
  */
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import type { Page } from '@playwright/test';
+import { catalogFile, fixtureCatalogEnv } from '../../tools/catalog/catalog-file.mjs';
 import { seedDemoHistory } from '../support/demo-history.ts';
 import {
   accountRecords,
@@ -281,7 +281,7 @@ test.describe('faces', () => {
     await expect(page.locator('article.card .meaning')).toHaveCount(0);
   });
 
-  test('a tap turns the card to its back: meaning, example with the expression in bold and the same buttons, with no heading for the expression @smoke', async ({
+  test('a tap turns the card to its back: meaning, example with the expression in bold and the same buttons, with no heading for the expression @smoke @C-STUDY-01', async ({
     learner: { page }
   }) => {
     const term = await heroText(page);
@@ -425,7 +425,7 @@ test.describe('faces', () => {
     }
   );
 
-  test('a tap on the back turns it back to the front, and another tap shows the meaning again, without rating', async ({
+  test('a tap on the back turns it back to the front, and another tap shows the meaning again, without rating @C-STUDY-01', async ({
     learner: { page }
   }) => {
     const term = await heroText(page);
@@ -509,7 +509,7 @@ test.describe('Translation assistance in English (decision 0118)', () => {
     await showMeaning(page);
   }
 
-  test('Translate shows the meaning and example in Portuguese in place of the English, and the English again, and nothing else on the card moves @smoke', async ({
+  test('Translate shows the meaning and example in Portuguese in place of the English, and the English again, and nothing else on the card moves @smoke @C-STUDY-17', async ({
     learner: { page }
   }) => {
     await turnOnTranslationAssistance(page);
@@ -540,7 +540,7 @@ test.describe('Translation assistance in English (decision 0118)', () => {
     await expect(page.getByRole('button', { name: 'Play example' })).toBeVisible();
   });
 
-  test('every card starts in English: the next card, and the card that Undo brings back', async ({
+  test('every card starts in English: the next card, and the card that Undo brings back @C-STUDY-17', async ({
     learner: { page }
   }) => {
     await turnOnTranslationAssistance(page);
@@ -649,7 +649,7 @@ test.describe('Translation assistance in English (decision 0118)', () => {
     await expect(page.getByRole('button', { name: /^Play/ })).toHaveCount(0);
   });
 
-  test('Translate works with no network', async ({ learner: { page }, context }) => {
+  test('Translate works with no network @C-STUDY-17', async ({ learner: { page }, context }) => {
     await turnOnTranslationAssistance(page, 'es');
     await page.goto('/');
     await offlineReady(page);
@@ -816,7 +816,7 @@ test.describe('Translation assistance in English (decision 0118)', () => {
 test.describe('rating', () => {
   test(
     'the saved next card appears under the departing one, without a blank stage (R411)',
-    { tag: '@regression' },
+    { tag: ['@regression', '@C-STUDY-07', '@frames'] },
     async ({ learner: { page }, context }) => {
       await offlineReady(page);
       await context.setOffline(true);
@@ -861,7 +861,7 @@ test.describe('rating', () => {
     [260, 'Knew it', 3, ['front', 'back'] as const]
   ] as const) {
     for (const face of faces) {
-      test(`a ${label} swipe on the ${face} rates the card, moves on and offers Undo`, async ({
+      test(`a ${label} swipe on the ${face} rates the card, moves on and offers Undo @C-STUDY-02`, async ({
         learner: { page }
       }) => {
         await runFromAfternoon(page); // a learning step started near midnight would be due tomorrow
@@ -881,7 +881,7 @@ test.describe('rating', () => {
     }
   }
 
-  test('Missed it rates from the front at once, by swipe, button or key, as Knew it does; the card leaves without turning (0096)', async ({
+  test('Missed it rates from the front at once, by swipe, button or key, as Knew it does; the card leaves without turning (0096) @C-STUDY-02', async ({
     learner: { page }
   }) => {
     await runFromAfternoon(page);
@@ -934,7 +934,7 @@ test.describe('rating', () => {
 
   test(
     'the count and line go up with every answer, Missed it too, and the plan says how many come back (R69)',
-    { tag: '@regression' },
+    { tag: ['@regression', '@C-STUDY-14'] },
     async ({ learner: { page } }) => {
       await runFromAfternoon(page); // a learning step started near midnight would be due tomorrow
       await rateWithKeys(page, ['1']);
@@ -949,7 +949,7 @@ test.describe('rating', () => {
     }
   );
 
-  test('the buttons rate on either face: Missed it on the left, Knew it on the right, Mastered below', async ({
+  test('the buttons rate on either face: Missed it on the left, Knew it on the right, Mastered below @C-STUDY-02', async ({
     learner: { page }
   }) => {
     for (const [face, button, label] of [
@@ -969,7 +969,7 @@ test.describe('rating', () => {
     expect(await savedGrades(page), 'Mastered is the FSRS grade Easy').toEqual([1, 3, 4, 4]);
   });
 
-  test('the second tap of a double tap that turned the card neither rates it nor turns it back (decision 0186)', async ({
+  test('the second tap of a double tap that turned the card neither rates it nor turns it back (decision 0186) @C-STUDY-01', async ({
     learner: { page }
   }) => {
     // Since 0186 only a tap at the place of the one that turned the card is ignored; a tap elsewhere is a new intent
@@ -987,7 +987,7 @@ test.describe('rating', () => {
     await expect(plan(page)).toHaveAttribute('aria-label', /^Today’s plan: 0 of \d+ cards/);
   });
 
-  test('Undo brings the card back on the face it was rated from and takes the rating back @smoke', async ({
+  test('Undo brings the card back on the face it was rated from and takes the rating back @smoke @C-STUDY-04', async ({
     learner: { page }
   }) => {
     for (const [face, dx, label] of [
@@ -1008,7 +1008,7 @@ test.describe('rating', () => {
     }
   });
 
-  test('a short or reversed drag returns to rest and records nothing', async ({ learner: { page } }) => {
+  test('a short or reversed drag returns to rest and records nothing @C-STUDY-05', async ({ learner: { page } }) => {
     const term = await heroText(page);
     await showMeaning(page);
     await swipeCard(page, 40, 0);
@@ -1029,7 +1029,7 @@ test.describe('rating', () => {
 
   test(
     'a short flick held still before letting go returns to rest and records nothing (R10)',
-    { tag: '@regression' },
+    { tag: ['@regression', '@C-STUDY-05'] },
     async ({ learner: { page } }) => {
       const term = await heroText(page);
       await showMeaning(page);
@@ -1058,7 +1058,7 @@ test.describe('rating', () => {
 
     test(
       'a swipe up rates Mastered from either face, while the text fits (R90)',
-      { tag: '@regression' },
+      { tag: ['@regression', '@C-STUDY-02'] },
       async ({ learner: { page } }) => {
         await cardAtRest(page);
         for (const face of ['front', 'back'] as const) {
@@ -1235,9 +1235,9 @@ test.describe('rating', () => {
 
   test(
     'a touch drag carries the card itself under the finger, and it leaves from where the finger let go (R480)',
-    { tag: '@regression' },
+    { tag: ['@regression', '@C-STUDY-06', '@frames'] },
     async ({ learner: { page }, browserName }) => {
-      test.skip(browserName !== 'chromium', 'real touch input needs the Chrome DevTools protocol');
+      test.skip(browserName !== 'chromium', 'real touch input needs the Chrome DevTools protocol (checked 2026-12-22)');
       await cardAtRest(page);
       const term = await heroText(page);
       await page.evaluate(() => {
@@ -1263,7 +1263,7 @@ test.describe('rating', () => {
     learner: { page },
     browserName
   }) => {
-    test.skip(browserName !== 'chromium', 'real touch input needs the Chrome DevTools protocol');
+    test.skip(browserName !== 'chromium', 'real touch input needs the Chrome DevTools protocol (checked 2026-12-22)');
     await cardAtRest(page);
     const term = await heroText(page);
     await touchSwipe(page, 'article.card .hero', 240);
@@ -1280,7 +1280,7 @@ test.describe('rating', () => {
     learner: { page },
     browserName
   }) => {
-    test.skip(browserName !== 'chromium', 'real touch input needs the Chrome DevTools protocol');
+    test.skip(browserName !== 'chromium', 'real touch input needs the Chrome DevTools protocol (checked 2026-12-22)');
     await showMeaning(page);
     await settle();
     const term = await heroText(page);
@@ -1289,7 +1289,7 @@ test.describe('rating', () => {
     expect(await heroText(page)).not.toBe(term);
   });
 
-  test('the keyboard: Space turns the card either way, 1, 2 and 3 rate from either face, H hides, Z undoes @smoke', async ({
+  test('the keyboard: Space turns the card either way, 1, 2 and 3 rate from either face, H hides, Z undoes @smoke @C-STUDY-01 @C-STUDY-02', async ({
     learner: { page }
   }) => {
     const before = await heroText(page);
@@ -1329,7 +1329,10 @@ test.describe('rating', () => {
     expect(await savedGrades(page), '4 saved nothing; hiding is not a rating').toEqual([1, 3, 4, 4]);
   });
 
-  test('a save that fails keeps the card on screen and says so', async ({ learner: { page }, consoleErrors }) => {
+  test('a save that fails keeps the card on screen and says so @C-STUDY-03', async ({
+    learner: { page },
+    consoleErrors
+  }) => {
     const term = await heroText(page);
     await showMeaning(page);
     await refuseWrites(page, 'reviews', 'add');
@@ -1340,7 +1343,7 @@ test.describe('rating', () => {
     allowDiskFull(consoleErrors);
   });
 
-  test('a rating that could not be saved can be given again, and pressed twice it is saved once', async ({
+  test('a rating that could not be saved can be given again, and pressed twice it is saved once @C-STUDY-03', async ({
     learner: { page },
     consoleErrors
   }) => {
@@ -1363,7 +1366,7 @@ test.describe('rating', () => {
     allowDiskFull(consoleErrors);
   });
 
-  test('a drag cut short when the app loses focus returns to rest and records nothing', async ({
+  test('a drag cut short when the app loses focus returns to rest and records nothing @C-STUDY-05', async ({
     learner: { page }
   }) => {
     const term = await heroText(page);
@@ -1389,7 +1392,7 @@ test.describe('rating', () => {
     learner: { page },
     browserName
   }) => {
-    test.skip(browserName !== 'chromium', 'real touch input needs the Chrome DevTools protocol');
+    test.skip(browserName !== 'chromium', 'real touch input needs the Chrome DevTools protocol (checked 2026-12-22)');
     const term = await heroText(page);
     await showMeaning(page);
     await settle();
@@ -1481,7 +1484,7 @@ test.describe('keyboard and Undo', () => {
 
   test(
     'More actions › Undo on the last card, after its toast has gone, restores it as it was, early review included (R35)',
-    { tag: '@regression' },
+    { tag: ['@regression', '@C-STUDY-04'] },
     async ({ learner: { page } }) => {
       await runFromAfternoon(page); // a learning step started near midnight would be due tomorrow
       await setNewCardsPerDay(page, 5);
@@ -1680,7 +1683,7 @@ test.describe('keyboard and Undo', () => {
 test.describe('hiding', () => {
   test(
     'Hide card asks first on either face; Cancel keeps the card, and hiding gives no rating (R222)',
-    { tag: '@regression' },
+    { tag: ['@regression', '@C-STUDY-10'] },
     async ({ learner: { page } }) => {
       const term = await heroText(page);
       const sheet = await askToHide(page, term);
@@ -1698,7 +1701,9 @@ test.describe('hiding', () => {
     }
   );
 
-  test('Undo after hiding brings the card back on the face it was hidden from', async ({ learner: { page } }) => {
+  test('Undo after hiding brings the card back on the face it was hidden from @C-STUDY-04', async ({
+    learner: { page }
+  }) => {
     for (const face of ['question', 'answer'] as const) {
       const term = await heroText(page);
       if (face === 'answer') await showMeaning(page);
@@ -1747,7 +1752,7 @@ test.describe('hiding', () => {
     expect(await accountRecords(page, 'cards'), 'nothing hidden, nothing rated').toEqual([]);
   });
 
-  test('a studied card hidden and restored in the Library keeps its memory, and no rating is added', async ({
+  test('a studied card hidden and restored in the Library keeps its memory, and no rating is added @C-STUDY-10', async ({
     learner: { page }
   }) => {
     await rateWithKeys(page, ['1']);
@@ -1768,7 +1773,7 @@ test.describe('hiding', () => {
 
 test(
   'the daily goal stays checked through extra cards and offline reload, and Undo can take it back (R414)',
-  { tag: '@regression' },
+  { tag: ['@regression', '@C-STUDY-14'] },
   async ({ learner: { page } }) => {
     await offlineReady(page);
     await planOnly(page, 'en-25a21b87055a2684', 'en-c2adb87967270496');
@@ -1842,7 +1847,7 @@ test.describe('the daily plan at the top (0426)', () => {
 
   test(
     'one swipe changes its count once on arrival and Undo changes it back once (R171)',
-    { tag: '@regression' },
+    { tag: ['@regression', '@C-STUDY-14'] },
     async ({ learner: { page } }) => {
       await cardAtRest(page);
       await settle();
@@ -1909,7 +1914,7 @@ test.describe('the daily plan at the top (0426)', () => {
 test.describe('end of a session', () => {
   test(
     'at the end of the round a summary waits: a missed card comes back only when the learner asks, then All done links to Progress (R380)',
-    { tag: ['@regression', '@smoke'] },
+    { tag: ['@regression', '@smoke', '@C-STUDY-13'] },
     async ({ learner: { page } }) => {
       await runFromAfternoon(page);
       await setNewCardsPerDay(page, 5);
@@ -1967,7 +1972,7 @@ test.describe('end of a session', () => {
 
   test(
     'a missed card comes back only after the other cards, never twice in a row, and at most three times a day (R68)',
-    { tag: '@regression' },
+    { tag: ['@regression', '@C-STUDY-13'] },
     async ({ learner: { page } }) => {
       await runFromAfternoon(page); // a learning step started near midnight would be due tomorrow
       await setNewCardsPerDay(page, 5);
@@ -2017,7 +2022,7 @@ test.describe('end of a session', () => {
     await expect(page.locator('article.card .hero')).toHaveText(last);
   });
 
-  test('All done offers Keep going: rounds of new cards then come on their own, the plan stays done and the count goes on (decision 0110)', async ({
+  test('All done offers Keep going: rounds of new cards then come on their own, the plan stays done and the count goes on (decision 0110) @C-STUDY-15', async ({
     learner: { page }
   }) => {
     await finishSession(page, 5);
@@ -2056,7 +2061,7 @@ test.describe('end of a session', () => {
       // catalog: a card this release has no words for never comes up, so it does not weigh on the days ahead (0114).
       const inPlan = new Set(await todaysPlan(page));
       const earlier = [
-        ...readFileSync(join(ROOT, 'content/catalog/catalog.csv'), 'utf8').matchAll(/^(en-[0-9a-f]+),/gm)
+        ...readFileSync(catalogFile(ROOT, fixtureCatalogEnv(ROOT)), 'utf8').matchAll(/^(en-[0-9a-f]+),/gm)
       ]
         .map((m) => m[1]!)
         .filter((id) => !inPlan.has(id))
@@ -2130,7 +2135,7 @@ test.describe('end of a session', () => {
     }
   );
 
-  test('zero daily new cards still allows a voluntary round', async ({ learner: { page } }) => {
+  test('zero daily new cards still allows a voluntary round @C-STUDY-15', async ({ learner: { page } }) => {
     await setNewCardsPerDay(page, 0);
     await page.getByRole('button', { name: 'Learn 10 more' }).click();
     await expect(plan(page)).toHaveText('0 cards today');
@@ -2141,7 +2146,7 @@ test.describe('end of a session', () => {
     await expect(page.locator('article.card .hero')).toBeVisible();
   });
 
-  test('reviews still come due with zero daily new cards', async ({ learner: { page } }) => {
+  test('reviews still come due with zero daily new cards @C-STUDY-12', async ({ learner: { page } }) => {
     await runFromAfternoon(page);
     const first = await heroText(page);
     await rateWithKeys(page, ['1']);
@@ -2152,7 +2157,7 @@ test.describe('end of a session', () => {
     await expect(page.locator('article.card .hero')).toHaveText(first);
   });
 
-  test('raising the daily limit adds new cards to today’s plan', async ({ learner: { page } }) => {
+  test('raising the daily limit adds new cards to today’s plan @C-STUDY-12', async ({ learner: { page } }) => {
     await setNewCardsPerDay(page, 15);
     await expectCount(page, 0, 15);
   });
@@ -2167,7 +2172,7 @@ test.describe('new cards at the learner’s level (decision 0082)', () => {
     (await accountRecords<{ cardsRated?: number; rating?: number }>(page, 'meta')).find((m) => 'cardsRated' in m);
   const levelRow = (page: Page) => page.locator('.metric', { hasText: 'New card difficulty' });
 
-  test('the first 10 new cards are general ones that find the level, Undo takes an answer back, and then every topic comes @smoke', async ({
+  test('the first 10 new cards are general ones that find the level, Undo takes an answer back, and then every topic comes @smoke @C-STUDY-16', async ({
     page,
     context
   }) => {

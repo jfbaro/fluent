@@ -1,4 +1,4 @@
-# Called by the manual CI run (0178).
+# Called by Full (0178) and by a pull request that can change how phones update (0511).
 name: Update rehearsal
 
 on:
@@ -14,12 +14,16 @@ jobs:
     timeout-minutes: 5
     outputs:
       bases: ${{ steps.read.outputs.bases }}
+      playwright: ${{ steps.read.outputs.playwright }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - id: read
-        run: echo "bases=$(jq -c '[.production[] | {generation, commit}]' tools/release/upgrade-bases.json)" >> "$GITHUB_OUTPUT"
+        # The container carries the browsers of one Playwright release: the one package.json names, and no other (0512)
+        run: |
+          echo "bases=$(jq -c '[.production[] | {generation, commit}]' tools/release/upgrade-bases.json)" >> "$GITHUB_OUTPUT"
+          echo "playwright=$(jq -r '.devDependencies["@playwright/test"]' package.json)" >> "$GITHUB_OUTPUT"
 
   rehearse:
     name: ${{ matrix.project }} from generation ${{ matrix.base.generation }}
@@ -27,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     container:
-      image: mcr.microsoft.com/playwright:v1.66.1-noble
+      image: mcr.microsoft.com/playwright:v${{ needs.bases.outputs.playwright }}-noble
     strategy:
       fail-fast: false
       matrix:

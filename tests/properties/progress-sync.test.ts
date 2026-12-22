@@ -227,7 +227,7 @@ async function play(steps: readonly Step[], skews: readonly number[]) {
 
 describe('progress sync between phones (decisions 0114, 0115 and 0233)', () => {
   it(
-    'ends with every phone agreeing, whatever they did and whatever went wrong on the way',
+    'ends with every phone agreeing, whatever they did and whatever went wrong on the way (C-SYNC-02)',
     async () => {
       await fc.assert(
         fc.asyncProperty(story(), async (steps) => {

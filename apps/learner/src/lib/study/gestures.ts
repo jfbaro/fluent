@@ -69,12 +69,6 @@ export function exitLabel(layout: SwipeLayout, exit: Exit) {
   return ACTION_LABELS[layout[exit]];
 }
 
-/** The rating a swipe gives, or null when it hides the card */
-export function ratingOf(layout: SwipeLayout, exit: Exit): Outcome | null {
-  const action = layout[exit];
-  return action === 'hide' ? null : action;
-}
-
 /** The swipe that does `action`, so its button and key send the card the same way */
 export function exitOf(layout: SwipeLayout, action: Action): Exit {
   return EXITS.find((e) => layout[e] === action) ?? 'left';
@@ -89,34 +83,18 @@ export function isLayout(value: unknown): value is SwipeLayout {
   return used.every((a) => ACTIONS.includes(a as Action)) && new Set(used).size === ACTIONS.length;
 }
 
-/** A swipe layout read from saved preferences, and what it says about the learner's past */
-export interface SavedLayout {
-  layout: SwipeLayout;
-  /** The saved layout was the four-way one from before 0030 (left, right, up and down) */
-  fourWay: boolean;
-  /** ...and its left swipe was Effortless, which is now Missed it */
-  leftWasEffortless: boolean;
-}
-
 /**
  * Reads a saved swipe layout. A four-action layout is kept. The two-rating layout saved between 0030 and 0130 (only
- * left and right) keeps its two sides, and up and down stay as they were: Mastered and Hide card. The
- * four-way layouts saved before 0030 do not carry over: their ratings no longer exist, so the learner starts from the
- * default, and the caller can tell them.
+ * left and right) keeps its two sides, and up and down stay as they were: Mastered and Hide card. Anything else, such
+ * as a four-way layout from before 0030, whose ratings no longer exist, starts from the default.
  */
-export function readSavedLayout(value: unknown): SavedLayout {
-  if (isLayout(value)) return { layout: { ...value }, fourWay: false, leftWasEffortless: false };
+export function readSavedLayout(value: unknown): SwipeLayout {
+  if (isLayout(value)) return { ...value };
   const old = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
   const sides = [old.left, old.right];
-  if (Object.keys(old).length === 2 && sides.includes('missed') && sides.includes('knew')) {
-    const layout = { ...DEFAULT_LAYOUT, left: old.left, right: old.right } as SwipeLayout;
-    return { layout, fourWay: false, leftWasEffortless: false };
-  }
-  // The ratings that only the four-way layouts before 0030 had
-  const before0030 = ['effortless', 'recalled', 'reallyHard'];
-  const fourWay =
-    EXITS.every((d) => typeof old[d] === 'string') && EXITS.some((d) => before0030.includes(old[d] as string));
-  return { layout: { ...DEFAULT_LAYOUT }, fourWay, leftWasEffortless: fourWay && old.left === 'effortless' };
+  if (Object.keys(old).length === 2 && sides.includes('missed') && sides.includes('knew'))
+    return { ...DEFAULT_LAYOUT, left: old.left, right: old.right } as SwipeLayout;
+  return { ...DEFAULT_LAYOUT };
 }
 
 /**

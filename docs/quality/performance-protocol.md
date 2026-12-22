@@ -56,7 +56,7 @@ of optimisations that touch the same paths.
 
 ## Motion on phones
 
-For rule 60, compare each interaction on its own. Include opening the first card, the hand, a slow drag
+For rule 33, compare each interaction on its own. Include opening the first card, the hand, a slow drag
 across the threshold and back, a quick release, flip, Undo, a sheet, tab changes and a long Library scroll.
 Repeat in a tab and installed, warm and offline. Repeat with Reduce Motion and battery saving enabled.
 Use a 60 Hz Android phone, a high refresh Android phone and a ProMotion iPhone. Record the actual mode.

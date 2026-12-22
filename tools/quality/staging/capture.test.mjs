@@ -34,10 +34,13 @@ const protectedSecrets = [...Object.keys(env), 'STAGING_BROWSER_SAMPLE'].sort();
 it('only the protected staging job can give the capture step staging sessions', () => {
   const workflow = readFileSync('.github/workflows/staging-security.yml', 'utf8');
   const job = workflow.split('\n  staging:\n')[1];
-  const full = readFileSync('.github/workflows/ci.yml', 'utf8').split('\n  staging:\n')[1].split('\n  licences:\n')[0];
+  const caller = readFileSync('.github/workflows/verify-staging.yml', 'utf8').split('\n  staging:\n')[1];
+  const full = readFileSync('.github/workflows/ci.yml', 'utf8');
   const main = "github.ref == 'refs/heads/main' && github.repository == 'jfbaro/fluent'";
-  expect(full).toContain("if: github.event_name == 'workflow_dispatch' && " + main);
-  expect(full).toContain('uses: $/.github/workflows/staging-security.yml');
+  expect(caller).toContain('if: ' + main);
+  expect(caller).toContain('uses: $/.github/workflows/staging-security.yml');
+  // Full proves the code without a site: no staging session ever reaches it (0513)
+  expect(full).not.toMatch(/staging-security|STAGING_|SCAN_HEADER_SECRET/);
   expect(job).toContain("if: (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && " + main);
   expect(workflow).toContain('workflow_call:');
   expect(workflow).not.toMatch(/^  (pull_request|push|schedule|workflow_dispatch):/m);
@@ -133,11 +136,11 @@ it('both callers pass only the named staging secrets to the protected job (R429)
   const required = policy.split('\n    secrets:\n')[1]?.split('\n    outputs:')[0];
   const names = protectedSecrets;
   const mappings = names.map((name) => '      ' + name + ': ${{ secrets.' + name + ' }}');
-  for (const caller of ['ci', 'weekly-security']) {
+  for (const caller of ['verify-staging', 'weekly-security']) {
     const workflow = readFileSync('.github/workflows/' + caller + '.yml', 'utf8');
     const job = workflow.split('\n  staging:\n')[1].split(/\n  [\w-]+:/)[0];
     expect(job).not.toContain('inherit');
-    expect(workflow).toContain('workflow_dispatch:\n    inputs:\n      staging_sample:');
+    expect(workflow).toMatch(/workflow_dispatch:\n    inputs:\n(?: {6,}.+\n)*? {6}staging_sample:/);
     expect(job.split('\n    secrets:\n')[1]?.trimEnd().split('\n').sort()).toEqual(mappings);
     for (const name of names) expect(workflow.split('secrets.' + name)).toHaveLength(2);
   }
