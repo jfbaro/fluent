@@ -30,9 +30,9 @@ import {
   playbackRate,
   recordedCards,
   saveMisses,
-  traceMedia,
-  playingSelection
+  traceMedia
 } from '../support/listen.ts';
+import { playingSelection } from '../support/recording-end.ts';
 import { expect, test } from './fixtures.ts';
 
 test.beforeEach(async ({ learner: { page } }) => traceMedia(page));

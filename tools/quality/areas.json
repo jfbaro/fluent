@@ -214,6 +214,7 @@
     "tests/browser/playwright.config.ts": ["everything"],
     "tests/support/": ["shell", "look"],
     "tests/support/listen.ts": ["listen"],
+    "tests/support/recording-end.ts": ["listen", "shell", "look"],
     "tests/support/passkey.ts": ["sign-in", "look", "admin"],
     "tests/support/phones.ts": ["look", "admin"],
     "tests/support/typography.ts": ["look"],

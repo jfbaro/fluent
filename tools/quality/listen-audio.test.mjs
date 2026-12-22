@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events';
 import { expect, it, vi } from 'vitest';
-import { watchWavEnd } from '../../tests/support/listen.ts';
+import { watchWavEnd } from '../../tests/support/recording-end.ts';
 
 const wav = 'blob:http://127.0.0.1:8787/recording';
 const failure = `Failed to load resource (${wav})`;

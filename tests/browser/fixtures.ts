@@ -17,7 +17,7 @@ import {
   uniqueEmail,
   type Call
 } from '../support/fluent.ts';
-import { notePlayed, watchWavEnd } from '../support/listen.ts';
+import { notePlayed, watchWavEnd } from '../support/recording-end.ts';
 
 /** Console noise that tests cause on purpose: refused requests they check for */
 const EXPECTED =
