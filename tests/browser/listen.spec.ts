@@ -1451,3 +1451,64 @@ test(
     await expect.poll(() => interrupted.jsonValue()).toEqual(expect.arrayContaining(['waiting', 'released']));
   }
 );
+
+test.describe('a player whose code comes late', () => {
+  // The service worker would answer from its copy; the test needs the network to hold the player's file
+  test.use({ serviceWorkers: 'block' });
+
+  test(
+    'Play brings the player in with its code, never a loading screen sliding in (R510)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await openListen(page);
+      // Counts the first sounds, and every frame that shows a screen still loading
+      const seen = await page.evaluateHandle(() => {
+        const state = { starts: 0, loading: 0 };
+        const play = HTMLMediaElement.prototype.play;
+        HTMLMediaElement.prototype.play = function () {
+          if (this.duration > 1) state.starts++;
+          return play.call(this);
+        };
+        const frame = () => {
+          const status = [...document.querySelectorAll('.stack > .layer [role="status"]')];
+          if (status.some((s) => s.textContent?.includes('Loading'))) state.loading++;
+          requestAnimationFrame(frame);
+        };
+        requestAnimationFrame(frame);
+        return state;
+      });
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      const file = '**/assets/ListenPlayer-*.js';
+      await page.route(file, async (route) => {
+        await held;
+        await route.continue();
+      });
+      const requested = page.waitForRequest(file);
+      await page.getByRole('button', { name: 'Play my list' }).click();
+      try {
+        await requested;
+        // The file arrives just after the first sound, as on a slow phone
+        await expect.poll(() => seen.evaluate((state) => state.starts)).toBeGreaterThan(0);
+      } finally {
+        release();
+      }
+      await expect(page).toHaveURL(/\/listen\/player$/);
+      await expect(page.locator('.layer .now')).toBeVisible();
+      expect(await seen.evaluate((state) => state.loading), 'frames with a loading screen').toBe(0);
+    }
+  );
+
+  // Beside R510: the wait for the player's code is bounded, so a file that never comes never holds Play
+  test('a player file that never comes still opens the player, which says it is loading', async ({
+    learner: { page }
+  }) => {
+    await openListen(page);
+    const file = '**/assets/ListenPlayer-*.js';
+    await page.route(file, () => new Promise<void>(() => undefined));
+    await page.getByRole('button', { name: 'Play my list' }).click();
+    await expect(page).toHaveURL(/\/listen\/player$/);
+    await expect(page.locator('.layer:not([inert])').getByRole('status')).toHaveText('Loading…');
+    await page.unroute(file);
+  });
+});

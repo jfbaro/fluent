@@ -25,9 +25,10 @@
   import { endListen } from './lib/listen/listen-entry.ts';
   import { study } from './lib/study/study.svelte.ts';
   import { libraryPages, listenScreens, settingsPages } from './screens/section-code.ts';
+  import { listenPlayer } from './lib/listen/player-code.ts';
 
-  // Study is ready at launch. Other sections share a download by destination, kept offline too (0455).
-  const ListenPlayer = () => import('./screens/ListenPlayer.svelte');
+  // Study is ready at launch. Other sections share a download by destination, kept offline too (0455); Listen's
+  // player comes with the first sound (R510).
 
   /** How long the note that a new phone's progress keeps coming stays: longer than a toast, as it is read once */
   const RESTORE_NOTE_MS = 6000;
@@ -281,7 +282,7 @@
       )}{:then m}<m.AddExpression editId={r.param ?? undefined} />{:catch}{@render couldNotOpen()}{/await}
   {:else if r.name === 'listen'}{#await listenScreens()}{@render loading(t('listen'))}{:then m}<m.Listen
       />{:catch}{@render couldNotOpen()}{/await}
-  {:else if r.name === 'listen-player'}{#await ListenPlayer()}{@render loading(t('listen'))}{:then m}<m.default
+  {:else if r.name === 'listen-player'}{#await listenPlayer()}{@render loading(t('listen'))}{:then m}<m.default
       />{:catch}{@render couldNotOpen()}{/await}
   {:else if r.name === 'settings-listen'}{#await listenScreens()}{@render loading(
         t('listenSettings')

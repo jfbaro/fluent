@@ -6,6 +6,7 @@
   import type { UserDb } from '../lib/storage/db.ts';
   import { study } from '../lib/study/study.svelte.ts';
   import { tabRead } from '../lib/tab-read.ts';
+  import { playerCode } from '../lib/listen/player-code.ts';
 
   export const listenRead = tabRead(async (db: UserDb) => {
     const source = await readListenSource(db, study.states);
@@ -157,8 +158,11 @@
     start = { from, firstUse: !settings.prefs.listenStarted };
     attempt = { order, place, opening };
     try {
+      // The sound is asked for first, still inside the tap; the player's code comes while it is prepared (R510)
       listen.unlock();
+      void playerCode();
       if (await listen.start(order, place, opening, rank)) {
+        await playerCode();
         if (!left && router.route === from) router.go('/listen/player');
         return;
       }
@@ -186,6 +190,7 @@
     if (openingPlayer) return;
     if (listen.resumable) {
       void listen.play();
+      // A pass that played in this session already has the player's code
       router.go('/listen/player');
     } else void begin(v.order, v.place, openingOf(v.order));
   }
@@ -204,8 +209,10 @@
       const order = passOrder(poolOf(source, place.seed, listen.playable), place, settings.prefs.listenShuffle);
       if (!order) throw listen.missing();
       attempt = { order, place, opening: 'resume.restart' };
-      if ((await listen.start(order, place, 'resume.restart', rank)) && !left && router.route === from)
-        router.go('/listen/player');
+      void playerCode();
+      const started = await listen.start(order, place, 'resume.restart', rank);
+      if (started) await playerCode();
+      if (started && !left && router.route === from) router.go('/listen/player');
     } catch (err) {
       view = problemOf(err);
     }

@@ -13,7 +13,7 @@ const SHARED = [
   /\/lib\/study\/(gesture-demo|tap-lock)\.ts$/,
   /\/lib\/(usage\/frames|address|share|share-invitation|overflow|load-once)\.ts$/,
   /\/lib\/progress\/(backup|backup-offer|profile)\.ts$/,
-  /\/lib\/listen\/(listen-entry|listen-choices)\.ts$/,
+  /\/lib\/listen\/(listen-entry|listen-choices|player-code)\.ts$/,
   /\/components\/(ToggleRow|MiniPlay|Toggle|DontAskAgain|Offer|Toast|Sheet|ConfirmSheet)\.svelte$/,
   /\/components\/(Brand|ButtonLabel|AudioRow|ExpressionTitle|TopBar|ProgressBar|ProgressRing)\.svelte$/,
   /\/packages\/shared\/src\/(clipboard\.ts|invitations\.ts|components\/(EmailAddress|Segmented)\.svelte)$/
