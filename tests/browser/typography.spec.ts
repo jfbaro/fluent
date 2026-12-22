@@ -55,8 +55,7 @@ function signedIn(edit: string) {
     'report-issue': '/settings/report-issue',
     reminders: '/settings/reminders',
     'settings-listen': '/settings/listen',
-    listen: '/listen',
-    'listen-player': '/listen/player'
+    listen: '/listen'
   } satisfies Record<Exclude<RouteName, keyof typeof guest>, string>;
 }
 
@@ -108,21 +107,22 @@ for (const [name, code] of LANGUAGES) {
       if (code !== 'en') await useInterface(page, name, code);
       const labels = { en, 'pt-BR': pt, es, fr }[code];
       for (const path of Object.values(paths)) {
-        if (path === paths['listen-player']) {
-          const play = page.getByRole('button', { name: labels.playMyList, exact: true });
-          const english = page.getByRole('button', { name: labels.listenInEnglish, exact: true });
-          await play.or(english).first().waitFor();
-          if (await english.isVisible()) await english.click();
-          await play.click();
-          await page.locator('.skip').click();
-          await page.locator('.hero').waitFor();
-          await page.locator('.transport .main').click();
-        } else await page.goto(path);
+        await page.goto(path);
         if (path === paths.study) await cardAtRest(page);
         if (path === paths.library) await page.locator('.entry').first().waitFor();
         if (path === paths.edit) await page.locator('#term').waitFor();
         await checkPhone(page, path, code);
       }
+      // Listen again, on an expression: the last screen of the list above
+      const play = page.getByRole('button', { name: labels.playList, exact: true });
+      const english = page.getByRole('button', { name: labels.listenInEnglish, exact: true });
+      await play.or(english).first().waitFor();
+      if (await english.isVisible()) await english.click();
+      await play.click();
+      await page.locator('.skip').click();
+      await page.locator('.hero').waitFor();
+      await page.locator('.transport .main').click();
+      await checkPhone(page, paths.listen, code);
     });
   });
 }

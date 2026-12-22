@@ -29,10 +29,11 @@ counts, sizes, dates) are illustrative.
 The Listen mockups come from the ChatGPT handoff (12 December 2026); its player is "option 2", which shows a large
 dial and two times. The app follows the handoff's refinements of it instead: the same left-aligned expression as
 Study, a compact 44 pt ring beside "Meaning in 7s", the countdown as the only time on screen, no waveform
-([0051](../decisions/0051-listen-plays-one-recording.md)). Since [0521](../decisions/0521-listen-time-in-the-top-bar.md) the player's top bar holds a slim time bar, as Study's holds its plan, in place of the title and the position line. Renders 18 to 24 show Listen locked, ready, playing,
-revealed, its list with the expressions played in this pass, its place kept with Resume and Start from the beginning
-([0071](../decisions/0071-listen-plays-one-long-playlist.md)) and its settings with Shuffle, which the mockups predate
-([0099](../decisions/0099-listen-plays-missed-expressions-then-the-whole-catalog.md)), for a second learner whose misses are on the cards with test
+([0051](../decisions/0051-listen-plays-one-recording.md)). Since [0521](../decisions/0521-listen-time-in-the-top-bar.md) the player's top bar holds a slim time bar, as Study's holds its plan, in place of the title and the position line. Since [0533](../decisions/0533-listen-opens-on-the-player.md) Listen opens on
+the player, so mockups 19 and 33, which show a first screen with the choices, give only its type, colours and spacing.
+Renders 18 to 24 show Listen locked, ready before its first Play, playing, revealed, its list with the expressions played
+in this pass, reopened where it stopped with Start from the beginning, and its settings with Play when opened and Shuffle,
+which the mockups predate ([0099](../decisions/0099-listen-plays-missed-expressions-then-the-whole-catalog.md)), for a second learner whose misses are on the cards with test
 recordings (the Worker must run with `--audio-fixtures`).
 
 [The count as a swipe lands](reviews/0342) keeps its original animation
@@ -83,8 +84,8 @@ recordings (the Worker must run with `--audio-fixtures`).
 [Progress at 390 points](reviews/0327) updates mockups 11, 25 and 35
 ([0327](../decisions/0327-progress-week.md)).
 
-[Listen at 390 points](reviews/0325) updates the list, player and return screens
-([0325](../decisions/0325-ready-to-listen.md)). Settings keeps the longer explanations.
+[Listen at 390 points](reviews/0325) shows the list, player and return screens of
+[0325](../decisions/0325-ready-to-listen.md), before they became one player (0533). Settings keeps the longer explanations.
 
 Settings › Account & data (named Account & backup in the mockup) has a section, Save progress to the cloud, for the progress kept in the account (decision 0114), added after the
 mockups: it takes the type, rows, switch and buttons of the rest of the screen, and its first line (the name) is one

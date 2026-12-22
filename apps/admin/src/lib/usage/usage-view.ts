@@ -142,7 +142,8 @@ const CHOICE_NAMES: Record<CountedChoice, string> = {
   listenThink: 'Listen: time to think',
   listenSpeed: 'Listen: speed',
   listenGuidance: 'Listen: guidance',
-  listenShuffle: 'Listen: shuffle'
+  listenShuffle: 'Listen: shuffle',
+  listenAutoPlay: 'Listen: play when opened'
 };
 
 /** Choices learners changed, the most changed first; choices nobody changed are left out */

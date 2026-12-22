@@ -91,7 +91,7 @@ An existing member signs in without taking one. The invitation includes no learn
 
 - Five tabs at the bottom, each an icon with its name: Study, Listen (once the release has Listen recordings),
   Library, Progress and Settings. They show on each tab's first screen and the screens under it, and not while
-  signed out, on the first study plan, on Add expression or in the Listen player. The tab on show is in the accent colour.
+  signed out, on the first study plan or on Add expression. The tab on show is in the accent colour.
 - Study is always at the foot of the history: another tab opens just above it, in place of the tab that was there,
   so Back (Android's too) leads home in one step. The tab on show returns to its first screen; tapped there, it
   scrolls to the top. A tab's first screen has no Back button and no edge swipe back.
@@ -286,12 +286,15 @@ Go to Study ([0090](../decisions/0090-progress-on-the-first-day.md)).
 - Offered once the release has Listen recordings. Opens after 5 different expressions have a recent miss; before
   that its tab opens a screen that explains the rule with the progress ("2 of 5 expressions"). Stays open once a
   list has played.
-- The first expression is prepared while Listen's screen is open, and the rest
-  downloads while it plays. Listen's four choices show on its first screen until a pass has played; after that the
-  screen shows where the pass stopped, Resume and Start from the beginning. An icon in the top bar opens the
-  choices in Settings › Listen ([0144](../decisions/0144-listen-shows-its-choices-on-first-use-only.md)). Restart preserves the saved place until playback begins. New
-  expressions missed since then come right after the one playing, even if the pass played them already. At the end
-  of a pass the next one starts by itself in a new order. Resume shows the expression’s position; the player's top bar
+- Listen opens on its player ([0533](../decisions/0533-listen-opens-on-the-player.md)), silent, with the expression
+  the pass stopped on, or one sentence on how it works before anything has played. The first expression is prepared
+  while it waits, and the rest downloads while it plays. Until Play nothing sounds, counts as listened or moves the
+  place, whatever opened it. Start from the beginning is a second button; the place it replaces stays until the new
+  recording sounds. An icon in the top bar opens the choices in Settings › Listen.
+- Play when opened, off at first in Settings › Listen, makes a tap on Listen's tab open it already playing from where it
+  stopped. An app that opens on Listen by itself still waits for Play.
+- New expressions missed since then come right after the one playing, even if the pass played them already. At the end
+  of a pass the next one starts by itself in a new order. The player's top bar
   shows the hour of listening the learner is in, as Study's shows its plan, with the time since the pass began at one end
   and where the hour ends at the other, and the position stays for a screen reader ([0521](../decisions/0521-listen-time-in-the-top-bar.md)). Earlier rows are muted because a jump may skip them ([0427](../decisions/0427-listen-place-and-recall.md)).
 - Previous, Play or Pause and Next, the list in a sheet, Hear meaning now and Skip intro.
@@ -323,8 +326,8 @@ hiding, show what each swipe did and the swipe guide; the review schedule, 85, 9
 French and is off without one, unless picked here, [0093](../decisions/0093-translate-follows-the-browsers-language.md);
 in English it is the Translation assistance switch, off by default, with Português or Español,
 [0118](../decisions/0118-translation-assistance-in-english.md)), Pronunciation (speed and Play
-automatically) and Listen (time to think, speed, guidance, order of the missed expressions; also opened by the icon
-on Listen's screen, [0144](../decisions/0144-listen-shows-its-choices-on-first-use-only.md)). **This phone**:
+automatically) and Listen (Play when opened, time to think, speed, guidance, order of the missed expressions; also
+opened by the icon on Listen's player, [0533](../decisions/0533-listen-opens-on-the-player.md)). **This phone**:
 Appearance & language (Automatic, Day, Night; device language, English, Português, Español, Français), Reminders (Off,
 After a day without studying, Every week), Offline downloads (cards and pronunciations, with Listen recordings separate) and Add to Home
 Screen while in a browser tab. **About** includes Report an issue. Open a private editor in Fluent.

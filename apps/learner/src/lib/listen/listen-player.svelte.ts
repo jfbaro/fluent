@@ -3,8 +3,12 @@
  * it keeps going with the screen locked, as a chain of recordings a few minutes long that the phone assembles while it
  * plays.
  *
+ * Opening: `show` puts the pass on the screen, silent, on the expression it stopped on (decision 0533). It prepares the
+ * first recordings and nothing else: only the pass's own sound marks the first listening, takes the place of the saved
+ * one, counts, and starts the downloads ahead (`firstSound`).
+ *
  * Starting: the first recording holds the opening and the first expression only, so it plays about a second after the
- * tap, or at once when its files are already on the phone (the first screen prepares them while it is open).
+ * tap, or at once when its files are already on the phone.
  *
  * Playing: a source is the script of one block of the pass (listen-script.ts), laid out (listen-timeline.ts) and
  * assembled (listen-media.ts). While it plays, the next block is downloaded, decoded and assembled; the player swaps
@@ -28,26 +32,18 @@ import { card } from '../study/content.ts';
 import { uiLanguage, t } from '../i18n/i18n.svelte.ts';
 import { DEFAULT_THINK, guidanceFor, type Guidance, type ListenSpeed, type ThinkSeconds } from './listen-choices.ts';
 import { addHeard, HeardSpans } from './listen-count.ts';
-import { whenListenEnds } from './listen-entry.ts';
+import { listenAudio, whenListenEnds } from './listen-entry.ts';
 import { nowPlaying } from './listen-lock-screen.ts';
-import {
-  assemble,
-  estimatedSamples,
-  ListenProblem,
-  SAMPLE_RATE,
-  toInt16,
-  type ProblemKind,
-  type Samples
-} from './listen-media.ts';
+import { assemble, estimatedSamples, ListenProblem, SAMPLE_RATE, toInt16, type Samples } from './listen-media.ts';
 import { markHeard, newPlace, newSeed, placeOf, validPlace, type PassOrder, type PassPlace } from './listen-pass.ts';
 import { Recordings } from './listen-recordings.ts';
+import type { Problem } from './problem-text.ts';
 import { buildScript, type Opening, type Phase, type Piece, type Script } from './listen-script.ts';
 import { synthesize } from './listen-sounds.ts';
 import {
   layout,
   phaseAt,
   samePlace,
-  seconds,
   secondsToMeaning,
   trackAt,
   trackStarts,
@@ -58,7 +54,8 @@ import { usage } from '../usage/usage.ts';
 import { mediaFault } from '../usage/faults.ts';
 import { unlockAudio } from './wav.ts';
 
-export type Stage = 'idle' | 'starting' | 'problem' | 'playing' | 'paused';
+/** `ready`: the pass is on the screen and nothing of it has sounded in this visit; Play starts it (decision 0533) */
+export type Stage = 'idle' | 'ready' | 'starting' | 'playing' | 'paused';
 
 /** What a change of Shuffle did (decision 0187) */
 export type OrderChange = 'next' | 'kept' | 'nothing';
@@ -146,14 +143,18 @@ class ListenPlayer {
     this.current = next;
   }
 
-  /** Why the pass could not start, while stage is 'problem' */
-  problem = $state<{ kind: ProblemKind; language: ListenLocale | null } | null>(null);
+  /** Why the pass cannot start, while stage is 'ready'; Play tries again */
+  problem = $state<Problem | null>(null);
   /** The pass, in playing order */
   list = $state.raw<string[]>([]);
   /** Expressions of the pass before this index have played or were passed */
   furthest = $state(0);
-  /** Index in the list of the expression playing; -1 during the introduction */
+  /** Index in the list of the expression on the screen; -1 before a new pass begins and during its introduction */
   track = $state(-1);
+  /** The expression on the screen is the one the pass stopped on, in an earlier visit */
+  resuming = $state(false);
+  /** Missed expressions at the front of a pass that began in this visit or has not begun */
+  missed = $state(0);
   /** The track the saved place and `furthest` last took in; Previous, Next and the list show theirs at once */
   private notedTrack: number | null = null;
   phase = $state<Phase>('opening');
@@ -196,22 +197,31 @@ class ListenPlayer {
   /** Where the element last ended a recording before its end, and how many times in a row there (R49) */
   private shortEnd: { at: number; times: number } | null = null;
   private frame = 0;
-  /** Lives as long as the visit: ends block building and downloads ahead */
+  /** Lives as long as the pass plays: ends block building and downloads ahead */
   private abort: AbortController | null = null;
-  /** Prepares the first block while the first screen is open */
+  /** Prepares the first block while the pass waits for Play */
   private warmup: AbortController | null = null;
   private recordings = new Recordings();
   private sounds = new Map<string, Samples>();
   /** Gives the pass of now for a place: for the next pass, and after Shuffle changes */
   private rank: (place: PassPlace) => Promise<PassOrder | null> = async () => null;
-  /** The playing pass's place: when each expression was last heard */
-  /** A proposed restart cannot replace the saved pass until the new audio actually plays. */
-  private restartPending = false;
+  /**
+   * Nothing of the pass has sounded since `show` or the last start. Until its own recording plays, the saved place
+   * stays (decision 0161), and nothing is marked, counted or downloaded ahead (decision 0533).
+   */
+  private silent = true;
+  /** When the learner asked for the sound, to time how long it took (decision 0128); 0 once it needs another tap */
+  private tapped = 0;
+  /** What the pass on the screen says first once it plays, and whether it is a new one */
+  private opening: Opening = 'welcome';
+  private fresh = true;
+  /** The pass's place: when each expression was last heard */
   private place: PassPlace = newPlace(0, 0);
   /** Counts the orders of the pass: Shuffle changes what is left of it, from the next expression on */
   private listNo = 0;
-  /** Whether the pass's missed expressions were ordered shuffled */
+  /** Whether the pass's missed expressions were ordered shuffled, and the change of that order under way */
   private shuffled = false;
+  private reordering: Promise<void> = Promise.resolve();
   /** The list the files ahead were downloaded for, and the index up to which they were */
   private aheadList: readonly string[] | null = null;
   private aheadTo = 0;
@@ -288,45 +298,75 @@ class ListenPlayer {
     return layout(script, lengthOf, c.speed, SAMPLE_RATE);
   }
 
-  /** Real seconds that these expressions take to play at the chosen speed and wait (after openRecordings) */
-  length(cards: readonly string[]): number {
-    return cards.length ? seconds(this.laidOut(cards)) : 0;
-  }
-
   /**
    * When each expression of the pass begins, in real seconds from the first one, and how long the pass lasts, at the
    * chosen speed and wait (decision 0521). Read from the recordings' sizes, so it needs no download and is the same
    * at every moment of the pass: only a change of speed, wait or order changes it.
    */
   plan(cards: readonly string[]): { starts: Float64Array; total: number } {
-    if (!cards.length) return { starts: new Float64Array(0), total: 0 };
+    // Left already: the screen on its way out has nothing more to work out.
+    if (!cards.length || !this.recordings.opened) return { starts: new Float64Array(0), total: 0 };
     return trackStarts(this.laidOut(cards));
   }
 
-  /** Prepares what Play needs first while the first screen is open, so the pass starts at once */
-  preload(order: PassOrder, place: PassPlace, opening: Opening): void {
-    if (this.resumable) return;
+  /**
+   * Puts a pass on the screen, silent, on the expression it stopped on (decision 0533). `rank` gives the pass of now
+   * for a place: the next pass, one from the beginning, or this one after Shuffle changed.
+   */
+  show(order: PassOrder, place: PassPlace, rank: (place: PassPlace) => Promise<PassOrder | null>): void {
+    // Leaving Listen ends it, also while the first block is being prepared.
+    whenListenEnds(
+      () => this.dispose(),
+      () => {
+        if (this.stage === 'ready') void this.play();
+      }
+    );
+    this.rank = rank;
+    this.silent = true;
+    this.shuffled = settings.prefs.listenShuffle;
+    // A copy of its own: the player updates it as the pass plays and saves it in IndexedDB.
+    this.place = { ...$state.snapshot(place), heard: { ...place.heard } };
+    this.lineUp(order);
+  }
+
+  /** The pass on the screen, in this order, at the expression it stopped on or before its first one */
+  private lineUp(order: PassOrder): void {
+    this.list = order.cards;
+    this.furthest = order.passed;
+    this.track = order.fresh ? -1 : order.from;
+    this.fresh = order.fresh;
+    this.missed = order.fresh ? order.missed : 0;
+    this.resuming = !order.fresh;
+    this.opening = order.fresh ? 'welcome' : 'resume.session';
+    this.phase = 'opening';
+    this.countdown = null;
+    this.stage = 'ready';
+    this.prepareFirst();
+  }
+
+  /** Prepares what Play needs first, so the pass starts at once. With no connection to do it, the screen says so. */
+  prepareFirst(): void {
+    if (this.stage !== 'ready') return;
+    this.problem = null;
     this.warmup?.abort();
-    const warmup = (this.warmup = new AbortController());
+    const { signal } = (this.warmup = new AbortController());
     this.introHeardAtStart = settings.prefs.listenIntroHeard;
-    void this.block(
-      order.cards,
-      order.from,
-      opening,
-      false,
-      FIRST_BLOCK,
-      { pass: this.passNo, place },
-      new Set(),
-      warmup.signal
-    ).catch(() => undefined);
+    const at = { pass: this.passNo, place: this.place };
+    this.block(this.list, Math.max(0, this.track), this.opening, false, FIRST_BLOCK, at, new Set(), signal).catch(
+      (err: unknown) => {
+        // Anything else is explained if Play meets it too: then it is the learner's to know.
+        const offline = err instanceof ListenProblem && err.kind === 'offline';
+        if (offline && !signal.aborted && this.stage === 'ready') this.problem = { kind: 'offline', language: null };
+      }
+    );
   }
 
   // Starting -------------------------------------------------------------------------------------
 
-  /** The audio element, created on the learner's tap and kept for the whole visit */
+  /** The audio element, made on a tap and kept from then on */
   private media(): HTMLAudioElement {
     if (this.el) return this.el;
-    const el = new Audio();
+    const el = listenAudio();
     el.preload = 'auto';
     keepPitch(el);
     el.addEventListener('playing', this.onPlaying);
@@ -344,7 +384,7 @@ class ListenPlayer {
    * Call synchronously from the tap that starts a pass: a moment of silence played inside the tap lets the phone
    * play the pass later, after its first block is ready, without asking for another tap.
    */
-  unlock(): void {
+  private unlock(): void {
     this.stopSource();
     const el = this.media();
     // The pass may already be loading in its place: then the pause would stop it.
@@ -355,81 +395,101 @@ class ListenPlayer {
     });
   }
 
+  /** Start from the beginning: a new pass, every missed expression at the front again. Call from the tap. */
+  restart(): void {
+    if (this.stage === 'starting') return;
+    const place = newPlace(newSeed(), Date.now());
+    void this.start(() => this.rank(place), place, 'resume.restart');
+  }
+
   /**
-   * Starts the pass at `order.from` with an opening: the welcome for a new pass, "picks up where we left off" for a
-   * saved place, "from the beginning" after Start from the beginning. `rank` gives the pass of now for a place: the
-   * next pass, or this one after Shuffle changed.
+   * Starts a pass at `order.from` with an opening: the welcome for a new pass, "picks up where we left off" for a saved
+   * place, "from the beginning" after Start from the beginning. Runs inside the tap up to its first wait. The pass on
+   * the screen stays there until the new one is made; if it cannot be, the screen says why and Play tries again.
    */
-  async start(
-    order: PassOrder,
-    place: PassPlace,
-    opening: Opening,
-    rank: (place: PassPlace) => Promise<PassOrder | null>
-  ): Promise<boolean> {
-    this.stopSource();
+  private async start(
+    read: () => Promise<Pick<PassOrder, 'cards' | 'from' | 'passed' | 'missed'> | null>,
+    from: PassPlace,
+    opening: Opening
+  ): Promise<void> {
+    // The sound is asked for first, still inside the tap
+    this.unlock();
     this.abort?.abort();
     this.discardUpcoming();
-    const abort = (this.abort = new AbortController());
-    // Leaving Listen while the first block is being prepared stops it there.
-    whenListenEnds(() => this.dispose());
-    const tapped = performance.now();
-    this.restartPending = opening === 'resume.restart';
+    const { signal } = (this.abort = new AbortController());
+    this.tapped = performance.now();
+    this.silent = true;
     this.stage = 'starting';
     this.problem = null;
-    this.waiting = false;
-    this.rank = rank;
-    // A copy of its own: the player updates it as the pass plays and saves it in IndexedDB.
-    this.place = { ...$state.snapshot(place), heard: { ...place.heard } };
-    this.shuffled = settings.prefs.listenShuffle;
+    this.phase = 'opening';
+    this.countdown = null;
+    this.interrupted = this.needsTap = this.waiting = false;
+    const place = { ...$state.snapshot(from), heard: { ...from.heard } };
+    if (opening === 'resume.restart') this.shuffled = settings.prefs.listenShuffle;
     this.aheadList = null;
     this.narrationFetched = false;
     studyPlayer.stop();
-    this.passNo++;
+    const pass = ++this.passNo;
     this.heard = new Set();
     this.said = new Set();
     this.unavailable = new Set();
     this.seed = Math.floor(Math.random() * 1_000);
     this.shortEnd = null;
-    this.track = -1;
-    this.notedTrack = null;
     this.introHeardAtStart = settings.prefs.listenIntroHeard;
     let first: Source;
+    let passed: number;
+    let missed: number;
     try {
+      const order = await read();
+      if (!order) throw this.missing();
+      ({ passed, missed } = order);
       await this.openRecordings();
-      first = await this.block(
-        order.cards,
-        order.from,
-        opening,
-        false,
-        FIRST_BLOCK,
-        { pass: this.passNo, place: this.place },
-        this.said,
-        abort.signal
-      );
+      const at = { pass, place };
+      first = await this.block(order.cards, order.from, opening, false, FIRST_BLOCK, at, this.said, signal);
     } catch (err) {
-      if (abort.signal.aborted) return false;
-      const problem = err instanceof ListenProblem ? err : storageProblem(err) ? new ListenProblem('storage') : null;
-      this.problem = { kind: problem?.kind ?? 'failed', language: problem?.language ?? null };
-      this.stage = 'problem';
-      // No connection and recordings not published yet are what the screen explains; the rest are faults (0116)
-      if (this.problem.kind === 'storage') usage.fault('space', err, 'listen');
-      else if (this.problem.kind !== 'offline' && this.problem.kind !== 'missing') usage.fault('audio', err, 'listen');
-      return false;
+      if (!signal.aborted) this.failed(err, opening);
+      return;
     }
-    if (abort.signal.aborted) return false;
+    if (signal.aborted) return;
+    this.place = place;
     this.list = first.cards as string[];
-    this.furthest = order.passed;
-    if (!settings.prefs.listenStarted) void settings.set('listenStarted', true);
-    usage.listen(order.fresh || opening === 'resume.restart' ? 'started' : 'resumed');
+    this.furthest = passed;
+    this.missed = missed;
+    this.fresh = opening === 'welcome' || opening === 'resume.restart' || (opening === 'none' && this.fresh);
+    this.resuming = false;
+    this.notedTrack = null;
     this.setUpMediaSession();
-    void app.db?.delete('meta', OLD_CHECKPOINT).catch(() => undefined);
     await this.load(first, 0, true);
+    // A choice changed while the sound was being prepared
+    if (!signal.aborted) this.choicesChanged();
+  }
+
+  /** The start failed: the pass that was on the screen waits there for another Play, with the reason */
+  private failed(err: unknown, opening: Opening): void {
+    const problem = err instanceof ListenProblem ? err : storageProblem(err) ? new ListenProblem('storage') : null;
+    this.problem = { kind: problem?.kind ?? 'failed', language: problem?.language ?? null };
+    // A saved place that failed to start says, once ready, that it picks up again.
+    if (opening === 'resume.session') this.opening = 'resume.retry';
+    else if (opening === 'resume.restart' && this.track >= 0) {
+      this.opening = 'resume.session';
+      this.resuming = true;
+    }
+    this.stage = 'ready';
+    // No connection and recordings not published yet are what the screen explains; the rest are faults (0116)
+    if (this.problem.kind === 'storage') usage.fault('space', err, 'listen');
+    else if (this.problem.kind !== 'offline' && this.problem.kind !== 'missing') usage.fault('audio', err, 'listen');
+  }
+
+  /** The pass's own recording plays for the first time: only now does it count, and take the saved place (0161, 0533) */
+  private firstSound(): void {
+    this.silent = false;
+    if (!settings.prefs.listenStarted) void settings.set('listenStarted', true);
+    usage.listen(this.fresh ? 'started' : 'resumed');
+    if (this.tapped) usage.listenStart(performance.now() - this.tapped);
+    void app.db?.delete('meta', OLD_CHECKPOINT).catch(() => undefined);
+    void this.savePlace();
     // Only now does the phone fetch what plays later: nothing competes with the first sound (decision 0128).
     void this.downloadAhead();
-    // The stage changed while loading; the compiler only remembers 'starting' from above.
-    const stage: string = this.stage;
-    if (stage === 'playing' && !abort.signal.aborted) usage.listenStart(performance.now() - tapped);
-    return true;
   }
 
   private sound(id: (typeof SOUND_IDS)[number]): Samples {
@@ -702,14 +762,15 @@ class ListenPlayer {
     const s = this.source;
     const shuffle = settings.prefs.listenShuffle;
     this.shuffled = shuffle;
-    if (!s) return;
     const track = this.track;
     const current = this.list[track] ?? null;
     const order = await this.rank(placeOf(this.place, current, Date.now())).catch(() => null);
-    if (this.source?.pass !== s.pass || this.shuffled !== shuffle) return;
+    if (this.source !== s && this.source?.pass !== s?.pass) return;
+    if (this.shuffled !== shuffle) return;
     // One missed expression still to come, or none, has no other order
     const change: OrderChange | null = !order ? 'kept' : order.missedAfter > 1 ? 'next' : shuffle ? 'nothing' : null;
-    this.orderChange = change && { kind: change, track };
+    // Before the first expression the list is all still to come: its order has nothing to explain.
+    this.orderChange = change && (track >= 0 || s) ? { kind: change, track } : null;
     if (!order) return;
     // What has played up to the expression playing stays as it was.
     const keepTo = this.track >= 0 ? this.track + 1 : this.furthest;
@@ -724,6 +785,7 @@ class ListenPlayer {
     this.refreshPending();
     this.discardUpcoming();
     this.ahead();
+    if (this.track < 0) this.prepareFirst();
   }
 
   private discardUpcoming(): void {
@@ -860,6 +922,8 @@ class ListenPlayer {
     usage.listen('finished');
     this.passNo = next.pass;
     this.furthest = 0;
+    // Everything the pass before missed has just been heard.
+    this.missed = 0;
     this.track = -1;
     this.notedTrack = null;
     this.said = new Set();
@@ -890,8 +954,10 @@ class ListenPlayer {
       const name = (err as DOMException)?.name;
       if (name === 'AbortError') return;
       this.stage = 'paused';
-      if (name === 'NotAllowedError') this.needsTap = true;
-      else {
+      if (name === 'NotAllowedError') {
+        this.needsTap = true;
+        this.tapped = 0;
+      } else {
         this.interrupted = true;
         usage.fault('audio', err, 'listen');
       }
@@ -934,10 +1000,7 @@ class ListenPlayer {
     const s = this.source;
     // A late event from before the element stopped again says nothing about now (R49).
     if (!s || this.el!.paused) return;
-    if (this.restartPending && this.el!.currentSrc === this.url) {
-      this.restartPending = false;
-      void this.savePlace();
-    }
+    if (this.silent && this.el!.currentSrc === this.url) this.firstSound();
     s.spans.begin(this.at());
     this.stage = 'playing';
     this.interrupted = false;
@@ -1034,7 +1097,9 @@ class ListenPlayer {
     if (!s) return;
     const tl = s.timeline;
     const i = trackAt(tl, at);
-    const track = i >= 0 ? tl.tracks[i]!.index : at < tl.openingEnd ? -1 : s.to - 1;
+    // A new pass opens on its introduction; one that goes on opens on the expression it goes on from (0533).
+    const introduced = s.opening === 'welcome' || s.opening === 'resume.restart' || s.opening === 'resume.replay';
+    const track = i >= 0 ? tl.tracks[i]!.index : at >= tl.openingEnd ? s.to - 1 : introduced ? -1 : s.from;
     if (track !== this.notedTrack) {
       this.notedTrack = track;
       if (track !== this.track) this.track = track;
@@ -1070,8 +1135,11 @@ class ListenPlayer {
    * apply from the next expression.
    */
   choicesChanged(): void {
+    if (this.stage === 'idle') return;
     if (this.source && settings.prefs.listenSpeed !== this.source.speed) this.respeed();
-    if (settings.prefs.listenShuffle !== this.shuffled) void this.reorder();
+    // While the first sound is being prepared nothing changes its order: `start` calls this again once it is made.
+    if (this.stage === 'starting' && !this.source) return;
+    if (settings.prefs.listenShuffle !== this.shuffled) this.reordering = this.reorder();
     this.refreshPending();
     if (!this.matches(this.upcoming, this.source ? this.nextOf(this.source) : { pass: -1, from: -1 })) {
       this.discardUpcoming();
@@ -1133,6 +1201,7 @@ class ListenPlayer {
 
   // Transport --------------------------------------------------------------------------------------
 
+  /** Play and Pause. Call from the tap: the phone lets the pass play once its first expression is ready. */
   toggle(): void {
     if (this.stage === 'playing') this.pause();
     else void this.play();
@@ -1146,8 +1215,18 @@ class ListenPlayer {
     void this.savePlace();
   }
 
-  /** Plays on from exactly where it stopped, after a pause, an interruption or a wait for the next expressions */
+  /**
+   * Starts the pass on the screen, or plays on from exactly where it stopped, after a pause, an interruption or a wait
+   * for the next expressions
+   */
   async play(): Promise<void> {
+    if (this.stage === 'ready') {
+      const read = async () => {
+        await this.reordering;
+        return { cards: this.list, from: Math.max(0, this.track), passed: this.furthest, missed: this.missed };
+      };
+      return this.start(read, this.place, this.opening);
+    }
     const s = this.source;
     if (!s || this.stage === 'playing' || this.stage === 'starting') return;
     studyPlayer.stop();
@@ -1164,18 +1243,26 @@ class ListenPlayer {
 
   /** The next expression, from its cue; on the last, the next pass begins */
   next(): void {
-    if (!this.source) return;
     void this.jump(this.track + 1);
   }
 
   /** The previous expression, from its cue; on the first, that one again */
   previous(): void {
-    if (!this.source) return;
     void this.jump(Math.max(0, this.track - 1));
   }
 
-  /** An expression from the list sheet, from its cue, keeping play or pause. Past the last: the next pass. */
+  /**
+   * An expression from the list sheet, from its cue, keeping play or pause. Past the last: the next pass. Before the
+   * pass has played, the screen goes there in silence and Play starts it from its cue.
+   */
   async jump(index: number): Promise<void> {
+    if (this.stage === 'ready') {
+      if (index < 0 || index >= this.list.length || index === this.track) return;
+      this.track = index;
+      this.resuming = false;
+      this.opening = 'none';
+      return this.prepareFirst();
+    }
     const s = this.source;
     const signal = this.abort?.signal;
     if (!s || !signal || index < 0) return;
@@ -1252,11 +1339,6 @@ class ListenPlayer {
     }
   }
 
-  /** A pass can continue from here, with its sound still prepared */
-  get resumable(): boolean {
-    return !this.restartPending && !!this.source && (this.stage === 'playing' || this.stage === 'paused');
-  }
-
   // Lock screen ------------------------------------------------------------------------------------
 
   private setUpMediaSession(): void {
@@ -1303,10 +1385,10 @@ class ListenPlayer {
 
   // Saved place ------------------------------------------------------------------------------------
 
-  /** Where the pass stands, so Listen picks up there after the app closes */
+  /** Where the pass stands, so Listen picks up there after the app closes. Before its first sound, the old one stays. */
   private async savePlace(): Promise<void> {
     const db = app.db;
-    if (this.restartPending || !db || !this.list.length) return;
+    if (this.silent || !db || !this.list.length) return;
     await db.setMeta(PLACE, placeOf(this.place, this.list[this.track] ?? null, Date.now())).catch(() => undefined);
   }
 
@@ -1334,7 +1416,10 @@ class ListenPlayer {
     this.source = null;
   }
 
-  /** Stops everything at once: sound, downloads, lock screen controls; the saved place stays */
+  /**
+   * Stops everything at once: sound, downloads, lock screen controls; the saved place stays. What the screen shows stays
+   * too, for the moment it takes to leave, until `show` puts the next pass in its place.
+   */
   dispose(): void {
     this.abort?.abort();
     this.abort = null;
@@ -1344,15 +1429,10 @@ class ListenPlayer {
     this.stopSource();
     this.discardUpcoming();
     this.clearMediaSession();
-    this.restartPending = false;
+    this.silent = true;
     this.recordings.clear();
-    this.list = [];
-    this.furthest = 0;
     this.stage = 'idle';
-    this.track = -1;
-    this.notedTrack = null;
-    this.phase = 'opening';
-    this.countdown = null;
+    this.problem = null;
     this.interrupted = false;
     this.needsTap = false;
     this.waiting = false;

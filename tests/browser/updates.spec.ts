@@ -582,7 +582,7 @@ async function listenOnce(page: Page): Promise<void> {
   await page.reload();
   await page.waitForSelector('article.card');
   await openTab(page, 'Listen');
-  await page.getByRole('button', { name: 'Play my list' }).click();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
   await page.getByRole('button', { name: 'Skip intro' }).click();
   await expect(page.getByRole('button', { name: 'Next expression' })).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
@@ -632,9 +632,8 @@ test(
     await page.goto('/');
     await page.waitForSelector('article.card .hero', { timeout: 15_000 });
     await openTab(page, 'Listen');
-    await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible({ timeout: 15_000 });
-    await page.getByRole('button', { name: 'Resume' }).click();
-    await expect(page).toHaveURL(/\/listen\/player$/);
+    await expect(page.getByText('You stopped here.')).toBeVisible({ timeout: 15_000 });
+    await page.getByRole('button', { name: 'Play', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
     await context.setOffline(false);
   }
