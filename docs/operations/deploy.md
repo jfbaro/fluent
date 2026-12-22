@@ -19,6 +19,7 @@ have run on either site.
 | 0013 | [Cleanup](health.md#daily-cleanup) closes each day before discarding detail. |
 | 0014 | [Admin totals](#admin-totals-on-both-sites) initialise from existing data. Check size and time. |
 | 0015 | [Mail](#mail-admission-0240) needs its queue, permits, stable site secret and minute trigger. |
+| 0019 | Sent issue reports move from `issue_attempts` to `issue_reports` ([0491](../decisions/0491-issue-reports-in-pages.md)). Count `report:` rows before and reports after. |
 
 ## Requirements
 

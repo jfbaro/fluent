@@ -6,6 +6,8 @@ import { DAY_MS, utcDay } from '../../packages/shared/src/time.ts';
 import { listAudit, listPeople, listSubmissions } from '../../worker/src/admin/admin-lists.ts';
 import { learnerPage } from '../../worker/src/usage/usage-counts.ts';
 import { healthReport } from '../../worker/src/usage/health.ts';
+import { reportsPage } from '../../worker/src/usage/issue-reports.ts';
+import { monthsBefore } from '../../packages/shared/src/time.ts';
 
 const NOW = Date.parse('2026-12-20T12:00:00Z');
 let db, env, plans;
@@ -113,25 +115,32 @@ it('Health keeps the latest messages and taps without sorting the whole period (
   user('a', 'a@example.com', now);
   const day = Date.parse(utcDay(now));
   const add = db.prepare('INSERT INTO issue_attempts(id, attempted_at, user_id, details) VALUES(?,?,?,?)');
+  const report = db.prepare('INSERT INTO issue_reports(id, user_id, received_at, message) VALUES(?,?,?,?)');
   for (let i = 0; i < 140; i++) {
-    add.run('report:' + i, day - 500 + i, 'a', JSON.stringify({ message: 'Message ' + i }));
+    report.run('report-' + i, 'a', day - 500 + i, 'Message ' + i);
     add.run('tap' + i, day - 150 + i, 'a', '{}');
   }
   for (let i = 0; i < 7; i++) add.run('anon' + i, day, null, null);
   const response = await healthReport(env, new URL('https://fixture.invalid/api/v1/admin/health'));
   const { attempts, reports } = await response.json();
-  expect(reports).toHaveLength(100);
-  expect(reports[0].message).toBe('Message 139');
-  expect(reports.at(-1).message).toBe('Message 40');
+  expect(reports.reports).toHaveLength(50);
+  expect(reports.reports[0].message).toBe('Message 139');
+  expect(reports.reports.at(-1).message).toBe('Message 90');
+  expect(reports.next).toBeTruthy();
   expect(attempts).toHaveLength(100);
   expect(attempts[0]).toEqual({ at: day, email: null, details: null, total: 7 });
   expect(attempts[1].at).toBe(day - 11);
   expect(attempts.at(-1).at).toBe(day - 109);
-  const lookups = plans.filter(({ sql }) => sql.includes('issue_attempts'));
-  expect(lookups.length).toBeGreaterThan(0);
-  for (const { sql, plan } of lookups) {
-    expect(plan, sql).not.toContain('TEMP B-TREE');
-    expect(plan, sql).toContain('issue_attempts_by_attempted_at');
+  for (const [table, index] of [
+    ['issue_attempts', 'issue_attempts_by_attempted_at'],
+    ['issue_reports', 'issue_reports_by_received_at']
+  ]) {
+    const lookups = plans.filter(({ sql }) => sql.includes(table));
+    expect(lookups.length, table).toBeGreaterThan(0);
+    for (const { sql, plan } of lookups) {
+      expect(plan, sql).not.toContain('TEMP B-TREE');
+      expect(plan, sql).toContain(index);
+    }
   }
 });
 
@@ -216,4 +225,55 @@ it('the Usage learners list reads one page of learners through its index and sum
     expect(plan).toContain('usage_days_by_user_day');
     expect(plan).not.toMatch(/SCAN d\b|SCAN usage_days\b/);
   }
+});
+
+it('issue reports come 50 at a time along the time index, all of them, for 100 reports or 50,000 (0491)', async () => {
+  user('a', 'a@example.com', NOW);
+  const add = db.prepare('INSERT INTO issue_reports(id, user_id, received_at, message) VALUES(?,?,?,?)');
+  // Three on the same millisecond, so the row decides between them, and one too old to keep
+  for (let i = 0; i < 123; i++) add.run('r' + i, 'a', NOW - 1000 * Math.floor(i / 3), 'Message ' + i);
+  add.run('old', 'a', monthsBefore(NOW, 13) - 1, 'Too old');
+  const seen = [];
+  let before = null;
+  for (let pages = 0; pages < 10; pages++) {
+    const page = await reportsPage(env, before, NOW);
+    expect(page.reports.length).toBeLessThanOrEqual(50);
+    seen.push(...page.reports.map((r) => r.message));
+    before = page.next;
+    if (!before) break;
+  }
+  expect(seen).toHaveLength(123);
+  expect(new Set(seen).size).toBe(123);
+  expect(seen).not.toContain('Too old');
+  expect(seen.slice(0, 3)).toEqual(['Message 2', 'Message 1', 'Message 0']);
+  expectIndexedPlans('issue_reports_by_received_at');
+  // A cursor that is not one starts the list again
+  expect((await reportsPage(env, 'x', NOW)).reports[0].message).toBe('Message 2');
+  // The same few rows per page with 50,000 reports
+  db.exec('BEGIN');
+  for (let i = 0; i < 50_000; i++) add.run('bulk' + i, 'a', NOW - 1000 - i, 'Bulk ' + i);
+  db.exec('COMMIT');
+  plans = [];
+  const page = await reportsPage(env, (await reportsPage(env, null, NOW)).next, NOW);
+  expect(page.reports).toHaveLength(50);
+  expectIndexedPlans('issue_reports_by_received_at');
+});
+
+it('migration 0019 moves the messages already sent and leaves the taps (0491)', async () => {
+  const old = migratedDatabase(['ana'], 18);
+  old.exec(`INSERT INTO issue_attempts VALUES ('report:k1', 5, 'ana', '{"message":"Nothing plays"}')`);
+  old.exec(`INSERT INTO issue_attempts VALUES ('tap-1', 6, 'ana', '{}')`);
+  old.exec(`INSERT INTO issue_attempts VALUES ('tap-2', 7, NULL, NULL)`);
+  const { readFileSync } = await import('node:fs');
+  old.exec(readFileSync(new URL('../../worker/migrations/0019_issue_reports.sql', import.meta.url), 'utf8'));
+  expect(old.prepare('SELECT * FROM issue_reports').all()).toEqual([
+    { id: 'k1', user_id: 'ana', received_at: 5, message: 'Nothing plays' }
+  ]);
+  expect(
+    old
+      .prepare('SELECT id FROM issue_attempts ORDER BY id')
+      .all()
+      .map((r) => r.id)
+  ).toEqual(['tap-1', 'tap-2']);
+  old.close();
 });

@@ -307,10 +307,10 @@ test('the Google button keeps its own Day and Night colours and a local mark on 
 test('privacy explains retention in the chosen language at 200% text', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   for (const [lang, retention] of [
-    ['en', 'three calendar months'],
-    ['pt-BR', 'três meses'],
-    ['es', 'tres meses'],
-    ['fr', 'trois mois']
+    ['en', 'a sent report for 13 months and a tap for three calendar months'],
+    ['pt-BR', 'cada relato enviado por 13 meses e cada toque por três meses'],
+    ['es', 'cada informe enviado durante 13 meses y cada toque durante tres meses'],
+    ['fr', 'chaque signalement envoyé 13 mois et chaque appui trois mois']
   ] as const) {
     const reply = await page.goto('/privacy?lang=' + lang);
     expect(reply?.headers()['content-language']).toBe(lang);

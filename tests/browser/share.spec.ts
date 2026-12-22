@@ -218,14 +218,14 @@ test('Report an issue keeps an offline draft and one private message after a los
   const first = await requests.jsonValue();
   expect(first).toHaveLength(1);
   const delivered = (await admin.call('GET', '/api/v1/admin/health')).json();
-  expect(delivered.reports).toContainEqual({ email, message, at: expect.any(Number) });
+  expect(delivered.reports.reports).toContainEqual({ email, message, at: expect.any(Number) });
   await send.click();
   await expect(page.getByText('Thanks for letting us know.')).toBeVisible();
   expect(await requests.jsonValue()).toEqual([first[0], first[0]]);
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Report an issue' })).toBeFocused();
   const health = (await admin.call('GET', '/api/v1/admin/health')).json();
-  expect(health.reports.filter((r: { email: string }) => r.email === email)).toEqual([
+  expect(health.reports.reports.filter((r: { email: string }) => r.email === email)).toEqual([
     { at: expect.any(Number), email, message }
   ]);
   expect(JSON.stringify(health.attempts)).not.toContain('onerror');

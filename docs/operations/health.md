@@ -123,10 +123,12 @@ A successful release check and successful alert delivery are separate results.
 ## Issue reports
 
 Open an entry in Issue reports to read the message and see the account email
-and UTC delivery time. Health shows up to 100 messages in the chosen period,
-newest first. Only Send report sends text. A lost receipt can be retried
-without duplicating the report. Reports expire after three calendar months
-or with the account ([0462](../decisions/0462-private-issue-reports.md)).
+and UTC delivery time. Health lists every kept report, newest first, 50 at a
+time: Show older reports reads the next page along the time index, the same
+few rows whether there are 100 reports or 50,000. The period above does not
+filter them. Only Send report sends text. A lost receipt can be retried
+without duplicating the report. Reports expire after 13 months or with the
+account ([0462](../decisions/0462-private-issue-reports.md), [0491](../decisions/0491-issue-reports-in-pages.md)).
 
 ## Issue report attempts
 

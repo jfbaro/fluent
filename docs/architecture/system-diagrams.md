@@ -1,6 +1,6 @@
 # System diagrams
 
-Checked against the Worker, migrations 0001 to 0018 and the phone on
+Checked against the Worker, migrations 0001 to 0019 and the phone on
 21 December 2026. AS-IS describes the code on main. Release status is
 separate. Dashed lines in TARGET show work still to build. See
 [0156](../decisions/0156-architecture-diagrams-stay-current.md).
@@ -131,10 +131,12 @@ flowchart TB
   Groups --> Health
   Alarm[Per-account alarm] --> End[Expire old sessions in LearnerStore]
   Phone[Report an issue] --> Form[Private editor]
-  Form -->|Send report with account| Attempts
+  Form -->|Send report with account| Messages[(D1 issue_reports)]
+  Messages -->|50 a page along the time index| Health
+  Clean -->|Expire after 13 months| Messages
   Phone --> Tap[Local retry key per tap]
   Tap -->|Anonymous if sharing is off| Attempts[(D1 issue_attempts)]
-  Attempts -->|Latest 100 of each kind| Health
+  Attempts -->|Latest 100| Health
   Clean -->|Expire after three calendar months| Attempts
   Fault[First of each fault a day] -->|Cleaned on the phone| Reports[(D1 fault_reports)]
   Reports -->|Newest 20 of a fault| Health
@@ -147,7 +149,7 @@ flowchart TB
 The maintenance order is in [maintenance.ts](../../worker/src/operations/maintenance.ts).
 Snapshots and alerts also run outside the daily cleanup window. Health warns
 after 48 hours without completion. An [issue attempt](../decisions/0150-issue-attempts.md)
-measures opening the form. The [private message](../decisions/0462-private-issue-reports.md) requires a separate tap on Send report.
+measures opening the form. The [private message](../decisions/0462-private-issue-reports.md) requires a separate tap on Send report and is kept in its own table, read in pages ([0491](../decisions/0491-issue-reports-in-pages.md)).
 A [fault report](../decisions/0481-fault-reports.md) keeps a fault's stack places, cleaned message and last actions.
 
 ### Release checks and publication
