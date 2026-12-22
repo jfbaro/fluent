@@ -137,8 +137,12 @@ async function handleApi(request: Request, env: Env, url: URL, ctx?: ExecutionCo
   if (path === '/api/v1/auth/verify' && method === 'POST') return verifyCode(request, env, ctx);
   if (path === '/api/v1/auth/google/start' && method === 'POST') return startGoogle(request, env, url);
   if (path === '/api/v1/auth/google/collect' && method === 'POST') return collectGoogle(request, env);
-  if (path === '/api/v1/auth/passkey/options' && method === 'POST') return passkeyQuestion(request, env, url);
-  if (path === '/api/v1/auth/passkey' && method === 'POST') return passkeySignIn(request, env, url, ctx);
+  if (path === '/api/v1/auth/passkey/options' && method === 'POST')
+    return passkeyQuestion(request, env, url, 'learner');
+  if (path === '/api/v1/auth/passkey' && method === 'POST') return passkeySignIn(request, env, url, 'learner', ctx);
+  if (path === '/api/v1/auth/admin-passkey/options' && method === 'POST')
+    return passkeyQuestion(request, env, url, 'admin');
+  if (path === '/api/v1/auth/admin-passkey' && method === 'POST') return passkeySignIn(request, env, url, 'admin', ctx);
   const passkeyRoute = /^\/api\/v1\/passkeys(\/.*)?$/.exec(path);
   if (passkeyRoute)
     return handlePasskeys(request, env, url, await requireUser(request, env), 'learner', passkeyRoute[1] ?? '', ctx);
@@ -184,7 +188,7 @@ async function serveAdmin(request: Request, env: Env, url: URL): Promise<Respons
  * the publisher (its token) and webhooks (their senders' secrets). Every other API call and the learner page count
  * against the per-network request limiter, sign-in options and sign-out included.
  */
-const OWN_LIMITER = /^\/api\/v1\/(?:auth\/(?:request|verify|invitation|google\/|passkey)|publish\/|webhooks\/)/;
+const OWN_LIMITER = /^\/api\/v1\/(?:auth\/(?:request|verify|invitation|google\/|(?:admin-)?passkey)|publish\/|webhooks\/)/;
 
 function limitedRequest(path: string): boolean {
   if (OWN_LIMITER.test(path)) return false;
