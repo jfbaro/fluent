@@ -132,7 +132,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0120](0120-who-fluent-is-for.md) | Who Fluent is for: advanced, non-native English speakers, usually executives with little time; every feature and line of copy is judged by whether they would want it | Accepted |
 | [0121](0121-sign-in-emails-for-mail-apps-that-find-codes.md) | Make one six-digit verification code easy to find in mail | Preview and header rules superseded by 0147 |
 | [0122](0122-fluent-is-open-source.md) | Fluent's code is open source under the MIT license (not the catalog, audio, name or icon); Support Fluent and the end of Settings say so, with the GitHub link | Accepted |
-| [0123](0123-fluent-has-its-own-address-and-the-old-one-stays.md) | Serve the custom domains and keep both workers.dev addresses working | Move amended by 0225, staging analytics by 0456 |
+| [0123](0123-fluent-has-its-own-address-and-the-old-one-stays.md) | Serve each site at its own address in the owner's domain | Points 2 to 4 superseded by 0500, staging analytics amended by 0456 |
 | [0124](0124-open-the-mailbox-from-the-code-screen.md) | Open the mailbox from the code screen | Superseded by 0221 |
 | [0126](0126-appearance-follows-the-phone.md) | Automatic appearance follows the phone's Light or Dark setting (never the clock); the browser bar has one colour per look and Day or Night chosen in Settings wins; the Appearance screen says so | Accepted |
 | [0127](0127-the-card-turns-like-a-coin-again.md) | The card turns like a coin again on a tap only (study card and welcome card), swipes keep sliding, Reduce Motion cross-fades, no Coin animations switch; replaces the fly-up of 0100 | Accepted |
@@ -223,7 +223,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0222](0222-guided-promotion.md) | Guide promotion setup with explicit hidden paste | Accepted |
 | [0223](0223-example-emphasis.md) | Emphasize every published example | Accepted |
 | [0224](0224-fit-long-words.md) | Fit the longest word on a narrow phone | Accepted. See 0227 |
-| [0225](0225-moved-release.md) | Offer the new address after a safe launch on the old one | Accepted, amends 0123 |
+| [0225](0225-moved-release.md) | Offer the new address after a safe launch on the old one | Superseded by 0500 |
 | [0226](0226-smart-study-day.md) | Prepare up to 200 study cards in idle time within the available space | Accepted, amends 0148 |
 | [0227](0227-preserve-reading-position.md) | Keep Copy ID in reach while text refits | Accepted, amends 0183 and 0224 |
 | [0228](0228-respect-keyboard-focus.md) | Preserve keyboard focus already inside Settings | Accepted, amends 0166 |
@@ -374,4 +374,6 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0489](0489-weekly-staging-sessions.md) | Give the hosted review its own staging sessions | Accepted |
 | [0490](0490-learners-in-every-state.md) | Test Fluent as the people who use it, from the first visit to a month away | Accepted |
 | [0491](0491-issue-reports-in-pages.md) | Keep issue reports for 13 months, in a table of their own, read in pages | Accepted |
+| [0492](0492-open-the-mail-app-on-android.md) | On Android the code screen has a button that opens the learner's mail app (Gmail, Outlook, Yahoo Mail, Proton Mail), never a website; none on iPhone, computers, other domains or relayed codes; amends 0221 | Accepted |
+| [0500](0500-each-site-has-one-address.md) | Each site has one address: workers.dev goes off with the next deploy, and the move notice is removed | Accepted, supersedes 0225, amends 0123 |
 | [0501](0501-continuous-screen-changes.md) | Keep a screen readable as it changes | Proposed |

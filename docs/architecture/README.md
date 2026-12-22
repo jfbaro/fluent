@@ -690,18 +690,6 @@ flowchart LR
   Result -->|Session ended| SignIn[Offer sign-in here]
 ```
 
-#### Moving to the new address (0225)
-
-```mermaid
-flowchart LR
-  Old[Old address] --> Original[Full release and local storage]
-  Original --> First[First screen]
-  First -->|Online with matching domain| Offer[Move notice]
-  Offer --> Save[Account and data or keep studying]
-  Offer -->|New tab| Domain[Same account at the new address]
-  Original -->|Offline| Study[Study]
-```
-
 #### Promotion setup (0222)
 
 ```mermaid

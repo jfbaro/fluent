@@ -17,8 +17,8 @@
  *   npm run setup:cloudflare -- --staging
  *
  * Own domain (the domain must already be in this Cloudflare account, for example bought in Registrar). Give each site
- * its own address, staging first. The Worker answers on the new address and on its workers.dev address, which stays on
- * for the phones installed from it (decision 0123, docs/operations/deploy.md):
+ * its own address, staging first. It replaces the free workers.dev address, which goes off with the next deploy
+ * (decisions 0123 and 0500, docs/operations/deploy.md):
  *   npm run setup:cloudflare -- --staging --domain staging.fluent.example.dev
  *   npm run setup:cloudflare -- --domain fluent.example.dev
  * Email codes through Resend (decision 0107; free up to 100 emails a day): verify a domain at resend.com/domains,
@@ -41,7 +41,7 @@ import { parseArgs } from 'node:util';
 import { releaseClips } from './clips.mjs';
 import { copyRelease } from './copy-release.mjs';
 import { d1Rows } from './d1.mjs';
-import { cleanDomain, domainConfig, waitUntilDomainAnswers } from './domain.mjs';
+import { cleanDomain, domainConfig, onWorkersDev, waitUntilDomainAnswers } from './domain.mjs';
 import { googleClient } from './google-client.mjs';
 import { listed, parityGaps } from './parity.mjs';
 import { shareSiteFiles } from './promotion.mjs';
@@ -166,8 +166,7 @@ const wranglerConfig = {
   name: site.worker,
   main: '../worker/src/index.ts',
   compatibility_date: '2026-12-10',
-  // Never off: phones installed from the workers.dev address stay there and keep updating (decision 0123)
-  workers_dev: true,
+  workers_dev: onWorkersDev(domainVars.PUBLIC_ORIGIN, deployment.url),
   assets: { directory: '../build/worker-assets', binding: 'ASSETS', run_worker_first: true },
   ...(routes ? { routes } : {}),
   d1_databases: [

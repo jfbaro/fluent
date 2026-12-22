@@ -95,8 +95,8 @@ describe('the OTP-Token header (decision 0147)', () => {
     expect(otpTokenHeaders('482916', 'https://fluent.barolab.dev')).toEqual({
       'OTP-Token': '"482916"; origin="https://fluent.barolab.dev"'
     });
-    expect(signInEmail('pt-BR', '482916', 'https://fluent.jfbaro.workers.dev').headers).toEqual({
-      'OTP-Token': '"482916"; origin="https://fluent.jfbaro.workers.dev"'
+    expect(signInEmail('pt-BR', '482916', 'https://fluent.barolab.dev').headers).toEqual({
+      'OTP-Token': '"482916"; origin="https://fluent.barolab.dev"'
     });
   });
 

@@ -111,7 +111,8 @@ compares the old and new reports at 7, 30 and 90 days. It covers a partial
 cleanup at upgrade, duplicate and corrected uploads, missing or sampled
 parts, an update during publication, role changes and a UTC day boundary.
 
-The old address offers a move after the first screen (0225, `link-preview.spec.ts`).
+Which address a site answers at, and the parity rule for it, are in `tools/release/domain.test.mjs`
+and `parity.test.mjs` (0500).
 In `audio.spec.ts`, a 200-card forecast survives an offline restart, a recording
 at position 200 plays offline and the daily plan keeps its original size (0226).
 The background recording check uses the standard audio fixtures like R172.
@@ -123,6 +124,7 @@ The speech stand-in records which voice receives each line. The recording
 tests play real fixture audio in the browser.
 
 The provider shortcuts and staging link experiment have been retired. R135 in `sign-in.spec.ts` covers the same code form on five domains (0221).
+Since 0492, `sign-in.spec.ts` also proves who gets the Android mail app button (Gmail, Outlook, Yahoo Mail, Proton Mail on Android) and that an iPhone, iCloud and other domains get none; opening the app needs a real phone.
 
 In `data.spec.ts`, R236 opens an installed library with the old `mine` store offline. It checks
 the first card, the saved rating, the private expression and note, and the empty submission outbox.

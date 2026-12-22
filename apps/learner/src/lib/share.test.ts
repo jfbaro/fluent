@@ -58,15 +58,6 @@ describe('sending the link', () => {
   it('shares the address it is given, with the preview language', () => {
     expect(fluentAddress('pt-BR', 'https://fluent.barolab.dev')).toBe('https://fluent.barolab.dev/?lang=pt-BR');
   });
-
-  it('shares the address the page names, not the one it was opened from (0123)', () => {
-    vi.stubGlobal('location', { origin: 'https://fluent.jfbaro.workers.dev' });
-    vi.stubGlobal('document', {
-      querySelector: () => ({ getAttribute: () => 'https://fluent.barolab.dev/' })
-    });
-    expect(fluentAddress('fr')).toBe('https://fluent.barolab.dev/?lang=fr');
-    vi.unstubAllGlobals();
-  });
 });
 
 describe('sharing Fluent', () => {
