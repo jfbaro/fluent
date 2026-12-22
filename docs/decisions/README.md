@@ -386,3 +386,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0516](0516-consolidate.md) | One command after a batch says whether the repository is whole and what was left behind | Accepted |
 | [0517](0517-weekly-report.md) | Every Monday, four numbers say whether Fluent is getting steadier | Accepted |
 | [0520](0520-report-sent-screen.md) | After Report an issue, a calm screen that thanks the learner, says when to expect an answer and animates once | Accepted |
+| [0523](0523-report-form-screenshot.md) | One card for Report an issue: a screenshot, the device when sharing is on, and a draft that stays | Accepted |

@@ -131,7 +131,7 @@ flowchart TB
   Groups --> Health
   Alarm[Per-account alarm] --> End[Expire old sessions in LearnerStore]
   Phone[Report an issue] --> Form[Private editor]
-  Form -->|Send report with account| Messages[(D1 issue_reports)]
+  Form -->|Send report with account, optional screenshot and device| Messages[(D1 issue_reports, issue_report_pictures)]
   Messages -->|50 a page along the time index| Health
   Clean -->|Expire after 13 months| Messages
   Phone --> Tap[Local retry key per tap]

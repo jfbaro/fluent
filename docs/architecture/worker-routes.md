@@ -39,13 +39,14 @@ have distinct [cache rules](cache-offline-release-spec.md).
 | GET | `/api/v1/submissions/mine` | Session | Status of shared expressions |
 | POST | `/api/v1/submissions/:clientId/withdraw` | Session | Withdraw a shared expression |
 | POST | `/api/v1/issue-attempts` | Same origin, session for details | One retry key per tap, anonymous when sharing is off (0150) |
-| POST | `/api/v1/issue-reports` | Session | A private message, a retry key and the current account id. Up to 1,600 characters and five reports per 24 hours (0462) |
+| POST | `/api/v1/issue-reports` | Session | A private message, a retry key and the current account id; optionally one JPEG screenshot (base64, at most 400,000 characters) and the app and device when usage sharing is on. Up to 1,600 characters and five reports per 24 hours (0462, 0523) |
 | POST | `/api/v1/fault-reports` | Session, own account, 30 per day | Up to 5 fault reports (cleaned message, own-script places, last 20 counters), 32 KiB; nothing kept when the owner switched fault details off (0481) |
 | GET | `/api/v1/health` | Public, rate limited | Database probe. Only `{ok:true}` on success. |
 | POST | `/api/v1/publish/check` | Publisher token | Outside release check result, a boolean. Never grants a staging pass. |
 | POST, PUT, DELETE | `/api/v1/admin/alerts` | Google owner | Check, register or remove the supplied push endpoint. Never list devices. |
 | GET | `/api/v1/admin/health` | Admin | Release health from one group a day (0400), private messages, separate issue attempts, cleanup status and owner alerts |
 | GET | `/api/v1/admin/issue-reports` | Admin | The kept private reports, newest first, 50 a page. `before` takes the `next` of the page before (0491). |
+| GET | `/api/v1/admin/issue-reports/:id/picture` | Admin | A report's screenshot as a plain JPEG (`nosniff`, no store), kept 60 days (0523) |
 | GET | `/api/v1/admin/source-maps/:script` | Admin | The private source map of one learner script from R2 `maps/`, one read, kept by the browser (0484). No learner route serves `maps/`. |
 | POST | `/api/v1/progress/sync` | Session, own account only | Batches and format 2 checkpoint pages. The 280,000 byte limit also covers a checkpoint proposal. `erased` names the latest request to start as new that the phone applied. After another one the answer is `erased` and nothing is kept (0402). |
 | POST | `/api/v1/publish/reset-check-account` | Staging host and publish token | Clear only the designated staging test learner’s progress (0234). |

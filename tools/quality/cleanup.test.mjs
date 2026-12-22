@@ -51,7 +51,7 @@ function fixture() {
       sums.set(day, (sums.get(day) ?? 0) + count);
     }
     run("INSERT INTO issue_attempts VALUES (?,?,'ana','{}')", key, at);
-    run("INSERT INTO issue_reports VALUES (?,'ana',?,'Message')", key, at);
+    run("INSERT INTO issue_reports(id,user_id,received_at,message) VALUES (?,'ana',?,'Message')", key, at);
     run(
       `INSERT INTO fault_reports(user_id,day,received_at,happened_at,kind,name,place,generation,report)
        VALUES ('ana',?,?,?,'script','TypeError','index-a1.js:1:2',11,'{}')`,
@@ -78,8 +78,14 @@ function fixture() {
     run("INSERT INTO progress_batches VALUES ('ben',?,?,1,?,1,'[]')", n + 1, key, at);
   }
   // Issue reports are kept 13 months (0491): one from 380 days ago stays, one from 420 days ago goes
-  run("INSERT INTO issue_reports VALUES ('kept','ana',?,'Message')", NOW - 380 * DAY);
-  run("INSERT INTO issue_reports VALUES ('gone','ana',?,'Message')", NOW - 420 * DAY);
+  const insert = "INSERT INTO issue_reports(id,user_id,received_at,message,has_picture) VALUES (?,'ana',?,'Message',?)";
+  run(insert, 'kept', NOW - 380 * DAY, 1);
+  run(insert, 'gone', NOW - 420 * DAY, 0);
+  // A screenshot goes after 60 days (0523) while its message stays; a fresh one stays
+  run(insert, 'fresh', NOW - 10 * DAY, 1);
+  const picture = 'INSERT INTO issue_report_pictures(report_id,received_at,jpeg) VALUES (?,?,?)';
+  run(picture, 'kept', NOW - 380 * DAY, '/9j/AAAA');
+  run(picture, 'fresh', NOW - 10 * DAY, '/9j/AAAA');
   run("INSERT INTO usage_totals VALUES ('2024-01-01',0,'{}','{}','[]')");
   run("INSERT INTO cleanup_runs(day,started_at,lease_until) VALUES ('2024-01-01',0,0)");
   const state = () => query('SELECT * FROM cleanup_runs WHERE day=?', ago(0))[0];
@@ -151,7 +157,8 @@ it('closes 100 days in small transactions, preserves 90-day reports and return d
     otp_challenges: 2,
     google_sign_ins: 2,
     issue_attempts: 93,
-    issue_reports: 101,
+    issue_reports: 102,
+    issue_report_pictures: 1,
     fault_reports: 8,
     cleanup_runs: 1
   };
@@ -164,6 +171,7 @@ it('closes 100 days in small transactions, preserves 90-day reports and return d
   expect(f.query("SELECT * FROM usage_returns WHERE user_id='ana'")).toEqual([]);
   expect(f.query('SELECT * FROM issue_attempts')).toEqual([]);
   expect(f.query('SELECT * FROM issue_reports')).toEqual([]);
+  expect(f.query('SELECT * FROM issue_report_pictures')).toEqual([]);
   expect(f.query('SELECT * FROM fault_reports')).toEqual([]);
   expect(f.query('PRAGMA foreign_key_check')).toEqual([]);
   f.db.close();

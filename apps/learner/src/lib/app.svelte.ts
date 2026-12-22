@@ -41,6 +41,7 @@ import { reminders } from './reminders.svelte.ts';
 import { study } from './study/study.svelte.ts';
 import { forgetLibrary } from './library/library-memo.ts';
 import { forgetDraft } from './library/add-draft.ts';
+import { forgetReportDraft } from './usage/report-draft.ts';
 import { homeScreen } from './platform/home-screen.svelte.ts';
 import { runShown } from './usage/last-run.ts';
 import { sw } from './release/sw-client.svelte.ts';
@@ -473,6 +474,7 @@ class AppState {
     this.pendingEmail = this.account?.email ?? '';
     forgetLibrary();
     forgetDraft();
+    forgetReportDraft();
     study.dispose();
     settings.reset();
     this.db?.close();

@@ -255,6 +255,24 @@
         <details class="message">
           <summary>{wrappingDate(item.at)} · <bdi>{item.email}</bdi></summary>
           <p dir="auto">{item.message}</p>
+          {#if item.details}
+            <div class="meta">
+              {issues.fromDevice}
+              {[item.details.platform, item.details.os, item.details.browser].filter(Boolean).join(' · ')} · {item
+                .details.standalone
+                ? issues.installed
+                : issues.tab}{item.details.release ? ` · ${item.details.release}` : ''}
+            </div>
+          {/if}
+          {#if item.picture}
+            <!-- Only a signed-in admin's request is answered, and the answer is a plain JPEG (decision 0523) -->
+            <img
+              class="shot"
+              loading="lazy"
+              alt={issues.screenshot}
+              src={`/api/v1/admin/issue-reports/${encodeURIComponent(item.id)}/picture`}
+            />
+          {/if}
         </details>
       {/each}
       {#if nextMessages}
@@ -448,6 +466,14 @@
 <style>
   .message {
     overflow-wrap: anywhere;
+  }
+  .shot {
+    display: block;
+    max-width: min(100%, 260px);
+    height: auto;
+    margin-top: 8px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
   }
   .message summary {
     min-height: var(--tap);

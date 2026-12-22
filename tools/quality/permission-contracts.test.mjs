@@ -263,11 +263,29 @@ it('keeps messages separate from taps, checks the account and confirms only exac
   const { reportsPage } = await import('../../worker/src/usage/issue-reports.ts');
   const { recentAttempts } = await import('../../worker/src/usage/issue-attempts.ts');
   const reports = async () => (await reportsPage(env, null)).reports;
-  expect(await reports()).toEqual([{ at: expect.any(Number), email: expect.any(String), message: 'Nothing plays' }]);
+  expect(await reports()).toEqual([
+    { id, at: expect.any(Number), email: expect.any(String), message: 'Nothing plays', picture: false, details: null }
+  ]);
+  // A screenshot must look like a JPEG, goes with its report in one step, and a retry must match what was kept (0523)
+  const jpeg = btoa(String.fromCharCode(0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 0xff, 0xd9));
+  const withPicture = { ...draft, id: crypto.randomUUID(), message: 'See the picture', picture: jpeg };
+  for (const picture of ['', 'not base64!', btoa('plain text, not a picture'), 42])
+    expect((await post({ ...withPicture, picture })).status, String(picture)).toBe(400);
+  expect(
+    (await post({ ...withPicture, details: { platform: 'ios', release: '3·deadbeef', note: 'private' } })).status
+  ).toBe(200);
+  expect((await post({ ...withPicture, picture: undefined })).status).toBe(409);
+  const stored = db.prepare('SELECT has_picture, details FROM issue_reports WHERE id=?').get(withPicture.id);
+  expect(stored.has_picture).toBe(1);
+  expect(JSON.parse(stored.details)).toMatchObject({ platform: 'ios', release: '3·deadbeef' });
+  expect(stored.details).not.toContain('private');
+  expect(db.prepare('SELECT jpeg FROM issue_report_pictures WHERE report_id=?').get(withPicture.id).jpeg).toBe(jpeg);
+  const listed = (await reportsPage(env, null)).reports.find((r) => r.id === withPicture.id);
+  expect(listed).toMatchObject({ picture: true, details: { platform: 'ios' } });
   expect(await recentAttempts(env, '2001-01-01')).toEqual([
     { at: expect.any(Number), email: null, details: null, total: 1 }
   ]);
-  for (let n = 0; n < 4; n++) expect((await post({ ...draft, id: crypto.randomUUID() })).status).toBe(200);
+  for (let n = 0; n < 3; n++) expect((await post({ ...draft, id: crypto.randomUUID() })).status).toBe(200);
   expect((await post({ ...draft, id: crypto.randomUUID() })).status).toBe(429);
   expect((await post(draft)).status).toBe(200);
   expect(await reports()).toHaveLength(5);
@@ -277,6 +295,8 @@ it('keeps messages separate from taps, checks the account and confirms only exac
   db.exec("DELETE FROM users WHERE id='ana'");
   expect(await reports()).toHaveLength(0);
   expect(db.prepare('SELECT COUNT(*) AS n FROM issue_reports').get().n).toBe(0);
+  // Deleting the account deletes the screenshot with its report (0523)
+  expect(db.prepare('SELECT COUNT(*) AS n FROM issue_report_pictures').get().n).toBe(0);
   expect(db.prepare('SELECT COUNT(*) AS n FROM issue_attempts').get().n).toBe(1);
 });
 

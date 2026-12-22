@@ -129,6 +129,8 @@ few rows whether there are 100 reports or 50,000. The period above does not
 filter them. Only Send report sends text. A lost receipt can be retried
 without duplicating the report. Reports expire after 13 months or with the
 account ([0462](../decisions/0462-private-issue-reports.md), [0491](../decisions/0491-issue-reports-in-pages.md)).
+A report can carry one screenshot the learner chose and, with usage sharing on, the app and device: Health shows them
+under the message. Screenshots go after 60 days ([0523](../decisions/0523-report-form-screenshot.md)).
 
 ## Issue report attempts
 
