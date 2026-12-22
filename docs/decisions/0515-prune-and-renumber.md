@@ -45,6 +45,12 @@ nothing in either browser, so they hid no failure that day.
 because the tests compare the new totals with them. They now live beside those tests, so what the Worker holds is what it runs. A function only its own unit test called
 is gone from the learner.
 
+**Removed, with the owner's yes.** The one-time note "Two ratings now", for phones last opened on a version from 13
+December or before, with its copy in four languages and its two tests: the card itself names both ratings. A four-way
+layout from before [0030](0030-two-grade-study-card.md) still starts at the default. The test that Settings has no Coin
+animations switch, gone since [0100](0100-the-face-flies-up.md). Two test commands nobody used. The counter
+`note.twoRatings` keeps its meaning for the days it was counted. No regression test was removed.
+
 **Decisions.** [0303](0303-library-download.md), [0304](0304-email-to-code.md),
 [0305](0305-refuse-the-intended-write.md), [0307](0307-code-before-disabled-button.md) and
 [0309](0309-check-the-installed-worker.md) are built and tested, so they are Accepted.

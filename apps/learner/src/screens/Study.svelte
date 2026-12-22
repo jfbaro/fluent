@@ -28,7 +28,7 @@
   import { card as cardById, exampleParts } from '../lib/study/content.ts';
   import { LANGUAGE_NAMES, t, uiLanguage, when } from '../lib/i18n/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
-  import { settings, translateLanguage, type TwoRatingsNote } from '../lib/settings.svelte.ts';
+  import { settings, translateLanguage } from '../lib/settings.svelte.ts';
   import { study, type Answers, type Face } from '../lib/study/study.svelte.ts';
   import { swipe, type MotionResult, type SwipeNode } from '../lib/study/swipe.ts';
   import { meaningOf, translations } from '../lib/i18n/translations.svelte.ts';
@@ -111,9 +111,6 @@
   let hideOpen = $state(false);
   let dontAsk = $state(false);
   let hideResolve: ((ok: boolean) => void) | null = null;
-  /** The one-time note about two ratings, and which version of it is open */
-  let noteOpen = $state(false);
-  let noteKind = $state<TwoRatingsNote>('none');
 
   const current = $derived(shownId ? cardById(shownId) : undefined);
   // A personal expression stores its private note in the same field.
@@ -337,23 +334,8 @@
     };
   });
 
-  // A learner who studied with the four swipes hears once, over the first card, what changed (decision 0030).
-  $effect(() => {
-    const pending = settings.prefs.twoRatingsNote;
-    if (study.status !== 'card' || pending === 'none' || noteOpen) return;
-    dismissToast();
-    noteKind = pending;
-    noteOpen = true;
-    usage.count('note.twoRatings');
-  });
-
-  function closeNote(): void {
-    noteOpen = false;
-    if (settings.prefs.twoRatingsNote !== 'none') void settings.set('twoRatingsNote', 'none');
-  }
-
   const active = () =>
-    study.status === 'card' && !!shownId && !hideOpen && !menuOpen && !noteOpen && !planOpen && !usageOpen && !demoOn;
+    study.status === 'card' && !!shownId && !hideOpen && !menuOpen && !planOpen && !usageOpen && !demoOn;
 
   /** How the card moves: it turns like a coin between its faces (decision 0127) and slides away when rated (0072) */
   const turn = new CardTurn();
@@ -1123,13 +1105,6 @@
   {@render answerRows(TALLY_WAYS)}
   <p class="sheet-body">{t('todaysPlanNote')}</p>
   <button class="btn-primary sheet-cta" onclick={() => (planOpen = false)}>{t('gotIt')}</button>
-</Sheet>
-
-<Sheet open={noteOpen} onclose={closeNote} label={t('twoRatingsTitle')}>
-  <h2 class="sheet-title">{t('twoRatingsTitle')}</h2>
-  <p class="sheet-body">{t('twoRatingsBody')}</p>
-  {#if noteKind === 'pendingLeftChanged'}<p class="sheet-body">{t('leftChange')}</p>{/if}
-  <button class="btn-primary sheet-cta" onclick={closeNote}>{t('gotIt')}</button>
 </Sheet>
 
 <!-- The question names the card, which may be turned to its back or under the sheet (design audit E07) -->

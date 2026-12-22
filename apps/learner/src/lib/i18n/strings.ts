@@ -191,10 +191,6 @@ export const en = {
   releaseToRate: 'Release to rate',
   releaseToHide: 'Release to hide',
   showGestures: 'Show the gestures',
-  twoRatingsTitle: 'Two ratings now',
-  twoRatingsBody:
-    'Swipe right for Knew it and left for Missed it, on the front or the back, or use the buttons. Tap the card to see its meaning. Swipe down to hide a card.',
-  leftChange: 'Left used to mean Effortless. Now a swipe to the left means Missed it.',
   recallTip: 'Remembered it in your own words? That counts.',
   recognitionTip: 'Only recognized it after checking? Choose Missed it.',
   gotIt: 'Got it',

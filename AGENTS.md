@@ -138,7 +138,7 @@ npm run email:test -- --to you@example.com --sender auth@fluent.example.com   # 
 | Migrations | `NNNN_what_it_adds.sql`, never edited after release | `0002_usage_statistics.sql` |
 | API paths | `/api/v1/<resource>[/<id>][/<action>]`, kebab-case | `/api/v1/admin/sign-in-codes` |
 | Routes | path segments match the screen; route names match the path | `/settings/swipe-guide` is `swipe-guide` |
-| Usage counters | `area.event`, lower camel inside | `note.twoRatings`, `frames.swipe.slow` |
+| Usage counters | `area.event`, lower camel inside | `study.reveal`, `frames.swipe.slow` |
 | String keys | camelCase, the English wording in short | `swipeGuide`, `shareUsageBody` |
 | Decision records | `NNNN-short-title.md` | `0012-gestures.md` |
 

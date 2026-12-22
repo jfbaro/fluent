@@ -1,6 +1,6 @@
 /**
- * Gestures (decisions 0030, 0059 and 0290): a gesture demonstration on the first card instead of a tour, the swipe layout, the note for learners
- * who used the four swipes, edge swipe back, haptics, and what each rating did (decision 0020).
+ * Gestures (decisions 0030, 0059 and 0290): a gesture demonstration on the first card instead of a tour, the swipe layout, edge swipe back,
+ * haptics, and what each rating did (decision 0020).
  */
 import { DEMO_HOLD_MS } from '../../apps/learner/src/lib/study/gesture-demo.ts';
 import type { Page } from '@playwright/test';
@@ -445,46 +445,6 @@ test.describe('swipe layout', () => {
     await page.getByText('Reset to the default layout').click();
     await expect(page.locator('.rows .value')).toHaveText(['Missed it', 'Knew it', 'Mastered', 'Hide card']);
     await expect(page.getByText('Reset to the default layout')).toHaveCount(0);
-  });
-});
-
-test.describe('learners who used the four swipes', () => {
-  /** Saves a four-way layout from before decision 0030, as the phone kept it, and starts the app again */
-  async function oldLayout(page: Page, layout: Record<string, string>): Promise<void> {
-    await page.evaluate((gestures) => {
-      return indexedDB.databases().then((dbs) => {
-        const name = dbs.map((d) => d.name ?? '').find((n) => n.startsWith('fluent-user-'))!;
-        localStorage.setItem(`fluent.prefs.pending.${name}`, JSON.stringify({ gestures, swipeGuideSeen: true }));
-      });
-    }, layout);
-    await page.reload();
-    await page.waitForSelector('article.card');
-  }
-
-  test('see once what changed, and left now means Missed it', async ({ learner: { page } }) => {
-    await oldLayout(page, { left: 'effortless', right: 'recalled', up: 'reallyHard', down: 'hide' });
-    const note = page.locator('dialog[open]');
-    await expect(note.getByText('Two ratings now')).toBeVisible();
-    await expect(note.getByText('Left used to mean Effortless.', { exact: false })).toBeVisible();
-    await note.getByRole('button', { name: 'Got it' }).click();
-    await expect(note).toHaveCount(0);
-    await settingsSaved(page, {
-      twoRatingsNote: 'none',
-      gestures: { left: 'missed', right: 'knew', up: 'known', down: 'hide' }
-    });
-    await showMeaning(page);
-    await expect(page.locator('article.card button.rating')).toHaveText(['Missed it', 'Knew it']);
-    await page.reload();
-    await page.waitForSelector('article.card');
-    await wait(800);
-    await expect(page.locator('dialog[open]')).toHaveCount(0);
-  });
-
-  test('a learner whose left swipe was not Effortless is not told that it was', async ({ learner: { page } }) => {
-    await oldLayout(page, { left: 'recalled', right: 'effortless', up: 'hide', down: 'reallyHard' });
-    const note = page.locator('dialog[open]');
-    await expect(note.getByText('Two ratings now')).toBeVisible();
-    await expect(note.getByText('Left used to mean Effortless.', { exact: false })).toHaveCount(0);
   });
 });
 
@@ -943,15 +903,6 @@ test.describe('card motion: a coin turn between the faces, a slide for every rat
     const frames = await read();
     expect(frames, 'the turn moved too').toMatch(/^fade > fade\n/);
     expect(frames, 'opacity only').toMatch(/^(fade( > fade)*\n)+$/);
-  });
-
-  test('every learner gets the same turn: Settings has no Coin animations switch (0100, kept by 0127)', async ({
-    learner: { page }
-  }) => {
-    await page.goto('/settings/study');
-    await expect(page.getByRole('switch', { name: 'Confirm before hiding' })).toBeVisible();
-    await expect(page.getByRole('switch', { name: 'Coin animations' })).toHaveCount(0);
-    await expect(page.getByText(/coin/i)).toHaveCount(0);
   });
 
   test('after scrolling a long answer, the next card and Undo start at the top', async ({ learner: { page } }) => {

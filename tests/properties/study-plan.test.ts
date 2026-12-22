@@ -380,7 +380,7 @@ describe('the swipe layout (decision 0130)', () => {
           expect(actionOf(layout, e)).toBe(a);
           for (const b of ACTIONS) expect(actionOf(layout, exitOf(layout, b))).toBe(b);
         }
-        expect(readSavedLayout(JSON.parse(JSON.stringify(layout))).layout).toEqual(layout);
+        expect(readSavedLayout(JSON.parse(JSON.stringify(layout)))).toEqual(layout);
       }),
       runs(300)
     );
@@ -394,7 +394,7 @@ describe('the swipe layout (decision 0130)', () => {
     );
     await fc.assert(
       fc.asyncProperty(saved, async (value) => {
-        expect(isLayout(readSavedLayout(value).layout)).toBe(true);
+        expect(isLayout(readSavedLayout(value))).toBe(true);
       }),
       runs(500)
     );

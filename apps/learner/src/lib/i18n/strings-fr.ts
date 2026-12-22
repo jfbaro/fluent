@@ -196,10 +196,6 @@ const dictionary: Dictionary = {
   releaseToRate: 'Relâchez pour évaluer',
   releaseToHide: 'Relâchez pour masquer',
   showGestures: 'Montrer les gestes',
-  twoRatingsTitle: 'Désormais, deux évaluations',
-  twoRatingsBody:
-    'Balayez à droite pour Retrouvé et à gauche pour Oublié, au recto comme au verso, ou utilisez les boutons. Touchez la carte pour voir le sens. Balayez vers le bas pour masquer une carte.',
-  leftChange: 'Avant, balayer à gauche signifiait Sans effort. Désormais, ce geste signifie Oublié.',
   recallTip: 'Vous l’avez retrouvé avec vos propres mots\u00a0? Ça compte aussi.',
   recognitionTip: 'Vous l’avez seulement reconnu en le lisant\u00a0? Choisissez Oublié.',
   gotIt: 'Compris',

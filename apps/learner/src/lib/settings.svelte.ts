@@ -61,11 +61,6 @@ export interface Preferences {
   gestures: SwipeLayout;
   /** Your way has been answered or skipped, so it never comes again on this phone (decision 0079) */
   choicesMade: boolean;
-  /**
-   * The one-time note for a learner who used the four swipes from before 0030: still to show or not, and whether
-   * their left swipe was Effortless, so the note can say what left means now
-   */
-  twoRatingsNote: TwoRatingsNote;
   retention: number;
   maxInterval: number;
   bulkOnMobileData: boolean;
@@ -96,8 +91,6 @@ function translateToPicked<T extends Partial<Preferences>>(saved: T): T {
   return { ...saved, translateToChosen: pickedBefore0093(saved.translateTo, navigator.languages ?? []) };
 }
 
-export type TwoRatingsNote = 'none' | 'pending' | 'pendingLeftChanged';
-
 /**
  * Defaults. `gestures`, `topics` and `syncAt` are copied wherever DEFAULTS is spread, so they are never shared by
  * reference.
@@ -119,7 +112,6 @@ const DEFAULTS: Preferences = {
   swipeFeedback: true,
   gestures: { ...DEFAULT_LAYOUT },
   choicesMade: false,
-  twoRatingsNote: 'none',
   retention: SCHEDULER_DEFAULTS.desiredRetention,
   maxInterval: SCHEDULER_DEFAULTS.maximumIntervalDays,
   bulkOnMobileData: false,
@@ -218,23 +210,24 @@ class Settings {
     } catch {
       pending = null;
     }
-    // Coin animations was a switch until decision 0100, and tipsLeft counted the first card's tips until decision
-    // 0290: whatever an older version saved for them is left behind
+    // Coin animations was a switch until decision 0100, tipsLeft counted the first card's tips until 0290 and
+    // twoRatingsNote kept the note about 0030 until 0515: whatever an older version saved for them is left behind
     const {
       swipeGuideSeen,
       coinAnimations,
       tipsLeft,
+      twoRatingsNote,
       ...stored
-    }: Partial<Preferences> & { swipeGuideSeen?: boolean; coinAnimations?: boolean; tipsLeft?: number } =
-      translateToPicked({
-        ...(saved ?? {}),
-        ...(pending ?? {})
-      });
-    const swipes = readSavedLayout(stored.gestures);
-    this.prefs = { ...DEFAULTS, ...stored, gestures: swipes.layout, syncAt: { ...stored.syncAt } };
-    // Learners who studied with the four swipes from before 0030 hear once what changed (0030).
-    const upgraded = swipes.fourWay && swipeGuideSeen !== false;
-    if (upgraded) this.prefs.twoRatingsNote = swipes.leftWasEffortless ? 'pendingLeftChanged' : 'pending';
+    }: Partial<Preferences> & {
+      swipeGuideSeen?: boolean;
+      coinAnimations?: boolean;
+      tipsLeft?: number;
+      twoRatingsNote?: string;
+    } = translateToPicked({
+      ...(saved ?? {}),
+      ...(pending ?? {})
+    });
+    this.prefs = { ...DEFAULTS, ...stored, gestures: readSavedLayout(stored.gestures), syncAt: { ...stored.syncAt } };
     validListen(this.prefs);
     validTopics(this.prefs);
     applyAppearance(this.prefs.appearance);
@@ -243,7 +236,7 @@ class Settings {
       const at = pending?.syncAt?.[key];
       return at !== undefined && at !== saved?.syncAt?.[key];
     }).map((key) => settingChange(key, $state.snapshot(this.prefs[key]) as never, this.prefs.syncAt[key]!));
-    if (pending || swipes.fourWay) await this.persist(unsent);
+    if (pending) await this.persist(unsent);
   }
 
   /** Calls `listener` with the key of each preference set to a new value */
