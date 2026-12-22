@@ -256,14 +256,13 @@ it('keeps messages separate from taps, checks the account and confirms only exac
   expect((await post({ ...draft, message: 'different' })).status).toBe(409);
   expect((await post({ ...draft, accountId: 'ben' }, ben)).status).toBe(409);
   expect((await post(draft)).status).toBe(200);
-  const records = db.prepare('SELECT user_id,details FROM issue_attempts ORDER BY user_id').all();
-  expect(records).toEqual([
-    { user_id: null, details: null },
-    { user_id: 'ana', details: '{"message":"Nothing plays"}' }
+  expect(db.prepare('SELECT user_id,details FROM issue_attempts').all()).toEqual([{ user_id: null, details: null }]);
+  expect(db.prepare('SELECT id,user_id,message FROM issue_reports').all()).toEqual([
+    { id, user_id: 'ana', message: 'Nothing plays' }
   ]);
-  const { recentReports } = await import('../../worker/src/usage/issue-reports.ts');
+  const { reportsPage } = await import('../../worker/src/usage/issue-reports.ts');
   const { recentAttempts } = await import('../../worker/src/usage/issue-attempts.ts');
-  const reports = () => recentReports(env, '2001-01-01');
+  const reports = async () => (await reportsPage(env, null)).reports;
   expect(await reports()).toEqual([{ at: expect.any(Number), email: expect.any(String), message: 'Nothing plays' }]);
   expect(await recentAttempts(env, '2001-01-01')).toEqual([
     { at: expect.any(Number), email: null, details: null, total: 1 }
@@ -272,12 +271,12 @@ it('keeps messages separate from taps, checks the account and confirms only exac
   expect((await post({ ...draft, id: crypto.randomUUID() })).status).toBe(429);
   expect((await post(draft)).status).toBe(200);
   expect(await reports()).toHaveLength(5);
-  db.exec(
-    "UPDATE issue_attempts SET attempted_at=1 WHERE user_id='ana' AND id = (SELECT id FROM issue_attempts WHERE user_id='ana' LIMIT 1)"
-  );
+  // A report older than 13 months is no longer shown, before the cleanup removes it (0491)
+  db.exec('UPDATE issue_reports SET received_at=1 WHERE id = (SELECT id FROM issue_reports LIMIT 1)');
   expect(await reports()).toHaveLength(4);
   db.exec("DELETE FROM users WHERE id='ana'");
   expect(await reports()).toHaveLength(0);
+  expect(db.prepare('SELECT COUNT(*) AS n FROM issue_reports').get().n).toBe(0);
   expect(db.prepare('SELECT COUNT(*) AS n FROM issue_attempts').get().n).toBe(1);
 });
 

@@ -1452,6 +1452,14 @@
    "text": "Relocalización cercana (nearshoring); traslado de producción o servicios a un país vecino para reducir tiempos y riesgos."
   },
   {
+   "id": "en-070a1a48080233e8",
+   "slot": "meaning",
+   "lang": "pt-BR",
+   "sha256": "93bc0e315344739c7f09dfc36eb88cad8922232fc3613f4f9d51efca4925f63d",
+   "bytes": 27456,
+   "text": "Nearshoring (produção em país próximo)."
+  },
+  {
    "id": "en-0711432c168f713a",
    "slot": "meaning",
    "lang": "es",
@@ -2644,6 +2652,14 @@
    "text": "Incoterm EXW (en fábrica); la responsabilidad y costo del transporte pasan al comprador desde las instalaciones del vendedor."
   },
   {
+   "id": "en-0cc468594b312c1b",
+   "slot": "meaning",
+   "lang": "pt-BR",
+   "sha256": "7cd8daf501e0c6620dfe50180e757c5b40f3af3fd1933388b243779365ffccb8",
+   "bytes": 16896,
+   "text": "EXW (na origem)."
+  },
+  {
    "id": "en-0cddecfd45a77d53",
    "slot": "meaning",
    "lang": "es",
@@ -3130,6 +3146,14 @@
    "sha256": "5dfcd27f8de60f8aaba16c6a03f24c03b445ba013666d806e7b4f2d94733dd88",
    "bytes": 32256,
    "text": "Echar una mano; aportar trabajo, ayuda o dinero."
+  },
+  {
+   "id": "en-0fb8e7dbba0cf02b",
+   "slot": "meaning",
+   "lang": "pt-BR",
+   "sha256": "149e7299bdda1b492d723ee30a71b020957dcd109706176e2ef441503fcffc46",
+   "bytes": 25536,
+   "text": "Contribuir com trabalho, ajuda ou dinheiro."
   },
   {
    "id": "en-0fe5339a4a39d0a2",
@@ -12788,6 +12812,14 @@
    "text": "Logística de cuarta parte (4PL); integrador estratégico que gestiona toda la cadena logística incluyendo múltiples 3PL."
   },
   {
+   "id": "en-406f7e4b96c85d13",
+   "slot": "meaning",
+   "lang": "pt-BR",
+   "sha256": "c619799cf3c28430ec5fbb1642ec0edd5e10c29e24d975ad1a0cebe8c96484b0",
+   "bytes": 31104,
+   "text": "Operador logístico integrador (4PL)."
+  },
+  {
    "id": "en-40713ae8caf6d15d",
    "slot": "meaning",
    "lang": "es",
@@ -15636,6 +15668,22 @@
    "text": "Jogar a prudência para o alto; abandonar a cautela para assumir um risco alto e ousado."
   },
   {
+   "id": "en-51a7b5d900fb7827",
+   "slot": "meaning",
+   "lang": "es",
+   "sha256": "b8d1a13b35a7c96b8c0b2718c7d8f5e5dd3dd2677ab527f214b4c3bc787c4e02",
+   "bytes": 23232,
+   "text": "Afectar a; interferir en."
+  },
+  {
+   "id": "en-51a7b5d900fb7827",
+   "slot": "meaning",
+   "lang": "pt-BR",
+   "sha256": "b12fd714576fc501b27c0a95563f208c2a19bbeb7344a157a4a45ddcc8ae3408",
+   "bytes": 18624,
+   "text": "Afetar ou interferir em."
+  },
+  {
    "id": "en-51d599c1d78673c9",
    "slot": "meaning",
    "lang": "es",
@@ -17308,6 +17356,14 @@
    "text": "Apetito de riesgo; nivel y tipo de riesgo que una organización está dispuesta a asumir para lograr sus metas."
   },
   {
+   "id": "en-5a1a454e840e785b",
+   "slot": "meaning",
+   "lang": "pt-BR",
+   "sha256": "80aaae304805c7280dc88c92e0c3b31904fa94be4804983bf096ed7a13ace858",
+   "bytes": 14016,
+   "text": "Apetite à risco."
+  },
+  {
    "id": "en-5a29f5202e8e377e",
    "slot": "meaning",
    "lang": "es",
@@ -17666,6 +17722,14 @@
    "sha256": "c8d698988ec89773bc77dc46e36a7a33f278746cd6325e05b954191616534753",
    "bytes": 39744,
    "text": "Aguas abajo; etapas posteriores de la cadena hacia el cliente final."
+  },
+  {
+   "id": "en-5b64f9747762fbbc",
+   "slot": "meaning",
+   "lang": "pt-BR",
+   "sha256": "f621119cd2e429adba9f02d4133d136d2515d89a2f13dd46f348cf769ad1e68e",
+   "bytes": 24768,
+   "text": "A jusante; etapas posteriores da cadeia."
   },
   {
    "id": "en-5b6b509a49f9242a",
@@ -22146,6 +22210,14 @@
    "sha256": "7c350aae0c619a4c3a40cd442328db6d1693202209d7350776cba6e7613228fb",
    "bytes": 24768,
    "text": "Segurar firmemente; conservar."
+  },
+  {
+   "id": "en-708961c9e05ee203",
+   "slot": "meaning",
+   "lang": "es",
+   "sha256": "f0000e1b19465ff99fff9fc10d26d204042d6118cca8927235bb34e550574d55",
+   "bytes": 25344,
+   "text": "Estar ojo avizor; estar muy atento."
   },
   {
    "id": "en-708961c9e05ee203",
@@ -33546,6 +33618,14 @@
    "sha256": "2e96b04c1cd526aa833903340b3445fcd8b1eab84b418ae6ad6d5bb109172121",
    "bytes": 19584,
    "text": "Retomar (não é \"resumir\")."
+  },
+  {
+   "id": "en-a869b17684c45cbe",
+   "slot": "meaning",
+   "lang": "es",
+   "sha256": "17790a12e01ac431b5b6525829be1ce92bbeffc5e6c45f8891fe7bb74c7a589a",
+   "bytes": 10944,
+   "text": "Invita la casa."
   },
   {
    "id": "en-a869b17684c45cbe",
@@ -45142,6 +45222,14 @@
   {
    "id": "en-e3c4a485d88b279b",
    "slot": "meaning",
+   "lang": "es",
+   "sha256": "e20c264b1896f2c31a679d3725cfcda73f89a1b5dce7f972341eb1c0cd24c4ca",
+   "bytes": 24576,
+   "text": "En racha; encadenando varios éxitos seguidos."
+  },
+  {
+   "id": "en-e3c4a485d88b279b",
+   "slot": "meaning",
    "lang": "pt-BR",
    "sha256": "3ef4df93783afde37333ab89f2cb844937cf9738379583af479c9460aa49a815",
    "bytes": 27648,
@@ -45290,22 +45378,6 @@
    "sha256": "1c4425dcd751e687ff54ad629f29a9c2763d4997ccc5894123dd0a34d0a6b62b",
    "bytes": 45120,
    "text": "Receber uma informação com ceticismo, sem acreditar plenamente."
-  },
-  {
-   "id": "en-e4c05c565b8cac5e",
-   "slot": "meaning",
-   "lang": "es",
-   "sha256": "6df8a178ecade47b553d02640668b291e0cf75ac0f1882a3647de2b5d8ae727d",
-   "bytes": 53184,
-   "text": "En realidad; de hecho. Falso amigo: no significa 'actualmente' (currently)."
-  },
-  {
-   "id": "en-e4c05c565b8cac5e",
-   "slot": "meaning",
-   "lang": "pt-BR",
-   "sha256": "40e71617da6507e13e94742de74f32277abec678dc1e814e111ffb0b884af74f",
-   "bytes": 19776,
-   "text": "Na verdade (não é \"atualmente\")."
   },
   {
    "id": "en-e4f08262c5116c37",
@@ -47282,6 +47354,14 @@
    "sha256": "141df49e482b8f1514465daf2e3d9be3aebe4fc39d842d86eda56963903b8e25",
    "bytes": 24576,
    "text": "Entrega fallida que no pudo completarse."
+  },
+  {
+   "id": "en-eec6a32e7bef6fac",
+   "slot": "meaning",
+   "lang": "pt-BR",
+   "sha256": "37f5bb60b48844609b56c3c93a3fa24ed6d2f3e8b3cda4ce75a785fa7a34e887",
+   "bytes": 16320,
+   "text": "Entrega malsucedida."
   },
   {
    "id": "en-eedc3ac2cd8ed980",

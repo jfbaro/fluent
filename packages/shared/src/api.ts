@@ -433,10 +433,19 @@ export interface IssueAttempt {
 
 /** The message a learner explicitly sent, separate from usage and the tap that opened the form. */
 export const ISSUE_MESSAGE_LIMIT = 1600;
+/** Months a report is kept before the daily cleanup removes it (decision 0491); taps are kept three */
+export const ISSUE_REPORT_MONTHS = 13;
 export interface IssueReport {
   at: number;
   email: string;
   message: string;
+}
+
+/** GET /api/v1/admin/issue-reports: the kept reports, newest first, a page at a time (decision 0491) */
+export interface IssueReportsPage {
+  reports: IssueReport[];
+  /** Pass back as `before` for the next page; null on the last one */
+  next: string | null;
 }
 
 /** GET /api/v1/admin/health: how releases run on learners' phones (decision 0116) */
@@ -444,7 +453,8 @@ export interface HealthReport {
   alerts?: import('./alerts.ts').AlertReport;
   cleanup?: { finishedAt: number | null; deleted: Record<string, number>; overdue: boolean };
   attempts: IssueAttempt[];
-  reports: IssueReport[];
+  /** The first page of the kept reports, whatever the period (decision 0491) */
+  reports: IssueReportsPage;
   days: number;
   /** First day included, YYYY-MM-DD */
   from: string;

@@ -59561,27 +59561,6 @@
    "text": "take something with a grain of salt."
   },
   {
-   "id": "en-e4c05c565b8cac5e",
-   "slot": "example",
-   "sha256": "8581277f76903dc154f2d6c9ad155bd4017a1f13aa0a6f021e2d3799872a2793",
-   "bytes": 25920,
-   "text": "Actually, the deadline is next Monday, not Friday."
-  },
-  {
-   "id": "en-e4c05c565b8cac5e",
-   "slot": "meaning",
-   "sha256": "7180cca0f8a34787b61ffcd2c31c780ae93eed174652a02703f09008e2b50a7e",
-   "bytes": 53184,
-   "text": "In fact; really. False friend: it does not mean \"atualmente\" (currently)."
-  },
-  {
-   "id": "en-e4c05c565b8cac5e",
-   "slot": "term",
-   "sha256": "999be8a35295aad5144df4fe35ad78b9893afad5b486005c1a14328a4d13697b",
-   "bytes": 11328,
-   "text": "actually."
-  },
-  {
    "id": "en-e4f08262c5116c37",
    "slot": "example",
    "sha256": "682c56e603004fd12a563fcce0070bc9b01d366676ae6c52b9e892e09b8b2688",
