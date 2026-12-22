@@ -689,51 +689,60 @@ test('every section fits a 320 pt phone: nothing runs off the side and no label 
   }
 });
 
-test('on a phone the brand, the first tab, the page title and the panels start on one edge; on a computer the brand and the sections do', async ({
-  admin: { page }
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/admin/#users');
-  await page.reload();
-  await page.locator('.main .panel').first().waitFor();
-  const left = (selector: string) =>
-    page
-      .locator(selector)
-      .first()
-      .evaluate((el) => Math.round(el.getBoundingClientRect().left));
-  /** Where the words of a button start, inside its padding */
-  const textLeft = (selector: string) =>
-    page
-      .locator(selector)
-      .first()
-      .evaluate((el) => {
-        const range = document.createRange();
-        range.selectNodeContents(el);
-        return Math.round(range.getBoundingClientRect().left);
-      });
-  const edge = await left('.brand img');
-  expect(edge).toBeGreaterThanOrEqual(12);
-  await page.getByRole('navigation', { name: 'Sections' }).evaluate((nav) => (nav.scrollLeft = 0));
-  expect(await textLeft('nav button')).toBe(edge);
-  expect(await left('.page-title')).toBe(edge);
-  expect(await left('.main .panel')).toBe(edge);
-  // The open tab stays in view, with the tabs on either side showing too
-  await page.goto('/admin/#catalog');
-  await page.reload();
-  const tab = page.getByRole('button', { name: 'Catalog', exact: true });
-  await expect(tab).toHaveAttribute('aria-current', 'page');
-  const box = (await tab.boundingBox())!;
-  expect(box.x).toBeGreaterThan(40);
-  expect(box.x + box.width).toBeLessThan(390 - 40);
+test(
+  'on a phone the brand, the first tab, the page title and the panels start on one edge; on a computer the brand and the sections do (R498)',
+  { tag: '@regression' },
+  async ({ admin: { page } }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/admin/#users');
+    await page.reload();
+    await page.locator('.main .panel').first().waitFor();
+    const left = (selector: string) =>
+      page
+        .locator(selector)
+        .first()
+        .evaluate((el) => Math.round(el.getBoundingClientRect().left));
+    /** Where the words of a button start, inside its padding */
+    const textLeft = (selector: string) =>
+      page
+        .locator(selector)
+        .first()
+        .evaluate((el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return Math.round(range.getBoundingClientRect().left);
+        });
+    const edge = await left('.brand img');
+    expect(edge).toBeGreaterThanOrEqual(12);
+    // The row centres the open tab whenever it or a tab changes size, as when the fonts arrive, so it goes back to its
+    // start and the first tab is read in one step: no centring can come in between (R498)
+    const firstTab = await page.getByRole('navigation', { name: 'Sections' }).evaluate((nav) => {
+      nav.scrollLeft = 0;
+      const range = document.createRange();
+      range.selectNodeContents(nav.querySelector('button')!);
+      return Math.round(range.getBoundingClientRect().left);
+    });
+    expect(firstTab).toBe(edge);
+    expect(await left('.page-title')).toBe(edge);
+    expect(await left('.main .panel')).toBe(edge);
+    // The open tab stays in view, with the tabs on either side showing too
+    await page.goto('/admin/#catalog');
+    await page.reload();
+    const tab = page.getByRole('button', { name: 'Catalog', exact: true });
+    await expect(tab).toHaveAttribute('aria-current', 'page');
+    const box = (await tab.boundingBox())!;
+    expect(box.x).toBeGreaterThan(40);
+    expect(box.x + box.width).toBeLessThan(390 - 40);
 
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.reload();
-  await page.locator('.main .panel').first().waitFor();
-  const icon = await left('.brand img');
-  for (const name of ['Overview', 'Usage', 'People', 'Releases'])
-    expect(await textLeft(`nav button:has-text("${name}")`)).toBe(icon);
-  expect(await left('.page-title')).toBe(await left('.main .panel'));
-});
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.reload();
+    await page.locator('.main .panel').first().waitFor();
+    const icon = await left('.brand img');
+    for (const name of ['Overview', 'Usage', 'People', 'Releases'])
+      expect(await textLeft(`nav button:has-text("${name}")`)).toBe(icon);
+    expect(await left('.page-title')).toBe(await left('.main .panel'));
+  }
+);
 
 test(
   'a long address keeps its domain whole: it moves to the next line, never breaks at a hyphen of its own (R76)',
