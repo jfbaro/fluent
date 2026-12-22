@@ -10,6 +10,7 @@ import type { ListenSource } from './listen-pass.ts';
 import { listenList, listenUnlock, ratingFacts } from './listen-selection.ts';
 import { settings } from '../settings.svelte.ts';
 import { inTopics } from '../study/new-card-choice.ts';
+import { unlockAudio } from './wav.ts';
 
 /** Listen is offered once its recordings are published in the release this page runs */
 export function listenPublished(): boolean {
@@ -49,16 +50,42 @@ export function listenAccess(list: readonly Difficulty[]): ListenAccess {
   return { open: unlocked || settings.prefs.listenStarted, have };
 }
 
-let ending: (() => void) | null = null;
+/**
+ * Listen's one audio element, kept for the app's life. Here, so a tap on the Listen tab can ask the phone for sound
+ * before Listen's own code is there (decision 0533).
+ */
+let audio: HTMLAudioElement | undefined;
+export const listenAudio = (): HTMLAudioElement => (audio ??= new Audio());
 
-/** Called by Listen's player when a session starts: how to stop it */
-export function whenListenEnds(stop: () => void): void {
-  ending = stop;
+let session: { stop: () => void; play?: () => void } | null = null;
+/** The last tap on the Listen tab asked for sound, and Listen has not opened yet */
+let asked = false;
+
+/** Called by Listen's player when a pass is on the screen: how to stop it, and how to play it if nothing has yet */
+export function whenListenEnds(stop: () => void, play?: () => void): void {
+  session = { stop, play };
 }
 
 /** Stops any Listen session at once: its sound, downloads and lock screen controls */
 export function endListen(): void {
-  const stop = ending;
-  ending = null;
+  const { stop } = session ?? {};
+  session = null;
   stop?.();
+}
+
+/**
+ * Call inside a tap on a tab. With "Play when Listen opens" on, the tap that opens Listen also asks for its sound; no
+ * other way of arriving there does (decision 0533). `here`: Listen is on the screen already.
+ */
+export function tabTapped(listen: boolean, here = false): void {
+  asked = listen && !here && settings.prefs.listenAutoPlay;
+  if (asked) unlockAudio(listenAudio());
+  else if (listen && settings.prefs.listenAutoPlay) session?.play?.();
+}
+
+/** Whether the tap that opened Listen asked for sound. Answers once, to the screen it opened. */
+export function soundAsked(): boolean {
+  const was = asked;
+  asked = false;
+  return was;
 }
