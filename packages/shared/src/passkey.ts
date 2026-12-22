@@ -1,8 +1,34 @@
 /**
- * Passkeys in the browser (decision 0534), for both apps: whether this device can keep one, and the two questions the
- * Worker asks it. The options and the answers travel as JSON with base64url text, as the Worker writes and reads them.
+ * Passkeys in the browser (decision 0534), for both apps: whether this device can keep one, the two questions the
+ * Worker asks it, and the note that this app has used one, which puts it first the next time. The options and the
+ * answers travel as JSON with base64url text, as the Worker writes and reads them.
+ *
+ * The learner's screens load this file on their own, so it imports nothing that changes with the app: an update that
+ * leaves passkeys alone does not fetch it again (R215).
  */
+import type { MeResponse } from './api.ts';
 import { fromBase64Url, toBase64Url } from './bytes.ts';
+
+const NOTE = 'fluent.passkey';
+
+/** Whether this app has signed in with a passkey here, or made one */
+export function passkeyUsedHere(): boolean {
+  try {
+    return localStorage.getItem(NOTE) !== null;
+  } catch {
+    return false;
+  }
+}
+
+/** Keeps or drops the note. It names no key and no account. */
+export function notePasskey(used: boolean): void {
+  try {
+    if (used) localStorage.setItem(NOTE, 'true');
+    else localStorage.removeItem(NOTE);
+  } catch {
+    // Without the note the passkey stays a quiet line on Sign in.
+  }
+}
 
 /** What the person did instead of using a key: closed the dialog, let it time out, or had none to choose */
 export function passkeyDismissed(err: unknown): boolean {
@@ -47,7 +73,7 @@ export async function createPasskey(options: PublicKeyCredentialCreationOptionsJ
 }
 
 /** Asks for one of this site's passkeys, and returns the signed answer */
-export async function signWithPasskey(options: PublicKeyCredentialRequestOptionsJSON): Promise<{ id: string }> {
+async function signWithPasskey(options: PublicKeyCredentialRequestOptionsJSON): Promise<{ id: string }> {
   const credential = (await navigator.credentials.get({
     publicKey: {
       ...options,
@@ -69,8 +95,28 @@ export async function signWithPasskey(options: PublicKeyCredentialRequestOptions
 
 const envelope = ({ id, type }: PublicKeyCredential) => ({ id, rawId: id, type, clientExtensionResults: {} });
 
+/** The app's own request to the Worker, which throws an error with the Worker's `code` */
+type Api = <T>(path: string, init: { method?: string; body?: unknown }) => Promise<T>;
+
+/** Asks for a passkey and exchanges its signed answer for a session. Throws a DOMException when none was used. */
+export async function signInWithPasskey(api: Api): Promise<MeResponse> {
+  const path = '/api/v1/auth/passkey';
+  const answer = await signWithPasskey(await api(`${path}/options`, { method: 'POST' }));
+  try {
+    const me = await api<MeResponse>(path, { body: { answer } });
+    notePasskey(true);
+    return me;
+  } catch (err) {
+    if ((err as { code?: unknown }).code === 'PASSKEY_UNKNOWN') {
+      notePasskey(false);
+      forgetPasskey(answer.id);
+    }
+    throw err;
+  }
+}
+
 /** Tells the password manager that this site no longer knows a key, so it stops offering it; not every browser can */
-export function forgetPasskey(id: string): void {
+function forgetPasskey(id: string): void {
   const signal = (PublicKeyCredential as { signalUnknownCredential?: (key: object) => Promise<void> })
     .signalUnknownCredential;
   void signal?.call(PublicKeyCredential, { rpId: location.hostname, credentialId: id }).catch(() => undefined);
