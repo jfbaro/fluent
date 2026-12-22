@@ -43,7 +43,8 @@ change no pixel. It failed on every field before the rule.
 checked by hand: the iPhone script (step 9) says how. Chrome before 110 and Safari before 15 keep their tint.
 
 **Cost.** Admin styles go from 8.85 to 9 KB gzipped (they used 8.8 and now use 8.96), the shared rule being 0.16 KB. The
-learner styles stay under theirs.
+learner styles go from 14.9 to 15.15 KB gzipped: with the report screen (0520) and Listen's time bar (0521) they
+measure 15.13 KB, and the same rule adds its 0.16 KB there.
 
 **Retired when** a browser lets a page set the tint (`::autofill`), or Chrome on iPhone stops adding its rule. Listed
 in the [platform register](../quality/platform-optimisations.md).
