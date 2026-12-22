@@ -58,7 +58,7 @@ async function setSignUp(
 }
 
 test.describe('open sign-up', () => {
-  test('a new address becomes an account by confirming its code, and Your way comes before the first card @smoke', async ({
+  test('a new address becomes an account by confirming its code, and Your way comes before the first card @smoke @C-SIGNIN-01', async ({
     page
   }) => {
     const email = uniqueEmail('new-learner');
@@ -75,7 +75,7 @@ test.describe('open sign-up', () => {
     expect(row).toEqual({ role: 'learner', status: 'active' });
   });
 
-  test('asking for a code creates no account', async ({ page }) => {
+  test('asking for a code creates no account @C-SIGNIN-01', async ({ page }) => {
     const email = uniqueEmail('only-asked');
     await openSignIn(page);
     const call = apiCaller(page);
@@ -85,7 +85,7 @@ test.describe('open sign-up', () => {
     expect(d1(`SELECT id FROM users WHERE email = '${email}'`)).toEqual([]);
   });
 
-  test('a wrong code is refused, and the fifth wrong guess ends the code', async ({ page }) => {
+  test('a wrong code is refused, and the fifth wrong guess ends the code @C-SIGNIN-02', async ({ page }) => {
     const email = uniqueEmail('wrong-code');
     await openSignIn(page);
     const seen = codeCount(email);
@@ -104,7 +104,7 @@ test.describe('open sign-up', () => {
     expect(late.json().error).toBe('CODE_EXPIRED');
   });
 
-  test('a code signs in once', async ({ page }) => {
+  test('a code signs in once @C-SIGNIN-02', async ({ page }) => {
     const email = uniqueEmail('once');
     await openSignIn(page);
     const call = apiCaller(page);
@@ -115,7 +115,7 @@ test.describe('open sign-up', () => {
     expect((await call('POST', '/api/v1/auth/verify', { email, code })).json().error).toBe('CODE_EXPIRED');
   });
 
-  test('an expired code is refused with a clear message', async ({ page }) => {
+  test('an expired code is refused with a clear message @C-SIGNIN-02', async ({ page }) => {
     const email = uniqueEmail('expired');
     await openSignIn(page);
     const seen = codeCount(email);
@@ -213,7 +213,7 @@ test.describe('the code field', () => {
 test.describe('pasting a code', () => {
   test(
     'a code pasted with Ctrl or Cmd+V signs in as copied from the email: with its space, among other words, over digits already typed (R111)',
-    { tag: '@regression' },
+    { tag: ['@regression', '@C-SIGNIN-03'] },
     async ({ page, context, browserName }) => {
       const code = await codeScreen(page, 'paste-code');
       const field = page.locator('.hidden-input');
@@ -237,7 +237,9 @@ test.describe('pasting a code', () => {
     }
   );
 
-  test('a code a keyboard or the phone fills in at once signs in, with a dash or spaces in it', async ({ page }) => {
+  test('a code a keyboard or the phone fills in at once signs in, with a dash or spaces in it @C-SIGNIN-03', async ({
+    page
+  }) => {
     const code = await codeScreen(page, 'autofill-code');
     // Android keyboards offer a copied code as a suggestion, and iOS offers a code from Mail or Messages above the
     // keyboard: either inserts the whole text in one go, as it was copied
@@ -345,7 +347,10 @@ test.describe('human check', () => {
     }
   );
 
-  test('the Worker refuses requests without a valid token, the same for every address', async ({ page, admin }) => {
+  test('the Worker refuses requests without a valid token, the same for every address @C-SIGNIN-10', async ({
+    page,
+    admin
+  }) => {
     await openSignIn(page);
     const call = apiCaller(page);
     for (const email of [uniqueEmail('no-token'), 'owner@example.com']) {
@@ -362,7 +367,7 @@ test.describe('human check', () => {
 });
 
 test.describe('limits', () => {
-  test('one code a minute per address, shown with the wait', async ({ page, context }) => {
+  test('one code a minute per address, shown with the wait @C-SIGNIN-10', async ({ page, context }) => {
     await limitedAs(context, `minute-${Date.now()}`);
     const email = uniqueEmail('minute');
     await openSignIn(page);
@@ -377,7 +382,10 @@ test.describe('limits', () => {
     expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
   });
 
-  test('ten new addresses an hour from one network, even from fresh browsers', async ({ page, context }) => {
+  test('ten new addresses an hour from one network, even from fresh browsers @C-SIGNIN-10', async ({
+    page,
+    context
+  }) => {
     await limitedAs(context, `new-${Date.now()}`);
     await openSignIn(page);
     const call = apiCaller(page);
@@ -484,7 +492,10 @@ test.describe('limits', () => {
     expect(key).not.toBe(forged.split('=')[1]);
   });
 
-  test('sixty code checks an hour from one network, counted in the database', async ({ page, context }) => {
+  test('sixty code checks an hour from one network, counted in the database @C-SIGNIN-10', async ({
+    page,
+    context
+  }) => {
     const started = Date.now();
     await limitedAs(context, `verify-${started}`);
     await openSignIn(page);
@@ -634,7 +645,7 @@ test.describe('sign-up modes', () => {
     await setSignUp(admin.call, { signUp: 'open', dailyCap: 100_000 });
   });
 
-  test('paused: new addresses get no code, accounts still sign in, and the screen says so', async ({
+  test('paused: new addresses get no code, accounts still sign in, and the screen says so @C-SIGNIN-07', async ({
     page,
     admin,
     browser
@@ -718,7 +729,7 @@ test.describe('sign-up modes', () => {
 });
 
 test.describe('blocking', () => {
-  test('a blocked learner is signed out everywhere, gets no codes, and can be unblocked', async ({
+  test('a blocked learner is signed out everywhere, gets no codes, and can be unblocked @C-SIGNIN-09', async ({
     learner,
     admin
   }) => {
@@ -777,7 +788,7 @@ test.describe('signing out', () => {
 
   test(
     'Back after signing out shows Sign in, not a blank screen (R19)',
-    { tag: '@regression' },
+    { tag: ['@regression', '@C-SIGNIN-11'] },
     async ({ learner }) => {
       const { page } = learner;
       await openTab(page, 'Settings');
@@ -1025,7 +1036,7 @@ test(
 
 test(
   'a network failure lets me try the same code again without retyping (R175)',
-  { tag: '@regression' },
+  { tag: ['@regression', '@C-SIGNIN-04'] },
   async ({ page, context, consoleErrors }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     const code = await codeScreen(page, 'retry-code');

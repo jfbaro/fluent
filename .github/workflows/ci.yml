@@ -103,6 +103,26 @@ jobs:
     with:
       parts: '[1, 2, 3, 4]'
 
+  promises:
+    name: Every promise proved
+    # Also after a failed part, so the summary says which promises it left without a proof
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' }}
+    needs: every-journey
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: browser-report-*
+          path: build/reports
+      - run: node tools/quality/contract.mjs build/reports
+
   updates:
     name: Update rehearsal
     if: github.event_name == 'workflow_dispatch'
@@ -166,7 +186,7 @@ jobs:
   summary:
     name: Full release summary
     if: always() && github.event_name == 'workflow_dispatch'
-    needs: [checks, every-journey, updates, quality, security, licences, costs]
+    needs: [checks, every-journey, promises, updates, quality, security, licences, costs]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

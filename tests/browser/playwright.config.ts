@@ -9,6 +9,7 @@
  *   npm run test:browser                         both browsers
  *   npm run test:browser -- --project=safari     one browser
  *   npm run test:smoke                           only the journeys tagged @smoke, as on a pull request
+ *   npm run test:browser -- --grep @C-STUDY-01   the journeys that prove one promise (docs/product/contract.md)
  *   npx playwright show-report build/test-report the HTML report, with a trace of every failure
  */
 import { defineConfig, devices } from '@playwright/test';
@@ -22,7 +23,12 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   failOnFlakyTests: true,
-  reporter: [['list'], ['html', { open: 'never', outputFolder: `${ROOT}/build/test-report` }]],
+  reporter: [
+    ['list'],
+    ['html', { open: 'never', outputFolder: `${ROOT}/build/test-report` }],
+    // Full reads which promises of docs/product/contract.md passed from here (0514)
+    ['json', { outputFile: `${ROOT}/build/journeys.json` }]
+  ],
   outputDir: `${ROOT}/build/test-results`,
   use: {
     baseURL: BASE,

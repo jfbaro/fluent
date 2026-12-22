@@ -146,6 +146,7 @@ function fullJobs() {
   const names = [
     'Format, types, unused code, unit tests, build',
     'Quality / Lighthouse, installability, security headers, bundle size',
+    'Every promise proved',
     'Dependency licences',
     'Action cost budgets',
     'Full release summary',

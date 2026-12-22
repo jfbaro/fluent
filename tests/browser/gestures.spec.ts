@@ -60,7 +60,7 @@ const DEMO_TIMEOUT = 20_000;
 test.describe('the gesture demonstration on a phone’s first card', () => {
   test.use({ viewport: WHOLE_IPHONE_15 });
 
-  test('a hand turns the card, shows each swipe’s name in order, turns it back, and acts on nothing', async ({
+  test('a hand turns the card, shows each swipe’s name in order, turns it back, and acts on nothing @C-STUDY-20', async ({
     learner: { page }
   }) => {
     await expect(page.locator('dialog[open]'), 'no tour to close first').toHaveCount(0);
@@ -90,7 +90,9 @@ test.describe('the gesture demonstration on a phone’s first card', () => {
     await expect(catcher(page), 'once on a phone').toHaveCount(0);
   });
 
-  test('a touch, a key or Skip stops it at once and leaves the card as it was', async ({ learner: { page } }) => {
+  test('a touch, a key or Skip stops it at once and leaves the card as it was @C-STUDY-20', async ({
+    learner: { page }
+  }) => {
     await addExpression(page, 'step up', 'Take responsibility');
     await showGestureDemo(page);
     const card = page.locator('article.card');
@@ -254,7 +256,7 @@ test.describe('the first card', () => {
 
   test(
     'the front’s first frame is the one it settles on, so the first card never opens one way and then jumps (R103)',
-    { tag: '@regression' },
+    { tag: ['@regression', '@C-STUDY-07', '@frames'] },
     async ({ learner: { page } }) => {
       const term = 'read between the lines of a contract';
       await addExpression(page, term, 'Find what is meant but not said');
@@ -331,7 +333,7 @@ test.describe('swipe layout', () => {
     await expect(page.locator('.toast')).toContainText('Missed it');
   });
 
-  test('any swipe can carry any action: the swipe that had it takes the one it leaves, and every action keeps a swipe', async ({
+  test('any swipe can carry any action: the swipe that had it takes the one it leaves, and every action keeps a swipe @C-STUDY-09', async ({
     learner: { page }
   }) => {
     await page.goto('/settings/swipe-guide');
@@ -352,7 +354,7 @@ test.describe('swipe layout', () => {
 
   test(
     'study follows a layout of the learner’s own: swipes, buttons and keys do what their swipe carries (R220)',
-    { tag: '@regression' },
+    { tag: ['@regression', '@C-STUDY-09'] },
     async ({ learner: { page } }) => {
       await page.goto('/settings/swipe-guide');
       await page.locator('button.row', { hasText: 'Swipe left' }).click();
@@ -729,7 +731,9 @@ test.describe('what each swipe did (decision 0020)', () => {
     await expect(results(page)).toHaveCount(0);
   });
 
-  test('with reduced motion it fades where it appears, without moving', async ({ learner: { page } }) => {
+  test('with reduced motion it fades where it appears, without moving @C-STUDY-08 @frames', async ({
+    learner: { page }
+  }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await showMeaning(page);
     await swipeCard(page, 260, 0, { settle: 0 });
@@ -784,7 +788,7 @@ test.describe('card motion: a coin turn between the faces, a slide for every rat
       if (dy) test.use({ viewport: WHOLE_IPHONE_15 });
       test(
         `a swipe for ${action} slides the card away with the finger, the next card rises in, and Undo slides it back from that side; none of it turns like a coin (R70)`,
-        { tag: '@regression' },
+        { tag: ['@regression', '@C-STUDY-06', '@frames'] },
         async ({ learner: { page } }) => {
           await cardAtRest(page);
           const term = await heroText(page);
@@ -921,7 +925,7 @@ test.describe('card motion: a coin turn between the faces, a slide for every rat
     );
   });
 
-  test('Reduce Motion fades every motion of the card: the turn, the slide away and Undo (0127)', async ({
+  test('Reduce Motion fades every motion of the card: the turn, the slide away and Undo (0127) @C-STUDY-08 @frames', async ({
     learner: { page }
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -1086,7 +1090,7 @@ async function watchArrival(page: Page): Promise<() => Promise<{ arrivals: strin
 
 test(
   'the next card comes up from the stack fully opaque, from exactly where the card beneath it lay (R481)',
-  { tag: '@regression' },
+  { tag: ['@regression', '@C-STUDY-07', '@frames'] },
   async ({ learner: { page } }) => {
     await cardAtRest(page);
     const read = await watchArrival(page);

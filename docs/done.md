@@ -8,8 +8,9 @@ checked on every pull request by the job **Done** (`tools/quality/done.mjs`) and
    reason in the pull request. *(Done)*
 2. **A bug starts with a test that fails without the fix.** A bug someone could see in the app takes the next R number
    in [regressions.md](quality/regressions.md). A fix to a test or a tool keeps its test and takes no number. *(Done)*
-3. **Changed behaviour changes its promise.** The requirement in [requirements.md](product/requirements.md) and the
-   test that proves it change in the same pull request. *(Done)*
+3. **Changed behaviour changes its promise.** The sentence in the [contract](product/contract.md) or the
+   [requirements](product/requirements.md) and the test that proves it change in the same pull request. *(Done, and
+   Checks for a promise without its test)*
 4. **The journeys of the area pass in Chrome and Safari.** `npm run test:area` runs the same ones here. *(Area
    journeys)*
 5. **Nothing is left over.** No unused code, copy, test, file or document. *(Checks)*

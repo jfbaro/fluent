@@ -161,7 +161,7 @@ describe('a progress change (decision 0114)', () => {
 });
 
 describe('which change wins (decision 0115)', () => {
-  it('is the same on every phone, whatever order the changes arrive in', async () => {
+  it('is the same on every phone, whatever order the changes arrive in (C-SYNC-02)', async () => {
     await fc.assert(
       fc.property(withShuffle(fc.array(change, { maxLength: 80, size: 'medium' })), ([arrived, otherOrder]) => {
         const reference = sortedJson(referenceWinners(arrived).values());
@@ -223,7 +223,7 @@ describe('a checkpoint (decision 0233)', () => {
   const history = fc.array(change, { maxLength: 250, size: 'max' });
   const since = fc.integer({ min: T0, max: T0 + SPAN });
 
-  it('keeps everything Study, Listen and Progress read', async () => {
+  it('keeps everything Study, Listen and Progress read (C-SYNC-07)', async () => {
     await fc.assert(
       fc.property(history, since, (changes, from) => {
         expect(readers(retained(changes, from), from)).toEqual(readers(changes, from));

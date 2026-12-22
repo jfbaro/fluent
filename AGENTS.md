@@ -11,7 +11,8 @@ repetition and pronunciation audio, plus an online-only admin at `/admin`, all s
    work, read `docs/quality/performance-protocol.md` and `docs/quality/platform-optimisations.md`.
 3. `docs/README.md` for which document wins when they disagree.
 4. `docs/decisions/` for choices that override the specifications.
-5. `docs/product/requirements.md` for what the app does and the quality bar.
+5. `docs/product/requirements.md` for what the app does and the quality bar, and `docs/product/contract.md` for the
+   promises that must never stop being true and the tests that carry their IDs (`@C-STUDY-01`, decision 0514).
 6. `docs/design/mockups/` (Day) and `docs/design/rendered/night/`: the UI must match these.
 7. `docs/architecture/README.md` for how the code is organised and how it is checked.
 
@@ -131,7 +132,7 @@ npm run email:test -- --to you@example.com --sender auth@fluent.example.com   # 
 | Units in names | suffix | `activeMs`, `storageMb`, `maxInterval` (days, documented) |
 | D1 tables and columns | plural snake_case tables, snake_case columns; indexes `<table>_by_<columns>` | `usage_days`, `otp_challenges_by_email` |
 | Sign-in events | `area.event`, lower camel inside, listed in `SECURITY_EVENTS` | `code.sentNew`, `code.refusedByCheck` |
-| Browser tests | `tests/browser/<area>.spec.ts`, one per section of the requirements; test names say what a person sees; a core path a pull request must prove ends its title in `@smoke` | `sign-in.spec.ts` |
+| Browser tests | `tests/browser/<area>.spec.ts`, one per section of the requirements; test names say what a person sees; a core path a pull request must prove ends its title in `@smoke`; a test that proves a promise carries its ID, `@C-AREA-NN` | `sign-in.spec.ts` |
 | Migrations | `NNNN_what_it_adds.sql`, never edited after release | `0002_usage_statistics.sql` |
 | API paths | `/api/v1/<resource>[/<id>][/<action>]`, kebab-case | `/api/v1/admin/sign-in-codes` |
 | Routes | path segments match the screen; route names match the path | `/settings/swipe-guide` is `swipe-guide` |

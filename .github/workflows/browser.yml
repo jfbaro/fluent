@@ -81,5 +81,6 @@ jobs:
           name: ${{ inputs.report }}-${{ matrix.project }}-${{ matrix.part }}
           path: |
             build/test-report
+            build/journeys.json
             build/dev-server.log
           retention-days: 14

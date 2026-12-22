@@ -17,7 +17,7 @@ import { start } from './run-full.mjs';
 import { summary } from './full-summary.mjs';
 
 it('requires every group even when the rest pass', () => {
-  const required = ['checks', 'every-journey', 'updates', 'quality', 'security', 'licences', 'costs'];
+  const required = ['checks', 'every-journey', 'promises', 'updates', 'quality', 'security', 'licences', 'costs'];
   expect(workflow).toContain('needs: [' + required.join(', ') + ']');
   const jobs = Object.fromEntries(required.map((k) => [k, { result: 'success' }]));
   expect(summary(jobs, 'refs/heads/main', '1').passed).toBe(true);

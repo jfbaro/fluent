@@ -144,7 +144,7 @@ test.describe('Play automatically (decision 0059)', () => {
   const expressionSwitch = (page: Page) => page.getByRole('switch', { name: 'Expression on the front' });
   const meaningSwitch = (page: Page) => page.getByRole('switch', { name: 'Meaning on the back' });
 
-  test('is off at first; on, the expression plays once as a card arrives and the meaning once as its back first shows', async ({
+  test('is off at first; on, the expression plays once as a card arrives and the meaning once as its back first shows @C-STUDY-19', async ({
     learner: { page }
   }) => {
     await recordPlays(page);
@@ -329,7 +329,7 @@ test.describe('dragging from a card button', () => {
 });
 
 test.describe('recordings', () => {
-  test('a verified clip is served offline, whole or by byte range, and plays @smoke', async ({
+  test('a verified clip is served offline, whole or by byte range, and plays @smoke @C-STUDY-18', async ({
     learner: { page },
     context
   }) => {
@@ -412,7 +412,7 @@ test(
 
 test(
   'Undo stops the meaning of the card it takes off screen (R437)',
-  { tag: '@regression' },
+  { tag: ['@regression', '@C-STUDY-19'] },
   async ({ learner: { page } }) => {
     const [, second] = await recordedPair(page);
     // Online the plan may replace an unstarted card. Keep this pair and its recording offline.
@@ -434,7 +434,7 @@ test(
 
 test(
   'leaving Study stops its recording and returning keeps the answer quiet (R438)',
-  { tag: '@regression' },
+  { tag: ['@regression', '@C-STUDY-19'] },
   async ({ learner: { page } }) => {
     await recordedPair(page);
     await showMeaning(page);
@@ -489,7 +489,7 @@ test(
 
 test(
   'a missing recording offline explains how to hear it without taking Undo away (R440)',
-  { tag: '@regression' },
+  { tag: ['@regression', '@C-STUDY-18'] },
   async ({ learner: { page }, consoleErrors }) => {
     const [, second] = await recordedPair(page);
     const url = second.t![0];

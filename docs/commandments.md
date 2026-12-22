@@ -255,7 +255,8 @@ rule takes the next free one in the section it belongs to; rules 61 to 66 were a
     in the app, its name ends with the next `(Rn)` from [`quality/regressions.md`](quality/regressions.md) and browser
     tests carry `@regression`; a fix to a test or a tool takes no number
     ([0510](decisions/0510-the-rule-of-done.md)). Never delete or weaken a regression test to make a change pass.
-38. **New behaviour brings its test.** A unit test for logic, a browser test for a journey. Browser tests run in
+38. **New behaviour brings its test.** A unit test for logic, a browser test for a journey. What a person can count on
+    is a promise of the [contract](product/contract.md), and its tests carry the ID ([0514](decisions/0514-the-contract.md)). Browser tests run in
     Chrome and Safari and are named for what a person sees.
 39. **Say what ran.** A pull request lists the commands run and what they showed, and names what was not run (a real
     iPhone, a real Android phone).

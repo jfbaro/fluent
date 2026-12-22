@@ -226,7 +226,7 @@ test('uploads are tied to the signed-in account', async ({ learner: { page } }) 
   expect(res).toBe(409);
 });
 
-test('with statistics off the phone keeps counting but uploads nothing, even after switching back on', async ({
+test('with statistics off the phone keeps counting but uploads nothing, even after switching back on @C-SYNC-10', async ({
   learner: { page }
 }) => {
   const uploads: string[] = [];
@@ -431,7 +431,7 @@ const throwInFluent = (page: Page, file: string) =>
 test.describe('faults (decision 0116)', () => {
   test.describe.configure({ mode: 'serial' });
 
-  test('a fault reaches Health with its name and its place in Fluent’s code, never its message', async ({
+  test('a fault reaches Health with its name and its place in Fluent’s code, never its message @C-ADMIN-10 @C-SYNC-10', async ({
     learner: { page, email },
     admin
   }) => {
@@ -577,7 +577,7 @@ test.describe('faults (decision 0116)', () => {
     await untilFound(page, (faults) => faults.some((f) => f.kind === 'offline' && f.where === 'page'));
   });
 
-  test('the first of a fault reaches Health › Examples and the person’s last 7 days, without the learner’s words (0481, 0482)', async ({
+  test('the first of a fault reaches Health › Examples and the person’s last 7 days, without the learner’s words (0481, 0482) @C-ADMIN-10', async ({
     learner: { page, email },
     admin
   }) => {

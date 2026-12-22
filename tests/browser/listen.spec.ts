@@ -133,7 +133,7 @@ async function shortWait(page: Page): Promise<void> {
 }
 
 test.describe('unlocking', () => {
-  test('Listen shows how far it is from unlocking until five expressions were not remembered, then the list', async ({
+  test('Listen shows how far it is from unlocking until five expressions were not remembered, then the list @C-LISTEN-01', async ({
     learner: { page }
   }) => {
     const ids = await recordedCards(page);
@@ -214,7 +214,7 @@ test.describe('playing', () => {
     await expect(page.locator('.meaning')).toBeVisible();
   });
 
-  test('plays the list hands-free: expression, a wait, the meaning, then the next @smoke', async ({
+  test('plays the list hands-free: expression, a wait, the meaning, then the next @smoke @C-LISTEN-02', async ({
     learner: { page }
   }) => {
     await openListen(page);
@@ -306,7 +306,7 @@ test.describe('playing', () => {
 
   test(
     'Previous, Next, the list sheet and Pause move between expressions (R223)',
-    { tag: '@regression' },
+    { tag: ['@regression', '@C-LISTEN-06'] },
     async ({ learner: { page }, checkEnd }) => {
       await openListen(page);
       await page.getByRole('button', { name: 'Play my list' }).click();
@@ -354,7 +354,7 @@ test.describe('playing', () => {
     }
   );
 
-  test('a pass played to its end starts the next one by itself, with the missed expressions heard by then', async ({
+  test('a pass played to its end starts the next one by itself, with the missed expressions heard by then @C-LISTEN-03', async ({
     learner: { page },
     checkEnd
   }) => {
@@ -379,7 +379,7 @@ test.describe('playing', () => {
 
   test(
     'plays all twelve recent misses with the hardest compound first (R426)',
-    { tag: '@regression' },
+    { tag: ['@regression', '@C-LISTEN-03'] },
     async ({ learner: { page } }) => {
       const ids = await recordedCards(page);
       expect(ids.length).toBe(12);
@@ -488,7 +488,7 @@ test.describe('playing', () => {
     await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
   });
 
-  test('a change to the wait applies from the next expression', async ({ learner: { page } }) => {
+  test('a change to the wait applies from the next expression @C-LISTEN-07', async ({ learner: { page } }) => {
     await openListen(page);
     await page.getByRole('button', { name: 'Play my list' }).click();
     await page.getByRole('button', { name: 'Skip intro' }).click();
@@ -538,7 +538,7 @@ test.describe('playing', () => {
 
   test(
     'a new speed applies at once, in the middle of an expression, from the same moment (R104)',
-    { tag: '@regression' },
+    { tag: ['@regression', '@C-LISTEN-07'] },
     async ({ learner: { page } }) => {
       await openListen(page);
       await page.getByRole('button', { name: 'Play my list' }).click();
@@ -568,7 +568,7 @@ test.describe('playing', () => {
     }
   );
 
-  test('Shuffle plays the missed expressions in another order from the next expression', async ({
+  test('Shuffle plays the missed expressions in another order from the next expression @C-LISTEN-07', async ({
     learner: { page }
   }) => {
     const ids = await recordedCards(page);
@@ -646,7 +646,7 @@ test.describe('playing', () => {
     );
   });
 
-  test('Back pauses the list, and Listen offers to resume it', async ({ learner: { page } }) => {
+  test('Back pauses the list, and Listen offers to resume it @C-LISTEN-04', async ({ learner: { page } }) => {
     await openListen(page);
     await page.getByRole('button', { name: 'Play my list' }).click();
     await page.getByRole('button', { name: 'Skip intro' }).click();
@@ -710,7 +710,7 @@ test.describe('playing', () => {
 
   test(
     'a refused restart keeps the saved expression until playback begins (R179)',
-    { tag: '@regression' },
+    { tag: ['@regression', '@C-LISTEN-04'] },
     async ({ learner: { page } }) => {
       await openListen(page);
       await page.getByRole('button', { name: 'Play my list' }).click();
@@ -802,7 +802,7 @@ test.describe('playing', () => {
 test.describe('languages and recordings', () => {
   test(
     'a French interface can play English audio offline without changing either language (R177)',
-    { tag: '@regression' },
+    { tag: ['@regression', '@C-LISTEN-10'] },
     async ({ learner: { page }, context }) => {
       await offlineReady(page);
       await saveMisses(page, (await recordedCards(page)).slice(0, 5));
@@ -843,7 +843,9 @@ test.describe('languages and recordings', () => {
     }
   );
 
-  test('a Meaning language without recordings yet is named, with what to do', async ({ learner: { page } }) => {
+  test('a Meaning language without recordings yet is named, with what to do @C-LISTEN-10', async ({
+    learner: { page }
+  }) => {
     await page.goto('/settings/explanations');
     await page.getByRole('radiogroup', { name: 'Meaning language' }).getByRole('radio', { name: 'Français' }).click();
     await settingsSaved(page, { explanations: 'fr' });
@@ -1040,7 +1042,7 @@ test.describe('small phones and long translations', () => {
 test.describe('a recording the phone refuses', () => {
   test(
     'is loaded again by itself, so the list starts and Skip intro plays on (R33)',
-    { tag: '@regression' },
+    { tag: ['@regression', '@C-LISTEN-08'] },
     async ({ learner: { page } }) => {
       const refuse = await failingRecordings(page);
       await openListen(page);
@@ -1082,7 +1084,7 @@ test.describe('a recording the phone refuses', () => {
 
   test(
     'refused every time, it says so, and Resume loads it again (R34)',
-    { tag: '@regression' },
+    { tag: ['@regression', '@C-LISTEN-08'] },
     async ({ learner: { page } }) => {
       const refuse = await failingRecordings(page);
       await openListen(page);
@@ -1099,7 +1101,7 @@ test.describe('a recording the phone refuses', () => {
 test.describe('a recording the phone ends at once', () => {
   test(
     'is loaded again from where it stopped, and the list plays on instead of ending (R49)',
-    { tag: '@regression' },
+    { tag: ['@regression', '@C-LISTEN-08'] },
     async ({ learner: { page } }) => {
       const fail = await failingRecordings(page);
       await openListen(page);
@@ -1129,7 +1131,7 @@ test.describe('a recording the phone ends at once', () => {
 });
 
 test.describe('offline', () => {
-  test('with no connection and nothing on the phone, Listen says to start before leaving, offers Study and gets ready by itself once back online', async ({
+  test('with no connection and nothing on the phone, Listen says to start before leaving, offers Study and gets ready by itself once back online @C-LISTEN-09', async ({
     learner: { page },
     context
   }) => {
@@ -1152,7 +1154,7 @@ test.describe('offline', () => {
     await expect(page).toHaveURL(/\/listen$/);
   });
 
-  test('a list played once resumes with no network, after the app was closed', async ({
+  test('a list played once resumes with no network, after the app was closed @C-LISTEN-04', async ({
     learner: { page },
     context
   }) => {
@@ -1181,7 +1183,7 @@ test.describe('offline', () => {
 });
 
 test.describe('privacy', () => {
-  test('Listen saves no rating, counts only its own use and sends nothing about the list', async ({
+  test('Listen saves no rating, counts only its own use and sends nothing about the list @C-LISTEN-05 @C-SYNC-10', async ({
     learner: { page }
   }) => {
     // Study progress goes to the account by itself (decision 0114) and names the cards that were rated, which is not

@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url';
 const groups = {
   checks: 'Format, types, unused code, unit tests and build',
   'every-journey': 'Chrome and Safari, all four parts each',
+  promises: 'Every promise of the contract, in both browsers',
   updates: 'Every listed generation in both browsers',
   quality: 'Lighthouse, PWA, site, headers and size budgets',
   security: 'CodeQL, OSV, Semgrep, zizmor, secrets and dependency checks',

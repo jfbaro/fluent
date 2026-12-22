@@ -332,7 +332,7 @@ npm ci
 npm run test:full                                 # once per release commit, wait for success
 npm run deploy -- --staging --note "what changed"   # staging: deploy, then the outside check
 npm run verify:staging                            # the security of what staging now serves
-# recommended: open https://staging.fluent.barolab.dev on the iPhone, sign in with Google, study, go offline
+# then ten minutes on the iPhone, on https://staging.fluent.barolab.dev: docs/quality/iphone-script.md
 ```
 
 Then press **Ask to publish to production** in staging's admin, under Releases
@@ -655,7 +655,8 @@ to `build/dev-server.log`, where the tests read sign-in codes), or reuses one al
 ## What only a phone can prove
 
 Install, offline relaunch and update on a real iPhone and Android phone; VoiceOver and TalkBack; the feel of
-swipes, the edge swipe back and haptics; storage persistence. These are open in decision 0010. Once learners use
+swipes, the edge swipe back and haptics; storage persistence. Follow [ten minutes on a real iPhone](../quality/iphone-script.md)
+before asking for production. These are open in decision 0010. Once learners use
 the app, Admin › Usage reports launch time and frames on time from their phones.
 
 ## Learner stores (0234)

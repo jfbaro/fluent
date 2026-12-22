@@ -98,7 +98,7 @@ describe('one rating', () => {
     );
   });
 
-  it('gives the same schedule every time, so every phone that replays a rating agrees', async () => {
+  it('gives the same schedule every time, so every phone that replays a rating agrees (C-STUDY-11)', async () => {
     await fc.assert(
       fc.asyncProperty(past, grade, retention, maxInterval, async (ratings, g, r, max) => {
         const start = Date.UTC(2026, 3, 1);
@@ -111,7 +111,7 @@ describe('one rating', () => {
     );
   });
 
-  it('never brings Mastered back sooner than Knew it, nor Knew it sooner than Missed it', async () => {
+  it('never brings Mastered back sooner than Knew it, nor Knew it sooner than Missed it (C-STUDY-11)', async () => {
     await fc.assert(
       fc.asyncProperty(
         past,
@@ -219,7 +219,7 @@ function planFor(states: Map<string, CardState>, now: number, d: Day): string[] 
 }
 
 describe('the day', () => {
-  it('plans due work first, by when it fell due, then new cards up to the day’s allowance, each card once', async () => {
+  it('plans due work first, by when it fell due, then new cards up to the day’s allowance, each card once (C-STUDY-12)', async () => {
     await fc.assert(
       fc.asyncProperty(day, (d) =>
         inZone(d.zone, async () => {
@@ -249,7 +249,7 @@ describe('the day', () => {
     );
   });
 
-  it('shows every card of the round once before any comes back, a missed card at most three times, and ends', async () => {
+  it('shows every card of the round once before any comes back, a missed card at most three times, and ends (C-STUDY-13)', async () => {
     await fc.assert(
       fc.asyncProperty(day, (d) =>
         inZone(d.zone, async () => {
@@ -370,7 +370,7 @@ describe('the swipe layout (decision 0130)', () => {
   const exit = fc.constantFrom(...EXITS);
   const action = fc.constantFrom(...ACTIONS);
 
-  it('any reassignment keeps every action on exactly one swipe, and the swipe does what was assigned', async () => {
+  it('any reassignment keeps every action on exactly one swipe, and the swipe does what was assigned (C-STUDY-09)', async () => {
     await fc.assert(
       fc.asyncProperty(fc.array(fc.tuple(exit, action), { maxLength: 12 }), async (moves) => {
         let layout: SwipeLayout = { ...DEFAULT_LAYOUT };

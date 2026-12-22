@@ -161,6 +161,8 @@ flowchart TD
   Main --> Light[Light between batches]
   Main --> Full[Manual Full on the release commit]
   Full --> Parts[Four parts per browser and all listed upgrade bases]
+  Parts --> Promises[Every promise of the contract passed in both browsers, 0514]
+  Promises --> Gate
   Full --> Jobs[Quality, security and licences]
   Jobs --> Frames[Chromium and WebKit frame reports by interaction]
   Full --> Install[Count usage and first sync in installation costs]

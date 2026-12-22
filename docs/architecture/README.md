@@ -327,6 +327,7 @@ The job runs separately from the repository scans and has no deployment permissi
 | `npm run test:area` | Every journey of what this branch changed, from the map in `tools/quality/areas.json` ([0511](../decisions/0511-journeys-of-the-area.md)) |
 | `npm run check:done -- description.md` | A pull request description and its files against the [rule of done](../done.md) |
 | `npm run test:catalog` | The journeys tagged `@catalog` on the published catalog; every other browser test uses a fixed one ([0512](../decisions/0512-fixed-test-catalog.md)) |
+| `node tools/quality/contract.mjs <reports>` | In Full: every promise of the [contract](../product/contract.md) passed in Chrome and Safari ([0514](../decisions/0514-the-contract.md)). `npm test` checks that each has its tests |
 | `npm run test:light` | Core journeys including a backup file round trip and a new release in both browsers |
 | `npm run test:full` | Start and follow one complete CI run on clean main. Include every journey, rehearsal, quality, security, licence and action cost check |
 | `npm run verify:staging` | The security of the release staging serves: public headers, then both accounts from the Mac. Production requires it for the live generation ([0513](../decisions/0513-verify-the-code-verify-staging.md)) |

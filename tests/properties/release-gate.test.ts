@@ -81,7 +81,7 @@ function gateOpen(runsOf: readonly CheckRun[], generations: readonly number[]): 
 describe('the production gate', () => {
   const generations = fc.subarray(GENERATIONS);
 
-  it('opens exactly when every required check passed in its latest attempt, in both browsers', async () => {
+  it('opens exactly when every required check passed in its latest attempt, in both browsers (C-UPDATES-11)', async () => {
     await fc.assert(
       fc.asyncProperty(checkRuns, generations, async (list, gens) => {
         expect(checkProblems(list, gens).length === 0).toBe(gateOpen(list, gens));
@@ -117,7 +117,7 @@ describe('the production gate', () => {
     );
   });
 
-  it('a newer failed attempt of a required check always closes an open gate', async () => {
+  it('a newer failed attempt of a required check always closes an open gate (C-UPDATES-11)', async () => {
     await fc.assert(
       fc.asyncProperty(checkRuns, generations, fc.constantFrom(...MUST_PASS.slice(0, 9)), async (list, gens, name) => {
         fc.pre(checkProblems(list, gens).length === 0);
@@ -204,7 +204,7 @@ describe('a release manifest', () => {
     );
   });
 
-  it('one thing wrong is enough to refuse it', async () => {
+  it('one thing wrong is enough to refuse it (C-UPDATES-04)', async () => {
     await fc.assert(
       fc.asyncProperty(manifest, fc.integer({ min: 0, max: corruptions.length - 1 }), fc.nat(), async (m, which, n) => {
         const broken = structuredClone(m);
