@@ -42,8 +42,8 @@ change no pixel. It failed on every field before the rule.
 **Not proven here.** The cloud has no WebKit and no phone, so Safari's own pale yellow and Chrome on a real iPhone are
 checked by hand: the iPhone script (step 9) says how. Chrome before 110 and Safari before 15 keep their tint.
 
-**Cost.** Admin styles go from 8.85 to 8.95 KB gzipped, the shared rule being 0.1 KB. The learner styles stay under
-theirs.
+**Cost.** Admin styles go from 8.85 to 9 KB gzipped (they used 8.8 and now use 8.96), the shared rule being 0.16 KB. The
+learner styles stay under theirs.
 
 **Retired when** a browser lets a page set the tint (`::autofill`), or Chrome on iPhone stops adding its rule. Listed
 in the [platform register](../quality/platform-optimisations.md).
