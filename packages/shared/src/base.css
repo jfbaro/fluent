@@ -55,9 +55,11 @@ select {
   border-color: var(--autofill-fill, var(--field));
 }
 
-/* Chrome on iPhone says its tint as a page rule: a more specific one, also !important, wins over it. */
+/* Chrome on iPhone says its tint as a page rule: a more specific one, also !important, wins over it, so the field has
+   its colour and its text colour back (a search field draws its clear button in the text colour). */
 :is(input, textarea, select)[chrome-autofilled] {
   background-color: var(--autofill-fill, var(--field)) !important;
+  color: var(--autofill-ink, var(--ink)) !important;
 }
 
 /* Keep the last line of a paragraph with its neighbours. */

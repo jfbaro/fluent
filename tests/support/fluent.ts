@@ -500,9 +500,12 @@ export async function toCodeSignIn(page: Page): Promise<void> {
 const CHROME_ON_IPHONE_AUTOFILL =
   '[chrome-autofilled] { background-color:#E8F0FE !important; background-image:none !important; color:#000000 !important; }';
 
-/** The pixels of two pictures of the same size that differ by more than a hair (anti-aliased edges differ a little) */
-async function changedPixels(page: Page, before: Buffer, after: Buffer): Promise<number> {
-  if (before.equals(after)) return 0;
+/**
+ * The pixels of two pictures of the same size that differ by more than a hair (anti-aliased edges differ a little), and
+ * where they are with what colour they were and are, so a failure says what moved
+ */
+async function changedPixels(page: Page, before: Buffer, after: Buffer): Promise<{ count: number; where: string }> {
+  if (before.equals(after)) return { count: 0, where: '' };
   return page.evaluate(
     async ([one, two]) => {
       const read = async (base64: string) => {
@@ -513,13 +516,32 @@ async function changedPixels(page: Page, before: Buffer, after: Buffer): Promise
         canvas.height = bitmap.height;
         const context = canvas.getContext('2d')!;
         context.drawImage(bitmap, 0, 0);
-        return context.getImageData(0, 0, bitmap.width, bitmap.height).data;
+        return { data: context.getImageData(0, 0, bitmap.width, bitmap.height).data, width: bitmap.width };
       };
       const [a, b] = [await read(one!), await read(two!)];
-      let changed = 0;
-      for (let i = 0; i < a.length; i += 4)
-        if (Math.max(...[0, 1, 2].map((c) => Math.abs(a[i + c]! - b[i + c]!))) > 8) changed++;
-      return changed;
+      const box = [Infinity, Infinity, 0, 0];
+      const was = [0, 0, 0];
+      const is = [0, 0, 0];
+      let count = 0;
+      for (let i = 0; i < a.data.length; i += 4) {
+        if (Math.max(...[0, 1, 2].map((c) => Math.abs(a.data[i + c]! - b.data[i + c]!))) <= 8) continue;
+        count++;
+        const x = (i / 4) % a.width;
+        const y = Math.floor(i / 4 / a.width);
+        box[0] = Math.min(box[0]!, x);
+        box[1] = Math.min(box[1]!, y);
+        box[2] = Math.max(box[2]!, x);
+        box[3] = Math.max(box[3]!, y);
+        for (const c of [0, 1, 2]) {
+          was[c]! += a.data[i + c]!;
+          is[c]! += b.data[i + c]!;
+        }
+      }
+      const mean = (sum: number[]) => sum.map((v) => Math.round(v / Math.max(count, 1))).join(',');
+      return {
+        count,
+        where: `x ${box[0]}-${box[2]}, y ${box[1]}-${box[3]}, from rgb(${mean(was)}) to rgb(${mean(is)})`
+      };
     },
     [before.toString('base64'), after.toString('base64')]
   );
@@ -555,7 +577,8 @@ export async function pixelsChangedWhenAutofilled(
     return after;
   };
   const afterAttribute = await attributes();
-  const chromeOnIphone = await changedPixels(page, before, afterAttribute);
+  const attribute = await changedPixels(page, before, afterAttribute);
+  const chromeOnIphone = attribute.count;
 
   let nativeTint: number | null = null;
   let afterNative: Buffer | null = null;
@@ -573,13 +596,17 @@ export async function pixelsChangedWhenAutofilled(
       await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: ['autofill'] });
       afterNative = await surface.screenshot(options);
       await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] });
-      nativeTint = await changedPixels(page, before, afterNative);
+      const native = await changedPixels(page, before, afterNative);
+      nativeTint = native.count;
+      if (native.count) console.log(`autofill, own tint: ${native.count} pixels, ${native.where}`);
     } finally {
       await field.evaluate((el) => el.removeAttribute('data-autofill-probe'));
       await cdp.detach();
     }
   }
   if (chromeOnIphone || nativeTint) {
+    if (chromeOnIphone)
+      console.log(`autofill, as Chrome on an iPhone paints it: ${chromeOnIphone} pixels, ${attribute.where}`);
     // A failure shows the pictures in the report
     const info = test.info();
     const pictures: [string, Buffer][] = [
