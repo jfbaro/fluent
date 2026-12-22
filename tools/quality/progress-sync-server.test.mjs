@@ -3,6 +3,7 @@ import * as fc from 'fast-check';
 import { runs } from '../../tests/properties/property-runs.ts';
 import { maintainStores } from '../../worker/src/learner-store/store-client.ts';
 import { buildCheckpoint } from '../../packages/shared/src/checkpoint.ts';
+import { checkpointBefore513 } from '../../tests/support/checkpoint-before-513.ts';
 import { learnerStores } from './support/learner-store.mjs';
 // The progress sync endpoint on the real D1 schema (decision 0114), with every migration run on SQLite
 // (support/d1-sqlite.mjs).
@@ -355,6 +356,34 @@ it('requires exact coverage, survives a crash, racing phones, a late proposal an
   expect(store.prepare('SELECT seq FROM checkpoint').all()).toEqual([{ seq: 41 }]);
   expect(rows()).toHaveLength(0);
   expect((await sync('ana', { ...next, push: [batch('later', [review('e', now)])] }, { now })).body.cursor).toBe(42);
+});
+
+it('refuses a checkpoint built by the rule before R513, folds nothing and keeps saving (0518)', async () => {
+  // Card c answered once a day for 40 days, missed on days 3 and 39: the earlier rule keeps only day 39's miss
+  const stmt = db.prepare("INSERT INTO progress_batches VALUES('ana',?,?,1,?,1,?)");
+  for (let i = 1; i <= 40; i++)
+    stmt.run(
+      i,
+      'old-' + String(i).padStart(16, '0'),
+      NOW - 50 * DAY + i,
+      JSON.stringify([{ ...review('c', NOW - (90 - i) * DAY), grade: i === 3 || i === 39 ? 1 : 3 }])
+    );
+  const ask = { accountId: 'ana', cursor: 40, cursorId: 'old-' + String(40).padStart(16, '0'), format: 2 };
+  const { source } = (await sync('ana', ask)).body;
+  const before = checkpointBefore513(source);
+  const now = buildCheckpoint(source);
+  // Each rule refuses the other's selection: a phone or store on either release only waits for the other
+  expect(before.keep).not.toEqual(now.keep);
+  expect(now.keep.map((i) => source.changes[i].at)).toContain(NOW - 87 * DAY);
+  expect(before.keep.map((i) => source.changes[i].at)).not.toContain(NOW - 87 * DAY);
+  expect((await sync('ana', { ...ask, checkpoint: before })).status).toBe(400);
+  expect(rows()).toHaveLength(40);
+  expect(env.LEARNERS.sql('ana').prepare('SELECT * FROM checkpoint').all()).toEqual([]);
+  const pushed = await sync('ana', { ...ask, push: [batch('next', [review('d', NOW)])] });
+  expect(pushed.status).toBe(200);
+  expect(pushed.body.cursor).toBe(41);
+  expect((await sync('ana', { ...ask, checkpoint: now })).status).toBe(200);
+  expect(rows().map((r) => r.seq)).toEqual([41]);
 });
 
 it('keeps the only copy for a dormant learner and retires D1 only 30 days after verification', async () => {

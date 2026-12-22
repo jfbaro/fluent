@@ -1,6 +1,6 @@
 # 0233 A phone builds a checkpoint in parts
 
-**Accepted.** Amends 0114 and 0115. Adopts the checkpoint in 0140 with two safeguards.
+**Accepted.** Amends 0114 and 0115. Adopts the checkpoint in 0140 with two safeguards. Amended by [0518](0518-checkpoints-keep-every-miss.md): every miss stays.
 
 A count cannot prove that a phone kept the right cards. After a complete save, offer it an
 ordered slice of already saved changes older than 35 days and the previous checkpoint entries

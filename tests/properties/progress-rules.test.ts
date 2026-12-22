@@ -6,6 +6,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { buildCheckpoint } from '../../packages/shared/src/checkpoint.ts';
+import { checkpointBefore513 } from '../support/checkpoint-before-513.ts';
 import { keyOf, later, laterPersonal } from '../../packages/shared/src/progress-order.ts';
 import {
   PROGRESS_LIMITS,
@@ -298,17 +299,64 @@ describe('a checkpoint (decision 0233)', () => {
     );
   });
 
-  it('keeps the schedule, level and recent answers when late Undos take back folded ratings', async () => {
+  it('keeps everything they read, Listen’s misses too, when late Undos take back folded ratings (R513)', async () => {
     await fc.assert(
       fc.property(history, moreStudy, since, (first, { added, undos, step }, from) => {
         const fromLater = from + step * 86_400_000;
         const late = lateUndos([...first, ...added], undos);
         const twice = retained([...retained(first, from), ...added, ...late], fromLater);
-        const { schedule, level, recent, other } = readers([...first, ...added, ...late], fromLater);
-        expect(readers(twice, fromLater)).toMatchObject({ schedule, level, recent, other });
+        expect(readers(twice, fromLater)).toEqual(readers([...first, ...added, ...late], fromLater));
       }),
       runs(300)
     );
+  });
+
+  /** The rule before R513, as a store rolled back to an earlier release still applies it: one miss per card */
+  const retainedBefore513 = (changes: ProgressChange[], since: number) =>
+    checkpointBefore513({ base: 1, upTo: 2, id: 'checkpoint', since, changes }).keep.map((i) => changes[i]!);
+
+  it('loses nothing the earlier rule kept when a store folds with R513 and is then rolled back', async () => {
+    await fc.assert(
+      fc.property(history, moreStudy, since, (first, { added, undos, step }, from) => {
+        const fromLater = from + step * 86_400_000;
+        const late = lateUndos([...first, ...added], undos);
+        const rolledBack = retainedBefore513([...retained(first, from), ...added, ...late], fromLater);
+        const { schedule, level, recent, other } = readers([...first, ...added, ...late], fromLater);
+        expect(readers(rolledBack, fromLater)).toMatchObject({ schedule, level, recent, other });
+      }),
+      runs(300)
+    );
+  });
+});
+
+describe('the miss before the last one, decision 0518', () => {
+  const DAY = 86_400_000;
+  const after = { s: 1, d: 5, due: T0 + 60 * DAY, last: null, st: 2, ss: 'review', reps: 1, lapses: 0, sd: 1, ls: 0 };
+  /** One card rated once a day for 26 days, missed on day 2 and on day 25, its last rating */
+  const ratings = Array.from({ length: 26 }, (_, n) => ({
+    k: 'review',
+    card: 'b.7',
+    at: T0 + n * DAY + 1000,
+    grade: n === 2 || n === 25 ? 1 : 3,
+    ms: 900,
+    early: false,
+    before: null,
+    after,
+    day: new Date(T0 + n * DAY).toISOString().slice(0, 10)
+  })) as ProgressChange[];
+  // The store folds batches older than 35 days; the phone that took day 25 back was offline that long
+  const since = T0 + 61 * DAY;
+  const missedAt = (changes: readonly ProgressChange[]) => readers(changes, since).missedAt;
+
+  it('stays when an Undo that waited on a phone offline for weeks takes back the last miss', () => {
+    const undo = { k: 'undo', card: 'b.7', at: T0 + 25 * DAY + 1000 } as ProgressChange;
+    expect(missedAt([...retained(ratings, since), undo])).toEqual([['b.7', T0 + 2 * DAY + 1000]]);
+    expect(missedAt([...retained(ratings, since), undo])).toEqual(missedAt([...ratings, undo]));
+  });
+
+  it('stays when a rating in the same millisecond replaces the last miss (soak seed 1916569356)', () => {
+    const replaced = { ...ratings[25]!, grade: 4 } as ProgressChange;
+    expect(missedAt([...retained(ratings, since), replaced])).toEqual(missedAt([...ratings, replaced]));
   });
 });
 

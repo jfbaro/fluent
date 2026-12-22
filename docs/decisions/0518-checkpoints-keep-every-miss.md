@@ -1,0 +1,31 @@
+# 0518 A checkpoint keeps every miss
+
+**Accepted** on 22 December 2026. Amends [0233](0233-phone-checkpoints.md). Found by the 12-hour property soak of
+21 and 22 December (seed 1916569356) and confirmed with a late Undo (R513).
+
+**Why.** Under 0233 a checkpoint keeps one miss per card, the last. A change that arrives after the checkpoint can take
+that miss back: an Undo made on a phone that stays offline for more than 35 days, or a rating of the same card in the
+same millisecond. The miss before it was already folded away, so Listen lost the card's earlier miss. The schedule,
+Undo, level, Progress and every other register were never affected. The property that checks late Undos compared
+only the schedule, level and recent answers, so it could not see this.
+
+**Decision.**
+
+- A checkpoint keeps every miss of every card, at any age.
+- Everything else 0233 keeps stays as it is: first answers, the first answer that counts on each of the last five rated
+  days, answers of the last 35 days, the last 21 answers of each card, every Undo and the latest value of each other
+  item.
+- The late-Undo property now compares everything the app reads, Listen's misses included. Generated cases found no
+  need to keep more answers of the sampled days.
+- The checkpoint format does not change. Only the choice of positions does, and phones and the store share it
+  (`packages/shared/src/checkpoint.ts`).
+
+**Releases side by side.** The store accepts a checkpoint only when its positions equal its own choice. A phone on an
+earlier release, or a store rolled back to one, offers or expects the other choice, gets a refusal and keeps saving
+as before: the phone sends a checkpoint on its own, after the save, and ignores a refusal. Only folding waits until
+both sides run the same rule. A checkpoint already folded by the earlier rule stays as it is, and a store rolled back
+after folding with this rule loses nothing the earlier rule kept. Tests: `tests/properties/progress-rules.test.ts` and
+`tools/quality/progress-sync-server.test.mjs`, with the earlier rule in `tests/support/checkpoint-before-513.ts`.
+
+**Cost.** For a learner with three years of study, 8,000 cards and 113,129 answers (11,740 misses), a checkpoint
+keeps 107,765 answers instead of 106,388: 37.6 MB instead of 37.1 MB, 1.3% more.

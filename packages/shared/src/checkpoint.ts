@@ -1,6 +1,6 @@
 /**
- * Progress checkpoints (decisions 0233 and 0381): the phone folds an account's saved changes into one verified summary
- * that the learner's store checks before it replaces the batches behind it.
+ * Progress checkpoints (decisions 0233, 0381 and 0518): the phone folds an account's saved changes into one verified
+ * summary that the learner's store checks before it replaces the batches behind it.
  */
 import { keyOf, later, laterPersonal } from './progress-order.ts';
 import { type ProgressChange, type ReviewChange, type CheckpointSource, type Checkpoint } from './progress-sync.ts';
@@ -36,13 +36,12 @@ export function buildCheckpoint(source: CheckpointSource): Checkpoint {
     ratings.sort((a, b) => a.at - b.at);
     keep.add(ratings[0]!);
     const days = new Map<string, ReviewChange>();
-    let lastMiss: ReviewChange | undefined;
     for (const r of ratings) {
-      if (r.at >= since) keep.add(r);
-      if (r.grade === 1) lastMiss = r;
+      // Every miss stays. A late Undo, or a late rating in the same millisecond, can take back the latest one, and
+      // Listen then reads the miss before it (R513)
+      if (r.at >= since || r.grade === 1) keep.add(r);
       if (r.grade !== 2 && !days.has(r.day)) days.set(r.day, r);
     }
-    if (lastMiss) keep.add(lastMiss);
     for (const day of [...days.keys()].sort().slice(-SAMPLE_DAYS)) keep.add(days.get(day)!);
     // The predecessor must be an actual answer, even if two phones studied concurrently.
     for (const r of ratings.slice(-UNDO_DEPTH - 1)) keep.add(r);
