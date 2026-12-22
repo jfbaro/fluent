@@ -1202,11 +1202,21 @@ test(
   async ({ admin: { page } }) => {
     await page.addInitScript(() => Object.defineProperty(navigator, 'language', { value: 'pt-BR' }));
     await page.route('**/admin/health?*', (route) =>
-      route.fulfill({ json: { releases: [], attempts: [{ at: Date.UTC(2026, 11, 18), total: 3 }] } })
+      route.fulfill({
+        json: {
+          releases: [],
+          reports: { reports: [], next: null },
+          attempts: [{ at: Date.UTC(2026, 11, 18), total: 3 }]
+        }
+      })
     );
     await page.goto('/admin/?language#health');
     await expect(page.getByText('2026-12-18')).toBeVisible();
-    expect(await page.locator('h2').first().innerText()).toBe('Issue report attempts');
+    await expect(page.locator('h2').filter({ hasText: /^Issue report/ })).toHaveText([
+      'Issue reports',
+      'Issue report attempts'
+    ]);
+    await expect(page.getByRole('alert')).toHaveCount(0);
     await expect(page.getByRole('cell', { name: 'Anonymous × 3' })).toBeVisible();
   }
 );
