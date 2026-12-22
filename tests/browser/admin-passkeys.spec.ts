@@ -83,7 +83,7 @@ test('a passkey made in the learner app does not open the admin, nor the adminâ€
   admin: { call: owner }
 }) => {
   const email = await newAdmin(owner);
-  await passkeyPhone(page, browserName);
+  const phone = await passkeyPhone(page, browserName);
   await signIn(page, email, undefined, { origin: NAMED });
   await page.goto('/settings/passkeys');
   await button(page, 'Create a passkey').click();
@@ -94,13 +94,13 @@ test('a passkey made in the learner app does not open the admin, nor the adminâ€
   await withPasskey(page).click();
   await expect(page.getByRole('alert')).toContainText('This passkey opens the learner app.');
   await expect(inside(page)).toHaveCount(0);
+  await phone.forgets();
   await google(page, email);
   await openPasskeys(page);
   await expect(page.getByText('No passkeys yet.')).toBeVisible();
   await button(page, 'Create a passkey').click();
   await expect(keys(page)).toHaveCount(1);
 
-  // The phone offers its newest key, the admin's, to the learner app
   await page.goto('/settings/account');
   await button(page, 'Sign out').click();
   await page.getByRole('dialog').getByRole('button', { name: 'Sign out', exact: true }).click();
