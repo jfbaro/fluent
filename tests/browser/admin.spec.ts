@@ -1212,10 +1212,8 @@ test(
     );
     await page.goto('/admin/?language#health');
     await expect(page.getByText('2026-12-18')).toBeVisible();
-    await expect(page.locator('h2').filter({ hasText: /^Issue report/ })).toHaveText([
-      'Issue reports',
-      'Issue report attempts'
-    ]);
+    for (const name of ['Issue reports', 'Issue report attempts'])
+      await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible();
     await expect(page.getByRole('alert')).toHaveCount(0);
     await expect(page.getByRole('cell', { name: 'Anonymous × 3' })).toBeVisible();
   }
