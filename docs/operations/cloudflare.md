@@ -127,6 +127,7 @@ No Redirect, URL Rewrite, Origin, Header Transform, Cache, Compression or Page r
 | `workers.dev` address | On until the next deploy turns it off | Off | Production gives it up at its next publish |
 | Scheduled triggers | every 10 minutes | every 10 minutes and every minute | Study reminders and upkeep; the minute tick rescues stuck mail ([0240](../decisions/0240-paced-mail.md)). Production gets it with the release. |
 | Logs | Workers Logs on, 10% of requests kept | same | Enough to find a failure, small enough for the free log allowance |
+| Minify | On (`minify: true`) | On | The uploaded script is a third smaller, so Cloudflare reads and starts it sooner, at no cost. `setup:cloudflare` and every deploy write it, so a site file that missed it gets it at its next deploy ([0531](../decisions/0531-the-worker-is-minified.md)). Wrangler uploads a source map with it; that a stack in Workers Logs then reads in the original names has not been seen yet, because no script error has been logged since. |
 | Smart Placement | Off | Off | Every request would pass through the placed Worker ([0306](../decisions/0306-learner-page-at-the-edge.md) keeps the page at the edge instead) |
 | Bindings | `ASSETS`, `DB`, `OBJECTS`, `AUTH_LIMITER`, `REQUEST_LIMITER` | the same, plus `LEARNERS`, `ADMIN_ANALYTICS` | Production gets the last two with the release |
 | Plain variables | `OTP_DELIVERY`, `OWNER_EMAIL`, `SENDER_EMAIL`, `PUBLIC_ORIGIN`, `VAPID_PUBLIC_KEY`, `GOOGLE_CLIENT_ID` | the same, plus `ADMIN_DATASET`, `MAIL_SLOTS` | None is secret |
