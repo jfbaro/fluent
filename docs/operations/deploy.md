@@ -364,7 +364,7 @@ Production refuses, before building, and says why, unless:
   in Chrome and Safari, and production's live generation is one of them
   ([0108](../decisions/0108-every-release-is-rehearsed-on-old-phones.md), below);
 - staging passed its check on the same commit, and still serves the release that passed;
-- `npm run verify:staging` passed on the generation staging serves
+- `npm run verify:staging` passed on the generation staging serves, started after the last staging deploy
   ([0513](../decisions/0513-verify-the-code-verify-staging.md)).
 
 `deploy` reads the checks from GitHub with `gh`'s token when `gh` is signed in, or without one (60 requests an
