@@ -2,7 +2,7 @@
  * Getting around (decision 0084): five tabs at the bottom, Study, Listen, Library, Progress and Settings, always in
  * sight on their screens and the screens under them. History keeps Study at its foot, so Back leads home.
  */
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import {
   heroText,
   openTab,
@@ -11,10 +11,12 @@ import {
   signOutInApp,
   tabLink,
   holdSlowWaits,
-  useInterface
+  useInterface,
+  wait
 } from '../support/fluent.ts';
 import { DUR_SLOW_MS } from '../../apps/learner/src/lib/motion.ts';
 import { recordedCards, saveMisses } from '../support/listen.ts';
+import { screenLoaded } from '../support/screen-loaded.ts';
 import { expect, test } from './fixtures.ts';
 
 const tabs = (page: Page) => page.locator('nav.tabs');
@@ -328,6 +330,54 @@ test.describe('a screen that loads when it is opened', () => {
       await page.getByRole('button', { name: 'Try again' }).click();
       await expect(failed).toHaveCount(0);
       await expect(page).toHaveURL(/\/listen/);
+    }
+  );
+
+  test(
+    'a test reads a screen once its content has replaced the loading placeholder, in the app and the admin (R515)',
+    { tag: '@regression' },
+    async ({ learner: { page }, admin: { page: admin } }) => {
+      /** Holds one answer while the screen shows its placeholder: screenLoaded returns only after the content */
+      async function waitsForContent(on: Page, path: string, open: () => Promise<unknown>, content: Locator) {
+        let release!: () => void;
+        const held = new Promise<void>((resolve) => (release = resolve));
+        await on.route(path, async (route) => {
+          await held;
+          await route.continue();
+        });
+        const placeholder = on
+          .locator('.layer:not([inert]) [role="status"], .main [role="status"]:has(> .stack)')
+          .filter({ hasText: 'Loading…' });
+        try {
+          await open();
+          await expect(placeholder).toHaveCount(1);
+          let returned = false;
+          const loaded = screenLoaded(on).then(() => (returned = true));
+          await wait(500);
+          expect(returned, `${path}: screenLoaded returned on the placeholder`).toBe(false);
+          release();
+          await loaded;
+          expect(await placeholder.count(), path).toBe(0);
+          expect(await content.count(), path).toBeGreaterThan(0);
+        } finally {
+          release();
+          await on.unroute(path);
+        }
+      }
+      await waitsForContent(
+        page,
+        '**/assets/settings-pages-*.js',
+        () => tabLink(page, 'Settings').click(),
+        page.getByText('Appearance & language', { exact: true })
+      );
+      for (const { section, path, content } of [
+        { section: 'overview', path: '**/api/v1/admin/overview', content: '.main .panel .facts' },
+        { section: 'users', path: '**/api/v1/admin/users*', content: '.main .panel table' },
+        { section: 'catalog', path: '**/content/catalog.*.json', content: '.main .panel input[type=search]' }
+      ]) {
+        await admin.goto(`/admin/#${section}`);
+        await waitsForContent(admin, path, () => admin.reload(), admin.locator(content));
+      }
     }
   );
 });

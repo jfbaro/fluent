@@ -14,6 +14,7 @@ import {
   latestSubmissions,
   waitingSubmissionRow
 } from '../support/fluent.ts';
+import { screenLoaded } from '../support/screen-loaded.ts';
 import { expect, test } from './fixtures.ts';
 
 test.use({ viewport: { width: 1280, height: 900 }, isMobile: false, hasTouch: false });
@@ -734,7 +735,7 @@ test('every section fits a 320 pt phone: nothing runs off the side and no label 
   for (const tab of ['overview', 'invitations', 'usage', 'health', 'users', 'submissions', 'catalog', 'releases']) {
     await page.goto(`/admin/#${tab}`);
     await page.reload();
-    await page.locator('.main .panel').first().waitFor();
+    await screenLoaded(page);
     await wait(400);
     const found = await page.evaluate(() => {
       const problems: string[] = [];
@@ -772,7 +773,7 @@ test(
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/admin/#users');
     await page.reload();
-    await page.locator('.main .panel').first().waitFor();
+    await screenLoaded(page);
     const left = (selector: string) =>
       page
         .locator(selector)
@@ -812,7 +813,7 @@ test(
 
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.reload();
-    await page.locator('.main .panel').first().waitFor();
+    await screenLoaded(page);
     const icon = await left('.brand img');
     for (const name of ['Overview', 'Usage', 'People', 'Releases'])
       expect(await textLeft(`nav button:has-text("${name}")`)).toBe(icon);
