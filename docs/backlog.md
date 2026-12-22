@@ -39,6 +39,7 @@ Keep the issue and branch with each item and record any change of direction.
 | 13c | Today's answers in place of the count | Done: [0111](decisions/0111-a-counter-for-each-gesture.md), asked by the owner on 14 December 2026. The top of Study shows the plan as a ring that turns into a check when the plan is done, then today's answers by gesture under each swipe's arrow: Missed it, Mastered, Knew it and Hidden. What a swipe did flies into its count, unless Reduce Motion or Show what each swipe did is off |
 | 13d | Study goes on, reminders only when asked | Implemented (0110, 0112, 0148). Learn 10 more remains available while unhidden new cards remain, including with a daily goal of zero. Review load limits automatic rounds. Reminders start off. |
 | 13e | Smaller learner scripts | Review the [current compressed budgets](../tools/quality/budgets.json) and measure further reductions without delaying the first card. Listen already loads separately. |
+| 13f | Brotli copies of the text files | Proposed, nothing built: [0532](decisions/0532-brotli-copies-of-text-files.md). Measured on 22 December 2026: for the three biggest text files of a pt-BR install Cloudflare sends 942,904 bytes and Brotli level 11 gives 789,798, so 153 KB (16%) less on a first install, about 5% of everything an install downloads. Wait until the page at the edge is in production ([0306](decisions/0306-learner-page-at-the-edge.md)) and the owner says go: it touches how phones verify files. |
 
 ## When there are thousands of learners
 
