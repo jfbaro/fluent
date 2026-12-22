@@ -4,7 +4,7 @@
    * remove any. A change needs a sign-in from the last ten minutes, so the screen asks for one when it is older.
    */
   import type { Passkey, PasskeyList } from '@fluent/shared/api';
-  import { createPasskey, passkeyDismissed, passkeyRepeated } from '@fluent/shared/passkey';
+  import { createPasskey, notePasskey, passkeyDismissed, passkeyRepeated } from '@fluent/shared/passkey';
   import { onMount } from 'svelte';
   import ButtonLabel from '../components/ButtonLabel.svelte';
   import ConfirmSheet from '../components/ConfirmSheet.svelte';
@@ -15,7 +15,6 @@
   import { app } from '../lib/app.svelte.ts';
   import { formatDate, t } from '../lib/i18n/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
-  import { notePasskey } from '../lib/sign-in/passkeys.ts';
 
   const PATH = '/api/v1/passkeys';
 

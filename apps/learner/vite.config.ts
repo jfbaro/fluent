@@ -47,12 +47,12 @@ export default defineConfig({
         chunkFileNames: 'assets/[name]-[hash].js',
         assetFileNames: 'assets/[name]-[hash][extname]',
         sourcemapExcludeSources: true,
-        // Keep Svelte and the scheduler stable across app edits. Sync and merging load together after Study.
+        // Keep Svelte, the scheduler and the bytes helpers stable across app edits: what imports only them keeps its URL. Sync and merging load together after Study.
         codeSplitting: {
           groups: [
             {
               name: 'vendor',
-              test: /node_modules\/(ts-fsrs|@open-spaced-repetition|svelte)/,
+              test: /node_modules\/(ts-fsrs|@open-spaced-repetition|svelte)|\/packages\/shared\/src\/bytes\.ts$/,
               priority: 2
             },
             { name: 'shared', test: (id: string) => SHARED.some((path) => path.test(id)), priority: 1 }

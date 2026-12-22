@@ -5,7 +5,7 @@
    */
   import { onMount } from 'svelte';
   import { fitText } from '@fluent/shared/fit-text';
-  import { passkeyDismissed, passkeysWork } from '@fluent/shared/passkey';
+  import { passkeyDismissed, passkeysWork, passkeyUsedHere, signInWithPasskey } from '@fluent/shared/passkey';
   import { invitationDigits, type InvitationStatus } from '@fluent/shared/invitations';
   import { api, ApiFailure } from '../lib/api.ts';
   import googleMark from '../assets/google-g.png';
@@ -16,7 +16,6 @@
   import { app } from '../lib/app.svelte.ts';
   import { t } from '../lib/i18n/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
-  import { passkeyUsedHere, signInWithPasskey } from '../lib/sign-in/passkeys.ts';
   import { googleCancelled } from '../lib/sign-in/sign-in-outcome.ts';
   import { signInError } from '../lib/sign-in/sign-in.ts';
 
@@ -172,7 +171,7 @@
   async function passkey() {
     if (!begin('passkey')) return;
     try {
-      await app.signedIn(await signInWithPasskey());
+      await app.signedIn(await signInWithPasskey(api));
     } catch (err) {
       if (passkeyDismissed(err)) passkeyNote = t('passkeyNotUsed');
       else error = signInError(err);
