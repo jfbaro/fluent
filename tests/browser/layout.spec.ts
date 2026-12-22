@@ -165,6 +165,21 @@ test(
   }
 );
 
+test('every scroll area keeps its own layer, so a scrolled frame never repaints the surface and its shadow (0560)', async ({
+  learner: { page }
+}) => {
+  const layer = () =>
+    page
+      .locator('.stack > .layer:not(.under) :is(.scroll, [data-tab-scroll])')
+      .first()
+      .evaluate((area) => getComputedStyle(area).willChange);
+  // A tab's long list, and a plain screen's scroll area
+  await openTab(page, 'Library');
+  await expect.poll(layer).toBe('transform');
+  await openTab(page, 'Settings');
+  await expect.poll(layer).toBe('transform');
+});
+
 test(
   'the Progress selection stays inside its control when French labels stack or return to one row (R268)',
   { tag: '@regression' },

@@ -4,7 +4,8 @@
  * slowed down in Chromium only (CPU_SLOWDOWN, default 4). WebKit uses the runner's normal speed.
  * Chromium also reports layout and style recalculations separately.
  *
- * Mouse input and rAF intervals are proxies. Only physical tests can establish touch-to-display latency.
+ * Mouse input and rAF intervals are proxies. Only physical tests can establish touch-to-display latency. The last two
+ * rows are the runner's own floor: a page with nothing of Fluent in it (decision 0560).
  *
  *   BASE=http://127.0.0.1:8787 CPU_SLOWDOWN=4 node tests/perf/frame-timing.mjs
  */
@@ -28,6 +29,7 @@ import {
 
 import { summarize } from '../../apps/learner/src/lib/usage/frame-stats.ts';
 import { studyDrag } from './study-drag.mjs';
+import { appShadow, flyCard, floorPage, scrollList } from './runner-floor.mjs';
 const SLOWDOWN = Number(process.env.CPU_SLOWDOWN ?? 4);
 for (const engine of [chromium, webkit]) await measurePhone(engine);
 
@@ -168,6 +170,13 @@ async function measurePhone(engine) {
       await tabLink(page, 'Study').click();
       await wait(600);
     });
+
+    // The same measurement on a page with nothing of Fluent in it: what this runner can do at best (decision 0560)
+    const shadow = await appShadow(page);
+    await page.goto('about:blank');
+    await page.setContent(floorPage(shadow));
+    await measure('runner floor: a blank card with the app shadow flies off', () => flyCard(page));
+    await measure('runner floor: a plain list scrolled by script', () => scrollList(page));
 
     console.log(engine.name(), chrome ? `CPU slowdown ${SLOWDOWN}x` : 'native runner speed', PHONE.viewport);
     console.table(rows);

@@ -36,6 +36,16 @@ p95 touch-to-visible response 30 ms where feasible, under 1% missed frame opport
 where supported. Zero required network requests during offline study and zero lost/duplicated ratings are
 functional invariants. No lower-priority gain may compromise higher priorities.
 
+## The runner's floor
+
+Every frame report ends with two rows measured on a page with nothing of Fluent in it ([0560](../decisions/0560-scroll-areas-keep-their-own-layer.md)):
+one card with the app's own shadow flying off, and a long plain list scrolled by script. They say what this runner can do
+at best. In 22 December 2026's measurement, Playwright's WebKit on Linux, which draws in software, kept 94% of frames for
+that card on a blank page, and 100% for the plain list; Chromium kept all of them. A row of the app is the app's only where
+it is lower than its floor: compare them in the same run, never with a number from another day or machine. Only a
+physical phone says how it feels. Phones that share statistics report their own frames (`frames.*.slow` against
+`frames.*.total`, Admin › Usage), which is the first place to look after a staging publish.
+
 ## Investigation order
 
 1. Indexed review queries and startup dependency graph; avoid redundant local reads, eager module execution,

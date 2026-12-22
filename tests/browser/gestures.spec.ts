@@ -987,6 +987,28 @@ test(
   }
 );
 
+test('the still copy of a card that leaves is not measured again by the word fitter (0560)', async ({
+  learner: { page }
+}) => {
+  await cardAtRest(page);
+  // The fitter marks each block it measures with data-measure-words for a moment
+  await page.evaluate(() => {
+    const seen = window as unknown as { measuredCopy: number };
+    seen.measuredCopy = 0;
+    new MutationObserver((changes) => {
+      for (const change of changes) if ((change.target as Element).closest('.card-copy')) seen.measuredCopy++;
+    }).observe(document.querySelector('.stage')!, {
+      attributes: true,
+      attributeFilter: ['data-measure-words'],
+      subtree: true
+    });
+  });
+  await swipeCard(page, 200, 0);
+  await expect(page.locator('.toast')).toContainText('Knew it');
+  await cardAtRest(page);
+  expect(await page.evaluate(() => (window as unknown as { measuredCopy: number }).measuredCopy)).toBe(0);
+});
+
 /**
  * Records how each next card comes up (any live card motion that starts scaled) and how each copy of the card looks
  * as it is laid down
