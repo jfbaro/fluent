@@ -735,7 +735,7 @@ test('a phone too full to keep the page again still opens online, and keeps it o
   context,
   browserName
 }) => {
-  test.skip(browserName !== 'chromium', 'only Chrome lets a test set how much a site may store');
+  test.skip(browserName !== 'chromium', 'only Chrome lets a test set how much a site may store (checked 2026-12-22)');
   await offlineReady(page);
   const kept = await keptPages(page);
   await losePage(page);
