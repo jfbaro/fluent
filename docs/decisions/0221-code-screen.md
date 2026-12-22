@@ -10,3 +10,5 @@ Older pages treat absent options as off. A new page ignores the old options.
 
 Removing the experiment saves 2 KB of compressed scripts and 0.1 KB of styles.
 The new limits are 134 KB at launch, 200.5 KB for all scripts and 14.1 KB for styles.
+
+Amended by [0492](0492-open-the-mail-app-on-android.md): on Android a button may open the learner's mail app, never a website.
