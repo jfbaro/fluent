@@ -22,7 +22,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Install the browser
-        run: npx playwright install --with-deps chromium webkit
+        run: node tools/quality/install-browsers.mjs chromium webkit
       - name: Start the local Worker (builds everything first)
         run: |
           mkdir -p build
