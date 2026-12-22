@@ -80,7 +80,8 @@ All wording is decided in `tools/audio/spoken_lines.py`, so every voice reads ex
 - **Hints.** 68 words, acronyms said as words and Latin or French phrases (`mezzanine`, `SKU` as "skew", `prima facie`)
   carry IPA wherever they appear in an English line. 26 expressions with a heteronym carry the reading that fits them
   on the expression only (`wind down` with /waɪnd/, `get wind of` with /wɪnd/, `go down like a lead balloon` with /lɛd/). The IPA uses only
-  the en-US symbols Google lists; a test checks it. If Google refuses a hint, the line is recorded without it and
+  the en-US symbols Google lists; a test checks it. Portuguese lines have one hint, "4PL" spelled out ("quatro pê
+  éle"), which the owner chose by ear (R499). If Google refuses a hint, the line is recorded without it and
   listed for listening.
 - Voices: `en-US`, `pt-BR`, `es-US` and `fr-FR`, each `{locale}-Chirp3-HD-{name}`, LINEAR16 at 24 kHz.
 - ElevenLabs (later): voice Max, `eleven_multilingual_v2`, a fixed seed per file and take, presets per kind (stability

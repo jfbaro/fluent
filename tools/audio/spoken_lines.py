@@ -119,6 +119,10 @@ PRONUNCIATIONS = {
     "TAM": {"ipa": "ˈtæm", "respelled": "tam"},
     "ZOPA": {"ipa": "ˈzoʊ.pə", "respelled": "zopa"},
 }
+# The same for Brazilian Portuguese lines. The owner heard "4PL" read as "4 petalitros"; of the ways tried to spell it
+# out, this is the one the owner chose by ear (R499).
+PORTUGUESE_PRONUNCIATIONS = {"4PL": {"ipa": "ˈkwa.tɾu ˈpe ˈɛ.li"}}
+HINTED_WORDS = {"en": PRONUNCIATIONS, "pt-BR": PORTUGUESE_PRONUNCIATIONS}
 CASE_SENSITIVE = {
     "SKU", "COGS", "SLAM", "PIT", "MAPE", "FEFO", "TI-HI", "BATNA", "BLUF", "BOPIS", "CAGR", "EBITDA", "MECE", "RACI",
     "RAG", "TAM", "ZOPA",
@@ -159,15 +163,13 @@ TERM_HINTS = {
 SLASH_NAMES = {"PR/FAQ": "PR FAQ", "lockout/tagout": "lockout, tagout"}
 # Abbreviations and phrases a voice reads as some other word, said in full instead. In December 2026, Whisper heard
 # Google's Portuguese voice read "EUA" as "eu há"; its Spanish voices already say "EE. UU." as "Estados Unidos".
-# The owner heard the Portuguese voice read "4PL" as "4 petalitros" and swallow the "a" of "apetite a risco" (R499).
+# The owner heard it swallow the "a" of "apetite a risco" (R499).
 SAID_IN_FULL = {
     "en": {
         "4PL": "4-P-L", "ARR": "A-R-R", "TTM": "T-T-M", "$10M": "10 million dollars", "$40M": "40 million dollars",
         "Friend-shoring": "Friendshoring",
     },
-    "pt-BR": {
-        "EUA": "Estados Unidos", "integrador (4PL)": "integrador, quatro, P, L", "Apetite a risco": "Apetite à risco",
-    },
+    "pt-BR": {"EUA": "Estados Unidos", "Apetite a risco": "Apetite à risco"},
 }
 SENTENCE_END = re.compile(r"[.!?…][\"”’»)]*$")
 
@@ -196,10 +198,8 @@ def _occurs(word: str, text: str) -> bool:
 
 
 def hints_for(text: str, lang: str, term: str | None = None) -> list[list[str]]:
-    """Pronunciation hints for an English line: [phrase, IPA] pairs, in the order they appear in the text"""
-    if lang != "en":
-        return []
-    found = {w: p["ipa"] for w, p in PRONUNCIATIONS.items() if _occurs(w, text)}
+    """Pronunciation hints for a line: [phrase, IPA] pairs, in the order they appear in the text"""
+    found = {w: p["ipa"] for w, p in HINTED_WORDS.get(lang, {}).items() if _occurs(w, text)}
     if term is not None:
         for w, ipa in TERM_HINTS.get(term, {}).items():
             if _occurs(w, text):
@@ -260,7 +260,8 @@ def card_lines(card: dict, languages) -> list[dict]:
         if lang != "en":
             text = speakable(card[MEANING_COLUMNS[lang]], lang)
             if text:
-                out.append(line(f"{cid}-meaning-{lang}.wav", text, "meaning", lang, id=cid, slot="meaning"))
+                hints = hints_for(text, lang)
+                out.append(line(f"{cid}-meaning-{lang}.wav", text, "meaning", lang, hints, id=cid, slot="meaning"))
     return out
 
 

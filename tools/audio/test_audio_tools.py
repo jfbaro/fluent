@@ -213,11 +213,12 @@ class SpokenLinesTest(unittest.TestCase):
 
     def test_portuguese_lines_spell_4pl_and_keep_the_a_of_apetite_a_risco_r499(self):
         """The owner heard "4PL" read as "4 petalitros" and "Apetite a risco" without its "a" (R499)"""
-        self.assertEqual(spoken_lines.speakable("Operador logístico integrador (4PL).", "pt-BR"),
-                         "Operador logístico integrador, quatro, P, L.")
+        lines = {x["name"]: x for x in self.lines}
+        fourth_party = lines["en-406f7e4b96c85d13-meaning-pt-BR.wav"]
+        self.assertEqual(fourth_party["text"], "Operador logístico integrador (4PL).")
+        self.assertEqual(fourth_party["hints"], [["4PL", spoken_lines.PORTUGUESE_PRONUNCIATIONS["4PL"]["ipa"]]])
+        self.assertEqual(lines["en-406f7e4b96c85d13-meaning-es.wav"]["hints"], [])
         self.assertEqual(spoken_lines.speakable("Apetite a risco.", "pt-BR"), "Apetite à risco.")
-        self.assertEqual(spoken_lines.speakable("Logística de cuarta parte (4PL).", "es"),
-                         "Logística de cuarta parte (4PL).")
 
     def test_pronunciation_hints_use_only_symbols_google_lists_for_us_english(self):
         hints = [p["ipa"] for p in spoken_lines.PRONUNCIATIONS.values()]
