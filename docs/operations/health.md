@@ -55,7 +55,7 @@ fetched).
   code around it from the live site (they need no sign-in):
 
   ```bash
-  curl -s https://fluent.jfbaro.workers.dev/assets/index-B1c2D3e4.js |
+  curl -s https://fluent.barolab.dev/assets/index-B1c2D3e4.js |
     node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const l=s.split("\n")[1-1];console.log(l.slice(2345-300,2345+200))})'
   ```
 

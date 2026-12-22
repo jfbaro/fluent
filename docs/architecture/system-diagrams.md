@@ -11,8 +11,8 @@ An installed phone reads its own copy first. One Worker per site serves both the
 custom domain and the original `workers.dev` address. Each address keeps its own
 browser storage, cookies, service worker and push subscriptions. An online move
 offer never redirects an old install ([0225](../decisions/0225-moved-release.md)).
-The Worker notes the last day a browser used the old address, and setup turns it
-off only after its quiet days ([0500](../decisions/0500-old-address-goes-off-only-when-quiet.md)).
+Setup turns an old address off, staging first, and can bring the same one back
+([0500](../decisions/0500-turn-the-old-address-off-and-on.md)).
 
 ```mermaid
 flowchart TB

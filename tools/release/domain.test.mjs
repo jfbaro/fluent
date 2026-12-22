@@ -3,10 +3,8 @@ import {
   CACHED_NOT_FOUND,
   cleanDomain,
   domainConfig,
-  oldAddressConfig,
-  oldAddressOffProblems,
+  oldAddressFor,
   oldAddressProblem,
-  servesFluent,
   waitUntilDomainAnswers,
   waitUntilOldAddressIs
 } from './domain.mjs';
@@ -53,88 +51,40 @@ describe('what a domain adds to a site (0123)', () => {
 
 describe('the old address in a deploy (0500)', () => {
   const routes = [{ pattern: 'fluent.barolab.dev', custom_domain: true }];
-  const on = { workers_dev: true, routes, vars: { OLD_ADDRESS: 'on' } };
-  const off = { workers_dev: false, routes, vars: { OLD_ADDRESS: 'off' } };
+  const on = { workers_dev: true, routes };
+  const off = { workers_dev: false, routes };
 
-  it('may be deployed while it stays on, with or without the setting the admin reads', () => {
+  it('belongs to the site known by the domain, and a domain without one has none', () => {
+    expect(oldAddressFor('fluent.barolab.dev')?.old).toBe('https://fluent.jfbaro.workers.dev');
+    expect(oldAddressFor('staging.fluent.barolab.dev')?.old).toBe('https://fluent-staging.jfbaro.workers.dev');
+    expect(oldAddressFor('fluent.example.dev')).toBeNull();
+    expect(oldAddressFor(null)).toBeNull();
+  });
+
+  it('may be deployed while it stays on', () => {
     expect(oldAddressProblem(on)).toBeNull();
-    expect(oldAddressProblem({ workers_dev: true, routes })).toBeNull();
+    expect(oldAddressProblem({ workers_dev: true })).toBeNull();
   });
 
   it('may be deployed off only as setup turned it off, on purpose', () => {
     expect(oldAddressProblem(off, { oldAddressOff: '2027-01-30' })).toBeNull();
   });
 
-  it('is never turned off by a hand edit: a phone installed from it would stop updating for good', () => {
-    for (const config of [{ workers_dev: false }, {}, off, { ...on, vars: { OLD_ADDRESS: 'off' } }])
+  it('is never turned off by a hand edit the record does not know', () => {
+    for (const config of [{ workers_dev: false }, {}, off])
       expect(oldAddressProblem(config)).toMatch(/by hand[\s\S]*--old-address off/);
   });
 
   it('refuses a configuration that disagrees with the record that it is off', () => {
-    for (const config of [on, { workers_dev: true }, { ...off, vars: { OLD_ADDRESS: 'on' } }])
+    for (const config of [on, { workers_dev: true }, {}])
       expect(oldAddressProblem(config, { oldAddressOff: '2027-01-30' })).toMatch(/2027-01-30[\s\S]*agree/);
   });
-
-  it('is written the same way by setup and by deploy', () => {
-    expect(oldAddressConfig(false)).toEqual({ workers_dev: true, OLD_ADDRESS: 'on' });
-    expect(oldAddressConfig(true)).toEqual({ workers_dev: false, OLD_ADDRESS: 'off' });
-  });
 });
 
-describe('turning the old address off (0500)', () => {
-  const backAndOff = { oldAddressOff: '2027-01-10', oldAddressBackOn: '2027-01-09' };
-  const staging = (facts) => oldAddressOffProblems({ site: 'staging', domain: 'staging.fluent.barolab.dev', ...facts });
-  const production = (facts) =>
-    oldAddressOffProblems({ site: 'production', domain: 'fluent.barolab.dev', stagingRecord: backAndOff, ...facts });
-
-  it('waits a week of days with no browser on staging, and a month in production', () => {
-    expect(staging({ lastUse: '2027-01-01', today: '2027-01-08' })).toEqual([
-      'A browser used https://fluent-staging.jfbaro.workers.dev on 2027-01-01, or the count began then. It may be ' +
-        'turned off from 2027-01-09, after 7 days with none.'
-    ]);
-    expect(staging({ lastUse: '2027-01-01', today: '2027-01-09' })).toEqual([]);
-    expect(production({ lastUse: '2027-01-01', today: '2027-01-31' })[0]).toMatch(/from 2027-02-01, after 30 days/);
-    expect(production({ lastUse: '2027-01-01', today: '2027-02-01' })).toEqual([]);
-  });
-
-  it('waits for the watch to start', () => {
-    expect(staging({ lastUse: null, today: '2027-01-08' })[0]).toMatch(/not watched yet/);
-  });
-
-  it('turns production off only after staging, and after staging came back once', () => {
-    const quiet = { lastUse: '2027-01-01', today: '2027-03-01' };
-    expect(production({ ...quiet, stagingRecord: {} })).toEqual([
-      expect.stringMatching(/Staging's old address is still on[\s\S]*--staging --old-address off/),
-      expect.stringMatching(/never been turned back on[\s\S]*--staging --old-address on/)
-    ]);
-    expect(production({ ...quiet, stagingRecord: { oldAddressBackOn: '2027-01-09' } })).toHaveLength(1);
-    expect(production({ ...quiet, stagingRecord: { oldAddressOff: '2027-01-08' } })).toHaveLength(1);
-  });
-
-  it('knows only the addresses listed, each for its own site', () => {
-    const today = '2027-06-01';
-    const lastUse = '2027-01-01';
-    expect(oldAddressOffProblems({ site: 'production', domain: null, lastUse, today })[0]).toMatch(/no known old/);
-    expect(oldAddressOffProblems({ site: 'production', domain: 'fluent.example.dev', lastUse, today })[0]).toMatch(
-      /no known old address beside fluent\.example\.dev/
-    );
-    expect(oldAddressOffProblems({ site: 'staging', domain: 'fluent.barolab.dev', lastUse, today })[0]).toMatch(
-      /no known old/
-    );
-  });
-});
-
-describe('the old address after a deploy changed it (0500)', () => {
+describe('the old address after setup changed it (0500)', () => {
   const fluent = async () => ({ status: 200, text: async () => '# Fluent: link previews\n' });
   const gone = async () => ({ status: 404, text: async () => 'There is nothing here yet' });
   const sleep = async () => {};
-
-  it('is seen serving Fluent or not', async () => {
-    expect(await servesFluent('https://fluent.jfbaro.workers.dev', { fetchImpl: fluent })).toBe(true);
-    expect(await servesFluent('https://fluent.jfbaro.workers.dev', { fetchImpl: gone })).toBe(false);
-    const refused = async () => Promise.reject(new TypeError('fetch failed'));
-    expect(await servesFluent('https://fluent.jfbaro.workers.dev', { fetchImpl: refused })).toBe(false);
-  });
 
   it('is waited for until it stops serving Fluent, or serves it again', async () => {
     const answers = [fluent, fluent, gone];
@@ -144,6 +94,14 @@ describe('the old address after a deploy changed it (0500)', () => {
         sleep
       })
     ).toBe(3);
+    const refused = async () => Promise.reject(new TypeError('fetch failed'));
+    const unreachable = [fluent, refused];
+    expect(
+      await waitUntilOldAddressIs('https://fluent.jfbaro.workers.dev', 'off', {
+        fetchImpl: () => unreachable.shift()(),
+        sleep
+      })
+    ).toBe(2);
     const back = [gone, fluent];
     expect(
       await waitUntilOldAddressIs('https://fluent.jfbaro.workers.dev', 'on', { fetchImpl: () => back.shift()(), sleep })

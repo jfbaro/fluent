@@ -40,11 +40,6 @@ export interface Env {
    * installed from, sends people to the one address. Unset, they name the address the page was asked on.
    */
   PUBLIC_ORIGIN?: string;
-  /**
-   * 'off' once the site's old workers.dev address is turned off (decision 0500), written by setup:cloudflare
-   * --old-address off beside `workers_dev: false`; 'on' or unset while it serves. Admin › Releases says which.
-   */
-  OLD_ADDRESS?: string;
   /** Web Push keys for study reminders (decision 0024): base64url P-256 public point and private scalar */
   VAPID_PUBLIC_KEY?: string;
   VAPID_PRIVATE_KEY?: string;

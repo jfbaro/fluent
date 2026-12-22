@@ -25,8 +25,7 @@ import { parseArgs } from 'node:util';
 import { releaseClips } from './clips.mjs';
 import { readPublication, requirePublication } from './checked-publication.mjs';
 import { copyRelease } from './copy-release.mjs';
-import { oldAddressCommand, oldAddressConfig, oldAddressProblem, servesFluent } from './domain.mjs';
-import { oldAddressOf } from '../../packages/shared/src/old-address.ts';
+import { oldAddressProblem } from './domain.mjs';
 import { listed, MATCHES, parityGaps } from './parity.mjs';
 import { shareSiteFiles } from './promotion.mjs';
 import { publishBuild } from './publish.mjs';
@@ -79,22 +78,13 @@ if (!deployment.vapidPublicKey) {
   replaceText(deploymentFile, JSON.stringify(deployment, null, 2));
 }
 const wranglerConfig = JSON.parse(configText);
-// Phones installed from the workers.dev address stay there (decision 0123): a deploy keeps it on, or off only as
-// setup:cloudflare --old-address off left it, and never undoes a return made in the dashboard (decision 0500)
-const oldAddress = oldAddressOf(wranglerConfig.vars?.PUBLIC_ORIGIN);
-const lost =
-  oldAddressProblem(wranglerConfig, deployment) ??
-  (wranglerConfig.workers_dev === false && oldAddress && (await servesFluent(oldAddress.old))
-    ? `${oldAddress.old} answers again, though the site's record says it is off (turned back on in the dashboard?). ` +
-      `Keep it with ${oldAddressCommand(site.name, 'on')}, or turn it off again with ` +
-      `${oldAddressCommand(site.name, 'off')}.`
-    : null);
+// The workers.dev address stays as setup:cloudflare --old-address last left it (decisions 0123 and 0500)
+const lost = oldAddressProblem(wranglerConfig, deployment);
 if (lost) {
   console.error(`${site.name} refused: ${lost}`);
   process.exit(1);
 }
 wranglerConfig.vars = { ...wranglerConfig.vars, VAPID_PUBLIC_KEY: deployment.vapidPublicKey };
-if (oldAddress) wranglerConfig.vars.OLD_ADDRESS = oldAddressConfig(wranglerConfig.workers_dev === false).OLD_ADDRESS;
 wranglerConfig.triggers = { crons: [REMINDER_CRON, '* * * * *'] };
 wranglerConfig.vars.MAIL_SLOTS = site.name === 'staging' ? 1 : 7;
 wranglerConfig.cache = { enabled: true };

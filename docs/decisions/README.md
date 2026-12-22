@@ -373,4 +373,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0488](0488-staging-browser-checks.md) | Keep interactive staging sessions on the Mac | Accepted |
 | [0489](0489-weekly-staging-sessions.md) | Give the hosted review its own staging sessions | Accepted |
 | [0490](0490-learners-in-every-state.md) | Test Fluent as the people who use it, from the first visit to a month away | Accepted |
-| [0500](0500-old-address-goes-off-only-when-quiet.md) | Turn an old workers.dev address off only when no browser uses it | Accepted, amends 0123 and 0225 |
+| [0500](0500-turn-the-old-address-off-and-on.md) | Turn an old workers.dev address off and on with one command, staging first | Accepted, amends 0123 and 0225 |

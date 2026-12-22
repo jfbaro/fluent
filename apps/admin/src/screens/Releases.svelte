@@ -2,19 +2,11 @@
   /**
    * Releases: on staging, Publish to production, which gives production exactly the release staging serves once it
    * has passed every check (decision 0081); then every publication of the learner app, newest first, and putting an
-   * earlier one back as a new generation, so installed apps never move backwards (decision 0039). A site that moved
-   * from its workers.dev address also shows how long no browser has used the old one (decision 0500).
+   * earlier one back as a new generation, so installed apps never move backwards (decision 0039).
    */
   import { wording } from '../lib/wording.ts';
 
-  import {
-    isUnderWay,
-    type OldAddressView,
-    type PromotionView,
-    type PublicationView,
-    type PublicationsReport
-  } from '@fluent/shared/api';
-  import { utcDay } from '@fluent/shared/time';
+  import { isUnderWay, type PromotionView, type PublicationView } from '@fluent/shared/api';
   import PageHeader from '../components/PageHeader.svelte';
   import Panel from '../components/Panel.svelte';
   import ScrollTable from '../components/ScrollTable.svelte';
@@ -23,22 +15,17 @@
   import { wrappingDate } from '../lib/format.ts';
   import { PROMOTION_POLL_MS, confirmQuestion, runSentence, shortCommit } from '../lib/promotion.ts';
   import { fail } from '../lib/session.svelte.ts';
-  import { commandWords, oldAddressFacts } from '../lib/old-address.ts';
 
   let publications = $state<PublicationView[]>();
-  let oldAddress = $state<OldAddressView | null>(null);
   let promotion = $state<PromotionView | null>(null);
   let starting = $state(false);
 
   async function load() {
     try {
-      let report: PublicationsReport;
-      [report, promotion] = await Promise.all([
-        api<PublicationsReport>('/api/v1/admin/publications'),
+      [publications, promotion] = await Promise.all([
+        api<{ publications: PublicationView[] }>('/api/v1/admin/publications').then((res) => res.publications),
         api<PromotionView>('/api/v1/admin/promotion')
       ]);
-      publications = report.publications;
-      oldAddress = report.oldAddress ?? null;
     } catch (err) {
       fail(err, load);
     }
@@ -173,37 +160,6 @@
     </Panel>
   {/if}
 
-  {#if oldAddress}
-    <Panel
-      title="Old address"
-      note={`Phones installed from it keep their study and updates there. It may be turned off only after ${oldAddress.quietDays} days without a browser on it, and comes back the same when turned on again.`}
-    >
-      <dl class="facts long-values">
-        {#each oldAddressFacts(oldAddress, utcDay()) as fact (fact.label)}
-          <div>
-            <dt>{fact.label}</dt>
-            <dd>
-              {#if fact.host}
-                <code>
-                  {#each fact.host as piece, i (i)}{piece}<wbr />{/each}
-                </code>
-              {:else}
-                {fact.value}
-              {/if}
-              {#if fact.meta}<span class="meta">{fact.meta}</span>{/if}
-            </dd>
-          </div>
-        {/each}
-      </dl>
-      <p class="note run">
-        On the Mac:
-        <code class="command">
-          {#each commandWords(oldAddress.command) as word, i (i)}{#if i}{' '}{/if}<span>{word}</span>{/each}
-        </code>
-      </p>
-    </Panel>
-  {/if}
-
   <Panel
     title="Publication history"
     note="Republishing an earlier generation creates a new one with the same content, so installed apps never move backwards."
@@ -280,10 +236,6 @@
   }
   .run {
     margin-top: 16px;
-  }
-  /* A command breaks between its words only, so "--old-address" stays whole and copies as typed */
-  .command span {
-    white-space: nowrap;
   }
   .publish {
     display: flex;

@@ -32,8 +32,8 @@ One Worker serves each site. The learner and Admin share an origin. On each site
 the custom domain and `workers.dev` address both continue serving the app. They
 have different browser storage. Keep both Google callback addresses and both
 update paths. See [0225](../decisions/0225-moved-release.md). An old address goes
-off only after no browser has used it for its quiet days, and comes back the same
-([0500](../decisions/0500-old-address-goes-off-only-when-quiet.md)).
+off only through setup, staging first, and comes back the same
+([0500](../decisions/0500-turn-the-old-address-off-and-on.md)).
 
 ### 3.1 HTTP and edge policy
 

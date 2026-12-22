@@ -34,8 +34,7 @@ const OWN_VALUES = [
   // The address each site is known by (decision 0123)
   /^vars\.PUBLIC_ORIGIN$/,
   // Each site's old workers.dev address goes off on its own day, staging first (decision 0500)
-  /^workers_dev$/,
-  /^vars\.OLD_ADDRESS$/
+  /^workers_dev$/
 ];
 
 /**
@@ -123,9 +122,7 @@ export const OWN_SWITCHES = [
   'signUpPace',
   'alertDevices',
   'alertState',
-  'alertSamples',
-  // The last day a browser used the site's old workers.dev address (decision 0500)
-  'oldAddressLastUse'
+  'alertSamples'
 ];
 
 /** @returns {Gap[]} how the switches both sites share differ, set in each site's /admin */

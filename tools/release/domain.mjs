@@ -7,13 +7,12 @@
  * serving the same app, unredirected, for as long as any phone uses it. Production and staging each get a domain
  * (`fluent.example.dev`, `staging.fluent.example.dev`); the Worker answers on both addresses.
  *
- * The old address is turned off only by `setup:cloudflare -- --old-address off`, once no browser has used it for the
- * site's quiet days (staging first), and comes back unchanged with `--old-address on`. A deploy keeps whichever the
- * site's record says, and refuses a configuration edited by hand.
+ * The old address goes off only with `setup:cloudflare -- --old-address off` and comes back unchanged with
+ * `--old-address on`. A deploy keeps whichever the site's record says, and refuses a configuration edited by hand.
  */
 
 import { setTimeout as wait } from 'node:timers/promises';
-import { offAllowedFrom, oldAddressOf } from '../../packages/shared/src/old-address.ts';
+import { oldAddressOf } from '../../packages/shared/src/old-address.ts';
 
 /** One label of a host name: letters, digits and inner hyphens, 1 to 63 long */
 const LABEL = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
@@ -56,76 +55,26 @@ export function domainConfig(domain) {
     : { routes: undefined, vars: {} };
 }
 
-/** The old address of the site known by `https://<domain>`, with its quiet days, or null (decision 0500) */
+/** The old workers.dev address of the site known by `https://<domain>`, or null (decision 0500) */
 export function oldAddressFor(domain) {
   return oldAddressOf(domain ? `https://${domain}` : null);
 }
 
-/** The command that turns a site's old address off or on */
-export const oldAddressCommand = (site, state) =>
-  `npm run setup:cloudflare --${site === 'staging' ? ' --staging' : ''} --old-address ${state}`;
-
-/**
- * What a configuration says about the old address: `workers_dev` and the OLD_ADDRESS the Worker reads for Admin.
- * @param {boolean} off
- */
-export const oldAddressConfig = (off) => ({ workers_dev: !off, OLD_ADDRESS: off ? 'off' : 'on' });
-
 /**
  * The reason a configuration may not be deployed, or null. Installed phones stay on the address they were installed
- * from, so workers.dev is on unless the site's record says it was turned off with `--old-address off` (decision
- * 0500), which waits until no browser has used it. A hand edit of the file, either way, is refused.
- * @param {{ workers_dev?: boolean, vars?: Record<string, unknown> }} config
+ * from, so workers.dev stays on unless the site's record says `setup:cloudflare --old-address off` turned it off
+ * (decision 0500). A hand edit of the file, either way, is refused, so a deploy never changes it unnoticed.
+ * @param {{ workers_dev?: boolean }} config
  * @param {{ oldAddressOff?: string }} deployment the site's record
  */
 export function oldAddressProblem(config, deployment = {}) {
   const off = Boolean(deployment.oldAddressOff);
-  const said = config.vars?.OLD_ADDRESS;
-  if (config.workers_dev === !off && (said === undefined || said === (off ? 'off' : 'on'))) return null;
+  if (config.workers_dev === !off) return null;
   return off
     ? `The site's record says its workers.dev address was turned off on ${deployment.oldAddressOff}, but the ` +
         'configuration says otherwise. Run setup:cloudflare with --old-address off or on so the two agree (decision 0500).'
-    : 'The configuration turns the workers.dev address off by hand. Phones installed from it would stop updating for ' +
-        'good. Keep "workers_dev": true; turn the address off only with setup:cloudflare --old-address off, which ' +
-        'waits until no browser has used it (decision 0500).';
-}
-
-/**
- * Why the old address may not be turned off today, or nothing (decision 0500). Each site waits until no browser has
- * used its old address for its quiet days (a week on staging, a month in production). Production also waits for
- * staging: its old address must be off, and must have been turned back on once and answered, so the way back is
- * known to work before production needs it.
- * @param {{ site: 'production' | 'staging', domain: string | null, lastUse: string | null, today: string,
- *   stagingRecord?: { oldAddressOff?: string, oldAddressBackOn?: string } }} facts
- * @returns {string[]}
- */
-export function oldAddressOffProblems({ site, domain, lastUse, today, stagingRecord = {} }) {
-  const entry = oldAddressFor(domain);
-  if (!entry || entry.site !== site)
-    return [
-      `${site} has no known old address${domain ? ` beside ${domain}` : ''}: packages/shared/src/old-address.ts ` +
-        'lists the ones that may be turned off.'
-    ];
-  const problems = [];
-  if (!lastUse)
-    problems.push(
-      `${entry.old} is not watched yet. Deploy this version to ${site}; its first scheduled run starts the count.`
-    );
-  else if (today < offAllowedFrom(lastUse, entry.quietDays))
-    problems.push(
-      `A browser used ${entry.old} on ${lastUse}, or the count began then. It may be turned off from ` +
-        `${offAllowedFrom(lastUse, entry.quietDays)}, after ${entry.quietDays} days with none.`
-    );
-  if (site === 'production') {
-    if (!stagingRecord.oldAddressOff)
-      problems.push(`Staging's old address is still on. Staging goes first: ${oldAddressCommand('staging', 'off')}.`);
-    if (!stagingRecord.oldAddressBackOn)
-      problems.push(
-        "Staging's old address has never been turned back on. Prove the way back there first: " +
-          `${oldAddressCommand('staging', 'on')}, then off again.`
-      );
-  }
-  return problems;
+    : 'The configuration turns the workers.dev address off by hand. Keep "workers_dev": true, and turn the address ' +
+        "off only with setup:cloudflare --old-address off, so the site's record knows (decision 0500).";
 }
 
 /**
@@ -147,11 +96,6 @@ async function probe(address, fetchImpl) {
   } catch (error) {
     return { fluent: false, seen: error instanceof Error ? (error.cause?.code ?? error.message) : String(error) };
   }
-}
-
-/** Whether Fluent answers at `address` now */
-export async function servesFluent(address, { fetchImpl = fetch } = {}) {
-  return (await probe(address, fetchImpl)).fluent;
 }
 
 /**

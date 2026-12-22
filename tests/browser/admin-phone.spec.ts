@@ -322,47 +322,6 @@ test('a new site has an empty publication history with no action to take', async
   await expect(page.getByRole('main').getByRole('button')).toHaveCount(0);
 });
 
-test('Releases says how long the old address has been quiet and how to turn it off, at double size (0500)', async ({
-  admin: { page }
-}) => {
-  await page.setViewportSize(phone);
-  const oldAddress = {
-    address: 'https://fluent-staging.jfbaro.workers.dev',
-    off: false,
-    lastUse: '2026-12-01',
-    quietDays: 7,
-    command: 'npm run setup:cloudflare -- --staging --old-address off'
-  };
-  await page.route('**/admin/publications', (r) => r.fulfill({ json: { publications: [], oldAddress } }));
-  await page.route('**/admin/promotion', (r) => r.fulfill({ json: { available: false } }));
-  await page.goto('/admin/?old#releases');
-  const panel = page.getByRole('region', { name: 'Old address' });
-  await expect(panel).toContainText('fluent-staging.jfbaro.workers.dev');
-  await expect(panel).toContainText('7\u00a0days of 7 without a browser');
-  await expect(panel).toContainText(/May be turned off\s*Now/);
-  await expect(panel.locator('code.command')).toHaveText(oldAddress.command);
-  await largeText(page);
-  await checkWidth(page, 'body, .panel, .facts');
-  // The address ends a line only after a dot, and the command only between its words
-  const lines = await panel.locator('code').evaluateAll((codes) =>
-    codes.map((code) => {
-      const range = document.createRange();
-      const tops = new Map<number, string>();
-      const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
-      for (let node = walker.nextNode(); node; node = walker.nextNode())
-        for (let i = 0; i < (node.textContent ?? '').length; i++) {
-          range.setStart(node, i);
-          range.setEnd(node, i + 1);
-          const top = Math.round(range.getBoundingClientRect().top);
-          tops.set(top, (tops.get(top) ?? '') + node.textContent![i]);
-        }
-      return [...tops.values()].map((line) => line.trim()).filter(Boolean);
-    })
-  );
-  expect(lines[0]!.every((line) => /^[\w.-]+$/.test(line) && (line.endsWith('.') || line.endsWith('dev')))).toBe(true);
-  expect(lines[1]!.join(' ').split(/\s+/)).toEqual(oldAddress.command.split(' '));
-});
-
 test('Health keeps the whole issue report together at 320 pt', async ({ admin: { page } }) => {
   const email = 'teresa@a-longer-domain.example.com';
   const details = {
