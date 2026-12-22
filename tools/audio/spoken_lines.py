@@ -305,15 +305,16 @@ def sample_cards(cards: list[dict], n: int) -> list[dict]:
         kind = tricky_kind(c)
         if kind:
             queues[kind].append(c)
-    tricky = min(n - min(2, n - 1), max(1, (n + 1) // 2))
+    plain = [c for c in cards if tricky_kind(c) is None]
+    # Few ordinary cards: all of them and more of the others, never one twice
+    tricky = max(min(n - min(2, n - 1), max(1, (n + 1) // 2)), n - len(plain))
     picked: list[dict] = []
     while len(picked) < tricky and any(queues.values()):
         for q in queues.values():
             if q and len(picked) < tricky:
                 picked.append(q.pop(0))
-    plain = [c for c in cards if tricky_kind(c) is None]
-    want = n - len(picked)
-    if want > 0 and plain:
+    want = min(n - len(picked), len(plain))
+    if want > 0:
         picked += [plain[round(i * (len(plain) - 1) / max(1, want - 1))] for i in range(want)]
     return picked
 
