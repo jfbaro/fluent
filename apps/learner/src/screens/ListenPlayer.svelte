@@ -1,7 +1,8 @@
 <script lang="ts">
   /**
    * Listen's player (decisions 0050, 0051, 0071 and 0099): the expression, a compact countdown while the learner recalls
-   * it, then its meaning and English example, with Previous, Play or Pause and Next always in the same place. Shuffle in
+   * it, then its meaning and English example, with Previous, Play or Pause and Next always in the same place. The top
+   * bar shows the time of the stretch of listening the learner is in, as Study's shows the plan (decision 0521). Shuffle in
    * the top bar plays the missed expressions in a shuffled order from the next expression, and says so, or why the order
    * stays (decision 0187). The sound plays on with the screen locked, pass after pass; this screen only follows it.
    */
@@ -14,13 +15,13 @@
   import TopBar from '../components/TopBar.svelte';
   import { card, exampleParts } from '../lib/study/content.ts';
   import { fitText } from '@fluent/shared/fit-text';
-  import { formatNumber, formatSpeed, t } from '../lib/i18n/i18n.svelte.ts';
+  import { formatDuration, formatNumber, formatSpeed, t } from '../lib/i18n/i18n.svelte.ts';
   import { listen, type OrderChange } from '../lib/listen/listen-player.svelte.ts';
+  import { stretchOf } from '../lib/listen/listen-time.ts';
   import { overflows } from '../lib/overflow.ts';
   import { router } from '../lib/router.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
   import { meaningOf } from '../lib/i18n/translations.svelte.ts';
-  import { joinMeta } from '@fluent/shared/typeset';
 
   let menu = $state<{ anchor: HTMLButtonElement; think: boolean; keyboard: boolean } | null>(null);
   let queueOpen = $state(false);
@@ -40,6 +41,13 @@
   const meaning = $derived(current ? meaningOf(current, settings.prefs.explanations) : null);
   const parts = $derived(exampleParts(current));
   const count = $derived(listen.list.length);
+  // The pass can run for a day, so the bar covers the hour the learner is in (decision 0521), and the times are those
+  // since the pass began: "1 h 12 min" up to "2 h". The minutes change only when an expression begins, so nothing
+  // moves as it counts.
+  const plan = $derived(listen.plan(listen.list));
+  const stretch = $derived(stretchOf(plan.starts, plan.total, listen.track));
+  const done = $derived(formatDuration(Math.floor(stretch.now / 60) * 60_000));
+  const end = $derived(formatDuration(Math.round(stretch.to / 60) * 60_000));
   const think = $derived(settings.prefs.listenThink);
   const speed = $derived(settings.prefs.listenSpeed);
   const thinkText = $derived(t('thinkChip', { n: think }));
@@ -91,11 +99,24 @@
   }
 </script>
 
-<div class="screen">
-  <TopBar title={t('listen')}>
+<div class="screen listen">
+  <TopBar>
     {#snippet left()}<button class="icon-btn" aria-label={playing ? t('pauseAndGoBack') : t('back')} onclick={leave}>
         <Icon name="back" size={28} />
       </button>{/snippet}
+    {#snippet center()}
+      <h1 class="visually-hidden" tabindex="-1">{t('listen')}</h1>
+      <div class="time">
+        <ProgressBar
+          thin
+          slim
+          percent={stretch.to > stretch.from ? (100 * (stretch.now - stretch.from)) / (stretch.to - stretch.from) : 0}
+          label={t('listeningTime')}
+          valuetext={t('listeningTimeUpTo', { done, end })}
+        />
+        <p class="marks" aria-hidden="true"><span>{done}</span><span>{end}</span></p>
+      </div>
+    {/snippet}
     {#snippet right()}<button
         class="icon-btn shuffle"
         aria-label={t('shuffleMissed')}
@@ -109,22 +130,15 @@
   </TopBar>
   <div class="surface">
     <div class="scroll now" use:overflows>
-      <p class="position caption">
+      <!-- Said, not shown: the time above is the picture of the place, and the position stays for a screen reader -->
+      <p class="position visually-hidden">
         {intro ? t('introduction') : t('listenPlace', { i: formatNumber(listen.track + 1), n: formatNumber(count) })}
       </p>
       {#if intro}
         <h2 class="state-title">{t('yourListeningList')}</h2>
-        <p class="lead caption">
-          {joinMeta([
-            count === 1 ? t('oneExpression') : t('manyExpressions', { n: formatNumber(count) }),
-            count === 1 ? t('listenSingle') : t('listenReady')
-          ])}
-        </p>
+        <p class="lead caption">{count === 1 ? t('listenSingle') : t('listenReady')}</p>
         <button class="btn-text skip" onclick={() => listen.skipIntro()}>{t('skipIntro')}</button>
       {:else if current}
-        <div class="place" aria-hidden="true">
-          <ProgressBar thin percent={(100 * (listen.track + 1)) / count} label="" />
-        </div>
         <ExpressionTitle text={current.t} />
         <div class="answer explanation">
           {#if listen.phase === 'think' && listen.countdown !== null}
@@ -253,11 +267,34 @@
   .now > * {
     flex: none;
   }
-  .position {
-    margin-bottom: var(--text-gap);
+  /* Study's header: a slim bar between the way back and the actions, with the time at each end beneath it, so both
+     always fit, down to a 320 pt phone with large text. The top bar gives it the room the title had. */
+  .listen :global(header.bar) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
   }
-  .place {
-    margin-bottom: var(--section-gap);
+  .time {
+    display: flex;
+    flex-direction: column;
+    gap: var(--grid);
+    width: 100%;
+    min-width: 0;
+    padding-inline: var(--grid);
+  }
+  .time :global(.bar) {
+    flex: none;
+  }
+  .marks {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 var(--text-gap);
+    margin: 0;
+    font-size: var(--fs-footnote);
+    font-weight: 600;
+    letter-spacing: var(--track-small);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--ink-2);
   }
   /* The answer keeps its place under the expression in every phase, so nothing jumps at the reveal. */
   .answer {

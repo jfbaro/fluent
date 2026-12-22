@@ -43,7 +43,16 @@ import { markHeard, newPlace, newSeed, placeOf, validPlace, type PassOrder, type
 import { Recordings } from './listen-recordings.ts';
 import { buildScript, type Opening, type Phase, type Piece, type Script } from './listen-script.ts';
 import { synthesize } from './listen-sounds.ts';
-import { layout, phaseAt, samePlace, seconds, secondsToMeaning, trackAt, type Timeline } from './listen-timeline.ts';
+import {
+  layout,
+  phaseAt,
+  samePlace,
+  seconds,
+  secondsToMeaning,
+  trackAt,
+  trackStarts,
+  type Timeline
+} from './listen-timeline.ts';
 import { settings } from '../settings.svelte.ts';
 import { usage } from '../usage/usage.ts';
 import { mediaFault } from '../usage/faults.ts';
@@ -253,9 +262,8 @@ class ListenPlayer {
     return new ListenProblem('missing', meaning === 'en' ? 'en' : meaning);
   }
 
-  /** Real seconds that these expressions take to play at the chosen speed and wait (after openRecordings) */
-  length(cards: readonly string[]): number {
-    if (!cards.length) return 0;
+  /** The timeline these expressions would have at the chosen speed and wait (after openRecordings) */
+  private laidOut(cards: readonly string[]): Timeline {
     // Length: the recordings' sizes tell their length (constant 64 kbps), the sounds are made here.
     const lengthOf = (piece: Piece): number => {
       if (piece.kind === 'sound') return this.sound(piece.sound).length;
@@ -277,7 +285,22 @@ class ListenPlayer {
       seed: 0,
       has: this.recordings.has
     });
-    return seconds(layout(script, lengthOf, c.speed, SAMPLE_RATE));
+    return layout(script, lengthOf, c.speed, SAMPLE_RATE);
+  }
+
+  /** Real seconds that these expressions take to play at the chosen speed and wait (after openRecordings) */
+  length(cards: readonly string[]): number {
+    return cards.length ? seconds(this.laidOut(cards)) : 0;
+  }
+
+  /**
+   * When each expression of the pass begins, in real seconds from the first one, and how long the pass lasts, at the
+   * chosen speed and wait (decision 0521). Read from the recordings' sizes, so it needs no download and is the same
+   * at every moment of the pass: only a change of speed, wait or order changes it.
+   */
+  plan(cards: readonly string[]): { starts: Float64Array; total: number } {
+    if (!cards.length) return { starts: new Float64Array(0), total: 0 };
+    return trackStarts(this.laidOut(cards));
   }
 
   /** Prepares what Play needs first while the first screen is open, so the pass starts at once */

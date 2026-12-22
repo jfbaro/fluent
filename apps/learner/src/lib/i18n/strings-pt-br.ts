@@ -615,6 +615,8 @@ const dictionary: Dictionary = {
   listenLeftOutMany: '{n} expressões para rever ainda não têm gravação e ficaram de fora.',
   listenPausedOn: 'Você parou em',
   listenPlace: 'Expressão {i} de\u00a0{n}',
+  listeningTime: 'Tempo de escuta',
+  listeningTimeUpTo: '{done}, até cerca de {end}',
   resumeList: 'Continuar',
   startFromBeginning: 'Começar do início',
   timeToThink: 'Tempo para pensar',

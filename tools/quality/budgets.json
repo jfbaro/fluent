@@ -27,7 +27,7 @@
     },
     "learner styles": {
       "files": "build/learner/assets/*.css",
-      "gzipKb": 14.9
+      "gzipKb": 15.15
     },
     "learner fonts": {
       "files": "build/learner/assets/*.woff2",
@@ -43,7 +43,7 @@
     },
     "admin styles": {
       "files": "build/admin/assets/*.css",
-      "gzipKb": 8.85
+      "gzipKb": 9
     },
     "offline release": {
       "release": "build/release/release.json",

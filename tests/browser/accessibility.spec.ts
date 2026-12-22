@@ -9,6 +9,7 @@ import {
   adminSession,
   cardAtRest,
   codeCount,
+  pixelsChangedWhenAutofilled,
   nextCode,
   openTab,
   OWNER,
@@ -19,11 +20,13 @@ import {
   showMeaning,
   signIn,
   toCodeSignIn,
+  toFirstCard,
   turnOnTranslationAssistance,
   uniqueEmail,
   wait
 } from '../support/fluent.ts';
 import { mediaTrace, recordedCards, saveMisses, traceMedia } from '../support/listen.ts';
+import { screenLoaded } from '../support/screen-loaded.ts';
 import { expect, test } from './fixtures.ts';
 
 const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
@@ -87,7 +90,7 @@ for (const [scheme, width] of [
     await signIn(page, uniqueEmail(`a11y-${scheme}-${width}`));
     for (const path of SCREENS) {
       await page.goto(path);
-      await page.waitForSelector('.screen');
+      await screenLoaded(page);
       await wait(400);
       expect(await violations(page), `${path}`).toEqual([]);
     }
@@ -416,6 +419,62 @@ test('the first open: welcome, sign-in screens, Your way, the first card and its
   expect(await violations(page), 'the gesture demonstration').toEqual([]);
 });
 
+async function keepsItsLook(field: Locator, label: string, surface: Locator = field): Promise<void> {
+  const changed = await pixelsChangedWhenAutofilled(field, surface);
+  expect.soft(changed.chromeOnIphone, `${label}, as Chrome on an iPhone paints it`).toBe(0);
+  expect.soft(changed.nativeTint ?? 0, `${label}, with the browser's own tint`).toBe(0);
+}
+
+// A browser tints a field it filled, and Chrome on an iPhone adds its own rule for that (decision 0522). The field must
+// look exactly as it did: its colour, and the text in the colour of the look, not black on pale blue in Night.
+for (const scheme of ['light', 'dark'] as const) {
+  const look = scheme === 'light' ? 'Day' : 'Night';
+
+  test(
+    `a field the browser filled keeps its look in ${look}: sign-in, Library, Add expression, Report an issue and the admin (R512)`,
+    { tag: '@regression' },
+    async ({ page, admin }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      const email = uniqueEmail(`autofill-${scheme}`);
+      await page.goto('/sign-in');
+      await toCodeSignIn(page);
+      await page.fill('#email', email);
+      await keepsItsLook(page.locator('#email'), 'email', page.locator('label.field'));
+      const seen = codeCount(email);
+      await page.click('button[type=submit]');
+      await page.waitForURL('**/sign-in/code');
+      const code = page.locator('.hidden-input');
+      await code.fill('123');
+      await keepsItsLook(code, 'code', page.locator('.boxes'));
+      await code.fill(await nextCode(email, seen));
+      await toFirstCard(page);
+
+      await page.goto('/library');
+      const search = page.getByRole('searchbox');
+      await search.fill('time');
+      await keepsItsLook(search, 'Library search', page.locator('.search'));
+      await page.goto('/library/new');
+      const term = page.locator('input.term');
+      await term.fill('off the cuff');
+      await keepsItsLook(term, 'Add expression');
+      await page.goto('/settings/report-issue');
+      const report = page.locator('#issue');
+      await report.fill('The sentence was cut off.');
+      await keepsItsLook(report, 'Report an issue');
+
+      await admin.page.emulateMedia({ colorScheme: scheme });
+      await admin.page.goto('/admin/#users');
+      await admin.page.reload();
+      const invite = admin.page.getByLabel('Email address');
+      await invite.fill('someone@example.com');
+      await keepsItsLook(invite, 'admin, invite an address');
+      const people = admin.page.locator('input[type=search]');
+      await people.fill('someone');
+      await keepsItsLook(people, 'admin, search people');
+    }
+  );
+}
+
 test('the kind no when sign-up is paused, Day and Night', async ({ page, admin }) => {
   await admin.call('PATCH', '/api/v1/admin/settings', { signUp: 'paused' });
   try {
@@ -444,7 +503,7 @@ test('admin console, signed out and every section (R5)', { tag: '@regression' },
   for (const tab of ['overview', 'invitations', 'usage', 'health', 'users', 'submissions', 'catalog', 'releases']) {
     await admin.goto(`/admin/#${tab}`);
     await admin.reload();
-    await admin.waitForSelector('.main .panel');
+    await screenLoaded(admin);
     await wait(600);
     await admin.addScriptTag({ path: AXE });
     const found = await admin.evaluate(async (tags) => {

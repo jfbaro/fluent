@@ -683,7 +683,7 @@ flowchart LR
 ```
 
 Ordinary batches use format 1. The phone advertises format 2 for checkpoints.
-See [0233](../decisions/0233-phone-checkpoints.md).
+See [0233](../decisions/0233-phone-checkpoints.md) and [0518](../decisions/0518-checkpoints-keep-every-miss.md).
 
 ### Address and promotion
 
