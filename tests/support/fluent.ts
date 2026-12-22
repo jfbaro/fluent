@@ -98,6 +98,31 @@ export type TabName = keyof typeof TAB_PATHS;
 /** The tab bar's tab named `name` */
 export const tabLink = (page: Page, name: TabName) => page.locator('nav.tabs').getByRole('link', { name, exact: true });
 
+/**
+ * Holds the app's waits of DUR_SLOW_MS (a tab's first read, the player's code) from now on, so the test says when
+ * such a wait runs out instead of racing it on a busy computer: a read held for two frames could outlast it.
+ * `run()` lets the held waits end, as if the time had passed, and every later one runs normally.
+ */
+export async function holdSlowWaits(page: Page, ms: number) {
+  return page.evaluateHandle((ms) => {
+    const original = window.setTimeout;
+    const held: (() => void)[] = [];
+    const state = {
+      held: () => held.length,
+      run() {
+        window.setTimeout = original;
+        for (const end of held.splice(0)) end();
+      }
+    };
+    window.setTimeout = ((handler: TimerHandler, delay?: number, ...args: unknown[]) => {
+      if (delay !== ms || typeof handler !== 'function') return original(handler, delay, ...args);
+      held.push(() => handler(...args));
+      return 0;
+    }) as typeof window.setTimeout;
+    return state;
+  }, ms);
+}
+
 /** Taps a tab in the bar at the bottom and waits for its first screen to settle */
 export async function openTab(page: Page, name: TabName): Promise<void> {
   await tabLink(page, name).click();
