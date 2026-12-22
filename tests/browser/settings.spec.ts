@@ -151,16 +151,22 @@ test('Appearance: the admin console follows the phone as it changes, bar include
   expect(await barColour(page)).toBe('#0b0b10');
 });
 
-test('Appearance: Day and Night apply at once and are kept', async ({ learner: { page } }) => {
-  await choose(page, '/settings/appearance', 'Night', { appearance: 'night' });
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'night');
-  const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'night');
-  await choose(page, '/settings/appearance', 'Day', { appearance: 'day' });
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'day');
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).not.toBe(background);
-});
+test(
+  'Appearance: Day and Night apply at once and are kept (R499)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await choose(page, '/settings/appearance', 'Night', { appearance: 'night' });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'night');
+    const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'night');
+    // The reloaded app has started before the next navigation, or Safari fails its loads under way as a boot (R499)
+    await page.waitForSelector('.screen');
+    await choose(page, '/settings/appearance', 'Day', { appearance: 'day' });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'day');
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).not.toBe(background);
+  }
+);
 
 test(
   'a choice reloaded at once is still there: the page can go away before the database write lands (R15)',
