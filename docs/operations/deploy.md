@@ -160,6 +160,7 @@ See the [journey inventory, gaps and Safari exceptions](test-coverage.md) and de
 | --- | --- | --- | --- |
 | Between batches | `npm run test:light` | Light → Run workflow | About 5 to 10 minutes in parallel |
 | When a batch is complete | `npm run consolidate` | Where it is run, on clean main | About a minute |
+| Every Monday | `npm run report:weekly` | Weekly report, on its own | Nothing: read it |
 | Before either site changes | `npm run test:full` | CI on main | About 30 to 60 minutes plus queue time |
 | After the staging deploy, before production | `npm run verify:staging` | Verify staging on main, started by the Mac | About 10 minutes |
 

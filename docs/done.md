@@ -44,3 +44,9 @@ The owner asks for these by name. Each starts only when the one before it is cle
    security and cost check.
 3. **Staging**: publish, then `npm run verify:staging`, then [ten minutes on an iPhone](quality/iphone-script.md).
 4. **Production**: only when the owner says so.
+
+## Every Monday
+
+The [weekly report](https://github.com/jfbaro/fluent/actions/workflows/weekly-report.yml) says whether changes land without
+breaking others ([0517](decisions/0517-weekly-report.md)). Take the worst line and fix its cause before new work: a test that
+passed and failed on the same commit first, then a promise without a proof, then a size near its limit.

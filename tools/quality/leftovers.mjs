@@ -147,7 +147,7 @@ export function oddNames(files) {
 /** Notes to come back to, left in the code */
 export function unfinished(files) {
   return [...files]
-    .filter(([path]) => /\.(ts|mjs|svelte|css|py|yml)$/.test(path) && !path.endsWith('leftovers.mjs'))
+    .filter(([path]) => /\.(ts|mjs|svelte|css|py|yml)$/.test(path) && !path.startsWith('tools/quality/leftovers.'))
     .flatMap(([path, text]) =>
       text
         .split('\n')

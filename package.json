@@ -21,6 +21,7 @@
     "build": "npm run content && npm run build:learner && npm run build:admin && npm run build:sw && node tools/release/assemble-release.mjs",
     "check": "npm run check -w @fluent/learner && npm run check -w @fluent/admin && npm run check -w @fluent/worker && tsc -p tests && tsc -p tests/properties && tsc -p tests/properties/tsconfig.worker.json",
     "check:unused": "knip",
+    "report:weekly": "node tools/quality/weekly-report.mjs",
     "check:size": "node tools/quality/bundle-size.mjs",
     "check:done": "node tools/quality/done.mjs",
     "consolidate": "node tools/quality/consolidate.mjs",
