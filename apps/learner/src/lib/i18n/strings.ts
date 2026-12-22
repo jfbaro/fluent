@@ -356,11 +356,6 @@ export const en = {
   learning: 'Learning',
   appearanceLanguage: 'Appearance & language',
   interfaceLanguage: 'Interface language',
-  movedTitle: 'Fluent has moved',
-  movedBody:
-    'Save your progress here or make a backup. Then sign in with the same account at the new address. Keep this copy until you’ve checked your progress.',
-  movedSignIn: 'Use the new address to sign in. If you already use Fluent, choose the same account.',
-  openAddress: 'Open new address',
   accountData: 'Account & data',
   editAvatar: 'Edit profile picture',
   initialsLabel: 'Initials',

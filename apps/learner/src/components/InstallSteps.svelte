@@ -15,7 +15,6 @@
   import Icon, { type IconName } from './Icon.svelte';
   import Sheet from './Sheet.svelte';
   import { toast } from './Toast.svelte';
-  import { fluentOrigin } from '../lib/address.ts';
   import { app } from '../lib/app.svelte.ts';
   import { homeScreen } from '../lib/platform/home-screen.svelte.ts';
   import { usage } from '../lib/usage/usage.ts';
@@ -117,10 +116,9 @@
 
   /** The address goes to the clipboard, for the learner to paste into Safari or the browser (decision 0088) */
   async function copyLink(): Promise<void> {
-    const address = `${fluentOrigin()}/`;
     usage.count('install.copyLink');
-    if (await copyText(address)) toast(t(path === 'in-app' ? 'linkCopiedSafari' : 'linkCopiedBrowser'));
-    else toast(t('copyLinkFailed', { address: new URL(address).host }));
+    if (await copyText(`${location.origin}/`)) toast(t(path === 'in-app' ? 'linkCopiedSafari' : 'linkCopiedBrowser'));
+    else toast(t('copyLinkFailed', { address: location.host }));
   }
 </script>
 

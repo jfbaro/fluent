@@ -1,5 +1,8 @@
 # 0225 Help people move without cutting off an installed phone
 
+**Status.** Superseded by [0500](0500-each-site-has-one-address.md): the old addresses go off and the notice is
+removed. The original decision follows.
+
 Accepted on 18 December 2026. Amends point 4 of 0123 now that account saving
 works. A redirect would break old service workers and leave progress behind.
 
@@ -10,8 +13,7 @@ progress in the new copy before removing anything. Never forward a link,
 cookie, code or private data. Count notice displays under the usual sharing
 choice. This is a lower bound on displays, not a count of people.
 
-Keep both Workers, callbacks, storage and update paths until
-[0500](0500-turn-the-old-address-off-and-on.md) turns an old address off. To withdraw the
+Keep both Workers, callbacks, storage and update paths. To withdraw the
 notice, publish a newer generation without the marker. Keep the current
 data readers. Rehearse on staging at the release step.
 

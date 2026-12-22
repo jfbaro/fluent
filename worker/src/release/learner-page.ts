@@ -11,11 +11,10 @@
  *   commit ──▶ forgetLearnerPage ──POST──▶ LearnerPage: purge the tag now, and again five seconds later
  *
  * The cache key is the entrypoint, its path and query, and the Worker version. Host and request headers are not in
- * it, so the language, the address the page names and the moved notice travel in the query, never in a header.
+ * it, so the language and the address the page names travel in the query, never in a header.
  */
 import { pause } from '@fluent/shared/time';
 import { selectPreview } from '@fluent/shared/link-preview';
-import { atOldAddress } from '@fluent/shared/old-address';
 import type { InterfaceLanguage } from '@fluent/shared/api';
 import type { Env } from '../env.ts';
 import { sha256Hex } from '../crypto.ts';
@@ -26,7 +25,6 @@ import { requestLanguage } from '../sign-in/request-language.ts';
 export const PUBLICATION_PLACEHOLDER = '__FLUENT_PUBLICATION__';
 /** Link preview tags need absolute addresses; the release leaves the origin to the Worker (decision 0047) */
 const ORIGIN_PLACEHOLDER = /__FLUENT_ORIGIN__/g;
-const MOVED_PLACEHOLDER = '__FLUENT_MOVED__';
 
 /**
  * How long the edge keeps a variant when nothing purges it. A purge normally ends it at a publication; this bounds
@@ -61,8 +59,6 @@ interface PageVariant {
   origin: string;
   /** Whether `origin` is the site's own address (PUBLIC_ORIGIN) rather than the one the page was asked on */
   named: boolean;
-  /** Asked on an old workers.dev address whose site has moved (decision 0225) */
-  moved: boolean;
 }
 
 /**
@@ -86,9 +82,7 @@ function variantOf(request: Request, env: Env): PageVariant {
   return {
     language: requestLanguage(url.searchParams.get('lang'), request.headers.get('Accept-Language')),
     origin: named ?? url.origin,
-    named: named !== null,
-    // A moved release still serves the full app on its original origin (0225).
-    moved: atOldAddress(url.origin, named)
+    named: named !== null
   };
 }
 
@@ -97,8 +91,7 @@ function variantRequest(variant: PageVariant): Request {
   const query = new URLSearchParams({
     lang: variant.language,
     origin: variant.origin,
-    named: variant.named ? '1' : '0',
-    moved: variant.moved ? '1' : '0'
+    named: variant.named ? '1' : '0'
   });
   return new Request(`${PAGE_URL}?${query}`);
 }
@@ -116,8 +109,7 @@ function variantFrom(request: Request): PageVariant | null {
   return {
     language: requestLanguage(query.get('lang'), null),
     origin,
-    named: query.get('named') === '1',
-    moved: query.get('moved') === '1'
+    named: query.get('named') === '1'
   };
 }
 
@@ -134,7 +126,7 @@ const inAttribute = (text: string) => text.replace(/[&"'<>]/g, (c) => `&#${c.cha
 /** The page names the site's address, so a copy cached before the address was set is not "not modified" */
 async function etagOf(pointer: PublicationPointer, variant: PageVariant): Promise<string> {
   const address = variant.named ? `-${await addressTag(variant.origin)}` : '';
-  return `"g${pointer.generation}-${variant.language}-${pointer.html_sha256.slice(0, 16)}${address}${variant.moved ? '-moved' : ''}"`;
+  return `"g${pointer.generation}-${variant.language}-${pointer.html_sha256.slice(0, 16)}${address}"`;
 }
 
 function preparing(): Response {
@@ -167,12 +159,11 @@ async function renderPage(
   if (conditional && notModified(conditional, etag)) return new Response(null, { status: 304, headers });
   const template = await env.OBJECTS.get(pointer.html_key);
   if (!template) return fail(503, 'PUBLICATION_MISSING', 'The current release is unavailable.');
-  // The site's own address when it has one (decision 0123): an app installed from the old workers.dev address then
-  // shares the new one. A request never picks it, so a forged Host header cannot name another site in a preview.
+  // The site's own address when it has one (decision 0123). A request never picks it, so a forged Host header cannot
+  // name another site in a preview.
   const origin = inAttribute(variant.origin);
   const html = selectPreview(await template.text(), variant.language)
     .replace(PUBLICATION_PLACEHOLDER, String(pointer.generation))
-    .replace(MOVED_PLACEHOLDER, variant.moved ? origin : '')
     .replace(ORIGIN_PLACEHOLDER, () => origin);
   return new Response(html, { status: 200, headers });
 }

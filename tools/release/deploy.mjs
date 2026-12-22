@@ -25,7 +25,7 @@ import { parseArgs } from 'node:util';
 import { releaseClips } from './clips.mjs';
 import { readPublication, requirePublication } from './checked-publication.mjs';
 import { copyRelease } from './copy-release.mjs';
-import { oldAddressProblem } from './domain.mjs';
+import { onWorkersDev } from './domain.mjs';
 import { listed, MATCHES, parityGaps } from './parity.mjs';
 import { shareSiteFiles } from './promotion.mjs';
 import { publishBuild } from './publish.mjs';
@@ -78,13 +78,8 @@ if (!deployment.vapidPublicKey) {
   replaceText(deploymentFile, JSON.stringify(deployment, null, 2));
 }
 const wranglerConfig = JSON.parse(configText);
-// The workers.dev address stays as setup:cloudflare --old-address last left it (decisions 0123 and 0500)
-const lost = oldAddressProblem(wranglerConfig, deployment);
-if (lost) {
-  console.error(`${site.name} refused: ${lost}`);
-  process.exit(1);
-}
 wranglerConfig.vars = { ...wranglerConfig.vars, VAPID_PUBLIC_KEY: deployment.vapidPublicKey };
+wranglerConfig.workers_dev = onWorkersDev(wranglerConfig.vars.PUBLIC_ORIGIN, deployment.url);
 wranglerConfig.triggers = { crons: [REMINDER_CRON, '* * * * *'] };
 wranglerConfig.vars.MAIL_SLOTS = site.name === 'staging' ? 1 : 7;
 wranglerConfig.cache = { enabled: true };

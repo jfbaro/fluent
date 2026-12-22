@@ -9,7 +9,6 @@
 import { sharePath } from '@fluent/shared/link-preview';
 import { interfaceFor, type InterfaceLanguage } from './i18n/interface-language.ts';
 import { shareMessages } from './i18n/strings.ts';
-import { fluentOrigin } from './address.ts';
 import { t } from './i18n/i18n.svelte.ts';
 import { usage } from './usage/usage.ts';
 
@@ -24,8 +23,8 @@ export interface ShareTarget {
   clipboard?: Pick<Clipboard, 'writeText'>;
 }
 
-/** Fluent's address as the page names it (decision 0123), so a friend lands at the address Fluent is known by */
-export function fluentAddress(language: InterfaceLanguage, origin = fluentOrigin()): string {
+/** Fluent's address, with the language a friend's preview is written in */
+export function fluentAddress(language: InterfaceLanguage, origin = location.origin): string {
   return `${origin}${sharePath(language)}`;
 }
 

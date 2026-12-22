@@ -111,9 +111,8 @@ compares the old and new reports at 7, 30 and 90 days. It covers a partial
 cleanup at upgrade, duplicate and corrected uploads, missing or sampled
 parts, an update during publication, role changes and a UTC day boundary.
 
-The old address offers a move after the first screen (0225, `link-preview.spec.ts`).
-Turning an old address off and on through setup, and the deploy guard that keeps
-what setup recorded, are in `tools/release/domain.test.mjs` and `parity.test.mjs` (0500).
+Which address a site answers at, and the parity rule for it, are in `tools/release/domain.test.mjs`
+and `parity.test.mjs` (0500).
 In `audio.spec.ts`, a 200-card forecast survives an offline restart, a recording
 at position 200 plays offline and the daily plan keeps its original size (0226).
 The background recording check uses the standard audio fixtures like R172.

@@ -690,22 +690,6 @@ flowchart LR
   Result -->|Session ended| SignIn[Offer sign-in here]
 ```
 
-#### Moving to the new address (0225, 0500)
-
-```mermaid
-flowchart LR
-  Old[Old address] --> Original[Full release and local storage]
-  Original --> First[First screen]
-  First -->|Online with matching domain| Offer[Move notice]
-  Offer --> Save[Account and data or keep studying]
-  Offer -->|New tab| Domain[Same account at the new address]
-  Original -->|Offline| Study[Study]
-  Old -.->|Setup turns it off or on again| Off[Old address off]
-```
-
-The old address goes off only through setup, staging first, and comes back the
-same ([0500](../decisions/0500-turn-the-old-address-off-and-on.md)).
-
 #### Promotion setup (0222)
 
 ```mermaid

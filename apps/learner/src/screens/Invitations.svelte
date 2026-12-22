@@ -14,7 +14,6 @@
   import { router } from '../lib/router.svelte.ts';
   import { sendLink } from '../lib/share.ts';
   import { usage } from '../lib/usage/usage.ts';
-  import { fluentOrigin } from '../lib/address.ts';
 
   const db = app.db;
   const path = '/api/v1/invitations';
@@ -30,7 +29,7 @@
   const used = $derived(list?.items.filter((item) => item.taken) ?? []);
   const date = (time: number) =>
     new Date(time).toLocaleDateString(uiLanguage(), { day: 'numeric', month: 'short', year: 'numeric' });
-  const link = (code: string) => fluentOrigin() + '/invite#' + code;
+  const link = (code: string) => location.origin + '/invite#' + code;
   onMount(() => {
     usage.count('invite.opened');
     void db

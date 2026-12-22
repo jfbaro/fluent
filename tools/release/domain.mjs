@@ -1,18 +1,11 @@
 /**
- * A site's own address on a domain in the owner's Cloudflare account (decision 0123), and the end of its old one
- * (decision 0500).
+ * A site's own address on a domain in the owner's Cloudflare account (decision 0123).
  *
- * A custom domain is added to the Worker, never swapped for the free workers.dev address: a phone that installed
- * Fluent from workers.dev keeps its storage, its service worker and its sign-in there, so that address must go on
- * serving the same app, unredirected, for as long as any phone uses it. Production and staging each get a domain
- * (`fluent.example.dev`, `staging.fluent.example.dev`); the Worker answers on both addresses.
- *
- * The old address goes off only with `setup:cloudflare -- --old-address off` and comes back unchanged with
- * `--old-address on`. A deploy keeps whichever the site's record says, and refuses a configuration edited by hand.
+ * Production and staging each get one (`fluent.example.dev`, `staging.fluent.example.dev`). A site has one address:
+ * the free workers.dev one serves only a site with no domain, or until its domain has answered once (decision 0500).
  */
 
 import { setTimeout as wait } from 'node:timers/promises';
-import { oldAddressOf } from '../../packages/shared/src/old-address.ts';
 
 /** One label of a host name: letters, digits and inner hyphens, 1 to 63 long */
 const LABEL = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
@@ -55,26 +48,15 @@ export function domainConfig(domain) {
     : { routes: undefined, vars: {} };
 }
 
-/** The old workers.dev address of the site known by `https://<domain>`, or null (decision 0500) */
-export function oldAddressFor(domain) {
-  return oldAddressOf(domain ? `https://${domain}` : null);
-}
-
 /**
- * The reason a configuration may not be deployed, or null. Installed phones stay on the address they were installed
- * from, so workers.dev stays on unless the site's record says `setup:cloudflare --old-address off` turned it off
- * (decision 0500). A hand edit of the file, either way, is refused, so a deploy never changes it unnoticed.
- * @param {{ workers_dev?: boolean }} config
- * @param {{ oldAddressOff?: string }} deployment the site's record
+ * Whether a site answers on its free workers.dev address (`workers_dev`, decision 0500): only with no domain, or until
+ * the domain has answered once, which is when setup records it as the site's address. A new domain that is slow to
+ * answer never leaves a site with no address at all.
+ * @param {string | undefined} publicOrigin the domain's address, PUBLIC_ORIGIN
+ * @param {string | undefined} recorded the address in the site's deployment record
  */
-export function oldAddressProblem(config, deployment = {}) {
-  const off = Boolean(deployment.oldAddressOff);
-  if (config.workers_dev === !off) return null;
-  return off
-    ? `The site's record says its workers.dev address was turned off on ${deployment.oldAddressOff}, but the ` +
-        'configuration says otherwise. Run setup:cloudflare with --old-address off or on so the two agree (decision 0500).'
-    : 'The configuration turns the workers.dev address off by hand. Keep "workers_dev": true, and turn the address ' +
-        "off only with setup:cloudflare --old-address off, so the site's record knows (decision 0500).";
+export function onWorkersDev(publicOrigin, recorded) {
+  return !publicOrigin || publicOrigin !== recorded;
 }
 
 /**
@@ -86,80 +68,34 @@ export const CACHED_NOT_FOUND =
   'looked first: that clears by itself in about half an hour, or at once with ' +
   '`sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder`.';
 
-/** What answers at `address`: Fluent's own robots.txt, or what was seen instead */
-async function probe(address, fetchImpl) {
-  try {
-    const res = await fetchImpl(`${address}/robots.txt`, { redirect: 'manual', signal: AbortSignal.timeout(15_000) });
-    const body = res.status === 200 ? await res.text() : '';
-    if (body.includes('# Fluent:')) return { fluent: true, seen: 'Fluent' };
-    return { fluent: false, seen: res.status === 200 ? 'an answer that is not Fluent' : `HTTP ${res.status}` };
-  } catch (error) {
-    return { fluent: false, seen: error instanceof Error ? (error.cause?.code ?? error.message) : String(error) };
-  }
-}
-
-/**
- * Asks every `everyMs` until Fluent answers at `address` (`wanted` true) or stops answering there (false). Resolves
- * with the number of tries; throws `failure(last seen)` when the time is up.
- */
-async function waitFor(address, wanted, failure, { fetchImpl, sleep, timeoutMs, everyMs, log, waiting }) {
-  let tries = 0;
-  for (let waited = 0; ; waited += everyMs) {
-    tries++;
-    const { fluent, seen } = await probe(address, fetchImpl);
-    if (fluent === wanted) return tries;
-    if (waited + everyMs > timeoutMs) throw new Error(failure(seen));
-    if (tries === 1) log(waiting);
-    await sleep(everyMs);
-  }
-}
-
-const DEFAULT_WAIT = { sleep: wait, timeoutMs: 15 * 60_000, everyMs: 10_000, log: () => {} };
-
 /**
  * Waits until the address answers with Fluent's own robots.txt: DNS, the certificate and the route can take a few
  * minutes after a domain is added. Resolves with the number of tries; throws when the time is up.
  * @param {string} address such as https://fluent.example.dev
  */
-export function waitUntilDomainAnswers(address, { fetchImpl = fetch, ...options } = {}) {
-  return waitFor(
-    address,
-    true,
-    (last) =>
-      `${address} does not answer yet (${last}). The domain is added to the Worker, and the workers.dev address is ` +
-      'untouched and still serving. Wait a few minutes, then run the same command again.' +
-      (last === 'ENOTFOUND' ? ` ${CACHED_NOT_FOUND}` : ''),
-    {
-      ...DEFAULT_WAIT,
-      ...options,
-      fetchImpl,
-      waiting: `Waiting for ${address} to answer (DNS and the certificate can take a few minutes)...`
+export async function waitUntilDomainAnswers(
+  address,
+  { fetchImpl = fetch, sleep = wait, timeoutMs = 15 * 60_000, everyMs = 10_000, log = () => {} } = {}
+) {
+  let tries = 0;
+  let last = 'no answer';
+  for (let waited = 0; ; waited += everyMs) {
+    tries++;
+    try {
+      const res = await fetchImpl(`${address}/robots.txt`, { redirect: 'manual' });
+      const body = res.status === 200 ? await res.text() : '';
+      if (body.includes('# Fluent:')) return tries;
+      last = res.status === 200 ? 'an answer that is not Fluent' : `HTTP ${res.status}`;
+    } catch (error) {
+      last = error instanceof Error ? (error.cause?.code ?? error.message) : String(error);
     }
-  );
-}
-
-/**
- * Waits until the old address serves Fluent again (`on`) or no longer does (`off`) after a deploy changed it
- * (decision 0500). Resolves with the number of tries; throws when the time is up.
- * @param {string} address such as https://fluent.example.workers.dev
- * @param {'on' | 'off'} state
- */
-export function waitUntilOldAddressIs(address, state, { fetchImpl = fetch, ...options } = {}) {
-  const on = state === 'on';
-  return waitFor(
-    address,
-    on,
-    (last) =>
-      on
-        ? `${address} does not serve Fluent again yet (${last}). Look at the Worker's Domains & Routes in the ` +
-          'Cloudflare dashboard (workers.dev should be enabled), then run the same command again.'
-        : `${address} still serves Fluent. Look at the Worker's Domains & Routes in the Cloudflare dashboard ` +
-          '(workers.dev should be disabled), then run the same command again.',
-    {
-      ...DEFAULT_WAIT,
-      ...options,
-      fetchImpl,
-      waiting: `Waiting for ${address} to ${on ? 'serve Fluent again' : 'stop serving Fluent'}...`
-    }
-  );
+    if (waited + everyMs > timeoutMs)
+      throw new Error(
+        `${address} does not answer yet (${last}). The domain is added to the Worker, and the workers.dev address is ` +
+          'untouched and still serving. Wait a few minutes, then run the same command again.' +
+          (last === 'ENOTFOUND' ? ` ${CACHED_NOT_FOUND}` : '')
+      );
+    if (tries === 1) log(`Waiting for ${address} to answer (DNS and the certificate can take a few minutes)...`);
+    await sleep(everyMs);
+  }
 }

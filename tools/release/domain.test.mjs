@@ -1,13 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  CACHED_NOT_FOUND,
-  cleanDomain,
-  domainConfig,
-  oldAddressFor,
-  oldAddressProblem,
-  waitUntilDomainAnswers,
-  waitUntilOldAddressIs
-} from './domain.mjs';
+import { CACHED_NOT_FOUND, cleanDomain, domainConfig, onWorkersDev, waitUntilDomainAnswers } from './domain.mjs';
 
 describe('the domain a site is given', () => {
   it('is a bare host name in lower case', () => {
@@ -31,8 +23,8 @@ describe('the domain a site is given', () => {
       expect(() => cleanDomain(bad), bad).toThrow(/not a host name/);
   });
 
-  it('refuses a workers.dev address: that one is free and always on', () => {
-    expect(() => cleanDomain('fluent.jfbaro.workers.dev')).toThrow(/already served/);
+  it('refuses a workers.dev address: that one is the Worker’s own', () => {
+    expect(() => cleanDomain('fluent.example.workers.dev')).toThrow(/already served/);
   });
 });
 
@@ -49,75 +41,21 @@ describe('what a domain adds to a site (0123)', () => {
   });
 });
 
-describe('the old address in a deploy (0500)', () => {
-  const routes = [{ pattern: 'fluent.barolab.dev', custom_domain: true }];
-  const on = { workers_dev: true, routes };
-  const off = { workers_dev: false, routes };
+describe('the free workers.dev address (0500)', () => {
+  const own = 'https://fluent.barolab.dev';
 
-  it('belongs to the site known by the domain, and a domain without one has none', () => {
-    expect(oldAddressFor('fluent.barolab.dev')?.old).toBe('https://fluent.jfbaro.workers.dev');
-    expect(oldAddressFor('staging.fluent.barolab.dev')?.old).toBe('https://fluent-staging.jfbaro.workers.dev');
-    expect(oldAddressFor('fluent.example.dev')).toBeNull();
-    expect(oldAddressFor(null)).toBeNull();
+  it('is off once the site answers at its own address', () => {
+    expect(onWorkersDev(own, own)).toBe(false);
   });
 
-  it('may be deployed while it stays on', () => {
-    expect(oldAddressProblem(on)).toBeNull();
-    expect(oldAddressProblem({ workers_dev: true })).toBeNull();
+  it('serves a site with no domain, before and after its first setup', () => {
+    expect(onWorkersDev(undefined, undefined)).toBe(true);
+    expect(onWorkersDev(undefined, 'https://fluent.example.workers.dev')).toBe(true);
   });
 
-  it('may be deployed off only as setup turned it off, on purpose', () => {
-    expect(oldAddressProblem(off, { oldAddressOff: '2027-01-30' })).toBeNull();
-  });
-
-  it('is never turned off by a hand edit the record does not know', () => {
-    for (const config of [{ workers_dev: false }, {}, off])
-      expect(oldAddressProblem(config)).toMatch(/by hand[\s\S]*--old-address off/);
-  });
-
-  it('refuses a configuration that disagrees with the record that it is off', () => {
-    for (const config of [on, { workers_dev: true }, {}])
-      expect(oldAddressProblem(config, { oldAddressOff: '2027-01-30' })).toMatch(/2027-01-30[\s\S]*agree/);
-  });
-});
-
-describe('the old address after setup changed it (0500)', () => {
-  const fluent = async () => ({ status: 200, text: async () => '# Fluent: link previews\n' });
-  const gone = async () => ({ status: 404, text: async () => 'There is nothing here yet' });
-  const sleep = async () => {};
-
-  it('is waited for until it stops serving Fluent, or serves it again', async () => {
-    const answers = [fluent, fluent, gone];
-    expect(
-      await waitUntilOldAddressIs('https://fluent.jfbaro.workers.dev', 'off', {
-        fetchImpl: () => answers.shift()(),
-        sleep
-      })
-    ).toBe(3);
-    const refused = async () => Promise.reject(new TypeError('fetch failed'));
-    const unreachable = [fluent, refused];
-    expect(
-      await waitUntilOldAddressIs('https://fluent.jfbaro.workers.dev', 'off', {
-        fetchImpl: () => unreachable.shift()(),
-        sleep
-      })
-    ).toBe(2);
-    const back = [gone, fluent];
-    expect(
-      await waitUntilOldAddressIs('https://fluent.jfbaro.workers.dev', 'on', { fetchImpl: () => back.shift()(), sleep })
-    ).toBe(2);
-  });
-
-  it('points at the dashboard when it does not follow', async () => {
-    const wait = (state, fetchImpl) =>
-      waitUntilOldAddressIs('https://fluent.jfbaro.workers.dev', state, {
-        fetchImpl,
-        sleep,
-        timeoutMs: 10_000,
-        everyMs: 10_000
-      });
-    await expect(wait('off', fluent)).rejects.toThrow(/still serves Fluent[\s\S]*should be disabled/);
-    await expect(wait('on', gone)).rejects.toThrow(/HTTP 404[\s\S]*should be enabled/);
+  it('stays on until a new domain has answered, so the site is never without an address', () => {
+    for (const recorded of [undefined, 'https://fluent.example.workers.dev', 'https://fluent.example.dev'])
+      expect(onWorkersDev(own, recorded), String(recorded)).toBe(true);
   });
 });
 

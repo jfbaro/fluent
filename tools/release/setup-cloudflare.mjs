@@ -17,13 +17,10 @@
  *   npm run setup:cloudflare -- --staging
  *
  * Own domain (the domain must already be in this Cloudflare account, for example bought in Registrar). Give each site
- * its own address, staging first. The Worker answers on the new address and on its workers.dev address, which stays on
- * for the phones installed from it (decision 0123, docs/operations/deploy.md):
+ * its own address, staging first. It replaces the free workers.dev address, which goes off with the next deploy
+ * (decisions 0123 and 0500, docs/operations/deploy.md):
  *   npm run setup:cloudflare -- --staging --domain staging.fluent.example.dev
  *   npm run setup:cloudflare -- --domain fluent.example.dev
- * The old workers.dev address, staging first (decision 0500); `on` brings the same address back at any time:
- *   npm run setup:cloudflare -- --staging --old-address off
- *   npm run setup:cloudflare -- --staging --old-address on
  * Email codes through Resend (decision 0107; free up to 100 emails a day): verify a domain at resend.com/domains,
  * save an API key with sending access to ~/.config/fluent/resend-key (tools/release/resend-setup.mjs), then
  *   npm run setup:cloudflare -- --sender auth@fluent.example.com
@@ -44,7 +41,7 @@ import { parseArgs } from 'node:util';
 import { releaseClips } from './clips.mjs';
 import { copyRelease } from './copy-release.mjs';
 import { d1Rows } from './d1.mjs';
-import { cleanDomain, domainConfig, oldAddressFor, waitUntilDomainAnswers, waitUntilOldAddressIs } from './domain.mjs';
+import { cleanDomain, domainConfig, onWorkersDev, waitUntilDomainAnswers } from './domain.mjs';
 import { googleClient } from './google-client.mjs';
 import { listed, parityGaps } from './parity.mjs';
 import { shareSiteFiles } from './promotion.mjs';
@@ -56,7 +53,6 @@ import { bindLearnerStore } from './learner-config.mjs';
 import { bindAdminAnalytics, siteOf } from './sites.mjs';
 import { newVapidKeys, REMINDER_CRON } from './vapid.mjs';
 import { ROOT } from '../local-files.mjs';
-import { utcDay } from '../../packages/shared/src/time.ts';
 
 const { values } = parseArgs({
   options: {
@@ -71,7 +67,6 @@ const { values } = parseArgs({
     'google-client-id': { type: 'string' },
     'google-secret': { type: 'string' },
     'google-json': { type: 'string' },
-    'old-address': { type: 'string' },
     staging: { type: 'boolean' }
   }
 });
@@ -93,13 +88,6 @@ const wrangler = (args, opts = {}) =>
   });
 
 console.log(wrangler(['whoami']).trim());
-
-// The old workers.dev address (decision 0500): it changes only when asked, and only for a site that has one
-const oldAddressChoice = values['old-address'];
-if (oldAddressChoice !== undefined && !['off', 'on'].includes(oldAddressChoice))
-  throw new Error('--old-address is off or on.');
-if (oldAddressChoice && !oldAddressFor(cleanDomain(values.domain ?? deployment.domain)))
-  throw new Error(`${site.name} has no old address beside its own domain to turn ${oldAddressChoice} (decision 0500).`);
 
 // Once production exists, setup deploys and publishes there like a release, so it asks what a release asks
 // (decisions 0063 and 0077): main as GitHub has it, green with every journey, and passed on staging.
@@ -153,13 +141,6 @@ try {
 
 const domain = cleanDomain(values.domain ?? deployment.domain);
 const { routes, vars: domainVars } = domainConfig(domain);
-const oldAddress = oldAddressFor(domain);
-// The day the old address went off, as the record will say from now on; without --old-address it stays as it was
-const oldAddressOff = oldAddressChoice
-  ? oldAddressChoice === 'off'
-    ? (deployment.oldAddressOff ?? utcDay())
-    : undefined
-  : deployment.oldAddressOff;
 const delivery = values['otp-delivery'] ?? (values.sender ? 'email' : (deployment.otpDelivery ?? 'admin-relay'));
 const sender = (values.sender ?? deployment.sender ?? '').trim().toLowerCase();
 const turnstileSiteKey = values['turnstile-site-key']?.trim() ?? deployment.turnstileSiteKey ?? '';
@@ -185,9 +166,7 @@ const wranglerConfig = {
   name: site.worker,
   main: '../worker/src/index.ts',
   compatibility_date: '2026-12-10',
-  // Phones installed from the workers.dev address stay there and keep updating (decision 0123), so it goes off only
-  // when the owner asks with --old-address off (decision 0500)
-  workers_dev: !oldAddressOff,
+  workers_dev: onWorkersDev(domainVars.PUBLIC_ORIGIN, deployment.url),
   assets: { directory: '../build/worker-assets', binding: 'ASSETS', run_worker_first: true },
   ...(routes ? { routes } : {}),
   d1_databases: [
@@ -255,15 +234,6 @@ if (!url) throw new Error('Could not read the workers.dev URL from the deploy ou
 // workers.dev address is untouched meanwhile, and running the same command again picks up where this stopped.
 if (domain && url !== deployment.url) await waitUntilDomainAnswers(url, { log: console.log });
 deployment.url = url;
-// The record follows the configuration just deployed, so the next deploy keeps it. The address itself follows within
-// a minute or two.
-if (oldAddressChoice) {
-  if (oldAddressOff) deployment.oldAddressOff = oldAddressOff;
-  else delete deployment.oldAddressOff;
-  writeFileSync(deploymentFile, JSON.stringify(deployment, null, 2));
-  await waitUntilOldAddressIs(oldAddress.old, oldAddressChoice, { log: console.log });
-  console.log(`${oldAddress.old} is ${oldAddressChoice} (decision 0500).`);
-}
 
 const tokenFile = site.tokenFile(ROOT);
 if (!deployment.secretsSet) {
