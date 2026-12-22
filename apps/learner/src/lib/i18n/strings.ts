@@ -123,7 +123,9 @@ export const en = {
   reportNote:
     'Only Fluent administrators can see your message and account email. Leave out passwords and private details.',
   sendReport: 'Send report',
-  reportSent: 'Thanks for letting us know.',
+  reportSent: 'Thank you for your feedback.',
+  reportSentBody:
+    'We try to answer as fast as possible, typically within 2 business days. Any reply goes to the email on your account.',
   discardReport: 'Discard this report?',
   reportOffline: 'Connect to send your report. You can keep writing.',
   reportFailed: 'We couldn’t confirm delivery. Try sending again.',
