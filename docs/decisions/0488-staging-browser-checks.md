@@ -2,7 +2,8 @@
 
 **Accepted.** Extends [0206](0206-full-command.md), [0246](0246-staging-response-checks.md)
 and [0432](0432-weekly-security.md). The five steps in [0486](0486-check-staging-steps.md)
-still have to pass in one Full attempt.
+still have to pass in one attempt, of Verify staging since
+[0513](0513-verify-the-code-verify-staging.md).
 
 Changing accounts by signing out revoked the copy of the session in Actions.
 The owner also needs to check the two existing staging accounts without giving

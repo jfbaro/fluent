@@ -2,9 +2,12 @@
 
 Every bug that reached a build gets an ID here and a test that failed before the fix. The test carries the ID in
 its name, and browser tests also carry the `@regression` tag, so the bug cannot come back unnoticed:
-CI runs the unit tests on pull requests. Both sites require the full manual run on `main`
+CI runs the unit tests and the journeys of the areas a pull request touches. Both sites require the full manual run on `main`
 ([0178](../decisions/0178-release-on-demand.md)). The check in
 `tools/quality/regressions.test.mjs` fails if an ID here has no test or a test names an ID that is not here.
+
+**What gets a number.** Since 21 December 2026, only a bug a person could see in the app
+([0510](../decisions/0510-the-rule-of-done.md)). A fix to a test or a tool keeps its test and takes no number.
 
 **How to add one.** Write the test first and watch it fail; fix the bug; add the next ID below with the issue or
 commit, and put `(Rn)` at the end of the test name. `npm run test:regressions` runs only these tests.
@@ -383,14 +386,14 @@ commit, and put `(Rn)` at the end of the test name. `npm run test:regressions` r
 | R420 | The sign-in test read zero while the first answer was still moving, then compared it with the correctly restored one. | this PR | `tests/browser/sign-in.spec.ts` › signing in again restores the next card and the count after landing (R420) |
 | R421 | The usage test sampled the header at 800 ms before an 820 ms flight finished, so the saved rating appeared to disagree with the header. | this PR | `tests/browser/usage.spec.ts` › a changed choice, the settled daily count and tap timing are counted (R421) |
 | R422 | A short library pack could arrive as a readable response. Its recordings were then fetched one by one instead of resuming the pack. | this PR | `tests/browser/audio.spec.ts` › a readable but incomplete library pack is fetched again before any individual download (R422) |
-| R423 | Full could approve a green staging job that had skipped every authenticated read. | this PR | `tools/quality/full-command.test.mjs` › a green job without authenticated staging evidence cannot approve Full (R423) |
+| R423 | Full could approve a green staging job that had skipped every authenticated read. | this PR | `tools/quality/security-review.test.mjs` › a green job without authenticated staging evidence cannot verify staging (R423) |
 | R424 | The old phone opened a 503 page before its local Worker had published the first release. The sign-in API already answered. | this PR | `tools/quality/browser-start.test.mjs` › an old phone starts only after its first local release is available (R424) |
 | R425 | A catalog edit left the twelve test recordings without the compound that R326 opens at triple text. | this PR | `tools/catalog/build-content.test.mjs` › keeps the compound in the twelve recorded cards for the listening list (R425) |
 | R426 | The listening order test expected a plain hyphen where the player kept the compound together. | this PR | `tests/browser/listen.spec.ts` › plays all twelve recent misses with the hardest compound first (R426) |
 | R427 | An installed screen could inherit blocking work from an earlier Lighthouse audit. | this PR | `tools/quality/lighthouse-samples.test.mjs` › reopens the same installation for each Lighthouse sample (R427) |
 | R428 | Study loaded Settings before the learner opened it. | this PR | `tests/browser/settings.spec.ts` › Study skips the settings pages and Account still opens offline (R428) |
 | R429 | The reusable staging job could receive empty values even with the environment configured. Both callers now name every required secret. | this PR | `tools/quality/staging/capture.test.mjs` › both callers pass only the named staging secrets to the protected job (R429) |
-| R430 | A passing Full run could be rejected after the staging job moved to a reusable workflow. The release check still expected the old job name. | this PR | `tools/release/release-gate.test.mjs` › Full requires exactly one staging result under the name GitHub reports (R430) |
+| R430 | A passing Full run could be rejected after the staging job moved to a reusable workflow. The release check still expected the old job name. | this PR | `tools/release/release-gate.test.mjs` › production requires exactly one result of each staging job under the name GitHub reports (R430) |
 | R431 | Undo in Library added an unrelated expression to today's plan and replaced the meaning the learner was reading. | this PR | `tests/browser/library.spec.ts` › Undo in Library keeps the open meaning and leaves an unrelated card out of the daily plan offline (R431) |
 | R432 | Restore to study left the card out of the total and still offered Undo for the same hide. | this PR | `tests/browser/library.spec.ts` › restoring a planned card in Library updates the totals and leaves no second Undo offline (R432) |
 | R433 | Study offered to bring back a personal expression after the learner deleted it. | this PR | `tests/browser/library.spec.ts` › Undo skips a personal expression that was rated and then deleted in Library (R433) |
@@ -441,7 +444,7 @@ commit, and put `(Rn)` at the end of the test name. `npm run test:regressions` r
 | R483 | The first visit to a section whose code loads on demand showed an empty screen for a frame before the section drew. | this PR | `tests/browser/navigation.spec.ts` › opening a tab for the first time never shows an empty screen while its code loads (R483) |
 | R484 | A staging job could pass with ZAP, Nuclei and the report upload skipped. The deploy command checked only the job result. | this PR | `tools/release/release-gate.test.mjs` › a green staging job with skipped security steps cannot authorise publication (R484) |
 | R485 | Staging logs hid whether a failed read returned an HTTP error or no usable response. | this PR | `tools/quality/staging/capture.test.mjs` › a failed staging read reports the role and HTTP status without private data |
-| R486 | Full could start before discovering a revoked staging session. On the Mac both roles must pass first, even after signing out of one profile. | this PR | `tools/quality/full-command.test.mjs` › checks both staging profiles before Full and never dispatches with a stale session (R486) |
+| R486 | Full could start before discovering a revoked staging session. On the Mac both roles must pass first, even after signing out of one profile. | this PR | `tools/quality/full-command.test.mjs` › checks both staging profiles before the %s run and never dispatches with a stale session (R486) |
 | R487 | A new dispatch on the same commit could reuse a recent capture. Match the unique workflow run number and reject reruns. | this PR | `tools/quality/staging/browser-profiles.test.mjs` › cannot reuse the same staging headers on a second dispatch of the same commit (R487) |
 | R488 | A signed-in response with two cookie renewals looked like a missing response because the browser joined the values with a newline. Select the policy headers before conversion. | this PR | `tools/quality/staging/browser-profiles.test.mjs` › accepts multiple browser renewals without copying any cookie into the sample (R488) |
 | R489 | ZAP could miss the control when it processed the same six offline responses in parallel. Use one passive thread and still require the missing policy alert. | this PR | `tools/quality/staging/report.test.mjs` › checks the five responses and the final control on one passive ZAP thread (R489) |

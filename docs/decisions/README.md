@@ -52,8 +52,8 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0037](0037-what-fluent-does-not-do.md) | Exclude social features, streaks, advertising and runtime AI | Device-only restriction superseded by 0114 |
 | [0038](0038-backup-file-not-sync.md) | Keep file backups and 180-day sessions | No-sync rule superseded by 0114. Sessions amended by 0106 and 0235 |
 | [0039](0039-immutable-releases.md) | Releases are immutable and switch at launch, with automatic rollback | Accepted, amended by 0055 and 0063 |
-| [0040](0040-engineering-commandments.md) | Engineering commandments: one short list of rules every change follows, for people and every agent | Accepted, amended by 0052, 0059, 0156, 0271 and 0308 |
-| [0041](0041-trunk-based-development.md) | Trunk-based development: small branches that live for hours and merge when green; unfinished work behind a flag | Amended by 0054, 0061 and 0178 |
+| [0040](0040-engineering-commandments.md) | Engineering commandments: one short list of rules every change follows, for people and every agent | Accepted, amended by 0052, 0059, 0156, 0271, 0308, 0510 and 0515 |
+| [0041](0041-trunk-based-development.md) | Trunk-based development: small branches that live for hours and merge when green; unfinished work behind a flag | Amended by 0054, 0061, 0178 and 0510 |
 | [0042](0042-common-idioms-are-covered.md) | The catalog covers the common English idioms; a test keeps the audit list covered | Accepted, amended by 0085 and 0440 |
 | [0043](0043-scale-measure-before-changing.md) | Scale: measure now, change when a trigger is reached; the numbers live in `operations/scale.md` | Amended by 0234 and 0237. Local load test in 0244 |
 | [0044](0044-share-fluent.md) | Report an issue and share Fluent from Settings and All done | Amended by 0150, 0211, 0214 and 0462 |
@@ -72,7 +72,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0058](0058-text-fits-small-phones-in-every-language.md) | Listen's words and wide buttons fit small phones in every language: one line where it fits, a fade and an edge where a screen goes on | Accepted |
 | [0059](0059-card-turns-both-ways.md) | The card turns both ways and rates from either face: up is Know it by heart, Coin animations and Play automatically switches | Accepted, amended by 0070, 0072 and 0129; its front-turn amendment superseded by 0096; Coin animations switch taken away by 0100; the coin turn kept by 0127. See 0130 |
 | [0060](0060-words-stay-whole.md) | Words stay whole: a word that does not fit moves to the next line, no hyphen is ever added, and an expression gets smaller before a word breaks | Extended by 0159, 0163 and 0224 |
-| [0061](0061-quick-pull-requests-full-tests-before-a-release.md) | Quick pull request checks and smoke journeys in both browsers | Automatic runs and gates superseded by 0178, 0198 and 0207 |
+| [0061](0061-quick-pull-requests-full-tests-before-a-release.md) | Quick pull request checks and smoke journeys in both browsers | Automatic runs and gates superseded by 0178, 0198 and 0207. Journeys of a pull request extended by 0511 |
 | [0062](0062-the-admin-looks-like-fluent.md) | The admin looks like Fluent: the learner's type and tokens, panels, rows and tables that line up, shared code in `packages/shared` | Accepted. See 0142 and 0229 |
 | [0063](0063-staging-before-production.md) | Staging first, then copy its verified learner release to production | Amended by 0077, 0081, 0143, 0178 and 0207 |
 | [0064](0064-more-usage-statistics-and-listen-counts.md) | More usage statistics: choices changed, how far the day's plan got, tap response, and Listen's own counts | Amended by 0071, 0128, 0150 and 0236 |
@@ -176,7 +176,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0175](0175-one-meaning.md) | Write the meaning once | Accepted |
 | [0176](0176-available-swipe-hints.md) | Show only swipes that work | Accepted; tip wording replaced by 0290 |
 | [0177](0177-support-sheet.md) | One column for supporting Fluent | Accepted |
-| [0178](0178-release-on-demand.md) | One full run for the release commit | Amended by 0198, 0206 and 0207 |
+| [0178](0178-release-on-demand.md) | One full run for the release commit | Amended by 0198, 0206, 0207 and 0511 |
 | [0179](0179-restored-plan.md) | Count restored answers in today’s plan | Accepted |
 | [0180](0180-safari-install-help.md) | Keep Safari’s alternative steps nearby | Accepted |
 | [0181](0181-library-return.md) | Protect drafts and return to the start of Library | Accepted |
@@ -196,7 +196,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0195](0195-study-journey-inputs.md) | Check which cards a study round adds and when a swipe can rate | Accepted |
 | [0196](0196-install-help-arrow.md) | Keep the Safari arrow in view with help closed | Accepted |
 | [0197](0197-render-real-actions.md) | Use the same actions in screen renders and browser tests | Accepted |
-| [0198](0198-light-and-full.md) | Light between batches, Full before publishing | Extended by 0202 to 0207 and 0246 |
+| [0198](0198-light-and-full.md) | Light between batches, Full before publishing | Extended by 0202 to 0207, 0246 and 0511, amended by 0513 |
 | [0199](0199-light-journeys.md) | Run the core journeys once in each browser | Accepted |
 | [0200](0200-service-worker-network-tests.md) | Interrupt downloads at the phone’s local server | Accepted |
 | [0201](0201-offline-screen-matrix.md) | Check the five tabs offline at both phone limits | Accepted |
@@ -205,7 +205,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0204](0204-permission-contracts.md) | Prove account boundaries in an isolated database | Accepted. See 0245 |
 | [0205](0205-full-repository-security.md) | Keep repository security results with Full | Accepted. See 0246 |
 | [0206](0206-full-command.md) | Dispatch one Full run and report every required job | Accepted |
-| [0207](0207-full-before-publish.md) | One complete Full run before either site changes | Accepted. See 0246 |
+| [0207](0207-full-before-publish.md) | One complete Full run before either site changes | Amended by 0513 |
 | [0208](0208-list-journeys.md) | List journeys without a running Worker | Accepted |
 | [0209](0209-listen-values-only.md) | Only values in the Listen menus | Accepted |
 | [0210](0210-sign-in-keyboard.md) | Keep sign-in fields above the keyboard | Accepted |
@@ -244,7 +244,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0243](0243-sign-up-pace.md) | Leave new account pacing off until needed | Accepted |
 | [0244](0244-isolated-load-test.md) | Replay learner traffic on a temporary Worker with k6 | Accepted |
 | [0245](0245-account-security-tests.md) | Check refusals against disposable accounts | Accepted |
-| [0246](0246-staging-response-checks.md) | Check authenticated staging responses in Full | Accepted. See 0247 |
+| [0246](0246-staging-response-checks.md) | Check authenticated staging responses in Full | Amended by 0513. See 0247 |
 | [0247](0247-staging-cache-checks.md) | Check the cache policy in the same staging sample | Accepted |
 | [0248](0248-current-documentation.md) | Keep the current contract separate from its history | Accepted |
 | [0249](0249-install-sync.md) | Count the first automatic save in installation | Accepted |
@@ -279,13 +279,13 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0300](0300-translate-stays-put.md) | Keep Translate in place on long cards | Accepted |
 | [0301](0301-room-for-both-labels.md) | Give both Translate labels the same room at large text sizes | Accepted |
 | [0302](0302-test-vertical-drags.md) | Test a downward drag with and without room to scroll | Accepted |
-| [0303](0303-library-download.md) | Download the library in small groups | Proposed |
-| [0304](0304-email-to-code.md) | Keep the code field still during sign-in | Proposed |
-| [0305](0305-refuse-the-intended-write.md) | Simulate a full disk at the write being tested | Proposed |
+| [0303](0303-library-download.md) | Download the library in small groups | Accepted |
+| [0304](0304-email-to-code.md) | Keep the code field still during sign-in | Accepted |
+| [0305](0305-refuse-the-intended-write.md) | Simulate a full disk at the write being tested | Accepted |
 | [0306](0306-learner-page-at-the-edge.md) | Keep the learner page at the edge and purge it on publish | Accepted |
-| [0307](0307-code-before-disabled-button.md) | Give a visible code field priority over a disabled button | Proposed |
+| [0307](0307-code-before-disabled-button.md) | Give a visible code field priority over a disabled button | Accepted |
 | [0308](0308-code-by-context.md) | Group the code by context and ask the platform in one place | Accepted |
-| [0309](0309-check-the-installed-worker.md) | Verify the active worker and its scope in a fresh browser | Proposed |
+| [0309](0309-check-the-installed-worker.md) | Verify the active worker and its scope in a fresh browser | Accepted |
 | [0310](0310-cpu-budgets-from-the-runner.md) | Take the action CPU baselines from the runner that checks them | Accepted |
 | [0311](0311-progress-at-large-sizes.md) | Keep Progress totals whole and give large chart labels their own rows | Accepted |
 | [0312](0312-text-size-through-navigation.md) | Keep the whole screen in step with system text | Accepted |
@@ -368,12 +368,20 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0483](0483-hot-spots.md) | Hot spots: moves between screens, taps on named controls and where the app is put away, as daily counters shown in Admin › Usage | Accepted |
 | [0484](0484-private-source-maps.md) | Private source maps: each learner script's map kept in R2 under maps/, read only by Admin to show a stack as source code | Accepted |
 | [0485](0485-basic-is-a-topic-that-starts-off.md) | Add Basic to Topics, off to start | Accepted |
-| [0486](0486-check-staging-steps.md) | Require each staging security step to pass before publication | Accepted |
+| [0486](0486-check-staging-steps.md) | Require each staging security step to pass before publication | Amended by 0513 |
 | [0487](0487-staging-read-failures.md) | Explain failed staging reads without exposing the response | Accepted |
-| [0488](0488-staging-browser-checks.md) | Keep interactive staging sessions on the Mac | Accepted |
+| [0488](0488-staging-browser-checks.md) | Keep interactive staging sessions on the Mac | Amended by 0513 |
 | [0489](0489-weekly-staging-sessions.md) | Give the hosted review its own staging sessions | Accepted |
 | [0490](0490-learners-in-every-state.md) | Test Fluent as the people who use it, from the first visit to a month away | Accepted |
 | [0491](0491-issue-reports-in-pages.md) | Keep issue reports for 13 months, in a table of their own, read in pages | Accepted |
 | [0492](0492-open-the-mail-app-on-android.md) | On Android the code screen has a button that opens the learner's mail app (Gmail, Outlook, Yahoo Mail, Proton Mail), never a website; none on iPhone, computers, other domains or relayed codes; amends 0221 | Accepted |
 | [0500](0500-each-site-has-one-address.md) | Each site has one address: workers.dev goes off with the next deploy, and the move notice is removed | Accepted, supersedes 0225, amends 0123 |
 | [0501](0501-continuous-screen-changes.md) | Keep a screen readable as it changes | Proposed |
+| [0510](0510-the-rule-of-done.md) | One rule for when a change is done, read by every agent and checked on every pull request; one merge at a time | Accepted |
+| [0511](0511-journeys-of-the-area.md) | A pull request runs every journey of what it touches, and the size budgets | Accepted |
+| [0512](0512-fixed-test-catalog.md) | The journeys run on a fixed catalog; the published one has its own checks; one line names the Playwright release | Accepted |
+| [0513](0513-verify-the-code-verify-staging.md) | Full verifies the code with no site; `npm run verify:staging` verifies the release staging serves; production requires both | Accepted |
+| [0514](0514-the-contract.md) | Each promise to a learner or an administrator has an ID, and the tests that prove it carry it | Accepted |
+| [0515](0515-prune-and-renumber.md) | The commandments shorter and numbered in order; a skipped test says why and since when | Accepted |
+| [0516](0516-consolidate.md) | One command after a batch says whether the repository is whole and what was left behind | Accepted |
+| [0517](0517-weekly-report.md) | Every Monday, four numbers say whether Fluent is getting steadier | Accepted |

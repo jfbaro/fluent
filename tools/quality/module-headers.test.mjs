@@ -1,4 +1,4 @@
-// Rule 63 (decision 0422): a source file opens with one or two sentences on its job. This reads every module of the apps, the Worker,
+// Rule 14 (decision 0422): a source file opens with one or two sentences on its job. This reads every module of the apps, the Worker,
 // the shared package and the tools (tests aside) and lists each one whose first lines are not a comment. In a Svelte
 // file the comment opens the first <script>, or the file is a comment itself.
 import { execFileSync } from 'node:child_process';
@@ -17,7 +17,7 @@ function opening(path, text) {
   return lines[0] ?? '';
 }
 
-describe('every module says what it is for (rule 63)', () => {
+describe('every module says what it is for (rule 14)', () => {
   it('opens each source file with a comment', () => {
     const files = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8' }).split('\n');
     const silent = files

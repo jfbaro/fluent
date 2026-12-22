@@ -40,7 +40,7 @@ const step = fc.oneof(
 );
 
 describe('a Listen pass', () => {
-  it('plays each expression once, a missed one again only after a new miss, and every one before a new pass', async () => {
+  it('plays each expression once, a missed one again only after a new miss, and every one before a new pass (C-LISTEN-03)', async () => {
     await fc.assert(
       fc.asyncProperty(
         catalog,
@@ -184,7 +184,7 @@ describe('the catalog part of a pass (decision 0099)', () => {
 });
 
 describe('the missed expressions of a pass (decisions 0099 and 0410)', () => {
-  it('come worst record first, then the harder card, then the latest miss, each once, whatever the history', async () => {
+  it('come worst record first, then the harder card, then the latest miss, each once, whatever the history (C-LISTEN-03)', async () => {
     const rating = fc.record({
       cardId: id,
       grade: fc.constantFrom(1, 3, 4),

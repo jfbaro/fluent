@@ -140,7 +140,9 @@ test(
 test.describe('a flight with Progress open', () => {
   // Let the same DevTools session set both zones.
   test.use({ timezoneId: '' });
-  test.beforeEach(({ browserName }) => test.skip(browserName !== 'chromium', 'only Chrome can switch zones mid-page'));
+  test.beforeEach(({ browserName }) =>
+    test.skip(browserName !== 'chromium', 'only Chrome can switch zones mid-page (checked 2026-12-22)')
+  );
 
   test(
     'the last date in the table follows the phone to a new time zone (R455)',

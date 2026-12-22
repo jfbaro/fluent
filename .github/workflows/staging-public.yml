@@ -1,0 +1,33 @@
+# The release staging serves and its public headers, read without an account. Weekly security and Verify staging call it.
+name: Public staging release
+on:
+  workflow_call:
+    outputs:
+      generation:
+        description: Generation staging serves
+        value: ${{ jobs.public.outputs.generation }}
+      release:
+        description: Release staging serves
+        value: ${{ jobs.public.outputs.release }}
+
+permissions:
+  contents: read
+
+jobs:
+  public:
+    name: Release and headers
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      generation: ${{ steps.read.outputs.generation }}
+      release: ${{ steps.read.outputs.release }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --ignore-scripts
+      - id: read
+        run: node tools/quality/staging/public-check.mjs

@@ -848,7 +848,7 @@ test('the welcome and Your way fit a 320 pt screen in every language: nothing cu
 
 test(
   'compounds fit as whole words across the catalog and all four sets of screen titles (R176)',
-  { tag: '@regression' },
+  { tag: ['@regression', '@catalog'] },
   async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await signIn(page, uniqueEmail('layout-compounds'));

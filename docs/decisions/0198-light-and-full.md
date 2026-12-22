@@ -1,6 +1,6 @@
 # 0198 Light between batches, Full before publishing
 
-**Accepted.** This amends [0178](0178-release-on-demand.md), [0025](0025-quality-and-security-checks.md) and [0108](0108-every-release-is-rehearsed-on-old-phones.md). Keep quick checks, security and smoke on pull requests. Keep their speed. Add a real backup file round trip to the core journeys for Light. Use the same selection locally and on GitHub.
+**Accepted**, amended by [0513](0513-verify-the-code-verify-staging.md). This amends [0178](0178-release-on-demand.md), [0025](0025-quality-and-security-checks.md) and [0108](0108-every-release-is-rehearsed-on-old-phones.md). Keep quick checks, security and smoke on pull requests. Keep their speed. Add a real backup file round trip to the core journeys for Light. Use the same selection locally and on GitHub.
 
 Keep CI as the manual Full workflow. A separate Light workflow cannot displace its result. The Full command sends the clean main commit to GitHub and follows that run. This costs runner time, but uses the same clean databases, browsers and old releases as the publish check. A local run cannot prove what GitHub tested.
 

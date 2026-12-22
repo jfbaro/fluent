@@ -39,6 +39,8 @@ jobs:
         run: npm run check:headers
       - name: The outside check every deploy runs, with a learner who signs in and studies offline
         run: npm run check:site -- --url http://127.0.0.1:8787 --learner
+      - name: The published catalog on a phone, in Chrome and Safari (0512)
+        run: npm run test:catalog
       - name: Lighthouse and installability
         run: npm run test:lighthouse
       - name: PWA check, pinned (decision 0091)

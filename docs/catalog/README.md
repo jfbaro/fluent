@@ -29,7 +29,9 @@ reach other topics and the remaining Basic cards (0082, 0148, 0189).
    This removes obsolete clips from the manifests. Only Study can use device speech for an unrecorded slot.
 4. Check the manifests and rebuild the content. Include catalog and manifest changes together
    in the pull request. Keep recordings outside Git (0146).
-5. Follow the [release procedure](../operations/deploy.md#routine-release). Full must pass on
+5. Run `npm run test:catalog`. It checks in both browsers that every word still fits a line. The other browser tests
+   use their own fixed copy, `tests/fixtures/catalog.csv`, so leave that one alone ([0512](../decisions/0512-fixed-test-catalog.md)).
+6. Follow the [release procedure](../operations/deploy.md#routine-release). Full must pass on
    the exact main commit before staging. Phones reuse unchanged verified files.
 
 A new row's ID is `en-` plus the first 16 hex digits of the SHA-256 of its term, as written when the row is added.

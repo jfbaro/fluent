@@ -416,7 +416,7 @@ test('Edit in the menu changes an expression already sent, and says the editor k
 
 test(
   'Save asks before an expression goes to the editor; Cancel sends nothing and Keep private keeps it (R139)',
-  { tag: '@regression' },
+  { tag: ['@regression', '@C-SYNC-09'] },
   async ({ learner: { page } }) => {
     const sent: string[] = [];
     page.on('request', (r) => {
@@ -455,7 +455,7 @@ test(
   }
 );
 
-test('sharing with the editor: queued, with editor, then the admin’s decision reaches the phone', async ({
+test('sharing with the editor: queued, with editor, then the admin’s decision reaches the phone @C-SYNC-09', async ({
   learner: { page },
   admin
 }) => {
@@ -588,7 +588,7 @@ async function changeLearner(page: Page) {
 
 test(
   'Undo stays unavailable to the next learner until they rate or hide a card (R434)',
-  { tag: '@regression' },
+  { tag: ['@regression', '@C-SIGNIN-11'] },
   async ({ learner: { page } }) => {
     await cardAtRest(page);
     await page.keyboard.press('2');
@@ -601,7 +601,7 @@ test(
 test(
   'a search stays with its account: after sign-out the next learner sees an empty Library search (R12)',
   {
-    tag: '@regression'
+    tag: ['@regression', '@C-SIGNIN-11']
   },
   async ({ learner: { page } }) => {
     await openLibrary(page);

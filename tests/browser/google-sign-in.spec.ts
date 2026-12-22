@@ -55,7 +55,11 @@ test.describe('sign in with Google', () => {
     expect((await userRow(email, admin.call))?.status).toBe('active');
   });
 
-  test('an existing account signs in with Google to the same account', async ({ learner, browser, admin }) => {
+  test('an existing account signs in with Google to the same account @C-SIGNIN-05', async ({
+    learner,
+    browser,
+    admin
+  }) => {
     const before = await userRow(learner.email, admin.call);
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
@@ -69,7 +73,7 @@ test.describe('sign in with Google', () => {
 
   test(
     'closing Google without choosing an account comes back to the ways in, with no error and Google in focus (R149)',
-    { tag: '@regression' },
+    { tag: ['@regression', '@C-SIGNIN-06'] },
     async ({ page }) => {
       await page.goto('/sign-in');
       await google(page).click();
@@ -92,7 +96,7 @@ test.describe('sign in with Google', () => {
     test.use({ serviceWorkers: 'block' });
     test(
       'a Google sign-in that fails offers Try again and the email code (R218)',
-      { tag: '@regression' },
+      { tag: ['@regression', '@C-SIGNIN-06'] },
       async ({ page }) => {
         await page.route('**/api/v1/auth/google/collect', (route) =>
           route.fulfill({ status: 400, json: { error: 'GOOGLE_FAILED', message: 'Google sign-in did not work.' } })
@@ -153,7 +157,7 @@ test.describe('sign in with Google', () => {
     expect((await apiCaller(page)('GET', '/api/v1/me')).json().user.email).toBe(email);
   });
 
-  test('only the app that started a sign-in can collect it', async ({ page, browser }) => {
+  test('only the app that started a sign-in can collect it @C-SIGNIN-05', async ({ page, browser }) => {
     await page.goto('/sign-in');
     const call = apiCaller(page);
     const handoff = [...crypto.getRandomValues(new Uint8Array(32))]
@@ -171,7 +175,7 @@ test.describe('sign in with Google', () => {
     expect((await call('POST', '/api/v1/auth/google/collect', { handoff })).status).toBe(202);
   });
 
-  test('while sign-up is paused, a new Google account gets a kind no and an existing one signs in', async ({
+  test('while sign-up is paused, a new Google account gets a kind no and an existing one signs in @C-SIGNIN-07', async ({
     learner,
     browser,
     admin
@@ -231,7 +235,7 @@ test.describe('sign in with Google', () => {
     }
   );
 
-  test('a blocked account cannot sign in with Google', async ({ learner, browser, admin }) => {
+  test('a blocked account cannot sign in with Google @C-SIGNIN-09', async ({ learner, browser, admin }) => {
     const { id } = (await userRow(learner.email, admin.call))!;
     expect((await admin.call('PATCH', `/api/v1/admin/users/${id}`, { status: 'blocked' })).status).toBe(200);
     const ctx = await browser.newContext();
@@ -326,7 +330,7 @@ test('privacy explains retention in the chosen language at 200% text', async ({ 
   }
 });
 
-test('a busy Google returns to Fluent with a way to use an email code', async ({ page }) => {
+test('a busy Google returns to Fluent with a way to use an email code @C-SIGNIN-06', async ({ page }) => {
   await page.goto('/sign-in');
   await google(page).click();
   await page.waitForURL('**/api/v1/auth/google/dev-account**');

@@ -2,7 +2,8 @@
  * Whether learners come back (decision 0066): learners grouped by the UTC week they signed up, the share who studied
  * again a day, a week and a month later, and who has stopped. Built from account dates, the server's last sight of
  * each learner and the days their phones reported a session. A learner who does not share usage statistics reports
- * no session, so the shares are of the learners who do.
+ * no session, so the shares are of the learners who do. The Worker counts this in SQL since 0237; the tests compare
+ * the two.
  */
 import type { StoppedLearner, UsageCohort } from '@fluent/shared/api';
 import { DAY_MS, utcDay, utcWeek } from '@fluent/shared/time';

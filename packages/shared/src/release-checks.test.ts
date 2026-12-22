@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkProblems, PROMOTE_JOB, rehearsalJob } from './release-checks.ts';
+import { checkProblems, PROMOTE_JOB, rehearsalJob, stagingVerified } from './release-checks.ts';
 
 let id = 0;
 const run = (name: string, conclusion: string | null = 'success', status = 'completed') => ({
@@ -84,6 +84,50 @@ describe('the checks a release needs', () => {
     expect(checkProblems(runs)).toEqual([]);
     runs.push(run(PROMOTE_JOB, 'failure'));
     expect(checkProblems(runs)).toEqual([]);
+  });
+
+  it('never counts a check of the release staging serves as one of the commit (0513)', () => {
+    for (const name of [
+      'Staging security / Authenticated headers',
+      'Public staging release / Release and headers',
+      'Staging verified',
+      'Weekly security summary'
+    ]) {
+      expect(checkProblems([...green(), run(name, 'failure')]), name).toEqual([]);
+      expect(checkProblems([...green(), run(name, null, 'in_progress')]), name).toEqual([]);
+    }
+    expect(checkProblems([...green(), run('Staging settings', 'failure')])).toEqual(['Staging settings: failure']);
+  });
+});
+
+describe('the security check of the release staging serves (0513)', () => {
+  const verified = {
+    id: 5,
+    display_title: 'Verify staging generation 35',
+    head_branch: 'main',
+    event: 'workflow_dispatch',
+    run_attempt: 1,
+    status: 'completed',
+    conclusion: 'success'
+  };
+
+  it('finds the run that names exactly this generation', () => {
+    const other = { ...verified, id: 6, display_title: 'Verify staging generation 36' };
+    expect(stagingVerified([other, verified], 35)?.id).toBe(5);
+    expect(stagingVerified([verified], 3)).toBeUndefined();
+    expect(stagingVerified([], 35)).toBeUndefined();
+  });
+
+  it('takes only a first attempt, started by hand on main, that finished green', () => {
+    for (const change of [
+      { head_branch: 'other' },
+      { event: 'schedule' },
+      { run_attempt: 2 },
+      { status: 'in_progress' },
+      { conclusion: 'failure' },
+      { conclusion: null }
+    ])
+      expect(stagingVerified([{ ...verified, ...change }], 35)).toBeUndefined();
   });
 });
 

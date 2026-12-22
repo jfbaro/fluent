@@ -8,7 +8,8 @@ import { originalHealth } from './support/health-reference.ts';
 import { DAY_MS, utcDay } from '../../packages/shared/src/time.ts';
 import { FRAME_KINDS, addCount, addFault, addTiming, emptyDay } from '../../packages/shared/src/usage.ts';
 import { healthReport } from '../../worker/src/usage/health.ts';
-import { EXPORT_PAGE, usageExport, parse, rowsSince } from '../../worker/src/usage/usage.ts';
+import { EXPORT_PAGE, usageExport } from '../../worker/src/usage/usage.ts';
+import { parse, rowsSince } from './support/usage-rows.ts';
 import { closeDay } from '../../worker/src/usage/usage-totals.ts';
 
 const NOW = Date.parse('2026-12-20T12:00:00Z');

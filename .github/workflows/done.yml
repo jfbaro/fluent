@@ -1,0 +1,31 @@
+# Reads each pull request against docs/done.md. Apart from CI so that editing the description checks only the
+# description again (0510). Dependabot writes its own descriptions; its changes are proved by the journeys instead.
+name: Done
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+
+concurrency:
+  group: done-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  done:
+    name: Done
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # GitHub's merge of the pull request into main and its first parent: exactly what the change adds
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: node tools/quality/done.mjs

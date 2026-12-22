@@ -3,11 +3,13 @@
  * phone-sized screen, against a local Worker. `npm run test:browser` starts `npm run dev` when nothing is
  * running on BASE yet; tests run one at a time because they share that Worker and its database.
  * fullyParallel only lets CI split a file between parts (--shard), each part with its own Worker; with one
- * worker the tests of a part still run one after another, in order.
+ * worker the tests of a part still run one after another, in order. The Worker is built from the fixed catalog in
+ * tests/fixtures (0512); `npm run test:catalog` runs the tests tagged @catalog on the published one.
  *
  *   npm run test:browser                         both browsers
  *   npm run test:browser -- --project=safari     one browser
  *   npm run test:smoke                           only the journeys tagged @smoke, as on a pull request
+ *   npm run test:browser -- --grep @C-STUDY-01   the journeys that prove one promise (docs/product/contract.md)
  *   npx playwright show-report build/test-report the HTML report, with a trace of every failure
  */
 import { defineConfig, devices } from '@playwright/test';
@@ -21,7 +23,12 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   failOnFlakyTests: true,
-  reporter: [['list'], ['html', { open: 'never', outputFolder: `${ROOT}/build/test-report` }]],
+  reporter: [
+    ['list'],
+    ['html', { open: 'never', outputFolder: `${ROOT}/build/test-report` }],
+    // Full reads which promises of docs/product/contract.md passed from here (0514)
+    ['json', { outputFile: `${ROOT}/build/journeys.json` }]
+  ],
   outputDir: `${ROOT}/build/test-results`,
   use: {
     baseURL: BASE,
@@ -41,7 +48,7 @@ export default defineConfig({
     }
   ],
   webServer: {
-    command: `mkdir -p build && node tools/release/dev.mjs --owner owner@example.com --audio-fixtures > "${LOG}" 2>&1`,
+    command: `mkdir -p build && node tools/release/dev.mjs --owner owner@example.com --audio-fixtures --catalog-fixture > "${LOG}" 2>&1`,
     cwd: ROOT,
     // The API can answer before the first local release exists. The learner page returns 503 until then (0218).
     url: BASE,

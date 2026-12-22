@@ -166,7 +166,7 @@ async function phone(browser: Browser, email: string): Promise<{ page: Page; clo
   return { page, close: () => context.close() };
 }
 
-test('whatever a learner does, in any order, the phone keeps exactly that and a new phone gets the same', async ({
+test('whatever a learner does, in any order, the phone keeps exactly that and a new phone gets the same @C-SYNC-01 @C-SYNC-02', async ({
   browser
 }) => {
   test.setTimeout(MINUTES ? (MINUTES + 15) * 60_000 : 300_000);

@@ -470,7 +470,7 @@ test(
 
 test(
   'checking for updates offline says so instead of “up to date” (R23)',
-  { tag: '@regression' },
+  { tag: ['@regression', '@C-UPDATES-10'] },
   async ({ learner: { page } }) => {
     // The phone is ready offline first, as after any first sign-in; then only the check itself meets no network.
     await offlineReady(page);
@@ -568,7 +568,7 @@ test.describe('Topics (decision 0082)', () => {
   // The catalog is graded on its way to the page, which Safari allows only without the service worker
   test.use({ serviceWorkers: 'block' });
 
-  test('turning topics off keeps their cards out of new cards, and General always stays on (0451)', async ({
+  test('turning topics off keeps their cards out of new cards, and General always stays on (0451) @C-STUDY-16', async ({
     page,
     context
   }) => {

@@ -3,7 +3,7 @@
 Accepted on 21 December 2026, on the owner's word. Amends [0234](0234-learner-store.md) and
 [0014](0014-open-sign-up-and-abuse-protection.md) (Admin › People). Production keeps
 [0114](0114-progress-is-kept-in-the-learners-account.md), [0115](0115-one-rule-for-progress-conflicts.md) and
-[rule 56](../commandments.md#6-offline-first) whole.
+[rule 29](../commandments.md#6-offline-first) whole.
 
 Jean wants to take an account that already studied on staging and see what someone new sees, such as the hand on the
 first card. The automated journeys need the same. Until now the only way was a new address. Erasing the saved
@@ -40,7 +40,7 @@ that stays offline until it connects. What it studied meanwhile goes as well. In
 also signed in, the learner app and Admin share one session, so starting as new there signs Admin out.
 
 **Not chosen.** The first version of this change reset any learner's progress in production and kept the preferences. It
-broke rule 56 for real learners, and the hand never came back. A flag on test accounts would have carried the same code
+broke rule 29 for real learners, and the hand never came back. A flag on test accounts would have carried the same code
 to production for no one's benefit.
 
 **Tests.** `tools/quality/progress-sync-server.test.mjs` (the route, the store, production's refusal),

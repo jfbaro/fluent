@@ -51,7 +51,7 @@ async function show(page: Page, choice: 'Everyone' | 'This week' | 'Blocked'): P
   await page.getByRole('radiogroup', { name: 'Show' }).getByRole('radio', { name: choice }).click();
 }
 
-test('the owner signs in with Google; the console offers no email code @smoke', async ({ page }) => {
+test('the owner signs in with Google; the console offers no email code @smoke @C-ADMIN-01', async ({ page }) => {
   await page.goto('/admin/');
   await expect(page.getByLabel('Email address')).toHaveCount(0);
   await page.getByRole('button', { name: 'Continue with Google' }).click();
@@ -66,7 +66,7 @@ test('the owner signs in with Google; the console offers no email code @smoke', 
 
 test(
   'the admin can retry Sign out after going offline (R457)',
-  { tag: '@regression' },
+  { tag: ['@regression', '@C-ADMIN-02'] },
   async ({ admin: { page, call } }) => {
     await page.reload();
     const signOut = page.getByRole('button', { name: 'Sign out', exact: true });
@@ -88,7 +88,7 @@ test(
 
 test(
   'Sign out hides the workspace while waiting and needs a confirmed reply (R458)',
-  { tag: '@regression' },
+  { tag: ['@regression', '@C-ADMIN-02'] },
   async ({ admin: { page, call } }) => {
     await page.reload();
     const path = '**/api/v1/auth/logout';
@@ -193,7 +193,7 @@ test.describe('break glass', () => {
     d1(`DELETE FROM app_settings WHERE key = 'adminCodesUntil'`);
   });
 
-  test('an administrator signed in with a code is sent to Google, unless the window is open', async ({
+  test('an administrator signed in with a code is sent to Google, unless the window is open @C-ADMIN-01', async ({
     page,
     context
   }) => {
@@ -225,7 +225,7 @@ test.describe('break glass', () => {
   });
 });
 
-test('a learner who opens the console is told it needs an administrator', async ({ page, context }) => {
+test('a learner who opens the console is told it needs an administrator @C-ADMIN-01', async ({ page, context }) => {
   await fakeHumanCheck(context);
   await page.goto('/admin/');
   const res = await signInByApi(apiCaller(page), uniqueEmail('not-admin'));
@@ -239,7 +239,7 @@ test.describe('sign-up and protection', () => {
     await admin.call('PATCH', '/api/v1/admin/settings', { signUp: 'open', dailyCap: 100_000 });
   });
 
-  test('the red button pauses sign-ups after a confirmation, says who and when, and resumes them', async ({
+  test('the red button pauses sign-ups after a confirmation, says who and when, and resumes them @C-ADMIN-03', async ({
     admin: { page }
   }) => {
     await page.goto('/admin/#overview');
@@ -422,7 +422,9 @@ test.describe('people', () => {
     await expect(row.locator('.badge').first()).toHaveText('Active');
   });
 
-  test('Block asks first, and nothing changes when the admin cancels', async ({ admin: { page, call } }) => {
+  test('Block asks first, and nothing changes when the admin cancels @C-ADMIN-04', async ({
+    admin: { page, call }
+  }) => {
     const email = uniqueEmail('kept');
     await call('POST', '/api/v1/admin/users', { email, role: 'learner' });
     await page.goto('/admin/#users');
@@ -460,7 +462,7 @@ test.describe('people', () => {
 
   test(
     'Make admin says what an administrator can do and changes nothing when the admin cancels (R142)',
-    { tag: '@regression' },
+    { tag: ['@regression', '@C-ADMIN-04'] },
     async ({ admin: { page, call } }) => {
       const email = uniqueEmail('not-admin');
       await call('POST', '/api/v1/admin/users', { email, role: 'learner' });
@@ -486,7 +488,7 @@ test.describe('people', () => {
     }
   );
 
-  test('on a test site, accounts start as new only after a question that names each one, and the audit says who asked (0402)', async ({
+  test('on a test site, accounts start as new only after a question that names each one, and the audit says who asked (0402) @C-ADMIN-04', async ({
     admin: { page, call }
   }) => {
     const [first, second] = [uniqueEmail('new-first'), uniqueEmail('new-second')];
@@ -524,7 +526,7 @@ test.describe('people', () => {
 
 test(
   'Submissions show the shared words but never who sent them (R140)',
-  { tag: '@regression' },
+  { tag: ['@regression', '@C-ADMIN-05'] },
   async ({ admin: { page, call }, browser }) => {
     const email = uniqueEmail('author');
     const term = `draw on our experience ${Date.now()}`;
@@ -589,7 +591,7 @@ test(
   }
 );
 
-test('releases: the history, and republishing an earlier generation as a new one @smoke', async ({
+test('releases: the history, and republishing an earlier generation as a new one @smoke @C-ADMIN-07', async ({
   admin: { page, call }
 }) => {
   await page.goto('/admin/#releases');
@@ -620,7 +622,7 @@ test('releases: the history, and republishing an earlier generation as a new one
   expect((await call('POST', `/api/v1/admin/publications/${newest.generation}/republish`)).status).toBe(201);
 });
 
-test('releases on staging: Publish to production says what is missing, asks first, then waits for approval on GitHub', async ({
+test('releases on staging: Publish to production says what is missing, asks first, then waits for approval on GitHub @C-ADMIN-08', async ({
   admin: { page }
 }) => {
   // The local Worker has no GitHub token, like production: no button
@@ -635,6 +637,7 @@ test('releases on staging: Publish to production says what is missing, asks firs
   const check = (label: string, detail: string | null = null) => ({ label, ok: !detail, detail });
   const checks = (green: boolean) => [
     check('Staging passed its outside check'),
+    check('Staging passed its security check'),
     check('Staging runs like production'),
     check('The commit is on main'),
     check(
@@ -724,7 +727,7 @@ test('releases on staging: Publish to production says what is missing, asks firs
   expect(outside).toEqual([]);
 });
 
-test('every section fits a 320 pt phone: nothing runs off the side and no label is cut', async ({
+test('every section fits a 320 pt phone: nothing runs off the side and no label is cut @C-ADMIN-11', async ({
   admin: { page }
 }) => {
   await page.setViewportSize({ width: 320, height: 700 });
@@ -965,7 +968,7 @@ test(
 
 test(
   'a request that gets no answer is not called offline: a read offers Reload, a change says to check before repeating it (R144)',
-  { tag: '@regression' },
+  { tag: ['@regression', '@C-ADMIN-09'] },
   async ({ admin: { page, call } }) => {
     const email = uniqueEmail('unanswered');
     await call('POST', '/api/v1/admin/users', { email, role: 'learner' });
@@ -1115,7 +1118,7 @@ test(
 
 test(
   'Usage and Health keep the period chosen last when an earlier choice answers later (R496)',
-  { tag: '@regression' },
+  { tag: ['@regression', '@C-ADMIN-09'] },
   async ({ admin: { page } }) => {
     /** Holds the answer for `slow` days until `chosen` days is shown, then lets it arrive */
     async function lateAnswer(section: 'usage' | 'health', slow: number, chosen: number, shows: () => Promise<void>) {

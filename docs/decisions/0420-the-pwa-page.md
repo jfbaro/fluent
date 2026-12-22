@@ -1,7 +1,7 @@
 # 0420 One page says how Fluent works as an app, and where it stops
 
-Accepted on 20 December 2026. Applies [rule 65](../commandments.md#12-sustained-performance) and
-[rule 66](../commandments.md#12-sustained-performance) to the story of Fluent as a progressive web app.
+Accepted on 20 December 2026. Applies [rule 58](../commandments.md#12-documentation) and
+[rule 59](../commandments.md#12-documentation) to the story of Fluent as a progressive web app.
 
 Jean asked for documentation that tells the project's story, including its limits and above all its PWA
 optimisations: caching, offline first, updates, library packs, the install flow and HTTP/3. Each of these already had
@@ -17,6 +17,6 @@ not allow.
   `budgets.json`, measurements stay in their decisions.
 - The README links it under "How it is built" and lists the main limits in a few lines.
 - A change that adds, removes or works around a platform behaviour updates the page in the same pull request, as
-  the system diagrams are (rule 58).
+  the system diagrams are (rule 19).
 
 **Cost.** One more page to keep current. It holds no numbers of its own, so most changes leave it untouched.

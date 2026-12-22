@@ -48,6 +48,6 @@ uses `--allow-missing-clips` automatically. The deploy command offers no such fl
 
 `node tools/audio/fixture-recordings.mjs` needs ffmpeg. It writes five short tones and both manifests into
 `tests/fixtures/audio`. It includes “cutting-edge” for the large text test and the last eleven other cards
-in the catalog. Narration covers English, Portuguese and Spanish. French is absent, as is the Portuguese
+in the fixed catalog of the tests (`tests/fixtures/catalog.csv`, [0512](../decisions/0512-fixed-test-catalog.md)). Narration covers English, Portuguese and Spanish. French is absent, as is the Portuguese
 meaning for the first card in ID order. The browser tests and `npm run render:screens` use these recordings
 through `npm run dev -- --audio-fixtures`.

@@ -14,6 +14,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { allCues } from '../../apps/learner/src/lib/listen/listen-script.ts';
+import { catalogFile, fixtureCatalogEnv } from '../catalog/catalog-file.mjs';
 import { parseCsv } from '../catalog/csv.mjs';
 import { audioFolders, fixtureEnv } from './audio-folders.mjs';
 import { ROOT } from '../local-files.mjs';
@@ -49,7 +50,7 @@ function tone({ hz, seconds }) {
   return { sha256, bytes: bytes.length };
 }
 
-const catalog = parseCsv(readFileSync(join(ROOT, 'content/catalog/catalog.csv'), 'utf8'));
+const catalog = parseCsv(readFileSync(catalogFile(ROOT, fixtureCatalogEnv(ROOT, {})), 'utf8'));
 const compound = catalog.find((card) => card.term === 'cutting-edge');
 if (!compound) throw new Error('Choose a catalog compound for R326 before regenerating test recordings.');
 const cards = [compound, ...catalog.filter((card) => card !== compound).slice(1 - CARD_COUNT)];

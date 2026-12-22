@@ -4,7 +4,7 @@ How the code implements the specifications. Normative behaviour is in the
 [Cache, offline-first and release specification](cache-offline-release-spec.md) as amended by the
 [decisions](../decisions/README.md).
 
-See [system diagrams](system-diagrams.md) for the running system and proposed changes. Update both views with the code under [rule 58](../commandments.md#4-structure) and [0156](../decisions/0156-architecture-diagrams-stay-current.md).
+See [system diagrams](system-diagrams.md) for the running system and proposed changes. Update both views with the code under [rule 19](../commandments.md#4-structure) and [0156](../decisions/0156-architecture-diagrams-stay-current.md).
 
 See [Fluent as a progressive web app](pwa.md) for every PWA optimisation and limit in one place, with the decision
 that owns each.
@@ -95,7 +95,8 @@ origin needs sign-in and restore or an explicit file import.
 ## Release flow
 
 [Publication](system-diagrams.md#release-checks-and-publication) requires a green first
-Full run for the exact commit before either site changes. The diagram below abbreviates
+Full run for the exact commit before either site changes, and production a green check of what
+staging serves ([0513](../decisions/0513-verify-the-code-verify-staging.md)). The diagram below abbreviates
 the publish paths. All start with `/api/v1`. Staging and production each have a private bucket.
 
 ```text
@@ -106,6 +107,7 @@ npm run build
 npm run deploy -- --staging
   wrangler deploy (Worker code, /sw.js, /admin)
   publish: POST /publish/missing ─> PUT missing objects ─> POST /publish/commit (verifies, then generation + 1)
+npm run verify:staging  (both accounts and the public headers, for that generation)
 npm run deploy  (on the Mac, or on GitHub from staging's Publish to production, decision 0081)
   wrangler deploy (Worker code, /sw.js, /admin)
   copy staging's release: GET staging's objects ─> PUT the ones production lacks ─> POST /publish/commit
@@ -303,10 +305,12 @@ Network test → local HTTP/2 edge → path and query only → fixed loopback Wo
 Update rehearsal → base checkout’s local keys → same signed-in phone after the update
 ```
 
-Pull requests run the first five checks, security and smoke journeys in Chrome and Safari.
+Pull requests run the first five checks, the size budgets, security, the smoke journeys and
+[every journey of the areas they touch](../decisions/0511-journeys-of-the-area.md) in Chrome and Safari. The job Done
+reads each description against the [rule of done](../done.md).
 Use [Light between batches and Full before publishing](../operations/deploy.md#testing-between-batches-and-before-release).
 See the [journey inventory](../operations/test-coverage.md) for remaining device checks.
-The [Mac command](../decisions/0488-staging-browser-checks.md) keeps both staging profiles local. Full and [Weekly security](../decisions/0432-weekly-security.md) require the [staging security check](../operations/deploy.md#security-scope-and-cloudflare-waf).
+The [Mac command](../decisions/0488-staging-browser-checks.md) keeps both staging profiles local. [Verify staging](../decisions/0513-verify-the-code-verify-staging.md) and [Weekly security](../decisions/0432-weekly-security.md) require the [staging security check](../operations/deploy.md#security-scope-and-cloudflare-waf).
 The job runs separately from the repository scans and has no deployment permissions. The Monday review uses [separate staging sessions](../decisions/0489-weekly-staging-sessions.md) set up with `npm run setup:weekly -- learner` or `npm run setup:weekly -- admin`.
 
 | Command | What it proves |
@@ -320,8 +324,13 @@ The job runs separately from the repository scans and has no deployment permissi
 | `npm run build` | A full production build |
 | `npm run test:browser` | Browser scenarios in Chromium and WebKit with phone profiles. See the coverage inventory for device gaps |
 | `npm run test:smoke` | The browser tests tagged `@smoke`: the core paths a pull request must prove, in about 2 minutes |
+| `npm run test:area` | Every journey of what this branch changed, from the map in `tools/quality/areas.json` ([0511](../decisions/0511-journeys-of-the-area.md)) |
+| `npm run check:done -- description.md` | A pull request description and its files against the [rule of done](../done.md) |
+| `npm run test:catalog` | The journeys tagged `@catalog` on the published catalog; every other browser test uses a fixed one ([0512](../decisions/0512-fixed-test-catalog.md)) |
+| `node tools/quality/contract.mjs <reports>` | In Full: every promise of the [contract](../product/contract.md) passed in Chrome and Safari ([0514](../decisions/0514-the-contract.md)). `npm test` checks that each has its tests |
 | `npm run test:light` | Core journeys including a backup file round trip and a new release in both browsers |
 | `npm run test:full` | Start and follow one complete CI run on clean main. Include every journey, rehearsal, quality, security, licence and action cost check |
+| `npm run verify:staging` | The security of the release staging serves: public headers, then both accounts from the Mac. Production requires it for the live generation ([0513](../decisions/0513-verify-the-code-verify-staging.md)) |
 | `npm run test:regressions` | Only the tests that keep fixed bugs fixed ([register](../quality/regressions.md)) |
 | `npm run render:screens` | Every screen with a month of study history, Day and Night, beside its mockup in `docs/design/rendered/compare/` |
 | `npm run render:link-preview` | The four share images, one for each language ([0211](../decisions/0211-share-fluent.md)) |

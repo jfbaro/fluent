@@ -1,0 +1,41 @@
+# Is Fluent getting steadier? Four numbers and what to look at, on this run's page every Monday (0517). It gates nothing.
+name: Weekly report
+on:
+  schedule:
+    - cron: '7 11 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+
+concurrency:
+  group: weekly-report
+  cancel-in-progress: true
+
+jobs:
+  report:
+    name: The week in one page
+    if: github.repository == 'jfbaro/fluent'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          # The report asks when the screens and their pictures last changed
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Measure the sizes
+        # A full budget fails the pull request that fills it. Here it is only a number.
+        continue-on-error: true
+        run: npm run check:size
+      - run: npm run report:weekly
+        env:
+          GH_TOKEN: ${{ github.token }}

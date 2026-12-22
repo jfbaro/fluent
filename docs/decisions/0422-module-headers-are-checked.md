@@ -1,9 +1,9 @@
 # 0422 A test checks that every module says what it is for
 
-Accepted on 20 December 2026. Enforces [rule 63](../commandments.md#3-names) under
-[rule 53](../commandments.md#12-sustained-performance) (gate what can be checked).
+Accepted on 20 December 2026. Enforces [rule 14](../commandments.md#3-names) under
+[rule 31](../commandments.md#7-performance) (gate what can be checked).
 
-Rule 63 asks every source file to open with one or two sentences on its job. On 20 December, 49 modules did not: 31
+Rule 14 asks every source file to open with one or two sentences on its job. On 20 December, 49 modules did not: 31
 had the comment below their first imports and 18 had none. Nothing checked the rule, so it drifted.
 
 **Decision.** `tools/quality/module-headers.test.mjs` reads every tracked module in `apps`, `worker`, `packages` and

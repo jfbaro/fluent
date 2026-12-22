@@ -194,10 +194,6 @@ const dictionary: Dictionary = {
   releaseToRate: 'Solte para avaliar',
   releaseToHide: 'Solte para ocultar',
   showGestures: 'Mostrar os gestos',
-  twoRatingsTitle: 'Agora são duas avaliações',
-  twoRatingsBody:
-    'Deslize para a direita para Lembrei e para a esquerda para Não lembrei, na frente ou no verso, ou use os botões. Toque no cartão para ver o significado. Deslize para baixo para ocultar um cartão.',
-  leftChange: 'Antes, deslizar para a esquerda indicava Sem esforço. Agora indica Não lembrei.',
   recallTip: 'Lembrou com suas palavras? Também vale.',
   recognitionTip: 'Só reconheceu depois de conferir? Escolha Não lembrei.',
   gotIt: 'Entendi',

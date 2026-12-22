@@ -24,7 +24,7 @@ async function make(call: Call, seats = 1) {
   return result.items.find((i: { id: string }) => i.id === result.created);
 }
 
-test('an invitation link discloses who sees the email and uses one seat only after confirmation @smoke', async ({
+test('an invitation link discloses who sees the email and uses one seat only after confirmation @smoke @C-SIGNIN-08', async ({
   page,
   admin
 }) => {
@@ -57,7 +57,7 @@ test('an invitation link discloses who sees the email and uses one seat only aft
     await configure(call, 'open');
   }
 });
-test('a spoken invitation accepts grouped digits and joins through Google', async ({ page, admin }) => {
+test('a spoken invitation accepts grouped digits and joins through Google @C-SIGNIN-08', async ({ page, admin }) => {
   const { call } = admin;
   await configure(call, 'invitations');
   try {
@@ -148,7 +148,7 @@ test('a member shares once, reopens digits and QR offline, then cancels and reco
   }
 });
 
-test('phone Admin opens on Invitations, changes the three positions both ways and sets a zero starting grant', async ({
+test('phone Admin opens on Invitations, changes the three positions both ways and sets a zero starting grant @C-ADMIN-06', async ({
   admin
 }) => {
   const { page, call } = admin;
@@ -197,7 +197,7 @@ test('phone Admin opens on Invitations, changes the three positions both ways an
   }
 });
 
-test('Admin sends a seats code in Portuguese, revokes access without a refund and ends new joins @smoke', async ({
+test('Admin sends a seats code in Portuguese, revokes access without a refund and ends new joins @smoke @C-ADMIN-06', async ({
   admin,
   page: guest
 }) => {

@@ -1,0 +1,63 @@
+# The security check of the release staging serves, after it is published there and before production takes it (0513).
+# npm run verify:staging starts it from the Mac with a fresh check of both accounts; without that sample it uses the
+# sessions of the weekly review. The run's name carries the generation, which production's gate reads.
+name: Verify staging
+run-name: Verify staging generation ${{ inputs.generation }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      generation:
+        description: The generation staging serves now
+        type: string
+        required: true
+      staging_sample:
+        description: Digest supplied by the Mac after checking both accounts
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-staging
+  cancel-in-progress: false
+
+jobs:
+  public:
+    name: Public staging release
+    if: github.ref == 'refs/heads/main' && github.repository == 'jfbaro/fluent'
+    uses: $/.github/workflows/staging-public.yml
+
+  staging:
+    name: Staging security
+    if: github.ref == 'refs/heads/main' && github.repository == 'jfbaro/fluent'
+    uses: $/.github/workflows/staging-security.yml
+    secrets:
+      STAGING_BROWSER_SAMPLE: ${{ secrets.STAGING_BROWSER_SAMPLE }}
+      SCAN_HEADER_SECRET: ${{ secrets.SCAN_HEADER_SECRET }}
+      STAGING_ADMIN_SESSION: ${{ secrets.STAGING_ADMIN_SESSION }}
+      STAGING_LEARNER_SESSION: ${{ secrets.STAGING_LEARNER_SESSION }}
+
+  summary:
+    name: Staging verified
+    if: always() && github.ref == 'refs/heads/main' && github.repository == 'jfbaro/fluent'
+    needs: [public, staging]
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Require both checks on the generation this run names
+        id: report
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+          VERIFY_GENERATION: ${{ inputs.generation }}
+        run: node tools/quality/security-review.mjs
+      - name: Notify the owner on a failed or incomplete check
+        if: always() && steps.report.outcome != 'success'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: node tools/quality/security-alert.mjs

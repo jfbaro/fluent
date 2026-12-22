@@ -74,7 +74,7 @@ describe('an invitation code typed or pasted', () => {
   const separator = fc.constantFrom('', ' ', '-', '\t');
   const words = fc.string({ unit: fc.constantFrom(...'abc :,.!\n(é'), maxLength: 20 });
 
-  it('reads the same twelve digits from any spacing and any words around them', async () => {
+  it('reads the same twelve digits from any spacing and any words around them (C-SIGNIN-08)', async () => {
     await fc.assert(
       fc.asyncProperty(code, separator, separator, words, words, async (digits, s1, s2, before, after) => {
         const typed = `${digits.slice(0, 4)}${s1}${digits.slice(4, 8)}${s2}${digits.slice(8)}`;

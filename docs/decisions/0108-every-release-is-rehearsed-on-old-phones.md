@@ -4,7 +4,7 @@
 [0198](0198-light-and-full.md) and [0207](0207-full-before-publish.md). Full rehearses each listed base in
 both engines on the first attempt.
 
-**Status.** Accepted. Recorded on 14 December 2026. Adds rules 55 to 57 to the
+**Status.** Accepted. Recorded on 14 December 2026. Adds rules 28 to 30 to the
 [commandments](../commandments.md#6-offline-first) and a condition to the release gate of
 [0061](0061-quick-pull-requests-full-tests-before-a-release.md), [0063](0063-staging-before-production.md) and
 [0081](0081-publish-to-production-from-staging.md).

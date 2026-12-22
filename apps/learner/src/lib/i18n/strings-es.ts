@@ -194,10 +194,6 @@ const dictionary: Dictionary = {
   releaseToRate: 'Suelta para evaluar',
   releaseToHide: 'Suelta para ocultar',
   showGestures: 'Mostrar los gestos',
-  twoRatingsTitle: 'Ahora hay dos evaluaciones',
-  twoRatingsBody:
-    'Desliza a la derecha para Lo recordé y a la izquierda para No lo recordé, por delante o por detrás, o usa los botones. Toca la tarjeta para ver el significado. Desliza hacia abajo para ocultar una tarjeta.',
-  leftChange: 'Antes, deslizar a la izquierda significaba Sin esfuerzo. Ahora significa No lo recordé.',
   recallTip: '¿Lo recordaste con tus palabras? También cuenta.',
   recognitionTip: '¿Solo lo reconociste al leerlo? Elige No lo recordé.',
   gotIt: 'Entendido',

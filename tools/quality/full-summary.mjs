@@ -1,14 +1,13 @@
-/** Fail Full when any required job or its evidence is missing (0432). */
-import { isGeneration } from '../release/checked-publication.mjs';
+/** Fail Full when any required job is missing. Staging has its own check, after it gets the release (0513). */
 import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 const groups = {
   checks: 'Format, types, unused code, unit tests and build',
   'every-journey': 'Chrome and Safari, all four parts each',
+  promises: 'Every promise of the contract, in both browsers',
   updates: 'Every listed generation in both browsers',
   quality: 'Lighthouse, PWA, site, headers and size budgets',
   security: 'CodeQL, OSV, Semgrep, zizmor, secrets and dependency checks',
-  staging: 'Authenticated staging headers',
   licences: 'Dependency licences',
   costs: 'D1, R2, Worker requests and local CPU'
 };
@@ -19,16 +18,7 @@ export function summary(results, ref, attempt) {
   for (const [key, label] of Object.entries(groups)) {
     const result = results[key]?.result ?? 'missing';
     if (result !== 'success') passed = false;
-    let detail = result;
-    if (key === 'staging') {
-      const review = results.staging?.outputs?.review;
-      if (result === 'success' && isGeneration(review)) detail = 'Passed on staging generation ' + review;
-      else {
-        detail = 'INCOMPLETE. Missing staging evidence';
-        passed = false;
-      }
-    }
-    lines.push(`| ${label} | ${detail} |`);
+    lines.push(`| ${label} | ${result} |`);
   }
   return {
     passed,

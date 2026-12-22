@@ -59,7 +59,7 @@ export const COUNTER_NOTES: Record<string, string> = {
   'gestures.demoReplayed': 'Gesture demonstration replayed with Show the gestures (decision 0290)',
   'yourWay.chosen': 'Your way answered after the first sign-in on a phone: meaning language and new cards per day',
   'yourWay.skipped': 'Your way skipped after the first sign-in on a phone',
-  'note.twoRatings': 'One-time note about the two ratings shown to a learner who used the four swipes',
+  'note.twoRatings': 'One-time note about the two ratings shown to a learner who used the four swipes (until 0515)',
   'gestures.changed': 'Swipe layout changes in Settings',
   'gestures.reset': 'Swipe layout reset to the default',
   'feedback.turnedOff': 'The label that rises after each rating switched off in Settings',
