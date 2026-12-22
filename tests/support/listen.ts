@@ -278,16 +278,21 @@ export async function notePlayed(page: Page): Promise<ReadonlySet<string>> {
 
 /**
  * WebKit can ask for the first byte past a WAV. Only account for that probe, once in a journey, if the same file plays
- * (0258): now, or earlier in the journey when `played` noted it.
+ * (0258): now, or earlier in the journey when `played` noted it. A journey that moves on before the sound proves the
+ * file another way: WebKit was given it up to its last byte.
  */
 export function watchWavEnd(page: Page, browser: string, played: ReadonlySet<string> = new Set()) {
   let accounted = false;
   const lengths = new Map<string, number>();
   const probes = new Set<string>();
+  const readToEnd = new Set<string>();
   if (browser === 'webkit') {
     page.on('response', (res) => {
-      if (res.status() !== 200 || !res.url().startsWith('blob:')) return;
+      if (!res.url().startsWith('blob:')) return;
       const headers = res.headers();
+      const [, last, size] = headers['content-range']?.match(/^bytes \d+-(\d+)\/(\d+)$/) ?? [];
+      if (res.status() === 206 && size && Number(size) === Number(last) + 1) readToEnd.add(res.url());
+      if (res.status() !== 200) return;
       const bytes = Number(headers['content-length']);
       if (headers['content-type'] === 'audio/wav' && Number.isSafeInteger(bytes) && bytes > 0)
         lengths.set(res.url(), bytes);
@@ -300,7 +305,7 @@ export function watchWavEnd(page: Page, browser: string, played: ReadonlySet<str
   return async (errors: string[]) => {
     if (accounted || !errors.length || !probes.size) return;
     const playing = await page.evaluate(playingSelection);
-    for (const url of new Set([playing, ...played])) {
+    for (const url of new Set([playing, ...played, ...readToEnd])) {
       const index = probes.has(url) ? errors.indexOf(`Failed to load resource (${url})`) : -1;
       if (index === -1) continue;
       errors.splice(index, 1);

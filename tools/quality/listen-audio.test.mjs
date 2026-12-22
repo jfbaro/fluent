@@ -103,3 +103,28 @@ it('a probe of a recording that played earlier in the journey counts once, and o
     expect(silent).toEqual([failure]);
   }
 });
+
+it('a probe of a recording left before its sound counts once WebKit was given its last byte', async () => {
+  // R179 in Safari, 22 December 2026. The journey went to the next expression 0.5 s after this WAV loaded.
+  const probed = (ranges) => {
+    const page = new EventEmitter();
+    page.evaluate = async () => '';
+    const check = watchWavEnd(page, 'webkit');
+    const answer = (status, headers) =>
+      page.emit('response', { url: () => wav, status: () => status, headers: () => headers });
+    answer(200, { 'content-type': 'audio/wav', 'content-length': '3426508' });
+    for (const range of ranges) answer(206, { 'content-type': 'audio/wav', 'content-range': range });
+    page.emit('requestfailed', { url: () => wav, headers: () => ({ range: 'bytes=3426508-' }) });
+    return check;
+  };
+  const errors = [failure, failure];
+  const check = probed(['bytes 3426476-3426507/3426508']);
+  await check(errors);
+  await check(errors);
+  expect(errors).toEqual([failure]);
+  for (const ranges of [[], ['bytes 0-1445/3426508'], ['bytes 2101248-3426506/3426508']]) {
+    const short = [failure];
+    await probed(ranges)(short);
+    expect(short).toEqual([failure]);
+  }
+});
