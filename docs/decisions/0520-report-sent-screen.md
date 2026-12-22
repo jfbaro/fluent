@@ -9,8 +9,8 @@ what happens next.
 **Decision.** One calm state for an audience of advanced, mostly executive learners:
 
 - A larger mark, centred a little above the middle, with the Close button at the foot like every other state.
-- The title thanks the learner for the feedback. Under it: the team reads every report and tries to answer as fast as
-  possible, typically within 2 business days, and any reply goes to the email on the learner's account.
+- The title thanks the learner for the feedback. Under it: the team tries to answer as fast as possible,
+  typically within 2 business days, and any reply goes to the email on the learner's account.
 - Motion, once, with the app's tokens, transform and opacity only: the mark settles, one soft ring leaves it, the words
   rise in behind it. With Reduce Motion the screen is simply there. No confetti, nothing loops.
 

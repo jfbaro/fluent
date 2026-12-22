@@ -125,9 +125,9 @@ const dictionary: Dictionary = {
   reportNote:
     'Solo los administradores de Fluent pueden ver tu mensaje y el correo de tu cuenta. Evita incluir contraseñas o datos personales.',
   sendReport: 'Enviar informe',
-  reportSent: 'Gracias por tu informe.',
+  reportSent: 'Gracias por tus comentarios.',
   reportSentBody:
-    'Nuestro equipo lee cada informe e intenta responder lo antes posible, normalmente en un máximo de 2 días laborables. Cualquier respuesta llegará al correo de tu cuenta.',
+    'Intentamos responder lo antes posible, normalmente en un máximo de 2 días laborables. Cualquier respuesta llegará al correo de tu cuenta.',
   discardReport: '¿Descartar este informe?',
   reportOffline: 'Puedes seguir escribiendo. Conéctate para enviar el informe.',
   reportFailed: 'No se pudo confirmar el envío. Inténtalo de nuevo.',

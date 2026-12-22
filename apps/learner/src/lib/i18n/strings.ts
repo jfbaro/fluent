@@ -125,7 +125,7 @@ export const en = {
   sendReport: 'Send report',
   reportSent: 'Thank you for your feedback.',
   reportSentBody:
-    'Our team reads every report and tries to answer as fast as possible, typically within 2 business days. Any reply goes to the email on your account.',
+    'We try to answer as fast as possible, typically within 2 business days. Any reply goes to the email on your account.',
   discardReport: 'Discard this report?',
   reportOffline: 'Connect to send your report. You can keep writing.',
   reportFailed: 'We couldn’t confirm delivery. Try sending again.',
