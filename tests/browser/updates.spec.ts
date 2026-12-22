@@ -692,3 +692,67 @@ test(
     );
   }
 );
+
+/** The pages the service worker keeps for its releases, by path */
+const keptPages = (page: Page) =>
+  page.evaluate(async () => (await (await caches.open('fluent-html-v1')).keys()).map((r) => new URL(r.url).pathname));
+/** Removes the installed release's page and nothing else, as WebKit did once in a recording (cause not proven) */
+const losePage = (page: Page) =>
+  page.evaluate(async () => {
+    const cache = await caches.open('fluent-html-v1');
+    for (const r of await cache.keys()) await cache.delete(r);
+  });
+
+test(
+  'an installed app that lost its page does not claim to work offline, and one launch online keeps the page again (R508)',
+  { tag: '@regression' },
+  async ({ learner: { page }, context }) => {
+    await offlineReady(page);
+    const kept = await keptPages(page);
+    expect(kept).toHaveLength(1);
+    await losePage(page);
+    expect((await workerStatus(page)).offlineReady, 'no page, no promise of working offline').toBe(false);
+
+    // Online the app opens from the network, and the worker keeps those exact bytes again
+    await page.reload();
+    await page.waitForSelector('article.card');
+    await expect.poll(() => keptPages(page)).toEqual(kept);
+    expect((await workerStatus(page)).offlineReady).toBe(true);
+
+    await context.setOffline(true);
+    try {
+      await page.reload();
+      await expect(page.locator('article.card')).toBeVisible();
+    } finally {
+      await context.setOffline(false);
+    }
+  }
+);
+
+// The write that keeps the page again can fail: the app still opens online (beside R508)
+test('a phone too full to keep the page again still opens online, and keeps it once there is room', async ({
+  learner: { page },
+  context,
+  browserName
+}) => {
+  test.skip(browserName !== 'chromium', 'only Chrome lets a test set how much a site may store (checked 2026-12-22)');
+  await offlineReady(page);
+  const kept = await keptPages(page);
+  await losePage(page);
+  const origin = new URL(BASE).origin;
+  const cdp = await context.newCDPSession(page);
+  const used = await page.evaluate(async () => (await navigator.storage.estimate()).usage ?? 0);
+  await cdp.send('Storage.overrideQuotaForOrigin', { origin, quotaSize: used });
+  try {
+    await page.reload();
+    await page.waitForSelector('article.card');
+    await wait(1500); // time for a write that cannot happen
+    expect(await keptPages(page)).toEqual([]);
+    expect((await workerStatus(page)).offlineReady).toBe(false);
+  } finally {
+    await cdp.send('Storage.overrideQuotaForOrigin', { origin });
+  }
+  await page.reload();
+  await page.waitForSelector('article.card');
+  await expect.poll(() => keptPages(page)).toEqual(kept);
+});

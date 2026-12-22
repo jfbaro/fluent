@@ -200,6 +200,9 @@ stateDiagram-v2
    the next navigation restores the previous snapshot if available. Keep the
    highest generation. Acknowledgement only applies to the pinned active snapshot.
    A missing local page falls back to the network, then to a translated 503 page.
+   That navigation starts a discovery: when the network sends the active
+   snapshot's exact bytes, the worker keeps them again. Offline readiness
+   requires the active snapshot's page, never the objects alone (R508, A20).
 
 Discovery also runs on reconnect and return to the foreground. After five
 minutes away on Study, the page can reload to adopt a ready release. It waits
