@@ -36,6 +36,8 @@
   let panel: HTMLDivElement | undefined = $state();
   let content: HTMLDivElement | undefined = $state();
   let shown = $state(false);
+  /** Whether the text area shows its focus ring: only once a key, not a touch, has put the focus there (R514) */
+  let ring = $state(false);
   let closing: ReturnType<typeof setTimeout> | undefined;
 
   $effect(() => {
@@ -45,6 +47,9 @@
       clearTimeout(closing);
       closing = undefined;
       if (!dialog.open) {
+        // A tap, in Safari, leaves nothing focused: the browser then takes the sheet's own focus for a keyboard's and
+        // rings the text. The control that opened the sheet tells which it was: only a key's focus rings (R514).
+        ring = !!document.activeElement?.matches(':focus-visible');
         dialog.showModal();
         // Start at the title each time. Listen then brings the playing expression into view.
         content.scrollTop = 0;
@@ -121,6 +126,8 @@
   aria-label={label}
   oncancel={cancel}
   onclick={backdrop}
+  onkeydown={() => (ring = true)}
+  onpointerdown={() => (ring = false)}
 >
   <div class="panel" bind:this={panel} tabindex="-1">
     <div
@@ -142,6 +149,7 @@
       bind:this={content}
       class="content"
       class:closable={close}
+      class:ring
       role={textOnly ? 'region' : undefined}
       aria-label={textOnly ? label : undefined}
       tabindex={textOnly ? 0 : undefined}
@@ -207,10 +215,16 @@
   }
   .content {
     min-height: 0;
+    outline: none;
     outline-offset: -4px;
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 5px var(--pad) calc(22px + env(safe-area-inset-bottom));
+  }
+  /* The ring of every focused control, drawn when a key has the focus here and never after a touch (R514) */
+  .content.ring:focus {
+    outline: 2.5px solid var(--accent);
+    border-radius: 8px;
   }
   /* The Close button: 44 pt to touch, a quiet round mark to see, in the corner across from the reading start */
   .close {

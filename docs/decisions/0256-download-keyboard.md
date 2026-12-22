@@ -10,3 +10,8 @@ Tab continues to go straight to the controls.
 
 Listen's list screen does the same once Listen has been used: past the first use its area holds only text (the
 paused place included), so it takes the name Your listening list and Tab reaches it (R382).
+
+A text-only sheet (Usage) does the same, and its area shows the focus ring only for a keyboard (R514). A tap on
+Usage in Safari on iPhone left nothing focused, so the browser took the sheet's own focus for a keyboard's and rang
+the whole text. The sheet now draws the ring when the control that opened it had a keyboard's focus, or once a key is
+pressed inside it, and never after a touch. Focus still moves into the sheet either way.
