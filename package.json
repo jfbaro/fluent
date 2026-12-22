@@ -38,6 +38,7 @@
     "test:browser:safari": "playwright test -c tests/browser/playwright.config.ts --project=safari",
     "test:light": "npm run test:browser -- --grep \"@smoke|\\(R207\\)\" --retries=0 --fail-on-flaky-tests",
     "test:area": "node tools/quality/areas.mjs",
+    "test:catalog": "FLUENT_REAL_CATALOG=1 playwright test -c tests/browser/playwright.config.ts --grep @catalog",
     "test:smoke": "playwright test -c tests/browser/playwright.config.ts --grep @smoke",
     "test:properties": "vitest run tests/properties",
     "test:soak": "node tools/quality/soak/run.mjs",

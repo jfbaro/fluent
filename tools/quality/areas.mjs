@@ -32,7 +32,10 @@ export function areasOf(path) {
   return MAP.folders[best];
 }
 
-/** What a change to these files must pass: its areas, their journeys, the parts and whether old phones update to it */
+/**
+ * What a change to these files must pass: its areas, their journeys, the parts, whether old phones update to it and
+ * whether the published catalog is read again (0512)
+ */
 export function planFor(paths, exists = () => true) {
   const areas = new Set(paths.flatMap(areasOf));
   const journeys = new Set();
@@ -49,7 +52,8 @@ export function planFor(paths, exists = () => true) {
     areas: [...areas].sort(),
     journeys: [...journeys].sort(),
     parts: Array.from({ length: parts }, (_, index) => index + 1),
-    rehearse: MAP.rehearse.some((area) => areas.has(area))
+    rehearse: MAP.rehearse.some((area) => areas.has(area)),
+    catalog: areas.has('catalog') || areas.has('everything')
   };
 }
 
@@ -74,11 +78,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   console.log(`Areas: ${plan.areas.join(', ') || 'none'}`);
   console.log(`Journeys: ${plan.journeys.join(', ') || 'none beyond smoke'}`);
   console.log(`Update rehearsal: ${plan.rehearse ? 'yes' : 'no'}`);
+  console.log(`Published catalog (npm run test:catalog): ${plan.catalog ? 'yes' : 'no'}`);
   if (ci) {
     const files = plan.journeys.map((journey) => `tests/browser/${journey}.spec.ts`).join(' ');
     appendFileSync(
       process.env.GITHUB_OUTPUT,
-      `files=${files}\nparts=${JSON.stringify(plan.parts)}\nrehearse=${plan.rehearse}\n`
+      `files=${files}\nparts=${JSON.stringify(plan.parts)}\nrehearse=${plan.rehearse}\ncatalog=${plan.catalog}\n`
     );
   } else if (!args.includes('--list') && plan.journeys.length) {
     const files = plan.journeys.map((journey) => `tests/browser/${journey}.spec.ts`);

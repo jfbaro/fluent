@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { fixtureEnv } from '../../tools/audio/audio-folders.mjs';
+import { fixtureCatalogEnv } from '../../tools/catalog/catalog-file.mjs';
 import {
   BASE,
   ROOT,
@@ -42,7 +43,7 @@ const publishToken = () =>
 function buildContent(manifests = fixtureEnv(ROOT).FLUENT_AUDIO_MANIFESTS): void {
   execFileSync('node', ['tools/catalog/build-content.mjs'], {
     cwd: ROOT,
-    env: { ...process.env, ...fixtureEnv(ROOT), FLUENT_AUDIO_MANIFESTS: manifests },
+    env: { ...process.env, ...fixtureEnv(ROOT), ...fixtureCatalogEnv(ROOT), FLUENT_AUDIO_MANIFESTS: manifests },
     stdio: 'ignore'
   });
 }

@@ -8,6 +8,9 @@ Only a run report establishes which cases actually passed. A pull request runs
 the smoke cases and every case of the areas it touches, from the map in
 [`areas.json`](../../tools/quality/areas.json) ([0511](../decisions/0511-journeys-of-the-area.md)).
 
+The journeys run on a fixed catalog. Those tagged `@catalog` also run on the published one
+([0512](../decisions/0512-fixed-test-catalog.md)).
+
 List the selection without starting a Worker or a browser. The paths are
 relative to `tests/browser`.
 

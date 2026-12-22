@@ -5,8 +5,8 @@
  * back and the end states; new cards at the learner's level (decision 0082).
  */
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import type { Page } from '@playwright/test';
+import { catalogFile, fixtureCatalogEnv } from '../../tools/catalog/catalog-file.mjs';
 import { seedDemoHistory } from '../support/demo-history.ts';
 import {
   accountRecords,
@@ -1998,7 +1998,7 @@ test.describe('end of a session', () => {
       // catalog: a card this release has no words for never comes up, so it does not weigh on the days ahead (0114).
       const inPlan = new Set(await todaysPlan(page));
       const earlier = [
-        ...readFileSync(join(ROOT, 'content/catalog/catalog.csv'), 'utf8').matchAll(/^(en-[0-9a-f]+),/gm)
+        ...readFileSync(catalogFile(ROOT, fixtureCatalogEnv(ROOT)), 'utf8').matchAll(/^(en-[0-9a-f]+),/gm)
       ]
         .map((m) => m[1]!)
         .filter((id) => !inPlan.has(id))

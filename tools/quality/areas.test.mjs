@@ -57,7 +57,18 @@ describe('what a pull request runs', () => {
   });
 
   it('runs nothing beyond smoke for documents', () => {
-    expect(planFor(['docs/README.md'])).toEqual({ areas: ['docs'], journeys: [], parts: [], rehearse: false });
+    expect(planFor(['docs/README.md'])).toEqual({
+      areas: ['docs'],
+      journeys: [],
+      parts: [],
+      rehearse: false,
+      catalog: false
+    });
+  });
+
+  it('reads the published catalog again when it changes, and no journey that has its own (0512)', () => {
+    expect(planFor(['content/catalog/catalog.csv'])).toMatchObject({ journeys: [], catalog: true });
+    expect(planFor(['tests/fixtures/catalog.csv']).journeys).toEqual([...journeys].sort());
   });
 
   it('runs every journey and the update rehearsal when the dependencies change', () => {

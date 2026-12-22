@@ -60,6 +60,7 @@ jobs:
       files: ${{ steps.plan.outputs.files }}
       parts: ${{ steps.plan.outputs.parts }}
       rehearse: ${{ steps.plan.outputs.rehearse }}
+      catalog: ${{ steps.plan.outputs.catalog }}
     steps:
       # GitHub's merge of the pull request into main and its first parent: exactly what the change adds
       - uses: actions/checkout@v7
@@ -81,6 +82,16 @@ jobs:
       files: ${{ needs.plan.outputs.files }}
       parts: ${{ needs.plan.outputs.parts }}
       report: area-report
+
+  area-catalog:
+    name: Published catalog
+    needs: plan
+    if: needs.plan.outputs.catalog == 'true'
+    uses: $/.github/workflows/browser.yml
+    with:
+      grep: '@catalog'
+      published-catalog: true
+      report: catalog-report
 
   area-updates:
     name: Update rehearsal of this change

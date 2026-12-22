@@ -62,7 +62,7 @@
     "LICENSE": ["docs"],
 
     "content/": ["catalog"],
-    "tools/catalog/": ["catalog"],
+    "tools/catalog/": ["catalog", "study", "library"],
     "tools/audio/": ["catalog"],
 
     "apps/learner/": ["shell", "look"],
@@ -209,6 +209,7 @@
     "tests/support/saved-progress.ts": ["sync", "progress"],
     "tests/support/demo-history.ts": ["progress"],
     "tests/support/legacy-library.ts": ["updates"],
-    "tests/fixtures/": ["study", "listen"]
+    "tests/fixtures/": ["study", "listen"],
+    "tests/fixtures/catalog.csv": ["everything"]
   }
 }

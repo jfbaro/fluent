@@ -48,6 +48,7 @@ npm test                                 # unit tests
 npm run test:browser                     # every scenario in Chrome and Safari (tests/browser); starts npm run dev if needed
 npm run test:browser -- tests/browser/study.spec.ts   # one area; add --project=chrome for one browser
 npm run test:area                        # every journey of what this branch changed, as a pull request runs them (0511)
+npm run test:catalog                     # every word of the published catalog fits, after a change in content/catalog (0512)
 npm run check:done -- description.md     # a pull request description against docs/done.md, before opening it
 npm run test:smoke                       # the journeys tagged @smoke, which every pull request runs too (about 2 minutes)
 npm run test:light                       # between batches, core Chrome and Safari journeys with file restore

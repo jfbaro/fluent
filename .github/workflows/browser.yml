@@ -16,6 +16,10 @@ on:
         description: Run only these files of journeys, separated by spaces, without the smoke ones that run beside them
         type: string
         default: ''
+      published-catalog:
+        description: Build from the published catalog, not from the fixed one of the tests (0512)
+        type: boolean
+        default: false
       report:
         description: The start of the report's name, when one run calls this workflow twice
         type: string
@@ -62,6 +66,7 @@ jobs:
           PARTS: ${{ inputs.parts }}
           GREP: ${{ inputs.grep }}
           FILES: ${{ inputs.files }}
+          FLUENT_REAL_CATALOG: ${{ inputs.published-catalog && '1' || '' }}
         # A broken run stops after 5 failures (still failing the job), so it ends in time to keep its report and traces
         # A small area can leave a part with nothing to run, which only a run that names its files may accept
         run: |

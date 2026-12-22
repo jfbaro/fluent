@@ -324,6 +324,7 @@ The job runs separately from the repository scans and has no deployment permissi
 | `npm run test:smoke` | The browser tests tagged `@smoke`: the core paths a pull request must prove, in about 2 minutes |
 | `npm run test:area` | Every journey of what this branch changed, from the map in `tools/quality/areas.json` ([0511](../decisions/0511-journeys-of-the-area.md)) |
 | `npm run check:done -- description.md` | A pull request description and its files against the [rule of done](../done.md) |
+| `npm run test:catalog` | The journeys tagged `@catalog` on the published catalog; every other browser test uses a fixed one ([0512](../decisions/0512-fixed-test-catalog.md)) |
 | `npm run test:light` | Core journeys including a backup file round trip and a new release in both browsers |
 | `npm run test:full` | Start and follow one complete CI run on clean main. Include every journey, rehearsal, quality, security, licence and action cost check |
 | `npm run test:regressions` | Only the tests that keep fixed bugs fixed ([register](../quality/regressions.md)) |
