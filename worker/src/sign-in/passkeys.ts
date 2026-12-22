@@ -1,5 +1,5 @@
 /**
- * Passkeys (decision 0534): a person signs in with a key their phone or password manager keeps, instead of a code or
+ * Passkeys (decisions 0534 and 0535): a person signs in with a key their phone or password manager keeps, instead of a code or
  * Google. The key is made by a signed-in account that proved itself in the last ten minutes, and opens only the app
  * and the account it was made for. SimpleWebAuthn checks each answer: the exact origin, this site's name, the
  * signature, the use count and that the device verified the person. What is ours is around it: each question is asked
@@ -20,6 +20,7 @@ import { hmac, sha256Hex } from '../crypto.ts';
 import type { Env, User } from '../env.ts';
 import { afterAnswer, HttpError, json, readJson } from '../http.ts';
 import { sendToStore } from '../learner-store/store-client.ts';
+import { recordEvent } from '../operations/audit.ts';
 import { publicOrigin } from '../release/learner-page.ts';
 import { signedIn } from './auth.ts';
 import { countEvent, exceededLimit, limitsApply, signInNetwork } from './protection.ts';
@@ -37,6 +38,9 @@ const PASSKEYS_PER_NETWORK_HOUR = 60;
 const CHANGES_PER_ACCOUNT_HOUR = 30;
 /** ES256, which every phone makes, and RS256, for older Windows computers */
 const ALGORITHMS = [-7, -257];
+
+/** How a session opened with each app's key is known */
+const VIA = { learner: 'passkey', admin: 'admin-passkey' } as const;
 
 /** What a key's maker calls itself, by its public model number: github.com/passkeydeveloper/passkey-authenticator-aaguids */
 const MAKERS: Record<string, string> = {
@@ -120,7 +124,7 @@ const refused = () => new HttpError(401, 'PASSKEY_REFUSED', 'This passkey did no
 // ---------- Signing in ----------
 
 /** POST /api/v1/auth/passkey/options: a question any of this site's keys can sign, with no address asked for */
-export async function passkeyQuestion(request: Request, env: Env, url: URL): Promise<Response> {
+export async function passkeyQuestion(request: Request, env: Env, url: URL, profile: Profile): Promise<Response> {
   const site = siteOf(env, url);
   const network = await signInNetwork(request, env);
   const now = Date.now();
@@ -134,7 +138,7 @@ export async function passkeyQuestion(request: Request, env: Env, url: URL): Pro
     userVerification: 'required',
     timeout: CHALLENGE_TTL_MS
   });
-  await ask(env, options.challenge, 'learner', null, now);
+  await ask(env, options.challenge, profile, null, now);
   return json(options);
 }
 
@@ -150,12 +154,17 @@ interface KeyRow {
 }
 
 /** POST /api/v1/auth/passkey: the signed answer, exchanged for a session of the account the key belongs to */
-export async function passkeySignIn(request: Request, env: Env, url: URL, ctx?: ExecutionContext): Promise<Response> {
+export async function passkeySignIn(
+  request: Request,
+  env: Env,
+  url: URL,
+  profile: Profile,
+  ctx?: ExecutionContext
+): Promise<Response> {
   const site = siteOf(env, url);
   await signInNetwork(request, env);
   const { answer } = await readJson<{ answer?: Partial<AuthenticationResponseJSON> }>(request);
   const now = Date.now();
-  const profile: Profile = 'learner';
   const challenge = await takeChallenge(env, answer?.response?.clientDataJSON, profile, null, now);
   try {
     if (typeof answer?.id !== 'string') throw refused();
@@ -166,7 +175,8 @@ export async function passkeySignIn(request: Request, env: Env, url: URL, ctx?: 
       .bind(answer.id)
       .first<KeyRow>();
     if (!key) throw new HttpError(401, 'PASSKEY_UNKNOWN', 'This passkey was removed.');
-    if (key.profile !== profile) throw new HttpError(403, 'PASSKEY_OTHER_APP', 'This passkey opens the other app.');
+    if (key.profile !== profile)
+      throw new HttpError(403, 'PASSKEY_OTHER_APP', 'This passkey opens the learner app. Choose the one marked Admin.');
     if (answer.response?.userHandle !== toBase64Url(await handleOf(key.user_id, profile))) throw refused();
     const result = await checked(
       verifyAuthenticationResponse({
@@ -180,6 +190,8 @@ export async function passkeySignIn(request: Request, env: Env, url: URL, ctx?: 
     );
     if (!result) throw refused();
     if (key.status === 'blocked') throw new HttpError(403, 'PASSKEY_BLOCKED', 'This account cannot sign in.');
+    if (profile === 'admin' && key.role !== 'admin')
+      throw new HttpError(403, 'FORBIDDEN', 'Administrator access is required.');
     // The count moves on only from the one just checked, and only while the key is still there
     const used = await env.DB.prepare(
       `UPDATE passkeys SET sign_count = ?, last_used_at = ? WHERE id = ? AND sign_count = ?`
@@ -188,7 +200,7 @@ export async function passkeySignIn(request: Request, env: Env, url: URL, ctx?: 
       .run();
     if (!used.meta.changes) throw refused();
     const user: User = { id: key.user_id, email: key.email, role: key.role, status: key.status };
-    const response = await signedIn(env, user, now, 'passkey', key.id);
+    const response = await signedIn(env, user, now, VIA[profile], key.id);
     afterAnswer(ctx, countEvent(env, 'passkey.signedIn', now));
     return response;
   } catch (err) {
@@ -204,6 +216,16 @@ const confirmed = (user: User, now: number) => !!user.provedAt && now - user.pro
 
 function needConfirmed(user: User, now: number): void {
   if (!confirmed(user, now)) throw new HttpError(403, 'CONFIRM_ACCOUNT', 'Sign in again to change your passkeys.');
+}
+
+/**
+ * A new key for the admin needs more than a recent sign-in (0535): the first is made straight after Google, later ones
+ * after Google or another admin key, and none in the emergency window, whose code proves less than either.
+ */
+async function needAdminSignIn(env: Env, user: User): Promise<void> {
+  const known = user.via === 'admin-passkey' && (await keysOf(env, user, 'admin')).length > 0;
+  if (user.via !== 'google' && !known)
+    throw new HttpError(403, 'CONFIRM_WITH_GOOGLE', 'Continue with Google to add a passkey.');
 }
 
 async function needAllowance(env: Env, user: User, now: number): Promise<void> {
@@ -241,7 +263,8 @@ async function newKeyOptions(env: Env, site: string, user: User, profile: Profil
     rpName: 'Fluent',
     rpID: site,
     userID: await handleOf(user.id, profile),
-    userName: user.email,
+    // One person can hold a key of each app: the phone lists them by these names
+    userName: profile === 'admin' ? `${user.email} (Admin)` : user.email,
     userDisplayName: user.email,
     timeout: CHALLENGE_TTL_MS,
     attestationType: 'none',
@@ -256,6 +279,7 @@ async function newKeyOptions(env: Env, site: string, user: User, profile: Profil
 
 const TRANSPORT = /^[a-z-]{1,20}$/;
 
+/** Keeps the key the device just made, and returns its ID */
 async function saveKey(
   request: Request,
   env: Env,
@@ -264,7 +288,7 @@ async function saveKey(
   user: User,
   profile: Profile,
   now: number
-): Promise<Response> {
+): Promise<string> {
   const { answer } = await readJson<{ answer?: Partial<RegistrationResponseJSON> }>(request);
   const challenge = await takeChallenge(env, answer?.response?.clientDataJSON, profile, user.id, now);
   const result = await checked(
@@ -280,11 +304,13 @@ async function saveKey(
   if (!result?.registrationInfo) throw new HttpError(400, 'PASSKEY_REFUSED', 'This passkey did not work. Try again.');
   const { credential, aaguid } = result.registrationInfo;
   const transports = (credential.transports ?? []).filter((t) => TRANSPORT.test(t)).slice(0, 6);
-  // A key already kept, by this account or another, stays as it is; and the limit holds for two answers at once
+  // A key already kept, by this account or another, stays as it is; the limit holds for two answers at once; and
+  // someone who stopped being an administrator meanwhile gets no admin key
   const saved = await env.DB.prepare(
     `INSERT INTO passkeys (id, user_id, profile, public_key, sign_count, transports, name, created_at)
      SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8
      WHERE (SELECT count(*) FROM passkeys WHERE user_id = ?2 AND profile = ?3) < ?9
+       AND EXISTS (SELECT 1 FROM users WHERE id = ?2 AND (?3 = 'learner' OR role = 'admin'))
      ON CONFLICT(id) DO NOTHING`
   )
     .bind(
@@ -300,15 +326,14 @@ async function saveKey(
     )
     .run();
   if (!saved.meta.changes) throw new HttpError(409, 'PASSKEY_EXISTS', 'This passkey is already saved.');
-  return listKeys(env, user, profile);
+  return credential.id;
 }
 
 /** Removes one of the account's keys. A key already gone answers the same, so a retry after a lost answer is safe. */
-async function removeKey(env: Env, user: User, profile: Profile, id: string, now: number): Promise<Response> {
+async function removeKey(env: Env, user: User, profile: Profile, id: string, now: number): Promise<void> {
   const key = { key: id, profile, mac: user.session ?? '' };
   const removed = await sendToStore(env, user.id, 'remove-key', undefined, now, key);
   if (!removed.ok) throw new HttpError(503, 'SESSION_UNAVAILABLE');
-  return listKeys(env, user, profile);
 }
 
 const KEY_PATH = /^\/(options|[A-Za-z0-9_-]{8,1400})$/;
@@ -324,7 +349,7 @@ export async function handlePasskeys(
   user: User,
   profile: Profile,
   rest: string,
-  ctx?: ExecutionContext
+  ctx?: Parameters<typeof afterAnswer>[0]
 ): Promise<Response> {
   const site = siteOf(env, url);
   const part = KEY_PATH.exec(rest)?.[1];
@@ -335,11 +360,12 @@ export async function handlePasskeys(
   if (!making && !removing) throw new HttpError(404, 'NOT_FOUND');
   const now = Date.now();
   needConfirmed(user, now);
+  if (making && profile === 'admin') await needAdminSignIn(env, user);
   await needAllowance(env, user, now);
   if (making && part) return newKeyOptions(env, site, user, profile, now);
-  const response = making
-    ? await saveKey(request, env, url, site, user, profile, now)
-    : await removeKey(env, user, profile, part!, now);
+  const id = making ? await saveKey(request, env, url, site, user, profile, now) : part!;
+  if (removing) await removeKey(env, user, profile, id, now);
+  if (profile === 'admin') await recordEvent(env, user.email, making ? 'passkey.create' : 'passkey.remove', { id });
   afterAnswer(ctx, countEvent(env, making ? 'passkey.created' : 'passkey.removed', now));
-  return response;
+  return listKeys(env, user, profile);
 }

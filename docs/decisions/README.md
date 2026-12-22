@@ -34,14 +34,14 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0019](0019-cost-ceiling.md) | Keep R2 private and serve a file with at most two reads | Amended by 0073, 0238 and 0239. See 0484 |
 | [0020](0020-swipe-result.md) | What each swipe did rises from its side in the action's tone and fades; on by default, a Settings switch | Accepted, timing to confirm on phones; amended by 0052; fly into the counter by 0111. See 0149 and 0165 |
 | [0021](0021-card-turns-over.md) | Show meaning turns the card over to its answer face | Accepted, extended by 0059 (a tap turns it back); motion replaced by 0100, restored by 0127 |
-| [0022](0022-sign-in-with-google.md) | Sign in with Google next to email codes, collected by the app that started it | Amended by 0028, 0029, 0076, 0114, 0235 and 0534 |
+| [0022](0022-sign-in-with-google.md) | Sign in with Google next to email codes, collected by the app that started it | Amended by 0028, 0029, 0076, 0114, 0235, 0534 and 0535 |
 | [0023](0023-learner-profile-on-the-phone.md) | Collection never stops; a learner profile stays on the phone; more study statistics uploaded | Amended by 0065, 0114, 0150 and 0236 |
 | [0024](0024-home-screen-and-reminders.md) | Home Screen help, opt-in reminders and phone window guidance | Accepted, amended by 0074, 0075, 0079, 0088 and 0119; reminders amended by 0112. See 0164 |
 | [0025](0025-quality-and-security-checks.md) | Lighthouse, installability, security headers, size budgets and free security scans in CI | Amended by 0054, 0178, 0198, 0205, 0246, 0247 and 0454 |
 | [0026](0026-free-tiers-only.md) | Free tiers only: no paid service while Fluent grows | Accepted, amended by 0046; one paid run of recordings in 0092; email codes through Resend from a paid domain in 0107 |
 | [0027](0027-workers-dev-address.md) | Fluent lives at fluent.jfbaro.workers.dev, no custom domain for now | Superseded by 0123 |
 | [0028](0028-google-testing-until-privacy-page.md) | Google sign-in stays in Testing until the privacy page at `/privacy` is live | Policy amended by 0114, 0150 and 0236 |
-| [0029](0029-sign-in-methods.md) | Learners sign in with Google or an email code; the admin with Google only | Accepted, built, extended by 0534 |
+| [0029](0029-sign-in-methods.md) | Learners sign in with Google or an email code; the admin with Google only | Accepted, built, extended by 0534 and 0535 |
 | [0030](0030-two-grade-study-card.md) | Study card: two grades (Knew it, Missed it), flip to reveal, Hide as a button, visible buttons | Accepted, built in 0052; front rules superseded by 0059; hints replaced by 0079. See 0130 |
 | [0031](0031-typescript-7-waits.md) | TypeScript 7 waits until svelte-check supports it | Accepted |
 | [0032](0032-how-pull-requests-land.md) | How pull requests land: green on the latest commit, squash, numbers given at merge | Amended by 0061, 0178 and 0198 |
@@ -394,3 +394,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0531](0531-the-worker-is-minified.md) | The deployed Worker is minified, so it is a third smaller and loads sooner; stack traces stay readable through the uploaded source map | Accepted, refines 0238 and 0306 |
 | [0533](0533-listen-opens-on-the-player.md) | Listen opens on its player, silent, where it stopped; Play when opened is a choice in Settings | Proposed, amends 0144, 0325 and 0521 |
 | [0534](0534-passkeys-for-learners.md) | A learner can sign in with a passkey: made and removed in Account & data after a recent sign-in, asked for only on a tap, never opening Admin | Accepted, extends 0022 and 0029 |
+| [0535](0535-passkeys-for-the-admin.md) | An administrator can sign in with a passkey made for the admin: the first straight after Google, never in the emergency window, ended with the role | Accepted, extends 0022 and 0029 |

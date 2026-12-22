@@ -48,7 +48,8 @@ Google's account chooser at `/api/v1/auth/google/dev-account`, where a test type
 confirm; addresses starting with `unverified` act as unconfirmed. Everything after Google's answer is the
 production code. `tests/browser/google-sign-in.spec.ts` covers the journeys.
 
-**The admin takes Google only** ([0029](0029-sign-in-methods.md)). The owner is the admin's only user, so `/admin` accepts only sessions signed in
+**The admin takes Google only** ([0029](0029-sign-in-methods.md)), and a passkey made for it since
+[0535](0535-passkeys-for-the-admin.md). The owner is the admin's only user, so `/admin` accepts only sessions signed in
 with Google (`sessions.method`, migration 0007); a session from an email code is told to continue with Google, and
 the admin shows no code form. Break glass: `npm run admin:break-glass` on the Mac sets `adminCodesUntil` in
 `app_settings` for up to four hours (one by default), during which the admin shows a code form and accepts code

@@ -184,14 +184,15 @@ R468 checks that the report chevron is centred beside the label and its private 
 
 ## Admin
 
-The remaining files are `admin` (37), `admin-phone` (13), `invitations` (12)
+The remaining files are `admin` (37), `admin-phone` (13), `admin-passkeys` (7), `invitations` (12)
 and `phone-matrix` (10). Some also cover the learner. Count each file once.
 
 Admin is online and in English. Learner language and appearance settings do not translate it. The Admin, usage, invitation and accessibility cases cover these flows. R243 checks Sign out in a short desktop window. R244 checks English Health labels with a Brazilian browser. Test the real Admin layout in both browser colour schemes and at phone widths, as well as the existing desktop checks. Offline, check that stale figures are not presented as live confirmations.
 The Admin phone cases check system text, tab resizing, seat holders and submission decisions at 320 pt and double type (R246 to R249).
 They also check pending codes, accounts, release controls, the last Health column, the 90-day chart,
 search instructions and the last upload time (R250 to R255), anonymous and detailed issue attempts, private messages after a lost receipt and empty release history.
-The phone matrix now checks all eight Admin sections at 100% and 200% in Day and Night at each width.
+The phone matrix now checks all eight Admin sections at 100% and 200% in Day and Night at each width, and `admin-passkeys` does the same for Your passkeys.
+`admin-passkeys` covers a passkey for Admin from the first one to the way back by Google (0535). Its server rules, with the emergency window and forged answers, are in `tools/quality/admin-passkeys.test.mjs`.
 The Admin accessibility scan includes Health. R466 checks that the two lists in Health keep their latest 100 entries independently, use the time index and group anonymous taps by day.
 R457 to R463 check an offline or unconfirmed Sign out, an unanswered
 session check, retry by keyboard at triple text and replies and addresses

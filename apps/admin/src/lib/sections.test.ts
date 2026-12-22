@@ -10,6 +10,7 @@ describe('admin sections', () => {
     expect(sectionOf('', true)).toBe('invitations');
     expect(sectionOf('#users', true)).toBe('users');
     expect(sectionOf('#invitations')).toBe('invitations');
+    expect(sectionOf('#passkeys')).toBe('passkeys');
     expect(sectionOf('#nonsense')).toBe('overview');
   });
 

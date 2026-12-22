@@ -14,7 +14,7 @@ import { createLearner, inspectInvitation, paceReached } from './invitation-acce
 import { visit } from './invitation-days.ts';
 import { balance } from './invitations.ts';
 import { EMAIL_RE, type MeResponse } from '@fluent/shared/api';
-import type { Env, User } from '../env.ts';
+import { forAdmin, type Env, type User } from '../env.ts';
 import { hmac, randomCode, randomId, safeEqual } from '../crypto.ts';
 import { DAY_MS, HOUR_MS, utcDay } from '@fluent/shared/time';
 import { codeDelivery, emailLanguage, signInEmail } from '../mail/emails.ts';
@@ -383,12 +383,12 @@ export async function requireAdmin(request: Request, env: Env): Promise<User> {
   const user = await requireUser(request, env);
   if (user.role !== 'admin') throw new HttpError(403, 'FORBIDDEN', 'Administrator access is required.');
   if (!(await adminAccess(env, user)))
-    throw new HttpError(403, 'ADMIN_NEEDS_GOOGLE', 'Sign in to the admin with Google.');
+    throw new HttpError(403, 'ADMIN_NEEDS_GOOGLE', 'Sign in to the admin with Google or its passkey.');
   return user;
 }
 
 /**
- * The admin accepts only sessions signed in with Google (decision 0022). The owner can open a break-glass window
+ * The admin accepts only sessions signed in with Google (decision 0022) or with its own passkey (0535). The owner can open a break-glass window
  * for email codes from the Mac (`npm run admin:break-glass`), which sets `adminCodesUntil` in app_settings.
  */
 export async function adminCodesAllowed(env: Env, now = Date.now()): Promise<boolean> {
@@ -401,5 +401,5 @@ export async function adminCodesAllowed(env: Env, now = Date.now()): Promise<boo
 /** Whether this administrator's session may use the admin. One opened with the learner app's passkey never may (0534) */
 export async function adminAccess(env: Env, user: User): Promise<boolean> {
   if (user.role !== 'admin' || user.via === 'passkey') return false;
-  return user.via === 'google' || (await adminCodesAllowed(env));
+  return forAdmin(user) || (await adminCodesAllowed(env));
 }

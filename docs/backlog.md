@@ -32,7 +32,7 @@ Keep the issue and branch with each item and record any change of direction.
 | 9e | Step B | Implemented in 0237. Verify the per-site dataset, read credentials and fallback. See [Admin totals](operations/scale.md#154-admin-totals-step-b). |
 | 10 | Visual regression tests | Each screen compared in CI with an approved image, Day and Night |
 | 11 | Type-aware linting | ESLint with typescript-eslint, starting with unawaited promises |
-| 12 | Admin passkey | Face ID or Touch ID for the admin, email code as backup, admin sessions of 7 days |
+| 12 | Admin passkey | Implemented in [0535](decisions/0535-passkeys-for-the-admin.md), with Google as the way back. Admin sessions of 7 days still need a decision. |
 | 13 | Learner polish | First-run choices, automatic pronunciation, the iPhone launch screen and larger text support are implemented. Review reverse cards, the session summary, Undo after deleting a personal expression and a contact line. |
 | 13a | Missed it rates from the front | Done: [0096](decisions/0096-missed-it-rates-from-the-front.md) (#93), asked by the owner on 14 December 2026. Missed it rates from the front by swipe, button or key 1, as Knew it and Mastered do; a tap still turns the card first for a learner who wants the meaning |
 | 13b | Hide card reads like the other gestures | Implemented (0095, R99). The layout assigns Hide card to a direction. Down is the default. A scrolling face keeps the vertical actions as buttons (0176). |

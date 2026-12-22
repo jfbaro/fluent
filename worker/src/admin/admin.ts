@@ -19,6 +19,7 @@ import type { Env, User } from '../env.ts';
 import { accountByEmail, normalizeEmail, requireAdmin } from '../sign-in/auth.ts';
 import { recordEvent } from '../operations/audit.ts';
 import { DAY_MS, utcDay } from '@fluent/shared/time';
+import { handlePasskeys } from '../sign-in/passkeys.ts';
 import { signUpSettings } from '../sign-in/protection.ts';
 import { randomId } from '../crypto.ts';
 import { HttpError, json, readJson, str } from '../http.ts';
@@ -101,8 +102,11 @@ export async function handleAdmin(request: Request, env: Env, path: string, ctx?
         throw new HttpError(409, 'SELF_LOCKOUT', 'You cannot remove your own administrator access.');
       }
       const now = Date.now();
-      if (body.role === 'admin' || body.role === 'learner') {
-        await env.DB.prepare(`UPDATE users SET role = ?, updated_at = ? WHERE id = ?`).bind(body.role, now, id).run();
+      if (body.role === 'admin')
+        await env.DB.prepare(`UPDATE users SET role = 'admin', updated_at = ? WHERE id = ?`).bind(now, id).run();
+      else if (body.role === 'learner') {
+        const result = await sendToStore(env, id, 'demote', undefined, now);
+        if (!result.ok) throw new HttpError(503, 'SESSION_UNAVAILABLE');
       }
       if (body.status === 'blocked') {
         const result = await sendToStore(env, id, 'block', undefined, now);
@@ -289,6 +293,10 @@ export async function handleAdmin(request: Request, env: Env, path: string, ctx?
   }
 
   if (section === 'support' && method === 'GET' && !id) return supportReport(env);
+
+  // The administrator's own keys to this app (decision 0535)
+  if (section === 'passkeys' && !action)
+    return handlePasskeys(request, env, new URL(request.url), admin, 'admin', id ? `/${id}` : '', ctx);
 
   if (section === 'alerts' && !id) return handleAlerts(request, env, admin);
   if (section === 'health' && method === 'GET' && !id) return healthReport(env, new URL(request.url), admin);

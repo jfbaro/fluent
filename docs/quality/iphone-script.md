@@ -20,7 +20,8 @@ release: say which step, and film the screen if you can.
 When the release changes signing in, take one minute more: in Settings, Account & data, Passkeys, create a passkey, sign
 out, sign in with it, then remove it and try it again, from the Home Screen icon. It is right when the phone's own dialog
 opens only on a tap, the same account opens with nothing typed, and the removed key is refused while Google and the email
-code still work ([0534](../decisions/0534-passkeys-for-learners.md)).
+code still work ([0534](../decisions/0534-passkeys-for-learners.md)). In the admin, under Your passkeys, do the same once
+more after Google ([0535](../decisions/0535-passkeys-for-the-admin.md)).
 
 Say in the pull request or the release note that this was done, on which iPhone and which iOS. An Android phone follows
 the same steps; its system back replaces step 8.

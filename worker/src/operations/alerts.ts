@@ -10,7 +10,7 @@ import {
   type AlertKind,
   type AlertLanguage
 } from '@fluent/shared/alerts';
-import type { Env, User } from '../env.ts';
+import { forAdmin, type Env, type User } from '../env.ts';
 import { changeSetting, readSetting } from './alert-settings.ts';
 import { HttpError, json, readJson } from '../http.ts';
 import { pushTarget, vapidKeys } from '../reminders/push-target.ts';
@@ -21,7 +21,7 @@ type Device = PushTarget & { language: AlertLanguage; owner: string };
 type State = Partial<Record<AlertKind, Incident & { sent: number; announced: boolean }>>;
 
 function owner(env: Env, admin: User) {
-  return admin.role === 'admin' && admin.via === 'google' && admin.email === env.OWNER_EMAIL?.toLowerCase();
+  return admin.role === 'admin' && forAdmin(admin) && admin.email === env.OWNER_EMAIL?.toLowerCase();
 }
 
 export async function alertReport(env: Env, admin: User): Promise<AlertReport> {

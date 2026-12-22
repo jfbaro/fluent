@@ -34,6 +34,9 @@ have distinct [cache rules](cache-offline-release-spec.md).
 | POST | `/api/v1/auth/passkey/options` | Public, 60 per network and hour | A question any of the site's passkeys can sign, good once and for five minutes. Names no account. 404 at an address without passkeys (0534) |
 | POST | `/api/v1/auth/passkey` | Public, a question asked by this site | Exchange the signed answer for a session cookie of the key's own account. Never creates one |
 | GET, POST, DELETE | `/api/v1/passkeys` | Session, own account only | List the account's keys and whether the sign-in is recent. POST `/options` then POST make one; append its ID to remove one and end the other sessions it opened. Changes need a sign-in from the last ten minutes (`CONFIRM_ACCOUNT`) and allow 30 per hour |
+| POST | `/api/v1/auth/admin-passkey/options` | Public, 60 per network and hour | As above, for a key made for Admin (0535) |
+| POST | `/api/v1/auth/admin-passkey` | Public, a question asked by this site | Exchange the signed answer of an Admin key for a session, while its account is an administrator |
+| GET, POST, DELETE | `/api/v1/admin/passkeys` | Admin | The administrator's own keys to Admin, as `/api/v1/passkeys` for the learner app. The first is made after Google (`CONFIRM_WITH_GOOGLE`), and none in the emergency window. Both changes go to the audit (0535) |
 | POST | `/api/v1/auth/logout`, `/api/v1/auth/logout-all` | Session | End this or every session |
 | GET | `/api/v1/me` | Session | Account, invitation summary and Admin access when applicable. Refreshes the 180-day cookie. |
 | GET | `/api/v1/push-key` | Public | Public VAPID key, or 404 when reminders are unavailable |
@@ -46,7 +49,7 @@ have distinct [cache rules](cache-offline-release-spec.md).
 | POST | `/api/v1/fault-reports` | Session, own account, 30 per day | Up to 5 fault reports (cleaned message, own-script places, last 20 counters), 32 KiB; nothing kept when the owner switched fault details off (0481) |
 | GET | `/api/v1/health` | Public, rate limited | Database probe. Only `{ok:true}` on success. |
 | POST | `/api/v1/publish/check` | Publisher token | Outside release check result, a boolean. Never grants a staging pass. |
-| POST, PUT, DELETE | `/api/v1/admin/alerts` | Google owner | Check, register or remove the supplied push endpoint. Never list devices. |
+| POST, PUT, DELETE | `/api/v1/admin/alerts` | Owner, by Google or passkey | Check, register or remove the supplied push endpoint. Never list devices. |
 | GET | `/api/v1/admin/health` | Admin | Release health from one group a day (0400), private messages, separate issue attempts, cleanup status and owner alerts |
 | GET | `/api/v1/admin/issue-reports` | Admin | The kept private reports, newest first, 50 a page. `before` takes the `next` of the page before (0491). |
 | GET | `/api/v1/admin/issue-reports/:id/picture` | Admin | A report's screenshot as a plain JPEG (`nosniff`, no store), kept 60 days (0523) |
@@ -110,9 +113,9 @@ Email, Google and passkeys all use `issueSession`. A cookie names its account an
 token and a signature over both. Verify the signature before routing. Only the fingerprint
 reaches the store. Old cookies find the account in D1 and get their signed route at renewal.
 A save checks the session again after reading the upload. Every admin request checks the
-current D1 role. Admin needs Google or a current emergency window, and refuses a session the learner app's passkey opened
-(0534). Owner device registration always
-requires the owner's Google session. A block leaves the offline copy on each phone alone.
+current D1 role. Admin needs Google, a passkey made for it (0535) or a current emergency window, and refuses a session the
+learner app's passkey opened (0534). Owner device registration needs the owner, by Google or that passkey. An administrator
+made a learner loses the Admin keys and the sessions they opened. A block leaves the offline copy on each phone alone.
 A valid recording pass can last five more minutes. Local sign-out clears both cookies.
 
 ```text

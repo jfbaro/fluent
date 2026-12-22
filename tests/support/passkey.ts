@@ -16,6 +16,8 @@ export interface PasskeyPhone {
   keys(): Promise<number>;
   /** From now on the person closes the dialog, or uses the key again */
   dismisses(on: boolean): Promise<void>;
+  /** The person deletes every key in the phone's own settings: with two, the phone chooses which one it offers */
+  forgets(): Promise<void>;
 }
 
 async function chromePhone(page: Page): Promise<PasskeyPhone> {
@@ -35,6 +37,9 @@ async function chromePhone(page: Page): Promise<PasskeyPhone> {
     keys: async () => (await cdp.send('WebAuthn.getCredentials', { authenticatorId })).credentials.length,
     dismisses: async (on) => {
       await cdp.send('WebAuthn.setUserVerified', { authenticatorId, isUserVerified: !on });
+    },
+    forgets: async () => {
+      await cdp.send('WebAuthn.clearCredentials', { authenticatorId });
     }
   };
 }
@@ -102,7 +107,8 @@ async function standInPhone(page: Page): Promise<PasskeyPhone> {
   });
   return {
     keys: async () => kept.length,
-    dismisses: async (on) => void (dismissed = on)
+    dismisses: async (on) => void (dismissed = on),
+    forgets: async () => void (kept.length = 0)
   };
 }
 

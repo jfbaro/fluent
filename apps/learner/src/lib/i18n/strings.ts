@@ -527,6 +527,7 @@ export const en = {
   remove: 'Remove',
   passkeyNotUsed: 'No passkey used. Try again or choose another way to sign in.',
   passkeyGone: 'This passkey was removed from Fluent. Choose another way to sign in.',
+  passkeyOtherApp: 'This passkey opens Fluent Admin. Choose another one.',
   signOutTitle: 'Sign out of Fluent?',
   signOutBody: 'This phone keeps a copy of your progress. Sign in with the same email to continue.',
 

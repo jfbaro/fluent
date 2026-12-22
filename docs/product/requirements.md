@@ -86,7 +86,7 @@ An existing member signs in without taking one. The invitation includes no learn
   needs a sign-in from the last ten minutes, and Fluent comes back to the screen after it. On a phone that has used a
   passkey here it leads Sign in. On another that can keep one it is a quiet line. Elsewhere nothing shows. The phone's
   dialog opens only on a tap, and closing it leaves the other ways as they were. Removing a key ends the other
-  sessions it opened. It never opens Admin.
+  sessions it opened. It never opens Admin, which has passkeys of its own (Admin console).
 - Sessions expire after 180 days without use. The server renews on hourly use and the app
   checks daily after launch. Blocking closes sessions and prevents sign-in. An expired session
   leaves local study and public releases available. Sign in again for account services. The
@@ -445,6 +445,10 @@ a long invitation scrolls ([0231](../decisions/0231-admin-phone-controls.md)).
 At 320 pt, actions and the reports they affect fit together. A wide comparison scrolls
 inside its panel with a finger or the keyboard. Every day in the chart can be read below
 it or in the table ([0232](../decisions/0232-admin-tables.md)).
+
+An administrator can make a passkey for Admin in Your passkeys, the last section, and open Admin with it instead of Google
+([0535](../decisions/0535-passkeys-for-the-admin.md)). The first is made straight after Google. It opens only Admin, and
+ends when it is removed or the person stops being an administrator. The section shows only where the browser can keep one.
 
 If Admin cannot check the session, Reload tries the same section again.
 Sign out hides the workspace and its messages immediately. If the server
