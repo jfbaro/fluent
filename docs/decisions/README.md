@@ -379,3 +379,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0513](0513-verify-the-code-verify-staging.md) | Full verifies the code with no site; `npm run verify:staging` verifies the release staging serves; production requires both | Accepted |
 | [0514](0514-the-contract.md) | Each promise to a learner or an administrator has an ID, and the tests that prove it carry it | Accepted |
 | [0515](0515-prune-and-renumber.md) | The commandments shorter and numbered in order; a skipped test says why and since when | Accepted |
+| [0516](0516-consolidate.md) | One command after a batch says whether the repository is whole and what was left behind | Accepted |

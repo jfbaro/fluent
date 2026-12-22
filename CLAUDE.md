@@ -17,6 +17,7 @@
   whole browser suite for a small change: a pull request runs the journeys of its areas (decision 0511) and Full runs
   them all before a release.
   After a change to the study card's look, also run `npm run render:link-preview` and commit the image it writes.
+- When the owner says "consolide" or "verifique", follow "When a batch is complete" in `docs/done.md`.
 - Report what tests actually showed. If something was not run (for example on a real phone), say so.
 - Work on a branch and finish with a pull request (`gh pr create`); never push to `main`. Fixing a bug starts with a
   failing regression test (see AGENTS.md). Check CI with `gh pr checks` before saying the work is done.

@@ -97,7 +97,8 @@ describe('the job Done (0510)', () => {
 
 describe('the rule every agent reads first', () => {
   it('has ten items, and the agents’ instructions send them there', () => {
-    expect(read('docs/done.md').match(/^\d+\. /gm)).toHaveLength(10);
+    const [rule] = read('docs/done.md').split('\n## ');
+    expect(rule.match(/^\d+\. /gm)).toHaveLength(10);
     for (const file of ['AGENTS.md', 'CLAUDE.md', 'CONTRIBUTING.md'])
       expect(read(file), file).toContain('docs/done.md');
   });

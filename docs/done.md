@@ -31,3 +31,16 @@ Check the description before opening it: `npm run check:done -- description.md`.
   If `main` moves first, do it again.
 - Merge on green only. Never skip, weaken or rerun a test to get there: find out why it failed.
 - Full does not run between changes. It runs once, on `main`, when a batch is complete ([deploy.md](operations/deploy.md)).
+
+## When a batch is complete
+
+The owner asks for these by name. Each starts only when the one before it is clean.
+
+1. **Consolidate** ("consolide"): `npm run consolidate`, on `main`, in about a minute. It runs the quick checks and the
+   build, then lists what the batch left behind: code only tests use, documents nothing points to, old skips, decisions
+   still Proposed. Fix or explain each line in one pull request. A test, a feature or copy leaves only when the owner
+   has seen it on a list; a regression test only when its feature is gone too ([0516](decisions/0516-consolidate.md)).
+2. **Verify** ("verifique"): `npm run test:full`, once, on that commit. Every journey, promise, update rehearsal,
+   security and cost check.
+3. **Staging**: publish, then `npm run verify:staging`, then [ten minutes on an iPhone](quality/iphone-script.md).
+4. **Production**: only when the owner says so.

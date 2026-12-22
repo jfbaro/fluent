@@ -23,7 +23,7 @@ Apply the priority order in [commandments](commandments.md). When two documents 
 | `audio/` | Audio specification; how Listen's recordings reach a release ([`listen-recordings.md`](audio/listen-recordings.md)) |
 | `catalog/` | The published catalog and how to change it |
 | `operations/` | Deploy, invite, release, roll back, test, set up Sign in with Google, read what goes wrong on phones ([`health.md`](operations/health.md)), [test coverage](operations/test-coverage.md), [local load test](operations/load-test.md) and [dated capacity estimates](operations/scale.md) |
-| `quality/` | The register of fixed bugs and the tests that keep them fixed; the acceptance walks of the study card and Listen; [ten minutes on a real iPhone](quality/iphone-script.md); a prompt for an independent review |
+| `quality/` | The register of fixed bugs and the tests that keep them fixed; the acceptance walks of the study card and Listen; [ten minutes on a real iPhone](quality/iphone-script.md); [a prompt for an independent review](quality/review-prompt.md) |
 | [`backlog.md`](backlog.md) | What is planned, in order |
 
 Performance evidence: [benchmark protocol](quality/performance-protocol.md) and [dated platform optimisation register](quality/platform-optimisations.md).

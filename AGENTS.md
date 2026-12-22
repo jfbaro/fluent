@@ -51,6 +51,7 @@ npm run test:browser -- tests/browser/study.spec.ts   # one area; add --project=
 npm run test:area                        # every journey of what this branch changed, as a pull request runs them (0511)
 npm run test:catalog                     # every word of the published catalog fits, after a change in content/catalog (0512)
 npm run check:done -- description.md     # a pull request description against docs/done.md, before opening it
+npm run consolidate                      # after a batch: the quick checks, and what it left behind (0516)
 npm run test:smoke                       # the journeys tagged @smoke, which every pull request runs too (about 2 minutes)
 npm run test:light                       # between batches, core Chrome and Safari journeys with file restore
 npm run check:staging                    # on the trusted Mac, verify both Chrome profiles without starting CI

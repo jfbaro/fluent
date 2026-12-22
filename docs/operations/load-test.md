@@ -172,7 +172,7 @@ actions. The order of requests still varies with timing.
 When everyone has saved, the run compares every phone and a fresh phone per
 account with what the learner did, reads each account's store, checks the
 usage uploads and closed days, and runs the jobs 31 days later so the old D1
-progress is retired. The report in `docs/quality/load-tests/crowd-<size>.md`
+progress is retired. The report in `docs/quality/load-tests/crowd-<size>.md` (kept: [50](../quality/load-tests/crowd-50.md) and [1k](../quality/load-tests/crowd-1k.md))
 starts with the "Must be zero" table. The run fails unless every number
 there is zero, every failed request fell inside a planned restart, every
 code signed in once and never twice, and quiet codes left before the answer.

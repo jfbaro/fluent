@@ -23,6 +23,7 @@
     "check:unused": "knip",
     "check:size": "node tools/quality/bundle-size.mjs",
     "check:done": "node tools/quality/done.mjs",
+    "consolidate": "node tools/quality/consolidate.mjs",
     "check:headers": "node tools/quality/headers.mjs",
     "check:code-scan": "node tools/quality/code-scan.mjs",
     "check:pwa": "node tools/quality/pwa-check.mjs",
