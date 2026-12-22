@@ -354,6 +354,25 @@ describe('the miss before the last one, decision 0518', () => {
     expect(missedAt([...retained(ratings, since), undo])).toEqual(missedAt([...ratings, undo]));
   });
 
+  it('leaves Listen the next answer of a day when a late Undo takes back that day’s first', () => {
+    const at = (d: number, n: number) => T0 + d * DAY + 3_600_000 + n * 600_000;
+    const rate = (d: number, n: number, grade: number) =>
+      ({
+        ...ratings[0]!,
+        at: at(d, n),
+        grade,
+        day: new Date(T0 + d * DAY).toISOString().slice(0, 10)
+      }) as ProgressChange;
+    // Five study days with five answers each. On day 10 phone A answered first and took it back while offline; phone B
+    // answered four more times that day, the last one a miss.
+    const days = [rate(0, 0, 3), rate(3, 0, 3), rate(6, 0, 3)];
+    days.push(rate(10, 0, 3), rate(10, 1, 3), rate(10, 2, 4), rate(10, 3, 3), rate(10, 4, 1));
+    for (const d of [11, 12, 13, 14]) for (let n = 0; n < 5; n++) days.push(rate(d, n, n === 0 ? 3 : 4));
+    const undo = { k: 'undo', card: 'b.7', at: at(10, 0) } as ProgressChange;
+    const listen = (changes: readonly ProgressChange[]) => readers(changes, since).listen;
+    expect(listen([...retained(days, since), undo])).toEqual(listen([...days, undo]));
+  });
+
   it('stays when a rating in the same millisecond replaces the last miss (soak seed 1916569356)', () => {
     const replaced = { ...ratings[25]!, grade: 4 } as ProgressChange;
     expect(missedAt([...retained(ratings, since), replaced])).toEqual(missedAt([...ratings, replaced]));

@@ -290,15 +290,14 @@ describe('progress sync on the server', () => {
 });
 
 const DAY = 86400000;
-function seed(count) {
+/** `count` old batches of one card, answered in one day, or `daily` once a day as a learner answers (0518) */
+function seed(count, { daily = false } = {}) {
   const stmt = db.prepare("INSERT INTO progress_batches VALUES('ana',?,?,1,?,1,?)");
-  for (let i = 1; i <= count; i++)
-    stmt.run(
-      i,
-      'old-' + String(i).padStart(16, '0'),
-      NOW - 50 * DAY + i,
-      JSON.stringify([review('c', NOW - (60 - i / 100) * DAY)])
-    );
+  for (let i = 1; i <= count; i++) {
+    const at = daily ? NOW - (80 - i) * DAY : NOW - (60 - i / 100) * DAY;
+    const answer = daily ? { ...review('c', at), day: new Date(at).toISOString().slice(0, 10) } : review('c', at);
+    stmt.run(i, 'old-' + String(i).padStart(16, '0'), NOW - 50 * DAY + i, JSON.stringify([answer]));
+  }
 }
 it('copies a lost phone’s D1 history once, resuming at a verified page after interruption', async () => {
   seed(40);
@@ -319,7 +318,7 @@ it('copies a lost phone’s D1 history once, resuming at a verified page after i
   expect(db.prepare('SELECT verified_at FROM progress_moves').get().verified_at).toBe(NOW);
 });
 it('requires exact coverage, survives a crash, racing phones, a late proposal and an old cursor', async () => {
-  seed(40);
+  seed(40, { daily: true });
   const ask = { accountId: 'ana', cursor: 40, cursorId: 'old-' + String(40).padStart(16, '0'), format: 2 };
   const { source } = (await sync('ana', ask)).body;
   const checkpoint = buildCheckpoint(source);
