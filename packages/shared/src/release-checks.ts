@@ -26,18 +26,29 @@ export interface StagingRun {
   head_branch: string | null;
   event: string;
   run_attempt: number;
+  created_at: string;
   status: string;
   conclusion: string | null;
 }
 
-/** The run that verified this generation on staging: the workflow names each run after the generation it checked */
-export const stagingVerified = <T extends StagingRun>(runs: readonly T[], generation: number): T | undefined =>
+/**
+ * The run that verified what staging serves now. The workflow names each run after the generation it checked, but a
+ * deploy that changes only the Worker, which sends the headers, keeps the generation. So the run must also have started
+ * after staging's last deploy passed its outside check (`passedAt`, epoch milliseconds); without a pass, none counts.
+ */
+export const stagingVerified = <T extends StagingRun>(
+  runs: readonly T[],
+  generation: number,
+  passedAt: number | undefined
+): T | undefined =>
   runs.find(
     (run) =>
       run.display_title === `Verify staging generation ${generation}` &&
       run.head_branch === 'main' &&
       run.event === 'workflow_dispatch' &&
       run.run_attempt === 1 &&
+      passedAt !== undefined &&
+      Date.parse(run.created_at) > passedAt &&
       run.status === 'completed' &&
       run.conclusion === 'success'
   );

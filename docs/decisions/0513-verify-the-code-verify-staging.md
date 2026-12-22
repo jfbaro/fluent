@@ -22,8 +22,10 @@ that generation.
 
 **Production requires both**, and the pass of the outside check. The gate looks for a green
 first attempt of Verify staging on main named after the generation staging serves now, and
-reads its jobs and steps. A new staging deploy or a Republish makes a new generation, so an
-old pass never counts for it. The panel in staging's admin shows the same condition.
+reads its jobs and steps. That run must have started after staging's last deploy passed its
+outside check. The generation alone is not enough: a deploy that changes only the Worker,
+which sends the headers, keeps it (added on 22 December 2026). The panel in staging's admin
+shows the same condition.
 
 GitHub lists these checks under whatever commit main is at. They are not checks of that
 commit, so they no longer count for or against it. The weekly review stays as it is.

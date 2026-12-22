@@ -108,14 +108,27 @@ describe('the security check of the release staging serves (0513)', () => {
     event: 'workflow_dispatch',
     run_attempt: 1,
     status: 'completed',
-    conclusion: 'success'
+    conclusion: 'success',
+    created_at: '2026-12-22T12:00:00Z'
   };
+  /** When staging recorded that its last deploy passed the outside check */
+  const passedAt = Date.UTC(2026, 11, 22, 11, 50);
 
   it('finds the run that names exactly this generation', () => {
     const other = { ...verified, id: 6, display_title: 'Verify staging generation 36' };
-    expect(stagingVerified([other, verified], 35)?.id).toBe(5);
-    expect(stagingVerified([verified], 3)).toBeUndefined();
-    expect(stagingVerified([], 35)).toBeUndefined();
+    expect(stagingVerified([other, verified], 35, passedAt)?.id).toBe(5);
+    expect(stagingVerified([verified], 3, passedAt)).toBeUndefined();
+    expect(stagingVerified([], 35, passedAt)).toBeUndefined();
+  });
+
+  it('refuses a run from before the last staging deploy, which keeps the generation when only the Worker changed (R509)', () => {
+    const deployedAgain = Date.UTC(2026, 11, 22, 12, 30);
+    expect(stagingVerified([verified], 35, deployedAgain)).toBeUndefined();
+    const after = { ...verified, id: 7, created_at: '2026-12-22T12:31:00Z' };
+    expect(stagingVerified([after, verified], 35, deployedAgain)?.id).toBe(7);
+    // Without a pass, or without a time GitHub gave, nothing counts
+    expect(stagingVerified([verified], 35, undefined)).toBeUndefined();
+    expect(stagingVerified([{ ...verified, created_at: '' }], 35, passedAt)).toBeUndefined();
   });
 
   it('takes only a first attempt, started by hand on main, that finished green', () => {
@@ -127,7 +140,7 @@ describe('the security check of the release staging serves (0513)', () => {
       { conclusion: 'failure' },
       { conclusion: null }
     ])
-      expect(stagingVerified([{ ...verified, ...change }], 35)).toBeUndefined();
+      expect(stagingVerified([{ ...verified, ...change }], 35, passedAt)).toBeUndefined();
   });
 });
 

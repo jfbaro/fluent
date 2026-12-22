@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   fullJobProblems,
   fullRunPassed,
@@ -8,6 +8,7 @@ import {
   requestedReleaseProblems,
   stagingJobProblems,
   stagingProblems,
+  stagingReviewProblems,
   upgradeBases
 } from './release-gate.mjs';
 
@@ -205,6 +206,42 @@ it('production requires exactly one result of each staging job under the name Gi
       expect(stagingJobProblems(run)).toContain(name + ' must pass once in Verify staging');
     }
   }
+});
+
+describe('the security check of what staging serves', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it('counts only when it started after the last staging deploy passed, even with the same generation (0513)', async () => {
+    const run = {
+      id: 5,
+      display_title: 'Verify staging generation 35',
+      head_branch: 'main',
+      event: 'workflow_dispatch',
+      run_attempt: 1,
+      status: 'completed',
+      conclusion: 'success',
+      created_at: '2026-12-22T12:00:00Z'
+    };
+    vi.stubEnv('GITHUB_TOKEN', 'test');
+    vi.stubGlobal('fetch', async (url) =>
+      Response.json(
+        url.includes('/verify-staging.yml/runs?')
+          ? { workflow_runs: [run] }
+          : { total_count: stagingJobs().length, jobs: stagingJobs() }
+      )
+    );
+    const problems = (pass) => stagingReviewProblems('jfbaro/fluent', 35, pass);
+    expect(await problems({ at: Date.UTC(2026, 11, 22, 11, 50) })).toEqual([]);
+    const refused = [
+      'staging generation 35 has not passed its security check since the last deploy to staging: run npm run verify:staging first'
+    ];
+    // The same release again, with another Worker
+    expect(await problems({ at: Date.UTC(2026, 11, 22, 12, 30) })).toEqual(refused);
+    expect(await problems(null)).toEqual(refused);
+  });
 });
 
 it('one Full attempt must contain every gate, both browsers and all bases', () => {

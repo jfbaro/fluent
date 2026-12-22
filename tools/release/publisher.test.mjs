@@ -89,4 +89,35 @@ describe('asking a site which objects it lacks', () => {
     await expect(api.missing(objects(3))).rejects.toThrow(/missing: fetch failed \(ECONNRESET\)/);
     expect(calls).toBe(5);
   });
+
+  it('tries a call again when its answer stops halfway', async () => {
+    let calls = 0;
+    const lines = [];
+    const fetch = async () => {
+      if (++calls > 1) return Response.json({ missing: [], conflicts: [] });
+      const cut = new ReadableStream({
+        start(body) {
+          body.enqueue(new TextEncoder().encode('{"missing":'));
+          body.error(new TypeError('terminated'));
+        }
+      });
+      return new Response(cut);
+    };
+    const api = publisher(BASE, TOKEN, { fetch, wait: async () => {}, log: (line) => lines.push(line) });
+    expect(await api.missing(objects(3))).toEqual(new Set());
+    expect(lines).toEqual(['  POST /api/v1/publish/missing: terminated; trying again']);
+  });
+
+  it('gives up on a call that never answers, says which one, and tries it again', async () => {
+    let calls = 0;
+    const lines = [];
+    const fetch = (url, { signal }) =>
+      ++calls > 1
+        ? Promise.resolve(Response.json({ missing: [], conflicts: [] }))
+        : new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason)));
+    const options = { fetch, wait: async () => {}, log: (line) => lines.push(line), answerMs: 20 };
+    expect(await publisher(BASE, TOKEN, options).missing(objects(3))).toEqual(new Set());
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatch(/POST \/api\/v1\/publish\/missing: .*timeout; trying again/);
+  });
 });

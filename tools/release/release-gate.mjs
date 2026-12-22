@@ -7,7 +7,8 @@
  *      rehearsal took a phone from every production generation in upgrade-bases.json to it, in both browsers;
  *   3. the generation production serves now is one of those bases;
  *   4. staging passed its check on the same commit, and still serves the release that passed;
- *   5. Verify staging passed on the generation staging serves (npm run verify:staging, 0513).
+ *   5. Verify staging passed on the generation staging serves, in a run started after that check
+ *      (npm run verify:staging, 0513).
  *
  * The staging admin's Publish to production panel shows the same conditions (worker/src/release/promotion.ts) and reads the
  * checks with the same function, checkProblems.
@@ -92,7 +93,10 @@ export async function productionProblems(root, staging, production) {
   const bases = upgradeBases(root);
   problems.push(...basesProblems(bases, await production.status()));
   const [pass, served] = await Promise.all([staging.record('staging-pass'), staging.status()]);
-  problems.push(...stagingProblems(pass, served, commit), ...(await stagingReviewProblems(root, served.generation)));
+  problems.push(
+    ...stagingProblems(pass, served, commit),
+    ...(await stagingReviewProblems(originRepository(root), served.generation, pass))
+  );
   return { commit, pass, problems };
 }
 
@@ -217,16 +221,23 @@ export function fullJobProblems(jobs, generations) {
   return problems;
 }
 
-/** Problems with the security check of the release staging serves, from the run that names its generation (0513) */
-async function stagingReviewProblems(root, generation) {
-  const repo = originRepository(root);
+/**
+ * Problems with the security check of what staging serves, from the run that names its generation and started after
+ * staging's last pass (0513)
+ * @param {string} repo
+ * @param {number} generation
+ * @param {{ at: number } | null} pass
+ */
+export async function stagingReviewProblems(repo, generation, pass) {
   const list = await github(
     repo,
     `actions/workflows/${VERIFY_STAGING_WORKFLOW}/runs?branch=main&event=workflow_dispatch&status=success&per_page=50`
   );
-  const run = stagingVerified(list.workflow_runs ?? [], generation);
+  const run = stagingVerified(list.workflow_runs ?? [], generation, pass?.at);
   if (!run)
-    return [`staging generation ${generation} has not passed its security check: run npm run verify:staging first`];
+    return [
+      `staging generation ${generation} has not passed its security check since the last deploy to staging: run npm run verify:staging first`
+    ];
   return stagingJobProblems(await pages(repo, `actions/runs/${run.id}/attempts/1/jobs`, 'jobs'));
 }
 
