@@ -68,9 +68,16 @@
   </TopBar>
   <div class="surface">
     {#if sent}
-      <div class="scroll">
-        <div class="state-mark" aria-hidden="true"><Icon name="check" size={32} /></div>
-        <p class="group-title" role="status">{t('reportSent')}</p>
+      <!-- One calm state: the mark settles once, the words rise in behind it. Nothing loops (0520). -->
+      <div class="scroll sent" role="status">
+        <span class="mark" aria-hidden="true">
+          <span class="ring"></span>
+          <span class="tick"><Icon name="check" size={40} stroke={2.4} /></span>
+        </span>
+        <h2 class="state-title title">{t('reportSent')}</h2>
+        <p class="body">{t('reportSentBody')}</p>
+      </div>
+      <div class="foot">
         <button class="btn-primary" onclick={() => router.back()}>{t('close')}</button>
       </div>
     {:else}
@@ -113,3 +120,100 @@
     cancel={{ label: t('keepEditing') }}
   />
 {/if}
+
+<style>
+  /* The words sit a little above the middle, where the eye rests, with the button kept at the foot */
+  .sent {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding-bottom: 72px;
+    text-align: center;
+  }
+  .mark {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 88px;
+    height: 88px;
+    margin-bottom: 10px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    opacity: 0;
+  }
+  .tick {
+    display: grid;
+  }
+  .title {
+    max-width: 18em;
+    text-wrap: balance;
+  }
+  .body {
+    max-width: 24em;
+    margin: 0;
+    font-size: var(--fs-callout);
+    letter-spacing: var(--track-small);
+    line-height: 1.45;
+    color: var(--ink-2);
+  }
+  /* Transform and opacity only, once. With Reduce Motion everything is simply there. */
+  @media (prefers-reduced-motion: no-preference) {
+    .mark {
+      animation: settle var(--dur-slow) var(--ease-spring) both;
+    }
+    .ring {
+      animation: halo var(--dur-result) var(--ease-out) 160ms both;
+    }
+    .tick {
+      animation: settle var(--dur-slow) var(--ease-spring) 140ms both;
+    }
+    .title {
+      animation: rise var(--dur-slow) var(--ease-out) 240ms both;
+    }
+    .body {
+      animation: rise var(--dur-slow) var(--ease-out) 340ms both;
+    }
+    .foot {
+      animation: rise var(--dur-slow) var(--ease-out) 440ms both;
+    }
+  }
+  @keyframes settle {
+    from {
+      opacity: 0;
+      transform: scale(0.7);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  @keyframes halo {
+    from {
+      opacity: 0.4;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(1.55);
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+</style>

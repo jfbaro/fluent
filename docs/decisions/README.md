@@ -385,4 +385,5 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0515](0515-prune-and-renumber.md) | The commandments shorter and numbered in order; a skipped test says why and since when | Accepted |
 | [0516](0516-consolidate.md) | One command after a batch says whether the repository is whole and what was left behind | Accepted |
 | [0517](0517-weekly-report.md) | Every Monday, four numbers say whether Fluent is getting steadier | Accepted |
+| [0520](0520-report-sent-screen.md) | After Report an issue, a calm screen that thanks the learner, says when to expect an answer and animates once | Accepted |
 | [0521](0521-listen-time-in-the-top-bar.md) | Listen's player shows the time of the hour it is in, in the top bar as Study shows its plan | Proposed |
