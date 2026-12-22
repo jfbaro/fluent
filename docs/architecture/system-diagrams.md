@@ -206,6 +206,11 @@ sequenceDiagram
     W->>D: Save handoff fingerprint and state
     W->>D: Record verified callback outcome
     P->>W: Collect with original handoff secret
+  else Passkey (0534)
+    P->>W: Ask for a question, on a tap
+    W->>D: Keep its fingerprint for five minutes
+    P->>W: The question signed by a key of this site
+    W->>D: Spend the question, check the key and move its use count
   end
   Note over W,D: New account creation checks mode, pace and any seat together
   W->>S: Issue a session for this account
@@ -223,6 +228,11 @@ sequenceDiagram
     W->>S: Revoke all sessions for the account
     S->>D: Revoke legacy sessions and apply any block
     S-->>W: Confirm revocation
+  end
+  opt Remove a passkey, after a sign-in from the last ten minutes
+    W->>S: Remove this key of this account
+    S->>D: Delete the public key
+    S->>S: End the other sessions it opened
   end
 ```
 

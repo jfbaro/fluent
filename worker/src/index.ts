@@ -32,6 +32,7 @@ import {
   verifyCode
 } from './sign-in/auth.ts';
 import { collectGoogle, devAccountPage, googleCallback, googleEnabled, startGoogle } from './sign-in/google.ts';
+import { handlePasskeys, passkeyQuestion, passkeySignIn, passkeySite } from './sign-in/passkeys.ts';
 import { edgeAllows, humanCheckEnabled, limitedNetwork, signUpOptions } from './sign-in/protection.ts';
 import { handleAdmin } from './admin/admin.ts';
 import { privacyPage } from './privacy.ts';
@@ -120,7 +121,8 @@ async function handleApi(request: Request, env: Env, url: URL, ctx?: ExecutionCo
       ...(load.active ? { highLoad: true } : {}),
       humanCheck: humanCheckEnabled(env) ? { siteKey: env.TURNSTILE_SITE_KEY! } : null,
       google: googleEnabled(env) ? { signUp: settings.chosen } : null,
-      adminCodes: await adminCodesAllowed(env)
+      adminCodes: await adminCodesAllowed(env),
+      passkeys: passkeySite(env, url) !== null
     };
     return json(options);
   }
@@ -135,6 +137,11 @@ async function handleApi(request: Request, env: Env, url: URL, ctx?: ExecutionCo
   if (path === '/api/v1/auth/verify' && method === 'POST') return verifyCode(request, env, ctx);
   if (path === '/api/v1/auth/google/start' && method === 'POST') return startGoogle(request, env, url);
   if (path === '/api/v1/auth/google/collect' && method === 'POST') return collectGoogle(request, env);
+  if (path === '/api/v1/auth/passkey/options' && method === 'POST') return passkeyQuestion(request, env, url);
+  if (path === '/api/v1/auth/passkey' && method === 'POST') return passkeySignIn(request, env, url, ctx);
+  const passkeyRoute = /^\/api\/v1\/passkeys(\/.*)?$/.exec(path);
+  if (passkeyRoute)
+    return handlePasskeys(request, env, url, await requireUser(request, env), 'learner', passkeyRoute[1] ?? '', ctx);
   if (path === '/api/v1/auth/logout' && method === 'POST') return signOut(request, env, false);
   if (path === '/api/v1/auth/logout-all' && method === 'POST') return signOut(request, env, true);
   if (path === '/api/v1/me' && method === 'GET') {
@@ -173,11 +180,11 @@ async function serveAdmin(request: Request, env: Env, url: URL): Promise<Respons
 }
 
 /**
- * Routes with a limiter of their own: sending and checking codes, Google, invitations (AUTH_LIMITER and D1 limits),
+ * Routes with a limiter of their own: sending and checking codes, Google, passkeys, invitations (AUTH_LIMITER and D1 limits),
  * the publisher (its token) and webhooks (their senders' secrets). Every other API call and the learner page count
  * against the per-network request limiter, sign-in options and sign-out included.
  */
-const OWN_LIMITER = /^\/api\/v1\/(?:auth\/(?:request|verify|invitation|google\/)|publish\/|webhooks\/)/;
+const OWN_LIMITER = /^\/api\/v1\/(?:auth\/(?:request|verify|invitation|google\/|passkey)|publish\/|webhooks\/)/;
 
 function limitedRequest(path: string): boolean {
   if (OWN_LIMITER.test(path)) return false;

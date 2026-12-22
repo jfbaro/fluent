@@ -81,6 +81,12 @@ An existing member signs in without taking one. The invitation includes no learn
   cannot sign in. Its ten minutes start when Resend accepts the message, immediately for
   relay and local codes. Each guess spends one of five attempts on each live code. The latest
   two can work and one success closes both (0240).
+- A passkey is an extra way in ([0534](../decisions/0534-passkeys-for-learners.md)). A signed-in learner makes one in
+  Settings, Account & data, Passkeys, sees where each is kept and removes any after a question. Making or removing one
+  needs a sign-in from the last ten minutes, and Fluent comes back to the screen after it. On a phone that has used a
+  passkey here it leads Sign in. On another that can keep one it is a quiet line. Elsewhere nothing shows. The phone's
+  dialog opens only on a tap, and closing it leaves the other ways as they were. Removing a key ends the other
+  sessions it opened. It never opens Admin.
 - Sessions expire after 180 days without use. The server renews on hourly use and the app
   checks daily after launch. Blocking closes sessions and prevents sign-in. An expired session
   leaves local study and public releases available. Sign in again for account services. The

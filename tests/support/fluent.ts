@@ -846,7 +846,7 @@ export async function addExpression(
   meaning = '',
   { keepPrivate = true, note = '' } = {}
 ): Promise<void> {
-  await page.goto(`${BASE}/library/new`);
+  await page.goto(new URL('/library/new', page.url()).href);
   await page.fill('#term', term);
   if (meaning) {
     await page.getByText('Add a meaning').click();

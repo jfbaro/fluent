@@ -28,6 +28,7 @@ import {
   wait
 } from '../../tests/support/fluent.ts';
 import { pauseOnPlayer, recordedCards, saveMisses } from '../../tests/support/listen.ts';
+import { NAMED, passkeyPhone } from '../../tests/support/passkey.ts';
 import { INSTALL_SCREENSHOTS, INSTALL_SCREENSHOT_SIZE } from './install-screenshots.mjs';
 import { launchFile } from './launch-screens.mjs';
 import { loadSharp } from './sharp.mjs';
@@ -283,6 +284,30 @@ for (const scheme of ['light', 'dark']) {
   await wait(500);
   await r.screenshot({ path: `${OUT}/${theme}/26-invitation-code.png` });
   await relayed.close();
+}
+// Passkeys, and Sign in on a phone that has used one, on a phone that keeps them (decision 0534)
+for (const scheme of ['light', 'dark']) {
+  theme = scheme === 'light' ? 'day' : 'night';
+  const keeper = await browser.newContext({ ...PHONE, colorScheme: scheme });
+  await quietPrompts(keeper);
+  const p = await keeper.newPage();
+  await passkeyPhone(p, 'chromium');
+  await signIn(p, `passkeys-${theme}-${Date.now()}@example.com`, undefined, { origin: NAMED });
+  await p.goto(`${NAMED}/settings/passkeys`);
+  await p.getByRole('button', { name: 'Create a passkey' }).click();
+  await p.locator('.rows li').waitFor();
+  await p.reload();
+  await p.locator('.rows li').waitFor();
+  await wait(500);
+  await p.screenshot({ path: `${OUT}/${theme}/41-passkeys.png` });
+  await p.goto(`${NAMED}/settings/account`);
+  await p.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await p.getByRole('dialog').getByRole('button', { name: 'Sign out', exact: true }).click();
+  await p.waitForURL('**/sign-in');
+  await p.getByRole('button', { name: 'Sign in with a passkey' }).waitFor();
+  await wait(700);
+  await p.screenshot({ path: `${OUT}/${theme}/42-sign-in-with-a-passkey.png` });
+  await keeper.close();
 }
 // Listen, for a learner whose misses are on the cards with test recordings (the local Worker publishes them:
 // npm run dev -- --audio-fixtures). Listen is only offered once recordings are published.

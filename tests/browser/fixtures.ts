@@ -112,9 +112,9 @@ export const test = base.extend<Fixtures>({
     await signIn(page, uniqueEmail(info.title), undefined, { origin: network.origin });
     await use(page);
   },
-  learner: async ({ page }, use, testInfo) => {
+  learner: async ({ page, baseURL }, use, testInfo) => {
     const email = uniqueEmail(testInfo.title);
-    await signIn(page, email);
+    await signIn(page, email, undefined, { origin: baseURL });
     await use({ page, email });
   },
   newcomer: async (

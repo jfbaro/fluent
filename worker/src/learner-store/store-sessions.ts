@@ -10,7 +10,8 @@ import { SESSION_TTL_MS } from '../sign-in/sessions.ts';
 
 const END_GRACE = 30 * DAY_MS;
 type Session = {
-  via: 'code' | 'google';
+  via: NonNullable<User['via']>;
+  proved_at: number | null;
   last_seen_at: number;
   expires_at: number;
   revoked_at: number | null;
@@ -36,24 +37,53 @@ export async function issueSession(
   id: string,
   mac: string,
   via: string,
+  key: string | null,
   now: number
 ) {
+  // A passkey removed since it signed opens nothing (0534)
   const [activation] = await env.DB.batch([
     env.DB.prepare(
-      `UPDATE users SET status='active',last_seen_at=?,updated_at=?
-       WHERE id=? AND status IN ('invited','active') RETURNING email,role`
-    ).bind(now, now, id)
+      `UPDATE users SET status='active',last_seen_at=?1,updated_at=?1
+       WHERE id=?2 AND status IN ('invited','active')
+       ${key ? 'AND EXISTS (SELECT 1 FROM passkeys WHERE id=?3 AND user_id=?2)' : ''} RETURNING email,role`
+    ).bind(now, id, ...(key ? [key] : []))
   ]);
   const member = activation!.results[0] as User | undefined;
   if (!member) throw closed();
   storage.sql.exec(
-    'INSERT INTO sessions(token_mac,via,last_seen_at,expires_at,email,role) VALUES(?,?,?,?,?,?)',
+    'INSERT INTO sessions(token_mac,via,last_seen_at,expires_at,email,role,proved_at,key_id) VALUES(?,?,?,?,?,?,?,?)',
     mac,
     via,
     now,
     now + SESSION_TTL_MS,
     member.email,
-    member.role
+    member.role,
+    now,
+    key
+  );
+  await expireSessions(storage, now);
+}
+
+/**
+ * Removes one of the account's passkeys and ends the sessions it opened, except the one asking (`mac`): the phone it
+ * was on may be lost. Under the same gate as signing in, so a session it was opening is written before or refused.
+ */
+export async function removeKey(
+  storage: DurableObjectStorage,
+  env: Env,
+  id: string,
+  key: { id: string; profile: string },
+  mac: string,
+  now: number
+) {
+  await env.DB.prepare('DELETE FROM passkeys WHERE id=? AND user_id=? AND profile=?')
+    .bind(key.id, id, key.profile)
+    .run();
+  storage.sql.exec(
+    'UPDATE sessions SET revoked_at=? WHERE revoked_at IS NULL AND key_id=? AND token_mac<>?',
+    now,
+    key.id,
+    mac
   );
   await expireSessions(storage, now);
 }
@@ -121,7 +151,15 @@ export async function identify(
       session.email = member.email;
     }
   }
-  const user: User = { id, email: session.email, role: session.role, status: 'active', via: session.via };
+  const user: User = {
+    id,
+    email: session.email,
+    role: session.role,
+    status: 'active',
+    via: session.via,
+    provedAt: session.proved_at ?? undefined,
+    session: mac
+  };
   return { user, renew: touch || (firstDay && !legacy) };
 }
 

@@ -3,7 +3,7 @@
  * checkpoint, its upload limit, the latest request to start as new (0402) and its sessions. Only this Worker reaches it,
  * and only for its own account.
  */
-import { expireSessions, identify, issueSession, liveSession, revoke } from './store-sessions.ts';
+import { expireSessions, identify, issueSession, liveSession, removeKey, revoke } from './store-sessions.ts';
 import type { Env } from '../env.ts';
 import { fail, HttpError, json } from '../http.ts';
 import { erasureOf, exchange, progressRequest } from '../progress/progress.ts';
@@ -60,6 +60,13 @@ export class LearnerStore implements DurableObject {
         // The latest request to start as new, which every phone of the account applies once (0402)
         sql.exec('CREATE TABLE erasure(singleton INTEGER PRIMARY KEY,id TEXT,at INTEGER)');
         sql.exec('INSERT INTO versions VALUES(4)');
+      });
+    if (!sql.exec('SELECT 1 FROM versions WHERE version=5').toArray().length)
+      ctx.storage.transactionSync(() => {
+        // When each session signed in, and with which passkey (0534). Unknown for the ones already open
+        sql.exec('ALTER TABLE sessions ADD COLUMN proved_at INTEGER');
+        sql.exec('ALTER TABLE sessions ADD COLUMN key_id TEXT');
+        sql.exec('INSERT INTO versions VALUES(5)');
       });
   }
 
@@ -119,8 +126,14 @@ export class LearnerStore implements DurableObject {
       }
       const mac = request.headers.get('mac') ?? '';
       if (path === '/open') {
-        await this.serial(() => issueSession(storage, this.env, id, mac, request.headers.get('via')!, now));
+        const { headers } = request;
+        await this.serial(() => issueSession(storage, this.env, id, mac, headers.get('via')!, headers.get('key'), now));
         return json({ opened: true });
+      }
+      if (path === '/remove-key') {
+        const key = { id: request.headers.get('key')!, profile: request.headers.get('profile')! };
+        await this.serial(() => removeKey(storage, this.env, id, key, mac, now));
+        return json({ removed: true });
       }
       if (path === '/block' || path === '/logout' || path === '/logout-all') {
         await this.serial(async () => {

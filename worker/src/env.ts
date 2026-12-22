@@ -61,6 +61,10 @@ export interface User {
   email: string;
   role: 'learner' | 'admin';
   status: 'invited' | 'active' | 'blocked';
-  /** How this session was signed in (decision 0022) */
-  via?: 'code' | 'google';
+  /** How this session was signed in (decisions 0022 and 0534) */
+  via?: 'code' | 'google' | 'passkey';
+  /** When it was: changing the account's passkeys needs a recent sign-in. Unknown for a session from before 0534 */
+  provedAt?: number;
+  /** The session's fingerprint, never sent to a phone */
+  session?: string;
 }

@@ -1,7 +1,11 @@
 <script lang="ts">
-  /** Sign in with Google or a code. Explain where the code comes from before requesting one (0076, R72). */
+  /**
+   * Sign in with Google, a code or a passkey. Explain where the code comes from before requesting one (0076, R72). The
+   * passkey comes first on a phone that has used one, and is a quiet line elsewhere (0534).
+   */
   import { onMount } from 'svelte';
   import { fitText } from '@fluent/shared/fit-text';
+  import { passkeyDismissed, passkeysWork, passkeyUsedHere, signInWithPasskey } from '@fluent/shared/passkey';
   import { invitationDigits, type InvitationStatus } from '@fluent/shared/invitations';
   import { api, ApiFailure } from '../lib/api.ts';
   import googleMark from '../assets/google-g.png';
@@ -76,6 +80,13 @@
   }
   let busy = $state(false);
   let error = $state('');
+  /** What the last way tried has to say, shown under its own button */
+  let tried = $state<'google' | 'passkey'>('google');
+  let passkeyNote = $state('');
+  const returning = passkeyUsedHere();
+  let able = $state(false);
+  void passkeysWork().then((work) => (able = work));
+  const passkeys = $derived(returning ? options?.passkeys !== false : able && !!options?.passkeys);
   let refusedTitle: HTMLHeadingElement | undefined = $state();
   let googleButton: HTMLButtonElement | undefined = $state();
 
@@ -93,6 +104,7 @@
     if (
       options &&
       !options.google &&
+      !passkeys &&
       !app.signUpRefused &&
       !inviteOnly &&
       !entering &&
@@ -120,6 +132,7 @@
 
   /** A sign-in that did not finish: a cancelled one is noted beside the ways in, anything else is an error */
   function failed(err: unknown) {
+    tried = 'google';
     if (err instanceof ApiFailure && err.code === 'INVITATION_REQUIRED') {
       app.needsInvitation = true;
       return;
@@ -145,14 +158,30 @@
     };
   });
 
-  async function google() {
-    error = '';
+  /** Starts a way in: clears what the last one said, and says at once when there is no connection */
+  function begin(way: typeof tried): boolean {
+    tried = way;
+    error = passkeyNote = '';
     app.googleCancelled = false;
-    if (!navigator.onLine) {
-      error = t('offlineSignIn');
-      return;
+    if (!navigator.onLine) error = t('offlineSignIn');
+    else busy = true;
+    return busy;
+  }
+
+  async function passkey() {
+    if (!begin('passkey')) return;
+    try {
+      await app.signedIn(await signInWithPasskey(api));
+    } catch (err) {
+      if (passkeyDismissed(err)) passkeyNote = t('passkeyNotUsed');
+      else error = signInError(err);
+    } finally {
+      busy = false;
     }
-    busy = true;
+  }
+
+  async function google() {
+    if (!begin('google')) return;
     try {
       await app.startGoogle();
     } catch (err) {
@@ -161,6 +190,11 @@
     }
   }
 </script>
+
+{#snippet outcome(way: typeof tried, note: string)}
+  {#if tried === way && error}<p class="error" role="alert">{error}</p>
+  {:else if note}<p class="hint" role="status">{note}</p>{/if}
+{/snippet}
 
 <div class="screen">
   <TopBar>
@@ -236,6 +270,12 @@
           </p>{/if}
         {#if options?.google?.signUp === 'paused'}<p class="note">{t('signUpPausedNote')}</p>{/if}
         {#if options?.highLoad && options.google}<p class="note">{t('quickGoogle')}</p>{/if}
+        {#if passkeys && returning}
+          <button class="btn-primary first" type="button" disabled={busy} onclick={passkey}>
+            <ButtonLabel text={t('signInWithPasskey')} />
+          </button>
+          {@render outcome('passkey', passkeyNote)}
+        {/if}
         {#if options?.google || !options}
           <button
             class="btn-primary google"
@@ -248,13 +288,16 @@
             <img src={googleMark} alt="" />
             <ButtonLabel text={t('continueWithGoogle')} />
           </button>
-          {#if error}<p class="error" role="alert">{error}</p>
-          {:else if app.googleCancelled}<p class="hint" role="status">{t('googleCancelledNote')}</p>{/if}
+          {@render outcome('google', app.googleCancelled ? t('googleCancelledNote') : '')}
         {/if}
         <button class="btn-secondary to-email" type="button" onclick={toEmail}>
           {#if !relayed}<Icon name="mail" size={20} />{/if}
           <ButtonLabel text={relayed ? t('haveInvitationCode') : t('signInWithEmail')} />
         </button>
+        {#if passkeys && !returning && !app.invitation}
+          <button class="btn-text" type="button" disabled={busy} onclick={passkey}>{t('signInWithPasskey')}</button>
+          {@render outcome('passkey', passkeyNote)}
+        {/if}
         {#if inviteOnly && !app.invitation}<button class="btn-text" type="button" onclick={() => reset(true)}>
             {t('enterInvitation')}
           </button>{/if}
@@ -340,6 +383,9 @@
   .hint {
     color: var(--ink-2);
     text-align: center;
+  }
+  .first {
+    margin-bottom: 12px;
   }
   .to-email {
     margin-top: 12px;

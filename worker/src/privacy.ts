@@ -7,7 +7,7 @@ import { requestLanguage } from './sign-in/request-language.ts';
 const pages = {
   en: {
     title: 'Fluent privacy policy',
-    updated: 'Updated 21 December 2026',
+    updated: 'Updated 22 December 2026',
     open: 'Open Fluent',
     sections: [
       [
@@ -18,7 +18,7 @@ const pages = {
       ],
       [
         'Your account and sign-in',
-        'Fluent keeps your email, role, account status, sign-up country, creation date and last visit. Google shares just your email and whether it is verified. Fluent uses it to sign you in. Codes and session keys are stored as one-way fingerprints. Sign-in challenges expire quickly and are cleared after a day. Your cookie identifies the account. Each session lasts up to 180 days after use. Ended sessions are cleared after 30 days. Short-lived limits use fingerprints of addresses and networks. Daily security counts contain no identity.',
+        'Fluent keeps your email, role, account status, sign-up country, creation date and last visit. Google shares just your email and whether it is verified. Fluent uses it to sign you in. Codes and session keys are stored as one-way fingerprints. If you create a passkey, Fluent keeps its public half, the name of the app that holds it and the dates you created and last used it. The private half and the way you unlock your phone never reach Fluent. Sign-in challenges expire quickly and are cleared after a day. Your cookie identifies the account. Each session lasts up to 180 days after use. Ended sessions are cleared after 30 days. Short-lived limits use fingerprints of addresses and networks. Daily security counts contain no identity.',
         'If you join by invitation, your inviter and administrators can see your email and when you joined. Only administrators see invitation notes. We use up to 90 days of signed-in visits to calculate invitations even when usage sharing is off. No study data is needed. Old visits drop off when you return. A temporary network fingerprint limits seats. Unused codes are removed 90 days after they end. Deleting either account removes the link.'
       ],
       [
@@ -40,7 +40,7 @@ const pages = {
   },
   'pt-BR': {
     title: 'Política de privacidade do Fluent',
-    updated: 'Atualizada em 21 de dezembro de 2026',
+    updated: 'Atualizada em 22 de dezembro de 2026',
     open: 'Abrir o Fluent',
     sections: [
       [
@@ -51,7 +51,7 @@ const pages = {
       ],
       [
         'Conta e acesso',
-        'O Fluent guarda seu e-mail, perfil de acesso, situação da conta, país de cadastro, data de criação e última visita. O Google informa apenas seu e-mail e se ele foi confirmado. Usamos esses dados para dar acesso à conta. Guardamos apenas identificadores irreversíveis dos códigos e das chaves de sessão. Os pedidos de acesso expiram logo e são removidos após um dia. O cookie identifica a conta. Cada sessão dura até 180 dias após o último uso. Sessões encerradas são removidas após 30 dias. Limites temporários usam identificadores de endereços e redes. As contagens diárias de segurança não identificam ninguém.',
+        'O Fluent guarda seu e-mail, perfil de acesso, situação da conta, país de cadastro, data de criação e última visita. O Google informa apenas seu e-mail e se ele foi confirmado. Usamos esses dados para dar acesso à conta. Guardamos apenas identificadores irreversíveis dos códigos e das chaves de sessão. Se você criar uma chave de acesso, o Fluent guarda a parte pública, o nome do app que a mantém e as datas de criação e do último uso. A parte secreta e a forma como você desbloqueia o celular nunca chegam ao Fluent. Os pedidos de acesso expiram logo e são removidos após um dia. O cookie identifica a conta. Cada sessão dura até 180 dias após o último uso. Sessões encerradas são removidas após 30 dias. Limites temporários usam identificadores de endereços e redes. As contagens diárias de segurança não identificam ninguém.',
         'Se você entrar por convite, quem convidou você e a administração verão seu e-mail e a data de entrada. Só a administração vê as notas do convite. Usamos até 90 dias de visitas com a conta conectada para calcular os convites, mesmo com o compartilhamento desativado. Não usamos dados de estudo. Ao voltar, as visitas antigas deixam de contar. Um identificador temporário de rede limita as vagas. Códigos sem uso são apagados 90 dias após o fim da validade. A exclusão de uma das contas desfaz o vínculo.'
       ],
       [
@@ -73,7 +73,7 @@ const pages = {
   },
   es: {
     title: 'Política de privacidad de Fluent',
-    updated: 'Actualizada el 21 de diciembre de 2026',
+    updated: 'Actualizada el 22 de diciembre de 2026',
     open: 'Abrir Fluent',
     sections: [
       [
@@ -84,7 +84,7 @@ const pages = {
       ],
       [
         'Cuenta e inicio de sesión',
-        'Fluent guarda tu correo, función, estado de la cuenta, país de registro, fecha de creación y última visita. Google solo comparte tu correo e indica si lo ha verificado. Lo usamos para iniciar sesión. De los códigos y las claves de sesión solo guardamos huellas irreversibles. Las solicitudes de acceso caducan pronto y se eliminan al cabo de un día. La cookie identifica tu cuenta. Cada sesión dura hasta 180 días desde el último uso. Las sesiones terminadas se eliminan a los 30 días. Los límites temporales usan huellas de direcciones y redes. Los recuentos diarios de seguridad no identifican a nadie.',
+        'Fluent guarda tu correo, función, estado de la cuenta, país de registro, fecha de creación y última visita. Google solo comparte tu correo e indica si lo ha verificado. Lo usamos para iniciar sesión. De los códigos y las claves de sesión solo guardamos huellas irreversibles. Si creas una llave de acceso, Fluent guarda su parte pública, el nombre de la app que la conserva y las fechas de creación y de último uso. La parte privada y la forma en que desbloqueas el teléfono nunca llegan a Fluent. Las solicitudes de acceso caducan pronto y se eliminan al cabo de un día. La cookie identifica tu cuenta. Cada sesión dura hasta 180 días desde el último uso. Las sesiones terminadas se eliminan a los 30 días. Los límites temporales usan huellas de direcciones y redes. Los recuentos diarios de seguridad no identifican a nadie.',
         'Si te unes por invitación, quien te invitó y los administradores pueden ver tu correo y cuándo te uniste. Solo los administradores ven las notas de la invitación. Para calcular las invitaciones, usamos hasta 90 días de visitas con la sesión iniciada, incluso si no compartes estadísticas. No usamos datos de estudio. Al volver, las visitas antiguas dejan de contar. Una huella temporal de red limita las plazas. Los códigos sin usar se eliminan 90 días después de su vencimiento. Eliminar cualquiera de las dos cuentas borra el vínculo.'
       ],
       [
@@ -106,7 +106,7 @@ const pages = {
   },
   fr: {
     title: 'Politique de confidentialité de Fluent',
-    updated: 'Mise à jour le 21 décembre 2026',
+    updated: 'Mise à jour le 22 décembre 2026',
     open: 'Ouvrir Fluent',
     sections: [
       [
@@ -117,7 +117,7 @@ const pages = {
       ],
       [
         'Compte et connexion',
-        'Fluent conserve votre adresse e-mail, votre rôle, l’état de votre compte, le pays et la date d’inscription et la dernière visite. Google transmet uniquement votre adresse et précise si elle a été vérifiée. Elle sert à vous connecter. Seules des empreintes irréversibles des codes et des clés de session sont conservées. Les demandes de connexion expirent vite et sont effacées après un jour. Le cookie identifie le compte. Une session dure jusqu’à 180 jours après sa dernière utilisation. Les sessions terminées sont supprimées au bout de 30 jours. Les limites temporaires utilisent des empreintes d’adresses et de réseaux. Les décomptes quotidiens de sécurité ne permettent pas de vous identifier.',
+        'Fluent conserve votre adresse e-mail, votre rôle, l’état de votre compte, le pays et la date d’inscription et la dernière visite. Google transmet uniquement votre adresse et précise si elle a été vérifiée. Elle sert à vous connecter. Seules des empreintes irréversibles des codes et des clés de session sont conservées. Si vous créez une clé d’accès, Fluent garde sa partie publique, le nom de l’app qui la conserve et les dates de création et de dernière utilisation. La partie privée et la façon dont vous déverrouillez le téléphone ne parviennent jamais à Fluent. Les demandes de connexion expirent vite et sont effacées après un jour. Le cookie identifie le compte. Une session dure jusqu’à 180 jours après sa dernière utilisation. Les sessions terminées sont supprimées au bout de 30 jours. Les limites temporaires utilisent des empreintes d’adresses et de réseaux. Les décomptes quotidiens de sécurité ne permettent pas de vous identifier.',
         'Si vous acceptez une invitation, la personne qui vous invite et les administrateurs voient votre adresse et la date d’inscription. Seuls les administrateurs voient les notes de l’invitation. Pour calculer les invitations, nous utilisons jusqu’à 90 jours de visites avec connexion, même si vous ne partagez pas vos statistiques. Aucune donnée d’étude n’intervient. Les anciennes visites cessent de compter à votre retour. Une empreinte réseau temporaire limite les places. Les codes inutilisés sont supprimés 90 jours après leur expiration. La suppression de l’un des comptes efface le lien.'
       ],
       [

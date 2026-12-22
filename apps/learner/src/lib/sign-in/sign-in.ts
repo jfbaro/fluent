@@ -44,6 +44,9 @@ export function signInError(err: unknown): string {
       return t('errGoogleCancelled');
     case 'GOOGLE_UNVERIFIED':
       return t('errGoogleUnverified');
+    case 'PASSKEY_UNKNOWN':
+      return t('passkeyGone');
+    case 'PASSKEY_BLOCKED':
     case 'GOOGLE_BLOCKED':
       return t('errGoogleBlocked');
     case 'GOOGLE_FAILED':

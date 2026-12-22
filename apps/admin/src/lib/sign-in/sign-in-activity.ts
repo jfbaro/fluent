@@ -41,7 +41,11 @@ const EVENT_LABELS: Record<SecurityEvent, string> = {
   'google.unverified': 'Google accounts without a confirmed address',
   'google.signUpClosed': 'New Google accounts while sign-ups are paused',
   'google.blocked': 'Blocked accounts trying Google',
-  'google.failed': 'Google sign-ins that failed'
+  'google.failed': 'Google sign-ins that failed',
+  'passkey.created': 'Passkeys created',
+  'passkey.removed': 'Passkeys removed',
+  'passkey.signedIn': 'Passkey sign-ins',
+  'passkey.refused': 'Passkeys refused'
 };
 
 /** Every event belongs to one group; a test keeps it that way when an event is added */
@@ -96,7 +100,8 @@ export const ACTIVITY_GROUPS: { title: string; events: SecurityEvent[] }[] = [
       'google.blocked',
       'google.failed'
     ]
-  }
+  },
+  { title: 'Passkeys', events: ['passkey.signedIn', 'passkey.created', 'passkey.removed', 'passkey.refused'] }
 ];
 
 export interface ActivityRow {
