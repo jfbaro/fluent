@@ -52,7 +52,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Install the browser
-        run: npx playwright install --with-deps ${{ matrix.project == 'chrome' && 'chromium' || 'webkit' }}
+        run: node tools/quality/install-browsers.mjs ${{ matrix.project == 'chrome' && 'chromium' || 'webkit' }}
       - name: Light journeys
         if: inputs.light
         env:
