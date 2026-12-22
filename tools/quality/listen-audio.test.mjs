@@ -128,3 +128,27 @@ it('a probe of a recording left before its sound counts once WebKit was given it
     expect(short).toEqual([failure]);
   }
 });
+
+it('each recording of a journey can account for its own end probe, once, and for no other failure', async () => {
+  // Pull request 415 in Safari, 22 December 2026. Next was pressed four times, and two of the recordings were read past
+  // their end, 0.2 s apart: both 3,470,876 bytes, both already given to WebKit up to the last byte.
+  const recordings = ['aeec0790', '5c9bf13d', 'cut', 'unread'].map((id) => `blob:http://127.0.0.1:8787/${id}`);
+  const [first, second, cut, unread] = recordings;
+  const page = new EventEmitter();
+  page.evaluate = async () => '';
+  const check = watchWavEnd(page, 'webkit');
+  for (const url of recordings) {
+    const answer = (status, headers) =>
+      page.emit('response', { url: () => url, status: () => status, headers: () => headers });
+    answer(200, { 'content-type': 'audio/wav', 'content-length': '3470876' });
+    if (url !== unread) answer(206, { 'content-type': 'audio/wav', 'content-range': 'bytes 3470844-3470875/3470876' });
+    // `cut` failed on bytes it has, and `unread` past its end without ever being heard or read to it
+    const range = url === cut ? 'bytes=2101248-' : 'bytes=3470876-';
+    page.emit('requestfailed', { url: () => url, headers: () => ({ range }) });
+  }
+  const failed = (url) => `Failed to load resource (${url})`;
+  const errors = [failed(first), failed(second), failed(second), failed(cut), failed(unread)];
+  await check(errors);
+  await check(errors);
+  expect(errors).toEqual([failed(second), failed(cut), failed(unread)]);
+});

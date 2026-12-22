@@ -26,28 +26,14 @@ import {
   inListenOrder,
   failingRecordings,
   mediaTrace,
-  notePlayed,
   pauseOnPlayer,
   playbackRate,
   recordedCards,
   saveMisses,
   traceMedia,
-  playingSelection,
-  watchWavEnd
+  playingSelection
 } from '../support/listen.ts';
-import { expect, test as base } from './fixtures.ts';
-
-const test = base.extend<{ checkEnd: () => Promise<void> }>({
-  // Any journey that plays a recording can meet WebKit's read past its end, so every one checks for it (0258, R491)
-  checkEnd: [
-    async ({ page, browserName, consoleErrors }, use) => {
-      const check = watchWavEnd(page, browserName, await notePlayed(page));
-      await use(() => check(consoleErrors));
-      await check(consoleErrors);
-    },
-    { auto: true }
-  ]
-});
+import { expect, test } from './fixtures.ts';
 
 test.beforeEach(async ({ learner: { page } }) => traceMedia(page));
 

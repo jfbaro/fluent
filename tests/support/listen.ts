@@ -253,7 +253,7 @@ export function playingSelection(): string {
 
 /**
  * The recordings that really play during a journey, noted as they play, so a visit that moves on or reloads keeps what
- * it proved (0258, R491). Call it before the page loads; it needs traceMedia.
+ * it proved (0258, R491). Call it before the page loads.
  */
 export async function notePlayed(page: Page): Promise<ReadonlySet<string>> {
   const played = new Set<string>();
@@ -277,12 +277,12 @@ export async function notePlayed(page: Page): Promise<ReadonlySet<string>> {
 }
 
 /**
- * WebKit can ask for the first byte past a WAV. Only account for that probe, once in a journey, if the same file plays
- * (0258): now, or earlier in the journey when `played` noted it. A journey that moves on before the sound proves the
- * file another way: WebKit was given it up to its last byte.
+ * WebKit can ask for the first byte past a WAV. Only account for that probe, once for each recording, if the same file
+ * plays (0258): now, or earlier in the journey when `played` noted it. A journey that moves on before the sound proves
+ * the file another way: WebKit was given it up to its last byte.
  */
 export function watchWavEnd(page: Page, browser: string, played: ReadonlySet<string> = new Set()) {
-  let accounted = false;
+  const accounted = new Set<string>();
   const lengths = new Map<string, number>();
   const probes = new Set<string>();
   const readToEnd = new Set<string>();
@@ -303,14 +303,14 @@ export function watchWavEnd(page: Page, browser: string, played: ReadonlySet<str
     });
   }
   return async (errors: string[]) => {
-    if (accounted || !errors.length || !probes.size) return;
+    if (!errors.length || accounted.size === probes.size) return;
     const playing = await page.evaluate(playingSelection);
     for (const url of new Set([playing, ...played, ...readToEnd])) {
-      const index = probes.has(url) ? errors.indexOf(`Failed to load resource (${url})`) : -1;
+      if (!probes.has(url) || accounted.has(url)) continue;
+      const index = errors.indexOf(`Failed to load resource (${url})`);
       if (index === -1) continue;
       errors.splice(index, 1);
-      accounted = true;
-      return;
+      accounted.add(url);
     }
   };
 }

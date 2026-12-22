@@ -17,6 +17,7 @@ import {
   uniqueEmail,
   type Call
 } from '../support/fluent.ts';
+import { notePlayed, watchWavEnd } from '../support/listen.ts';
 
 /** Console noise that tests cause on purpose: refused requests they check for */
 const EXPECTED =
@@ -58,6 +59,8 @@ interface Fixtures {
    */
   languages: readonly string[] | null;
   consoleErrors: string[];
+  /** Accounts for WebKit's reads past the end of a recording so far (0258); every test does it once more as it ends */
+  checkEnd: () => Promise<void>;
   learner: { page: Page; email: string };
   /** The phone of someone who has never seen Fluent: no prompt answered, no demonstration seen (decision 0490) */
   newcomer: Page;
@@ -97,6 +100,15 @@ export const test = base.extend<Fixtures>({
       const errors = pageErrors(page);
       await use(errors);
       expect(errors, 'console errors on the learner page').toEqual([]);
+    },
+    { auto: true }
+  ],
+  // Any journey that plays a recording can meet that read, and more than Listen's own file plays them (0258, R491)
+  checkEnd: [
+    async ({ page, browserName, consoleErrors }, use) => {
+      const check = watchWavEnd(page, browserName, await notePlayed(page));
+      await use(() => check(consoleErrors));
+      await check(consoleErrors);
     },
     { auto: true }
   ],
