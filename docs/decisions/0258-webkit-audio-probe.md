@@ -38,3 +38,13 @@ every Listen journey, still once in each. Note the recordings while they
 play, because a journey can leave or reload before the check (R491). A
 recording that never played still cannot account for a failed request.
 R179 now hears the fifth expression before it goes back.
+
+Amended a fourth time on 22 December 2026. R179 failed in Safari on
+pull request 414. Run 40 times on the same engine, it failed once:
+WebKit asked for byte 3,426,508 of a 3,426,508 byte WAV, and the
+journey went to the next expression half a second later, before that
+one had played. So a recording also counts when WebKit was given its
+last byte. Then the file was whole, and the failed request could only
+be past its end. A recording that was neither heard nor read to its end
+still cannot account for a failed request, and the limit stays one
+message in each journey.
