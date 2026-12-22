@@ -42,7 +42,8 @@ The typography unit test checks new learner components for local changes to shar
 ## Account security
 
 R484 checks the individual staging steps on a successful job. Missing, repeated,
-incomplete or skipped evidence blocks publication. See [0486](../decisions/0486-check-staging-steps.md).
+incomplete or skipped evidence blocks production. See [0486](../decisions/0486-check-staging-steps.md)
+and [0513](../decisions/0513-verify-the-code-verify-staging.md).
 
 [0245](../decisions/0245-account-security-tests.md) extends the unit job on pull requests and Full.
 Run `npm test -- tools/quality/permission-contracts.test.mjs tools/quality/progress-sync-server.test.mjs`.
@@ -53,7 +54,7 @@ The fixtures use local SQLite. No live account, code delivery or firewall is inv
 
 `npm test -- tools/quality/staging` checks the restricted staging reads with
 synthetic responses, the ZAP and Nuclei controls, High findings, missing
-evidence and report privacy. Both manual Full and Weekly security require the same
+evidence and report privacy. Both Verify staging and Weekly security require the same
 authenticated evidence on main. See [0432](../decisions/0432-weekly-security.md).
 The Mac checks both profiles before dispatch. Tests cover a single signed-out role,
 wrong accounts, stale evidence, private data and a changed release. See [0488](../decisions/0488-staging-browser-checks.md).
@@ -231,9 +232,9 @@ See [Playwright service worker routing](https://playwright.dev/docs/service-work
 
 - Lighthouse checks scores and timings against `tools/quality/budgets.json`. Each signed-in sample reopens Chrome with the same profile and verifies the worker served the requested screen (R427, 0454). Quality also checks compressed size, PWA installability, headers and a local site check. A fresh Chromium profile must confirm that the active worker at `/sw.js` controls the page with root scope (R313, 0309). Frame pacing and long sync are reports. A simulator cannot establish phone performance.
 - Pull requests run dependency, signature, history, code and workflow checks.
-  Full adds CodeQL, OSV, licence checks and the restricted
-  [staging check](deploy.md#security-scope-and-cloudflare-waf). Review its
-  observed generation separately from the local candidate tests.
+  Full adds CodeQL, OSV and licence checks. The restricted
+  [staging check](deploy.md#security-scope-and-cloudflare-waf) runs on its own
+  after the staging deploy, for the generation it names.
 - The [action budgets](../../tools/quality/action-budgets.json) cover 21 actions
   with synthetic accounts. They limit D1 rows, object operations, requests
   and local CPU. Compare Overview, People and Usage at the same population.

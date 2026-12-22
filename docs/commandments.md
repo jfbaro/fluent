@@ -276,6 +276,7 @@ rule takes the next free one in the section it belongs to; rules 61 to 66 were a
     ([0511](decisions/0511-journeys-of-the-area.md)). One agent merges at a time, on top of the latest `main`. Run Light
     between batches. Both sites require one complete manual
     Full run on the exact main commit, successful on its first attempt ([0198](decisions/0198-light-and-full.md), [0207](decisions/0207-full-before-publish.md)).
+    Production also requires a green check of what staging serves ([0513](decisions/0513-verify-the-code-verify-staging.md)).
     Nobody pushes to `main`.
 43. **Free tiers only.** A paid option needs a decision first. Keep the [cost ceiling](decisions/0019-cost-ceiling.md)
     and the explicit exceptions for the English recording run and domain ([0026](decisions/0026-free-tiers-only.md)).

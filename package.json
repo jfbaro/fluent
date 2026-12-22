@@ -34,6 +34,7 @@
     "setup:weekly": "node tools/quality/staging/setup-weekly.mjs",
     "test:weekly": "node tools/quality/run-full.mjs --weekly",
     "test:full": "node tools/quality/run-full.mjs",
+    "verify:staging": "node tools/quality/run-full.mjs --staging",
     "test:browser:chrome": "playwright test -c tests/browser/playwright.config.ts --project=chrome",
     "test:browser:safari": "playwright test -c tests/browser/playwright.config.ts --project=safari",
     "test:light": "npm run test:browser -- --grep \"@smoke|\\(R207\\)\" --retries=0 --fail-on-flaky-tests",

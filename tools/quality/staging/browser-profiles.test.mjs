@@ -74,20 +74,21 @@ const environment = ({ id, value }) => ({
   GITHUB_EVENT_NAME: 'workflow_dispatch',
   GITHUB_RUN_ATTEMPT: '1',
   GITHUB_RUN_NUMBER: '77',
-  GITHUB_WORKFLOW: 'CI',
+  GITHUB_WORKFLOW: 'Verify staging',
   GITHUB_SHA: commit
 });
 
 it('uses the correct profile for all five reads and sends only response policies to the protected environment', async () => {
   const { collect, reads, login, closed } = profiles();
   const send = vi.fn();
-  const id = await prepare(commit, 'CI', {
+  const { id, generation } = await prepare(commit, 'Verify staging', {
     check: vi.fn(),
     collect,
     publication: async () => release,
     next: () => 77,
     send
   });
+  expect(generation).toBe('35');
   expect(login).not.toHaveBeenCalled();
   expect(closed.sort()).toEqual(['admin', 'learner']);
   expect(reads.map(({ role, url }) => [role, url.slice(STAGING_ORIGIN.length)])).toEqual([
@@ -156,7 +157,13 @@ it('stops before upload on the wrong account, role, access, release, reflected d
     const { collect, login, launch, closed } = profiles(options);
     const send = vi.fn();
     await expect(
-      prepare(commit, 'CI', { check: vi.fn(), collect, publication: async () => release, next: () => 77, send })
+      prepare(commit, 'Verify staging', {
+        check: vi.fn(),
+        collect,
+        publication: async () => release,
+        next: () => 77,
+        send
+      })
     ).rejects.toThrow(/staging/i);
     expect(send).not.toHaveBeenCalled();
     expect(login).toHaveBeenCalledTimes(options.refused === 401 ? 1 : 0);
@@ -166,26 +173,32 @@ it('stops before upload on the wrong account, role, access, release, reflected d
 
 it('refuses stale or mismatched evidence, including when the remote session secrets are configured', async () => {
   const sample = await profiles().collect();
-  const env = environment(encodeSample(sample, release, commit, 'CI', 77));
+  const env = environment(encodeSample(sample, release, commit, 'Verify staging', 77));
   for (const changes of [
     { STAGING_BROWSER_SAMPLE: '' },
     { STAGING_SAMPLE_ID: '0'.repeat(64) },
     { GITHUB_SHA: 'e'.repeat(40) },
     { GITHUB_WORKFLOW: 'Weekly security' },
+    { GITHUB_WORKFLOW: 'CI' },
     { GITHUB_EVENT_NAME: 'schedule' },
     { GITHUB_RUN_ATTEMPT: '2' },
-    environment(encodeSample(sample, release, commit, 'CI', 77, Date.now() - 16 * 60000)),
-    environment(encodeSample(sample, release, commit, 'CI', 77, Date.now() + 60000))
+    environment(encodeSample(sample, release, commit, 'Verify staging', 77, Date.now() - 16 * 60000)),
+    environment(encodeSample(sample, release, commit, 'Verify staging', 77, Date.now() + 60000))
   ]) {
     const get = vi.fn();
     await expect(capture({ ...env, SCAN_HEADER_SECRET: 'fixture', ...changes }, get)).rejects.toThrow(/evidence/);
     expect(get).not.toHaveBeenCalled();
   }
   await expect(capture(env, publicGet(36))).rejects.toThrow(/release/);
-  expect(() => encodeSample({ ...sample, rows: sample.rows.slice(1) }, release, commit, 'CI', 77)).toThrow();
-  expect(() => encodeSample({ ...sample, rows: [...sample.rows].reverse() }, release, commit, 'CI', 77)).toThrow();
-  sample.rows[0].headers['set-cookie'] = 'no';
+  expect(() =>
+    encodeSample({ ...sample, rows: sample.rows.slice(1) }, release, commit, 'Verify staging', 77)
+  ).toThrow();
+  expect(() =>
+    encodeSample({ ...sample, rows: [...sample.rows].reverse() }, release, commit, 'Verify staging', 77)
+  ).toThrow();
   expect(() => encodeSample(sample, release, commit, 'CI', 77)).toThrow();
+  sample.rows[0].headers['set-cookie'] = 'no';
+  expect(() => encodeSample(sample, release, commit, 'Verify staging', 77)).toThrow();
 });
 
 it('refuses account access before checking that the GitHub environment is limited to main', async () => {
@@ -204,7 +217,7 @@ it('refuses account access before checking that the GitHub environment is limite
     validate([branch], {})
   ]) {
     const collect = vi.fn();
-    await expect(prepare(commit, 'CI', { check, collect })).rejects.toThrow(/main/);
+    await expect(prepare(commit, 'Verify staging', { check, collect })).rejects.toThrow(/main/);
     expect(collect).not.toHaveBeenCalled();
   }
 });
@@ -221,7 +234,7 @@ it('does not give the local capture step either hosted session or pass the diges
 
 it('cannot reuse the same staging headers on a second dispatch of the same commit (R487)', async () => {
   const sample = await profiles().collect();
-  const first = environment(encodeSample(sample, release, commit, 'CI', 77));
+  const first = environment(encodeSample(sample, release, commit, 'Verify staging', 77));
   await expect(capture({ ...first, GITHUB_RUN_NUMBER: '77' }, publicGet())).resolves.toBeDefined();
   const get = vi.fn();
   await expect(capture({ ...first, GITHUB_RUN_NUMBER: '78' }, get)).rejects.toThrow(/evidence/);

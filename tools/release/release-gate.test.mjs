@@ -6,6 +6,7 @@ import {
   basesProblems,
   repository,
   requestedReleaseProblems,
+  stagingJobProblems,
   stagingProblems,
   upgradeBases
 } from './release-gate.mjs';
@@ -145,7 +146,6 @@ function fullJobs() {
   const names = [
     'Format, types, unused code, unit tests, build',
     'Quality / Lighthouse, installability, security headers, bundle size',
-    'Staging security / Authenticated headers',
     'Dependency licences',
     'Action cost budgets',
     'Full release summary',
@@ -161,9 +161,19 @@ function fullJobs() {
       'Update rehearsal / ' + b + ' from generation 9'
     ])
   ];
+  return names.map((name, id) => ({ name, id, status: 'completed', conclusion: 'success' }));
+}
+
+/** The jobs of a green Verify staging run, named as GitHub names them */
+function stagingJobs() {
+  const names = [
+    'Public staging release / Release and headers',
+    'Staging security / Authenticated headers',
+    'Staging verified'
+  ];
   const jobs = names.map((name, id) => ({ name, id, status: 'completed', conclusion: 'success' }));
   const steps = workflow('staging-security').split(/^      - /m);
-  jobs.find((job) => job.name.startsWith('Staging security / ')).steps = steps
+  jobs[1].steps = steps
     .filter((step) => /^        id: (capture|zap|nuclei|reports|evidence)$/m.test(step))
     .map((step) => ({
       name: step.match(/^name: (.+)$/m)?.[1],
@@ -173,20 +183,27 @@ function fullJobs() {
   return jobs;
 }
 
-it('Full requires exactly one staging result under the name GitHub reports (R430)', () => {
-  const [caller, child] = ['ci', 'staging-security'].map((name) => {
-    return workflow(name)
-      .split('\n  staging:\n')[1]
-      .match(/^    name: (.+)$/m)[1];
-  });
-  const name = caller + ' / ' + child;
-  const jobs = fullJobs();
-  const staging = jobs.find((job) => job.name === name);
-  expect(staging).toBeDefined();
-  expect(fullJobProblems(jobs, [9])).toEqual([]);
-  expect(fullJobProblems([...jobs, staging], [9])).toContain(name + ' must pass once in Full');
-  staging.name = caller;
-  expect(fullJobProblems(jobs, [9])).toContain(name + ' must pass once in Full');
+it('production requires exactly one result of each staging job under the name GitHub reports (R430)', () => {
+  const caller = workflow('verify-staging');
+  const nameOf = (text, job) => text.split('\n  ' + job + ':\n')[1].match(/^    name: (.+)$/m)[1];
+  const reported = [
+    nameOf(caller, 'public') + ' / ' + nameOf(workflow('staging-public'), 'public'),
+    nameOf(caller, 'staging') + ' / ' + nameOf(workflow('staging-security'), 'staging'),
+    nameOf(caller, 'summary')
+  ];
+  expect(stagingJobs().map((job) => job.name)).toEqual(reported);
+  expect(stagingJobProblems(stagingJobs())).toEqual([]);
+  for (const [i, name] of reported.entries()) {
+    const jobs = stagingJobs();
+    expect(stagingJobProblems([...jobs, jobs[i]])).toContain(name + ' must pass once in Verify staging');
+    jobs[i].name = name.split(' / ')[0] + ' renamed';
+    expect(stagingJobProblems(jobs)).toContain(name + ' must pass once in Verify staging');
+    for (const conclusion of ['skipped', 'neutral', 'cancelled', 'failure', null]) {
+      const run = stagingJobs();
+      run[i].conclusion = conclusion;
+      expect(stagingJobProblems(run)).toContain(name + ' must pass once in Verify staging');
+    }
+  }
 });
 
 it('one Full attempt must contain every gate, both browsers and all bases', () => {
@@ -201,16 +218,16 @@ it('one Full attempt must contain every gate, both browsers and all bases', () =
 });
 
 it('a green staging job with skipped security steps cannot authorise publication (R484)', () => {
-  const jobs = fullJobs();
+  const jobs = stagingJobs();
   const staging = jobs.find((job) => job.name.startsWith('Staging security / '));
   const { steps } = staging;
-  expect(fullJobProblems(jobs, [9])).toEqual([]);
+  expect(stagingJobProblems(jobs)).toEqual([]);
   expect(steps).toHaveLength(5);
-  // The Full job returned success when these three steps were skipped.
+  // The job returned success when these three steps were skipped.
   staging.steps = steps.map((step) =>
     /ZAP|Nuclei|Upload/.test(step.name) ? { ...step, conclusion: 'skipped' } : step
   );
-  expect(fullJobProblems(jobs, [9])).toHaveLength(3);
+  expect(stagingJobProblems(jobs)).toHaveLength(3);
   for (const step of steps) {
     for (const replacement of [
       [],
@@ -219,9 +236,9 @@ it('a green staging job with skipped security steps cannot authorise publication
       ...['skipped', 'failure', 'cancelled', null].map((conclusion) => [{ ...step, conclusion }])
     ]) {
       staging.steps = steps.flatMap((original) => (original === step ? replacement : [original]));
-      expect(fullJobProblems(jobs, [9]), step.name).not.toEqual([]);
+      expect(stagingJobProblems(jobs), step.name).not.toEqual([]);
     }
   }
   delete staging.steps;
-  expect(fullJobProblems(jobs, [9])).not.toEqual([]);
+  expect(stagingJobProblems(jobs)).not.toEqual([]);
 });

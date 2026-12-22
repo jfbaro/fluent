@@ -196,7 +196,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0195](0195-study-journey-inputs.md) | Check which cards a study round adds and when a swipe can rate | Accepted |
 | [0196](0196-install-help-arrow.md) | Keep the Safari arrow in view with help closed | Accepted |
 | [0197](0197-render-real-actions.md) | Use the same actions in screen renders and browser tests | Accepted |
-| [0198](0198-light-and-full.md) | Light between batches, Full before publishing | Extended by 0202 to 0207, 0246 and 0511 |
+| [0198](0198-light-and-full.md) | Light between batches, Full before publishing | Extended by 0202 to 0207, 0246 and 0511, amended by 0513 |
 | [0199](0199-light-journeys.md) | Run the core journeys once in each browser | Accepted |
 | [0200](0200-service-worker-network-tests.md) | Interrupt downloads at the phone’s local server | Accepted |
 | [0201](0201-offline-screen-matrix.md) | Check the five tabs offline at both phone limits | Accepted |
@@ -205,7 +205,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0204](0204-permission-contracts.md) | Prove account boundaries in an isolated database | Accepted. See 0245 |
 | [0205](0205-full-repository-security.md) | Keep repository security results with Full | Accepted. See 0246 |
 | [0206](0206-full-command.md) | Dispatch one Full run and report every required job | Accepted |
-| [0207](0207-full-before-publish.md) | One complete Full run before either site changes | Accepted. See 0246 |
+| [0207](0207-full-before-publish.md) | One complete Full run before either site changes | Amended by 0513 |
 | [0208](0208-list-journeys.md) | List journeys without a running Worker | Accepted |
 | [0209](0209-listen-values-only.md) | Only values in the Listen menus | Accepted |
 | [0210](0210-sign-in-keyboard.md) | Keep sign-in fields above the keyboard | Accepted |
@@ -244,7 +244,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0243](0243-sign-up-pace.md) | Leave new account pacing off until needed | Accepted |
 | [0244](0244-isolated-load-test.md) | Replay learner traffic on a temporary Worker with k6 | Accepted |
 | [0245](0245-account-security-tests.md) | Check refusals against disposable accounts | Accepted |
-| [0246](0246-staging-response-checks.md) | Check authenticated staging responses in Full | Accepted. See 0247 |
+| [0246](0246-staging-response-checks.md) | Check authenticated staging responses in Full | Amended by 0513. See 0247 |
 | [0247](0247-staging-cache-checks.md) | Check the cache policy in the same staging sample | Accepted |
 | [0248](0248-current-documentation.md) | Keep the current contract separate from its history | Accepted |
 | [0249](0249-install-sync.md) | Count the first automatic save in installation | Accepted |
@@ -368,11 +368,12 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0483](0483-hot-spots.md) | Hot spots: moves between screens, taps on named controls and where the app is put away, as daily counters shown in Admin › Usage | Accepted |
 | [0484](0484-private-source-maps.md) | Private source maps: each learner script's map kept in R2 under maps/, read only by Admin to show a stack as source code | Accepted |
 | [0485](0485-basic-is-a-topic-that-starts-off.md) | Add Basic to Topics, off to start | Accepted |
-| [0486](0486-check-staging-steps.md) | Require each staging security step to pass before publication | Accepted |
+| [0486](0486-check-staging-steps.md) | Require each staging security step to pass before publication | Amended by 0513 |
 | [0487](0487-staging-read-failures.md) | Explain failed staging reads without exposing the response | Accepted |
-| [0488](0488-staging-browser-checks.md) | Keep interactive staging sessions on the Mac | Accepted |
+| [0488](0488-staging-browser-checks.md) | Keep interactive staging sessions on the Mac | Amended by 0513 |
 | [0489](0489-weekly-staging-sessions.md) | Give the hosted review its own staging sessions | Accepted |
 | [0490](0490-learners-in-every-state.md) | Test Fluent as the people who use it, from the first visit to a month away | Accepted |
 | [0510](0510-the-rule-of-done.md) | One rule for when a change is done, read by every agent and checked on every pull request; one merge at a time | Accepted |
 | [0511](0511-journeys-of-the-area.md) | A pull request runs every journey of what it touches, and the size budgets | Accepted |
 | [0512](0512-fixed-test-catalog.md) | The journeys run on a fixed catalog; the published one has its own checks; one line names the Playwright release | Accepted |
+| [0513](0513-verify-the-code-verify-staging.md) | Full verifies the code with no site; `npm run verify:staging` verifies the release staging serves; production requires both | Accepted |

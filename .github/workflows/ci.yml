@@ -1,15 +1,11 @@
-# Manual CI runs Full on main. Light has its own workflow (0206).
+# Manual CI runs Full on main: everything the code can prove without a site (0513). Light has its own workflow (0206),
+# and so has the check of the release staging serves (verify-staging.yml).
 name: CI
 
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
-    inputs:
-      staging_sample:
-        description: Digest supplied by the Mac after checking both accounts
-        type: string
-        required: false
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.sha }}
@@ -122,16 +118,6 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     uses: $/.github/workflows/security.yml
 
-  staging:
-    name: Staging security
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'jfbaro/fluent'
-    uses: $/.github/workflows/staging-security.yml
-    secrets:
-      STAGING_BROWSER_SAMPLE: ${{ secrets.STAGING_BROWSER_SAMPLE }}
-      SCAN_HEADER_SECRET: ${{ secrets.SCAN_HEADER_SECRET }}
-      STAGING_ADMIN_SESSION: ${{ secrets.STAGING_ADMIN_SESSION }}
-      STAGING_LEARNER_SESSION: ${{ secrets.STAGING_LEARNER_SESSION }}
-
   licences:
     name: Dependency licences
     if: github.event_name == 'workflow_dispatch'
@@ -180,7 +166,7 @@ jobs:
   summary:
     name: Full release summary
     if: always() && github.event_name == 'workflow_dispatch'
-    needs: [checks, every-journey, updates, quality, security, staging, licences, costs]
+    needs: [checks, every-journey, updates, quality, security, licences, costs]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -192,7 +178,7 @@ jobs:
           RESULTS: ${{ toJSON(needs) }}
         run: node tools/quality/full-summary.mjs
       - name: Notify the owner when security checks fail
-        if: always() && github.ref == 'refs/heads/main' && github.repository == 'jfbaro/fluent' && (needs.security.result != 'success' || needs.staging.result != 'success' || !needs.staging.outputs.review)
+        if: always() && github.ref == 'refs/heads/main' && github.repository == 'jfbaro/fluent' && needs.security.result != 'success'
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

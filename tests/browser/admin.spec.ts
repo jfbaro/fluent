@@ -562,6 +562,7 @@ test('releases on staging: Publish to production says what is missing, asks firs
   const check = (label: string, detail: string | null = null) => ({ label, ok: !detail, detail });
   const checks = (green: boolean) => [
     check('Staging passed its outside check'),
+    check('Staging passed its security check'),
     check('Staging runs like production'),
     check('The commit is on main'),
     check(

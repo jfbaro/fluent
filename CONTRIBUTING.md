@@ -38,5 +38,6 @@ branch, so CI checks them too. A finding that is a real bug also gets a regressi
 
 Only the owner deploys. Follow the [release guide](docs/operations/deploy.md#routine-release).
 Start `npm run test:full` from clean main. Check the first attempt of the complete
-run for that commit before either site changes. Staging goes first. Production
-requires the matching staging pass and takes the files that staging served.
+run for that commit before either site changes. Staging goes first, then
+`npm run verify:staging`. Production requires both and the matching staging pass, and
+takes the files that staging served.

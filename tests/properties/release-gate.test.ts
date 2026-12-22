@@ -18,9 +18,18 @@ const NAMES = [
   ...MUST_PASS,
   ...BROWSERS.flatMap((b) => GENERATIONS.map((g) => rehearsalJob(b, g))),
   PROMOTE_JOB,
+  'Staging verified',
   'Format, types, unused code, unit tests, build',
   'Smoke journeys',
   'Secrets in the whole history'
+];
+/** Checks GitHub lists under the commit that say nothing about it: a publish, and what staging serves (0513) */
+const NOT_OF_THE_COMMIT = [
+  PROMOTE_JOB,
+  'Staging security / Authenticated headers',
+  'Public staging release / Release and headers',
+  'Staging verified',
+  'Weekly security summary'
 ];
 const GREEN = ['success', 'skipped', 'neutral'];
 
@@ -53,7 +62,8 @@ const checkRuns = fc.tuple(fc.array(attempt, { maxLength: 40 }), fc.boolean()).c
 function gateOpen(runsOf: readonly CheckRun[], generations: readonly number[]): boolean {
   const latest = new Map<string, CheckRun>();
   for (const r of runsOf)
-    if (r.name !== PROMOTE_JOB && (!latest.has(r.name) || r.id > latest.get(r.name)!.id)) latest.set(r.name, r);
+    if (!NOT_OF_THE_COMMIT.includes(r.name) && (!latest.has(r.name) || r.id > latest.get(r.name)!.id))
+      latest.set(r.name, r);
   for (const r of latest.values()) {
     if (r.status !== 'completed') return false;
     const mustPass = MUST_PASS.includes(r.name) || r.name.startsWith('Update rehearsal / ');
@@ -80,13 +90,14 @@ describe('the production gate', () => {
     );
   });
 
-  it('says the same whatever order GitHub lists the checks in, and a publish never counts as a check', async () => {
+  it('says the same whatever order GitHub lists the checks in, and a publish or a check of staging never counts', async () => {
     await fc.assert(
       fc.asyncProperty(
         checkRuns,
         generations,
         fc.array(
           fc.record({
+            name: fc.constantFrom(...NOT_OF_THE_COMMIT),
             status: fc.constantFrom('completed', 'in_progress'),
             conclusion: fc.constantFrom('failure', null)
           }),
@@ -94,12 +105,12 @@ describe('the production gate', () => {
             maxLength: 3
           }
         ),
-        async (list, gens, publishes) => {
+        async (list, gens, others) => {
           const problems = checkProblems(list, gens).sort();
           expect(checkProblems([...list].reverse(), gens).sort()).toEqual(problems);
           const top = Math.max(0, ...list.map((r) => r.id));
-          const withPublishes = [...list, ...publishes.map((p, i) => ({ ...p, name: PROMOTE_JOB, id: top + 1 + i }))];
-          expect(checkProblems(withPublishes, gens).sort()).toEqual(problems);
+          const withOthers = [...list, ...others.map((other, i) => ({ ...other, id: top + 1 + i }))];
+          expect(checkProblems(withOthers, gens).sort()).toEqual(problems);
         }
       ),
       runs(500)

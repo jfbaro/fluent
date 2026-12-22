@@ -45,20 +45,20 @@ async function checkStaging({
 
 // GitHub assigns a unique increasing number per workflow. A concurrent dispatch must fail closed.
 function nextRun(workflow) {
-  const file = workflow === 'CI' ? 'ci.yml' : 'weekly-security.yml';
+  const file = workflow === 'Verify staging' ? 'verify-staging.yml' : 'weekly-security.yml';
   const runs = JSON.parse(
     execFileSync('gh', ['run', 'list', '--repo', REPOSITORY, '--workflow', file, '--limit', '10', '--json', 'number'], {
       encoding: 'utf8'
     })
   );
-  return 1 + Math.max(...runs.map((run) => run.number));
+  return 1 + Math.max(0, ...runs.map((run) => run.number));
 }
 
 export async function prepare(sha, workflow, { send = setEnvironmentSecret, next = nextRun, ...checks } = {}) {
   const { sample, release } = await checkStaging(checks);
   const { id, value } = encodeSample(sample, release, sha, workflow, next(workflow));
   send(ENVIRONMENT, 'STAGING_BROWSER_SAMPLE', value);
-  return id;
+  return { id, generation: sample.generation };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

@@ -211,7 +211,8 @@ or loss of visibility ([0055](../decisions/0055-updates-reach-an-app-left-open.m
 
 Follow the [operating guide](../operations/deploy.md#routine-release). One
 successful first-attempt Full on the exact main commit is required before
-either site changes. Staging must pass the outside check. Production checks
+either site changes. Staging must pass the outside check and
+[Verify staging](../decisions/0513-verify-the-code-verify-staging.md). Production checks
 the live upgrade base and copies the tested learner objects from staging.
 The Worker, Admin and `/sw.js` are deployed separately from the R2 publication.
 

@@ -54,7 +54,8 @@ npm run test:smoke                       # the journeys tagged @smoke, which eve
 npm run test:light                       # between batches, core Chrome and Safari journeys with file restore
 npm run check:staging                    # on the trusted Mac, verify both Chrome profiles without starting CI
 npm run test:weekly                      # from clean main on the Mac, check staging and run the security review only
-npm run test:full                        # from clean main on the Mac, check staging and follow all release checks
+npm run test:full                        # from clean main, every check of the code; needs no site (0513)
+npm run verify:staging                   # after a staging deploy, on the Mac: the security of what staging serves (0513)
 npm run test:regressions                 # only the tests that keep fixed bugs fixed
 npm run test:properties                  # the property tests alone, fixed seed (decision 0380); npm test runs them too
 npm run test:soak -- --hours 48         # the property tests for hours with new seeds, locally; see build/soak/summary.md
@@ -70,7 +71,7 @@ npm run check:headers                    # security headers, against npm run dev
 npm run check:code-scan                  # Semgrep security rules (needs: pipx install semgrep)
 npm run check:pwa                        # pwa-check on the install manifest, launch images and worker, against npm run dev
 npm run deploy -- --staging --note "..." # staging first (after npm run setup:cloudflare -- --staging)
-npm run deploy -- --note "..."           # production: on main, green on GitHub, and passed on staging
+npm run deploy -- --note "..."           # production: on main, green on GitHub, passed and verified on staging
 npm run setup:promote                    # once: staging's Publish to production button runs that on GitHub (0081)
 npm run check:parity                     # every difference between staging and production (decision 0077)
 npm run check:site -- --url http://127.0.0.1:8787 --learner   # the outside check a deploy runs, against npm run dev
@@ -96,7 +97,7 @@ npm run email:test -- --to you@example.com --sender auth@fluent.example.com   # 
   are daily counts with no card or text (decision 0011); add a counter to `COUNTER_NOTES`
   (`packages/shared/src/usage-notes.ts`) with its meaning when you add one.
 - A release reaches production only through staging (decision 0063): `npm run deploy` refuses a commit that is
-  not on `main`, not green on GitHub with every journey, or not passed on staging. Never work around it. Staging runs
+  not on `main`, not green on GitHub with every journey, or not passed and verified on staging. Never work around it. Staging runs
   like production (decision 0077): a setting, secret or switch added to one site is added to the other (only staging
   holds `GITHUB_PROMOTE_TOKEN`, decision 0081).
 - Published objects are immutable and content-addressed. Never overwrite bytes under an existing key; a

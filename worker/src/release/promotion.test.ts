@@ -5,7 +5,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { isUnderWay, type PromotionView } from '@fluent/shared/api';
 import type { Env, User } from '../env.ts';
 import { rehearsalJob } from '@fluent/shared/release-checks';
-import { GREEN, ON_MAIN, handleRecord, promotionChecks, promotionView, runState, startPromotion } from './promotion.ts';
+import {
+  GREEN,
+  ON_MAIN,
+  VERIFIED,
+  handleRecord,
+  promotionChecks,
+  promotionView,
+  runState,
+  startPromotion
+} from './promotion.ts';
 
 const TOKEN = 't'.repeat(40);
 const COMMIT = 'c'.repeat(40);
@@ -87,10 +96,11 @@ describe("staging's records for Publish to production", () => {
 
 describe('the checks before production', () => {
   const ready = {
-    live: { releaseId: PASS.releaseId, manifestKey: MANIFEST },
+    live: { generation: 7, releaseId: PASS.releaseId, manifestKey: MANIFEST },
     pass: PASS,
     production: null,
-    commit: { onMain: true, problems: [] }
+    commit: { onMain: true, problems: [] },
+    review: { verified: true }
   };
   const failing = (facts: Parameters<typeof promotionChecks>[0]) =>
     promotionChecks(facts)
@@ -105,11 +115,11 @@ describe('the checks before production', () => {
     expect(failing({ ...ready, pass: null })[0]).toBe(
       'Staging passed its outside check: Staging has not passed a check since it last changed. Deploy to staging again.'
     );
-    expect(failing({ ...ready, live: { releaseId: 'aaaaaaaaaaaa', manifestKey: 'releases/manifest.2.json' } })).toEqual(
-      [
-        'Staging passed its outside check: Staging serves release aaaaaaaaaaaa, but release 9072f32ccaf70758 passed. Deploy to staging again.'
-      ]
-    );
+    expect(
+      failing({ ...ready, live: { generation: 8, releaseId: 'aaaaaaaaaaaa', manifestKey: 'releases/manifest.2.json' } })
+    ).toEqual([
+      'Staging passed its outside check: Staging serves release aaaaaaaaaaaa, but release 9072f32ccaf70758 passed. Deploy to staging again.'
+    ]);
   });
 
   it('say what production would refuse, a commit off main and the checks GitHub lacks', () => {
@@ -127,6 +137,16 @@ describe('the checks before production', () => {
       `${ON_MAIN}: GitHub did not answer.`,
       `${GREEN}: GitHub did not answer.`
     ]);
+  });
+
+  it('ask for the security check of the generation staging serves (0513)', () => {
+    expect(failing({ ...ready, review: { verified: false } })).toEqual([
+      `${VERIFIED}: Generation 7 has not passed its security check. Run npm run verify:staging on the Mac.`
+    ]);
+    expect(failing({ ...ready, review: { error: 'GitHub did not answer.' } })).toEqual([
+      `${VERIFIED}: GitHub did not answer.`
+    ]);
+    expect(failing({ ...ready, review: null })).toEqual([`${VERIFIED}: Known once staging passes its check.`]);
   });
 
   it('say when production already serves the release', () => {
@@ -166,9 +186,11 @@ describe('a run of the publish on GitHub', () => {
 describe('the Publish to production button', () => {
   let github: { url: string; method: string; body: unknown }[];
   let checkRuns: { id: number; name: string; status: string; conclusion: string }[];
+  let verifiedGeneration: number;
 
   beforeEach(() => {
     github = [];
+    verifiedGeneration = 7;
     checkRuns = (['chrome', 'safari'] as const).flatMap((browser, i) => [
       ...[1, 2, 3, 4].map((part) => ({
         id: i * 4 + part,
@@ -183,6 +205,20 @@ describe('the Publish to production button', () => {
       github.push({ url, method: init.method ?? 'GET', body: init.body ? JSON.parse(String(init.body)) : null });
       if (url.includes('/compare/')) return Response.json({ ahead_by: 0 });
       if (url.includes('/check-runs')) return Response.json({ total_count: checkRuns.length, check_runs: checkRuns });
+      if (url.includes('/verify-staging.yml/runs?'))
+        return Response.json({
+          workflow_runs: [
+            {
+              id: 5,
+              display_title: `Verify staging generation ${verifiedGeneration}`,
+              head_branch: 'main',
+              event: 'workflow_dispatch',
+              run_attempt: 1,
+              status: 'completed',
+              conclusion: 'success'
+            }
+          ]
+        });
       if (url.includes('/runs?')) return Response.json({ workflow_runs: [] });
       if (url.endsWith('/dispatches')) return new Response(null, { status: 204 });
       return new Response('{}', { status: 404 });
@@ -234,6 +270,14 @@ describe('the Publish to production button', () => {
       status: 409,
       code: 'NOT_READY',
       message: 'Every journey / safari, part 1: failure.'
+    });
+    checkRuns.find((r) => r.name === 'Every journey / safari, part 1')!.conclusion = 'success';
+    // Staging has since served another generation than the one its security check saw
+    verifiedGeneration = 6;
+    await expect(press(env, COMMIT)).rejects.toMatchObject({
+      status: 409,
+      code: 'NOT_READY',
+      message: 'Generation 7 has not passed its security check. Run npm run verify:staging on the Mac.'
     });
     expect(github.some((call) => call.method === 'POST')).toBe(false);
   });

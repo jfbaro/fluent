@@ -103,7 +103,7 @@ use `npm run admin:break-glass -- --staging`.
 For an existing pair of sites, configure a new option on staging first.
 Staging setup clears the previous pass and tests the site. Only a subsequent
 staging **deploy** records a fresh pass. Production setup checks the commit,
-Full, the live generation and that staging pass before copying the release.
+Full, the live generation, that staging pass and Verify staging before copying the release.
 Check parity again after configuration changes.
 
 [Parity](../../tools/release/parity.mjs) compares configuration, secret names
@@ -159,16 +159,20 @@ See the [journey inventory, gaps and Safari exceptions](test-coverage.md) and de
 | When | Command | GitHub Actions | Allow for planning |
 | --- | --- | --- | --- |
 | Between batches | `npm run test:light` | Light → Run workflow | About 5 to 10 minutes in parallel |
-| Before either site changes | `npm run test:full` | CI on main, started by the Mac | About 30 to 60 minutes plus queue time |
+| Before either site changes | `npm run test:full` | CI on main | About 30 to 60 minutes plus queue time |
+| After the staging deploy, before production | `npm run verify:staging` | Verify staging on main, started by the Mac | About 10 minutes |
 
 Use actual run times for scheduling. A Mac runs the browsers in sequence. After `npm ci`, install them once with `npx playwright install chromium webkit`. Light runs locally or on GitHub. It checks all `@smoke` journeys plus a backup file restored on a second phone (R207) in each browser, with retries disabled. It covers first open, sign-in, Study, Listen, Library, Progress, Settings, offline use, Admin and one new release. Light cannot authorise publication.
 
-Full [checks the two staging profiles](#security-scope-and-cloudflare-waf), starts the manual CI workflow on GitHub and follows the returned run ID. Use a clean checkout at the current tip of main. If the CLI cannot return the URL or stops watching, open Actions and check the run and commit before starting another. The [release gate](../../tools/release/release-gate.mjs) checks the latest manual
+Full verifies the code and needs no site or account ([0513](../decisions/0513-verify-the-code-verify-staging.md)). The command starts the manual CI workflow on GitHub and follows the returned run ID. Use a clean checkout at the current tip of main. If the CLI cannot return the URL or stops watching, open Actions and check the run and commit before starting another. The [release gate](../../tools/release/release-gate.mjs) checks the latest manual
 CI run for that main commit, its first attempt, the required jobs and the commit's
-checks. The **Full release summary** must pass. Before publication, the gate also
-checks the [five staging security steps](../decisions/0486-check-staging-steps.md)
-on that same attempt. A skipped step blocks both sites even on an older green run.
-A pull request or Light cannot supply that evidence. Full includes these checks.
+checks. The **Full release summary** must pass. A pull request or Light cannot
+supply that evidence.
+
+Before production, the gate also requires a green first attempt of **Verify staging**
+for the generation staging serves now, with its
+[five security steps](../decisions/0486-check-staging-steps.md). A skipped step blocks
+production. A new staging deploy or a Republish needs a new check. Full includes these checks.
 
 - Formatting, types, unused code, unit tests and build. Four parts in each of Chrome and Safari. One update rehearsal for every listed generation in each browser.
 - Lighthouse and size limits in `tools/quality/budgets.json`, headers, installability and the local outside check. Frame pacing and long sync are diagnostic reports.
@@ -192,7 +196,7 @@ checks run even when credentials are missing. The weekly summary requires
 the public and authenticated checks to agree on the generation. Match that
 release to staging, not to the SHA of the workflow.
 
-The **Staging security** job in both Weekly security and manual Full
+The **Staging security** job in both Weekly security and Verify staging
 requires authenticated evidence ([0432](../decisions/0432-weekly-security.md)).
 The Mac command requires a fresh check before dispatch ([0488](../decisions/0488-staging-browser-checks.md)).
 At staging deploy the outside check verifies the save policy and matches the served
@@ -211,8 +215,8 @@ Google credentials or session values in it.
    instance with Cmd+Q. Signing out of Fluent would revoke the session.
    Chrome stores each profile in its own private folder under
    `~/Library/Application Support/Fluent/Staging checks`. Never share those folders.
-3. Run `npm run test:full` on clean main, or `npm run test:weekly` for the
-   independent security review. Both include the account check. They use
+3. Run `npm run verify:staging` on clean main after a staging deploy, or
+   `npm run test:weekly` for the independent security review. Both include the account check. They use
    the existing profiles and ask for sign-in again only after a 401 on
    the opening account check. A wrong account or missing Admin access stops
    dispatch. Use `npm run check:staging -- --login admin` or replace `admin` with
@@ -284,7 +288,7 @@ status. A challenge stops the check. Never switch to another host.
 Both capture methods check `/api/v1/me` for both roles, the learner page, the
 Admin page and Admin Overview. GET only, no redirects. With the marker set,
 missing sessions, the wrong role, a changed generation or an incomplete
-response fail Full. The job passes only selected response headers to
+response fail the run. The job passes only selected response headers to
 [ZAP's offline import](https://www.zaproxy.org/docs/desktop/addons/import-export/automation/).
 The [passive checks](https://www.zaproxy.org/docs/desktop/addons/passive-scanner/job-pscanwait/)
 use one thread for the five responses and the final sample missing its content
@@ -327,6 +331,7 @@ git switch main && git pull --ff-only
 npm ci
 npm run test:full                                 # once per release commit, wait for success
 npm run deploy -- --staging --note "what changed"   # staging: deploy, then the outside check
+npm run verify:staging                            # the security of what staging now serves
 # recommended: open https://staging.fluent.barolab.dev on the iPhone, sign in with Google, study, go offline
 ```
 
@@ -355,7 +360,9 @@ Production refuses, before building, and says why, unless:
 - the update rehearsal passed on that commit from every production generation in `tools/release/upgrade-bases.json`,
   in Chrome and Safari, and production's live generation is one of them
   ([0108](../decisions/0108-every-release-is-rehearsed-on-old-phones.md), below);
-- staging passed its check on the same commit, and still serves the release that passed.
+- staging passed its check on the same commit, and still serves the release that passed;
+- `npm run verify:staging` passed on the generation staging serves
+  ([0513](../decisions/0513-verify-the-code-verify-staging.md)).
 
 `deploy` reads the checks from GitHub with `gh`'s token when `gh` is signed in, or without one (60 requests an
 hour). The outside check needs Playwright's Chromium on the Mac (`npx playwright install chromium`, once).
