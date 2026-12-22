@@ -195,6 +195,47 @@ test.describe('playing', () => {
     }
   );
 
+  test(
+    'first Play keeps the choices and one busy button until the player opens (R501)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await openListen(page);
+      const choices = page.getByRole('radiogroup', { name: 'Time to think' });
+      await expect(choices).toBeVisible();
+      // Let the phone unlock audio normally. Hold the acknowledgement of the actual recording.
+      const start = await page.evaluateHandle(() => {
+        const play = HTMLMediaElement.prototype.play;
+        let release!: () => void;
+        const held = new Promise<void>((resolve) => (release = resolve));
+        const state = { starts: 0, release };
+        HTMLMediaElement.prototype.play = async function () {
+          await play.call(this);
+          if (this.duration > 1) {
+            state.starts++;
+            await held;
+          }
+        };
+        return state;
+      });
+      const button = page.locator('.layer .foot button.btn-primary');
+      await page.getByRole('button', { name: 'Play my list' }).click();
+      try {
+        await expect.poll(() => start.evaluate((state) => state.starts)).toBe(1);
+        await expect(page).toHaveURL(/\/listen$/);
+        await expect(choices).toBeVisible();
+        await expect(button).toBeDisabled();
+        await expect(button).toHaveAttribute('aria-busy', 'true');
+      } finally {
+        await start.evaluate((state) => state.release());
+      }
+      await expect(page).toHaveURL(/\/listen\/player$/);
+      await page.getByRole('button', { name: /^(Back|Pause and go back)$/ }).click();
+      await expect(page).toHaveURL(/\/listen$/);
+      await expect(page.getByRole('button', { name: 'Resume', exact: true })).toBeVisible();
+      await expect(choices).toHaveCount(0);
+    }
+  );
+
   test('a new listener has a five-second pause and can keep a two-second pause after reopening', async ({
     learner: { page }
   }) => {

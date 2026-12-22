@@ -1118,6 +1118,38 @@ test(
 );
 
 test(
+  'cancelling Hide brings the card back without a release instruction (R502)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await cardAtRest(page);
+    const term = await heroText(page);
+    await swipeCard(page, 0, 260);
+    const sheet = page.locator('dialog[open]');
+    await expect(sheet.getByRole('heading', { name: /^Hide “.+”\?$/ })).toBeVisible();
+    const card = page.locator('article.card');
+    await expect(card).toHaveAttribute('data-armed', 'true');
+    // Observe the very start of the return, even if no frame fits between it and rest.
+    const returning = await card.evaluateHandle((node) => {
+      const labels: string[] = [];
+      const reverse = Animation.prototype.reverse;
+      Animation.prototype.reverse = function () {
+        if ((this.effect as KeyframeEffect)?.target === node) {
+          labels.push(node.getAttribute('data-swipe') ?? '');
+          Animation.prototype.reverse = reverse;
+        }
+        reverse.call(this);
+      };
+      return labels;
+    });
+    await sheet.getByRole('button', { name: 'Cancel' }).click();
+    await expect(sheet).toHaveCount(0);
+    await cardAtRest(page);
+    expect(await returning.evaluate((labels) => labels)).toEqual(['']);
+    expect(await heroText(page)).toBe(term);
+  }
+);
+
+test(
   'Show the gestures starts from the answer and leaves the same card unrated, even offline (R366)',
   { tag: '@regression' },
   async ({ learner: { page }, context }) => {

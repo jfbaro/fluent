@@ -320,7 +320,79 @@ test.describe('sign-up and protection', () => {
   );
 });
 
+/** Let the actual answer through after the check, including on a failed assertion. */
+async function whileReading(page: Page, path: string, open: () => Promise<void>, check: () => Promise<void>) {
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(
+    path,
+    async (route) => {
+      await held;
+      await route.continue();
+    },
+    { times: 1 }
+  );
+  try {
+    await Promise.all([page.waitForRequest(path), open()]);
+    await check();
+  } finally {
+    release();
+  }
+}
+
+test(
+  'Overview and Catalog give a slow read a visible place until the panel arrives (R504)',
+  { tag: '@regression' },
+  async ({ admin: { page } }) => {
+    await page.goto('/admin/#users');
+    await page.reload();
+    const nav = page.getByRole('navigation', { name: 'Sections' });
+    await expect(page.getByLabel('Search people')).toBeVisible();
+    for (const [name, path, title] of [
+      ['Overview', '**/api/v1/admin/overview', 'Who can join'],
+      ['Catalog', new URL('/', page.url()).href, 'Published cards']
+    ] as const) {
+      const progress = page.locator('.panel').getByRole('status');
+      await whileReading(
+        page,
+        path,
+        () => nav.getByRole('button', { name }).click(),
+        async () => {
+          await expect(progress).toHaveText('Loading…');
+          await expect(progress).toBeVisible();
+          await expect(page.getByRole('heading', { name: title })).toBeVisible();
+        }
+      );
+      await expect(progress).toHaveCount(0);
+      await expect(page.getByRole('heading', { name: title })).toBeVisible();
+    }
+  }
+);
+
 test.describe('people', () => {
+  test(
+    'People shows a result only after the current search answers (R503)',
+    { tag: '@regression' },
+    async ({ admin: { page } }) => {
+      await page.goto('/admin/#overview');
+      await page.reload();
+      const nav = page.getByRole('navigation', { name: 'Sections' });
+      const rows = page.locator('table.people tbody tr');
+      const empty = page.getByText('No accounts match these filters.');
+      const pending = async () => {
+        await expect(page.locator('.panel').getByRole('status')).toHaveText('Loading…');
+        await expect(page.getByText(/^0 accounts/)).toHaveCount(0);
+        await expect(empty).toHaveCount(0);
+        await expect(rows).toHaveCount(0);
+      };
+      const path = '**/api/v1/admin/users?*';
+      await whileReading(page, path, () => nav.getByRole('button', { name: 'People' }).click(), pending);
+      await expect(rows.first()).toBeVisible();
+      await whileReading(page, path, () => page.getByLabel('Search people').fill(uniqueEmail('absent')), pending);
+      await expect(empty).toBeVisible();
+      await expect(rows).toHaveCount(0);
+    }
+  );
   test('search, the new-this-week filter, block and unblock', async ({ admin: { page }, browser }) => {
     const email = uniqueEmail('person');
     {

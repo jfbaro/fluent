@@ -101,6 +101,45 @@ test(
   }
 );
 
+test(
+  'Progress and Listen keep the current tab through a short read of local history (R500)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    for (const name of ['Progress', 'Listen'] as const) {
+      // Hold the real IndexedDB reply for two paint opportunities. Neither a blank panel nor
+      // a one-frame preparation message should replace Study while this short read finishes.
+      const beforeReply = await page.evaluateHandle(() => {
+        const read = IDBObjectStore.prototype.getAll;
+        const frames: string[] = [];
+        IDBObjectStore.prototype.getAll = function (...args) {
+          const request = read.apply(this, args);
+          if (this.name !== 'reviews') return request;
+          IDBObjectStore.prototype.getAll = read;
+          request.addEventListener(
+            'success',
+            (event) => {
+              event.stopImmediatePropagation();
+              const next = () => {
+                frames.push(location.pathname);
+                if (frames.length === 2) request.onsuccess?.call(request, event);
+                else requestAnimationFrame(next);
+              };
+              requestAnimationFrame(next);
+            },
+            { once: true }
+          );
+          return request;
+        };
+        return frames;
+      });
+      await openTab(page, name);
+      await expect(page.locator('.layer .surface .state-title').first()).toBeVisible();
+      expect(await beforeReply.evaluate((frames) => frames), name).toEqual(['/', '/']);
+      await openTab(page, 'Study');
+    }
+  }
+);
+
 test('Study keeps its card while another tab is open', async ({ learner: { page } }) => {
   const term = await heroText(page);
   const count = await page.locator('button.count').getAttribute('aria-label');
@@ -204,6 +243,33 @@ test(
 test.describe('a screen that loads when it is opened', () => {
   // The service worker would answer from its copy; the test needs the network to refuse the screen's file
   test.use({ serviceWorkers: 'block' });
+
+  test(
+    'a slow first section has a title and a status until its code arrives (R505)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      const file = '**/assets/settings-pages-*.js';
+      await page.route(file, async (route) => {
+        await held;
+        await route.continue();
+      });
+      try {
+        const requested = page.waitForRequest(file);
+        await tabLink(page, 'Settings').click();
+        await requested;
+        await expect(page).toHaveURL(/\/settings$/);
+        const layer = page.locator('.layer:not([inert])');
+        await expect(layer.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+        await expect(layer.getByRole('status')).toHaveText('Loading…');
+      } finally {
+        release();
+      }
+      await expect(page.getByText('Appearance & language', { exact: true })).toBeVisible();
+      await expect(page.locator('.layer [aria-busy=true]')).toHaveCount(0);
+    }
+  );
 
   test(
     'says so when its file does not come, instead of a blank page and an unhandled error, and Try again opens it (R93)',
