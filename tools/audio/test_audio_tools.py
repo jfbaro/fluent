@@ -211,8 +211,8 @@ class SpokenLinesTest(unittest.TestCase):
         self.assertEqual([x["text"] for x in self.lines if x["lang"] == "pt-BR" and re.search(r"\bEUA\b", x["text"])],
                          [])
 
-    def test_portuguese_lines_spell_4pl_and_keep_the_a_of_apetite_a_risco_r498(self):
-        """The owner heard "4PL" read as "4 petalitros" and "Apetite a risco" without its "a" (R498)"""
+    def test_portuguese_lines_spell_4pl_and_keep_the_a_of_apetite_a_risco_r499(self):
+        """The owner heard "4PL" read as "4 petalitros" and "Apetite a risco" without its "a" (R499)"""
         self.assertEqual(spoken_lines.speakable("Operador logístico integrador (4PL).", "pt-BR"),
                          "Operador logístico integrador (quatro pê éle).")
         self.assertEqual(spoken_lines.speakable("Apetite a risco.", "pt-BR"), "Apetite à risco.")
