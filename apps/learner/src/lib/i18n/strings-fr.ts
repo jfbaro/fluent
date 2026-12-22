@@ -127,7 +127,9 @@ const dictionary: Dictionary = {
   reportNote:
     'Seuls les administrateurs de Fluent voient votre message et l’adresse e-mail de votre compte. Évitez les mots de passe et les informations personnelles.',
   sendReport: 'Envoyer le signalement',
-  reportSent: 'Merci de nous avoir prévenus.',
+  reportSent: 'Merci pour votre signalement.',
+  reportSentBody:
+    'Notre équipe lit chaque signalement et s’efforce de répondre le plus vite possible, en général sous 2 jours ouvrés. Toute réponse sera envoyée à l’adresse e-mail de votre compte.',
   discardReport: 'Supprimer ce signalement ?',
   reportOffline: 'Vous pouvez continuer à écrire. Connectez-vous pour envoyer le message.',
   reportFailed: 'Impossible de confirmer l’envoi. Réessayez.',

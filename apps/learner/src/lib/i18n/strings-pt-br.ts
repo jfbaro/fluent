@@ -124,7 +124,9 @@ const dictionary: Dictionary = {
   whatHappened: 'O que aconteceu?',
   reportNote: 'Só os administradores do Fluent verão seu relato e seu e-mail. Não inclua senhas ou dados pessoais.',
   sendReport: 'Enviar relato',
-  reportSent: 'Recebemos seu relato. Obrigado!',
+  reportSent: 'Obrigado pelo seu relato.',
+  reportSentBody:
+    'Nossa equipe lê cada relato e procura responder o mais rápido possível, em geral em até 2 dias úteis. Qualquer resposta será enviada para o e-mail da sua conta.',
   discardReport: 'Descartar este relato?',
   reportOffline: 'Você pode continuar escrevendo. Conecte-se para enviar.',
   reportFailed: 'Não foi possível confirmar o envio. Tente enviar de novo.',

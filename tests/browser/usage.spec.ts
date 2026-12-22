@@ -791,7 +791,7 @@ test('Report an issue with sharing off sends a one-use retry key without cookies
   await page.getByRole('textbox', { name: 'What happened?' }).fill(draft);
   const request = page.waitForRequest('**/api/v1/issue-reports');
   await page.getByRole('button', { name: 'Send report' }).click();
-  await expect(page.getByText('Thanks for letting us know.')).toBeVisible();
+  await expect(page.getByText('Thank you for your feedback.')).toBeVisible();
   const body = (await request).postDataJSON();
   expect(body).toEqual({ id: expect.any(String), accountId: expect.any(String), message: draft });
   expect(body.id).not.toBe(JSON.parse((await page.locator('body').getAttribute('data-report'))!)[1].id);
