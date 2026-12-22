@@ -37,6 +37,29 @@ select {
   letter-spacing: inherit;
 }
 
+/*
+ * A field the browser filled keeps the look of the field (decision 0520). Browsers tint it and set its text black, in
+ * Day and in Night alike: Chrome pale blue, Safari pale yellow, both !important in the browser's own style sheet, and
+ * Chrome on iPhone adds its own `[chrome-autofilled]` rule to the page. The text keeps the colour of the look. A field
+ * over other things (the sign-in code) sets `--autofill-fill` and `--autofill-ink` itself.
+ */
+:is(input, textarea, select):is(:autofill, :-webkit-autofill, [chrome-autofilled]) {
+  -webkit-text-fill-color: var(--autofill-ink, var(--ink));
+  caret-color: var(--autofill-ink, var(--ink));
+}
+
+/* A tint that cannot be replaced is painted over: an inset shadow in the colour of the field, as big as the field. */
+:is(input, textarea, select):is(:autofill, :-webkit-autofill) {
+  box-shadow: inset 0 0 0 100vmax var(--autofill-fill, var(--field));
+  background-clip: content-box;
+  border-color: var(--autofill-fill, var(--field));
+}
+
+/* Chrome on iPhone says its tint as a page rule: a more specific one, also !important, wins over it. */
+:is(input, textarea, select)[chrome-autofilled] {
+  background-color: var(--autofill-fill, var(--field)) !important;
+}
+
 /* Keep the last line of a paragraph with its neighbours. */
 p {
   text-wrap: pretty;

@@ -71,7 +71,7 @@ An existing member signs in without taking one. The invitation includes no learn
   checks mail (0221); on Android an address on Gmail, Outlook, Yahoo Mail or Proton Mail also gets a button that
   opens that mail app, never a website (0492). Paste a whole line or use AutoFill. Keep all digits visible at large
   text sizes and the field above the keyboard. A connection failure allows another attempt
-  without retyping (0153, 0210).
+  without retyping (0153, 0210). A field the browser filled keeps its colours in Day and Night (0520).
 - The configured human check, per-browser, address and network limits, and a daily cap on
   codes for new addresses protect delivery. A failed check refuses the request. If the check
   service is unavailable, existing accounts can still request codes. An optional pace limits

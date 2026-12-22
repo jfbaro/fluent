@@ -43,7 +43,7 @@
     },
     "admin styles": {
       "files": "build/admin/assets/*.css",
-      "gzipKb": 8.85
+      "gzipKb": 8.95
     },
     "offline release": {
       "release": "build/release/release.json",

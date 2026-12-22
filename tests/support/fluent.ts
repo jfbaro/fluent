@@ -7,14 +7,16 @@
  *   WRANGLER_LOG    file the dev server writes to, default build/dev-server.log
  *   CHROMIUM_PATH   a Chromium to use instead of Playwright's own (for machines that cannot download it)
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   expect,
+  test,
   type Browser,
   type BrowserContext,
   type LaunchOptions,
+  type Locator,
   type Page,
   type Response
 } from '@playwright/test';
@@ -488,6 +490,110 @@ export async function toCodeSignIn(page: Page): Promise<void> {
   await page.locator('#email').waitFor();
   // The screen change finishes, so Sign in no longer shows beside it
   await page.waitForFunction(() => document.querySelectorAll('.stack > .layer').length === 1);
+}
+
+/**
+ * What Chrome on an iPhone does to a field it fills (`autofill_controller.js` in Chromium, read on 22 December 2026):
+ * it adds this rule to the page once and sets the attribute `chrome-autofilled` on the field, until the person types.
+ * Chrome on iPhone runs on WebKit, so Safari's own `:-webkit-autofill` never matches there.
+ */
+const CHROME_ON_IPHONE_AUTOFILL =
+  '[chrome-autofilled] { background-color:#E8F0FE !important; background-image:none !important; color:#000000 !important; }';
+
+/** The pixels of two pictures of the same size that differ by more than a hair (anti-aliased edges differ a little) */
+async function changedPixels(page: Page, before: Buffer, after: Buffer): Promise<number> {
+  if (before.equals(after)) return 0;
+  return page.evaluate(
+    async ([one, two]) => {
+      const read = async (base64: string) => {
+        const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+        const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+        const canvas = document.createElement('canvas');
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        const context = canvas.getContext('2d')!;
+        context.drawImage(bitmap, 0, 0);
+        return context.getImageData(0, 0, bitmap.width, bitmap.height).data;
+      };
+      const [a, b] = [await read(one!), await read(two!)];
+      let changed = 0;
+      for (let i = 0; i < a.length; i += 4)
+        if (Math.max(...[0, 1, 2].map((c) => Math.abs(a[i + c]! - b[i + c]!))) > 8) changed++;
+      return changed;
+    },
+    [before.toString('base64'), after.toString('base64')]
+  );
+}
+
+/**
+ * How many pixels of `surface` (the field, or what draws it) change once the browser has filled `field`, in the colours
+ * of the look in force: 0 when the field looks as it did. Two ways, both in Chrome, the second only there:
+ * - as Chrome on an iPhone does it, a page rule and an attribute (any browser, and the one seen on a phone);
+ * - as a browser's own tint, by forcing `:autofill` on the field through DevTools (Chrome's pale blue, in Night too).
+ * The field holds a value and has no focus, so there is no caret and no ring.
+ */
+export async function pixelsChangedWhenAutofilled(
+  field: Locator,
+  surface: Locator = field
+): Promise<{ chromeOnIphone: number; nativeTint: number | null }> {
+  const page = field.page();
+  await field.blur();
+  const options = { animations: 'allow', caret: 'hide' } as const;
+  const before = await surface.screenshot(options);
+  const attributes = async () => {
+    await field.evaluate((el, rule) => {
+      if (!document.getElementById('chrome-autofill-rule')) {
+        const style = document.createElement('style');
+        style.id = 'chrome-autofill-rule';
+        style.textContent = rule;
+        document.head.append(style);
+      }
+      el.setAttribute('chrome-autofilled', '');
+    }, CHROME_ON_IPHONE_AUTOFILL);
+    const after = await surface.screenshot(options);
+    await field.evaluate((el) => el.removeAttribute('chrome-autofilled'));
+    return after;
+  };
+  const afterAttribute = await attributes();
+  const chromeOnIphone = await changedPixels(page, before, afterAttribute);
+
+  let nativeTint: number | null = null;
+  let afterNative: Buffer | null = null;
+  if (page.context().browser()?.browserType().name() === 'chromium') {
+    const cdp = await page.context().newCDPSession(page);
+    try {
+      await field.evaluate((el) => el.setAttribute('data-autofill-probe', ''));
+      await cdp.send('DOM.enable');
+      await cdp.send('CSS.enable');
+      const { root } = await cdp.send('DOM.getDocument');
+      const { nodeId } = await cdp.send('DOM.querySelector', {
+        nodeId: root.nodeId,
+        selector: '[data-autofill-probe]'
+      });
+      await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: ['autofill'] });
+      afterNative = await surface.screenshot(options);
+      await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] });
+      nativeTint = await changedPixels(page, before, afterNative);
+    } finally {
+      await field.evaluate((el) => el.removeAttribute('data-autofill-probe'));
+      await cdp.detach();
+    }
+  }
+  if (chromeOnIphone || nativeTint) {
+    // A failure shows the pictures in the report
+    const info = test.info();
+    const pictures: [string, Buffer][] = [
+      ['before', before],
+      ['after-chrome-on-iphone', afterAttribute]
+    ];
+    if (afterNative) pictures.push(['after-native-tint', afterNative]);
+    for (const [name, body] of pictures) {
+      const path = info.outputPath(`${name}-${info.attachments.length}.png`);
+      writeFileSync(path, body);
+      await info.attach(name, { path, contentType: 'image/png' });
+    }
+  }
+  return { chromeOnIphone, nativeTint };
 }
 
 /** The next code the local Worker logs for `email`, counted from now: take it before the code is asked for */
