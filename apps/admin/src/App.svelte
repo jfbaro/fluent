@@ -12,12 +12,13 @@
   import { openScreen } from './lib/screen.ts';
   import { scrollEdges } from './lib/scroll-edges.ts';
   import { tick } from 'svelte';
-  import { SECTIONS, sectionOf, sectionTitle, type Section } from './lib/sections.ts';
-  import { needsSignIn, session, signOut, startSession } from './lib/session.svelte.ts';
+  import { PASSKEYS, SECTIONS, sectionOf, sectionTitle, type Section } from './lib/sections.ts';
+  import { needsSignIn, passkeysHere, session, signOut, startSession, takeSection } from './lib/session.svelte.ts';
   import Catalog from './screens/Catalog.svelte';
   import Health from './screens/Health.svelte';
   import Invitations from './screens/Invitations.svelte';
   import Overview from './screens/Overview.svelte';
+  import Passkeys from './screens/Passkeys.svelte';
   import People from './screens/People.svelte';
   import Releases from './screens/Releases.svelte';
   import SignIn from './screens/SignIn.svelte';
@@ -25,10 +26,12 @@
   import Usage from './screens/Usage.svelte';
 
   const phone = matchMedia('(max-width: 767px)').matches;
-  const sections = phone
+  const ordered = phone
     ? [...SECTIONS].sort((a, b) => Number(b.id === 'invitations') - Number(a.id === 'invitations'))
     : SECTIONS;
-  let section = $state<Section>(sectionOf(location.hash, phone));
+  let passkeys = $state(false);
+  const sections = $derived(passkeys ? [...ordered, PASSKEYS] : ordered);
+  let section = $state<Section>(sectionOf(location.hash || takeSection(), phone));
 
   /** A tab pressed: a new history entry, so Back comes here again */
   function open(id: Section) {
@@ -61,7 +64,7 @@
    * Keeps the open section's tab in view where the tabs scroll sideways across a phone's top, centred so the tabs on
    * either side show too. Only the row scrolls: the page stays where it is.
    */
-  function inView(row: HTMLElement, _section: Section) {
+  function inView(row: HTMLElement, _shown: unknown) {
     const center = () => {
       if (row.scrollWidth <= row.clientWidth) return;
       const tab = row.querySelector<HTMLElement>('[aria-current]');
@@ -75,6 +78,11 @@
 
   $effect(() => {
     void startSession();
+  });
+
+  // Offered only where this site has a name to make them for and this browser can keep one (0535)
+  $effect(() => {
+    if (session.access) void passkeysHere().then((here) => (passkeys = here));
   });
 
   $effect(() => {
@@ -132,7 +140,7 @@
         <img src="./icon.svg" alt="" width="32" height="32" />
         <span><strong>Fluent</strong> <span class="role">Admin</span></span>
       </div>
-      <nav aria-label="Sections" use:scrollEdges use:inView={section}>
+      <nav aria-label="Sections" use:scrollEdges use:inView={[section, sections]}>
         {#each sections as s (s.id)}
           <button
             class:active={section === s.id}
@@ -162,6 +170,7 @@
       {:else if section === 'users'}<People self={session.me.id} />
       {:else if section === 'submissions'}<Submissions />
       {:else if section === 'catalog'}<Catalog />
+      {:else if section === 'passkeys'}<Passkeys />
       {:else}<Releases />{/if}
     </main>
   </div>

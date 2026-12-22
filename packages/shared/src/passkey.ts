@@ -9,22 +9,25 @@
 import type { MeResponse } from './api.ts';
 import { fromBase64Url, toBase64Url } from './bytes.ts';
 
-const NOTE = 'fluent.passkey';
+/** Each app has its own keys (0535): one made in the learner app never opens Admin, nor the other way round */
+type PasskeyApp = 'learner' | 'admin';
+
+const note = (app: PasskeyApp) => (app === 'admin' ? 'fluent.passkey.admin' : 'fluent.passkey');
 
 /** Whether this app has signed in with a passkey here, or made one */
-export function passkeyUsedHere(): boolean {
+export function passkeyUsedHere(app: PasskeyApp): boolean {
   try {
-    return localStorage.getItem(NOTE) !== null;
+    return localStorage.getItem(note(app)) !== null;
   } catch {
     return false;
   }
 }
 
 /** Keeps or drops the note. It names no key and no account. */
-export function notePasskey(used: boolean): void {
+export function notePasskey(app: PasskeyApp, used: boolean): void {
   try {
-    if (used) localStorage.setItem(NOTE, 'true');
-    else localStorage.removeItem(NOTE);
+    if (used) localStorage.setItem(note(app), 'true');
+    else localStorage.removeItem(note(app));
   } catch {
     // Without the note the passkey stays a quiet line on Sign in.
   }
@@ -99,16 +102,16 @@ const envelope = ({ id, type }: PublicKeyCredential) => ({ id, rawId: id, type, 
 type Api = <T>(path: string, init: { method?: string; body?: unknown }) => Promise<T>;
 
 /** Asks for a passkey and exchanges its signed answer for a session. Throws a DOMException when none was used. */
-export async function signInWithPasskey(api: Api): Promise<MeResponse> {
-  const path = '/api/v1/auth/passkey';
+export async function signInWithPasskey(app: PasskeyApp, api: Api): Promise<MeResponse> {
+  const path = `/api/v1/auth/${app === 'admin' ? 'admin-' : ''}passkey`;
   const answer = await signWithPasskey(await api(`${path}/options`, { method: 'POST' }));
   try {
     const me = await api<MeResponse>(path, { body: { answer } });
-    notePasskey(true);
+    notePasskey(app, true);
     return me;
   } catch (err) {
     if ((err as { code?: unknown }).code === 'PASSKEY_UNKNOWN') {
-      notePasskey(false);
+      notePasskey(app, false);
       forgetPasskey(answer.id);
     }
     throw err;

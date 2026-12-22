@@ -1,23 +1,8 @@
 import { SECTIONS, sectionTitle } from '../../apps/admin/src/lib/sections.ts';
 import { offlineReady, cardAtRest, screenSettled, useInterface, TAB_PATHS, LANGUAGES } from '../support/fluent.ts';
+import { PHONES, checkAdminSection, checkScreen } from '../support/phones.ts';
 import { screenLoaded } from '../support/screen-loaded.ts';
 import { test, expect } from './fixtures.ts';
-import type { Page } from '@playwright/test';
-
-const PHONES = [
-  { width: 320, height: 568 },
-  { width: 390, height: 844 },
-  { width: 440, height: 956 }
-];
-
-async function checkScreen(page: Page, scheme: string) {
-  await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  const result = await page.evaluate(() => ({
-    theme: getComputedStyle(document.documentElement).colorScheme,
-    overflow: document.documentElement.scrollWidth > innerWidth
-  }));
-  expect(result).toEqual({ theme: scheme, overflow: false });
-}
 
 for (const scheme of ['light', 'dark'] as const) {
   for (const [name, lang] of LANGUAGES) {
@@ -65,15 +50,7 @@ for (const scheme of ['light', 'dark'] as const) {
       for (const size of PHONES) {
         await page.setViewportSize(size);
         await test.step(`${size.width} pt · ${label}`, async () => {
-          await checkScreen(page, scheme);
-          await expect(page.locator('.main .page-title')).toBeVisible();
-          await page.evaluate(async () => {
-            document.documentElement.style.fontSize = '32px';
-            for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
-          });
-          await checkScreen(page, scheme);
-          await expect(navigation.locator('[aria-current]')).toBeInViewport({ ratio: 1 });
-          await page.evaluate(() => document.documentElement.style.removeProperty('font-size'));
+          await checkAdminSection(page, scheme);
         });
       }
     }

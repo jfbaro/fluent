@@ -19,6 +19,12 @@ const SHARED = [
   /\/packages\/shared\/src\/(clipboard\.ts|invitations\.ts|components\/(EmailAddress|Segmented)\.svelte)$/
 ];
 
+/** Svelte, the scheduler and the bytes helpers stay the same across app edits: what imports only them keeps its URL */
+const VENDOR = [/\/node_modules\/(ts-fsrs|@open-spaced-repetition|svelte)/, /\/packages\/shared\/src\/bytes\.ts$/];
+
+/** Whether a module's path is one of these */
+const among = (paths: RegExp[]) => (id: string) => paths.some((path) => path.test(id));
+
 // Content-addressed output: every emitted file name carries a hash of its bytes, so unchanged code keeps
 // its URL across releases (docs/architecture/cache-offline-release-spec.md, section 3.2).
 export default defineConfig({
@@ -47,15 +53,11 @@ export default defineConfig({
         chunkFileNames: 'assets/[name]-[hash].js',
         assetFileNames: 'assets/[name]-[hash][extname]',
         sourcemapExcludeSources: true,
-        // Keep Svelte, the scheduler and the bytes helpers stable across app edits: what imports only them keeps its URL. Sync and merging load together after Study.
+        // Sync and merging load together after Study.
         codeSplitting: {
           groups: [
-            {
-              name: 'vendor',
-              test: /node_modules\/(ts-fsrs|@open-spaced-repetition|svelte)|\/packages\/shared\/src\/bytes\.ts$/,
-              priority: 2
-            },
-            { name: 'shared', test: (id: string) => SHARED.some((path) => path.test(id)), priority: 1 }
+            { name: 'vendor', test: among(VENDOR), priority: 2 },
+            { name: 'shared', test: among(SHARED), priority: 1 }
           ]
         }
       }

@@ -22,6 +22,7 @@ export function sendToStore(
     | 'logout'
     | 'logout-all'
     | 'remove-key'
+    | 'demote'
     | 'check'
     | 'block',
   request?: Request,

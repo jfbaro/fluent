@@ -36,7 +36,31 @@ const english = {
   checkFailed: 'We couldn’t check your session. Make sure you’re online and try again.',
   signOutFailed: 'You may still be signed in. Check your connection and sign out again.',
   daily: `Reviews per day`,
-  arrows: `Use the arrow keys to read each day`
+  arrows: `Use the arrow keys to read each day`,
+  passkeys: {
+    title: 'Your passkeys',
+    lead: 'Open the admin the way you unlock this device, without going through Google. Google keeps working.',
+    panel: 'Passkeys',
+    only: 'They open only the admin. The learner app has its own, under Settings.',
+    none: 'No passkeys yet.',
+    passkey: 'Passkey',
+    made: 'Created',
+    used: 'Last used',
+    create: 'Create a passkey',
+    remove: 'Remove',
+    created: 'Passkey created.',
+    removed: 'Passkey removed.',
+    here: 'This device already has a passkey for the admin.',
+    ask: 'Remove this passkey?\n\nIt stops opening the admin, and any other browser signed in with it is signed out. Google keeps working.',
+    confirm: 'Sign in again to change your passkeys.',
+    confirmGoogle: 'Continue with Google to add a passkey.',
+    google: 'Continue with Google',
+    use: 'Use a passkey',
+    signIn: 'Sign in with a passkey',
+    notUsed: 'No passkey used. Try again or continue with Google.',
+    ways: 'The admin opens with Google, or with a passkey made for it.',
+    as: 'Sign in as'
+  }
 } as const;
 
 const translations = {
@@ -72,7 +96,31 @@ const translations = {
     checkFailed: 'Não foi possível verificar sua sessão. Confira a conexão e tente de novo.',
     signOutFailed: 'Sua sessão pode continuar aberta. Confira a conexão e tente sair de novo.',
     daily: `Revisões por dia`,
-    arrows: `Use as setas para consultar cada dia.`
+    arrows: `Use as setas para consultar cada dia.`,
+    passkeys: {
+      title: 'Suas chaves de acesso',
+      lead: 'Abra o painel do jeito que você desbloqueia este aparelho, sem passar pelo Google. O Google continua funcionando.',
+      panel: 'Chaves de acesso',
+      only: 'Elas abrem só o painel. O app de estudo tem as próprias, em Ajustes.',
+      none: 'Nenhuma chave de acesso ainda.',
+      passkey: 'Chave de acesso',
+      made: 'Criada em',
+      used: 'Último uso em',
+      create: 'Criar chave de acesso',
+      remove: 'Remover',
+      created: 'Chave de acesso criada.',
+      removed: 'Chave de acesso removida.',
+      here: 'Este aparelho já tem uma chave de acesso para o painel.',
+      ask: 'Remover esta chave de acesso?\n\nEla deixa de abrir o painel, e outros navegadores que entraram com ela são desconectados. O Google continua funcionando.',
+      confirm: 'Entre de novo para alterar suas chaves de acesso.',
+      confirmGoogle: 'Continue com o Google para adicionar uma chave de acesso.',
+      google: 'Continuar com o Google',
+      use: 'Usar chave de acesso',
+      signIn: 'Entrar com chave de acesso',
+      notUsed: 'Nenhuma chave de acesso usada. Tente de novo ou continue com o Google.',
+      ways: 'O painel abre com o Google ou com uma chave de acesso feita para ele.',
+      as: 'Entre como'
+    }
   },
   es: {
     missing: `Introduce el límite diario.`,
@@ -108,7 +156,31 @@ const translations = {
     checkFailed: 'No pudimos comprobar tu sesión. Revisa la conexión y vuelve a intentarlo.',
     signOutFailed: 'Es posible que tu sesión siga abierta. Revisa la conexión e intenta cerrarla de nuevo.',
     daily: `Repasos por día`,
-    arrows: `Usa las flechas para consultar cada día.`
+    arrows: `Usa las flechas para consultar cada día.`,
+    passkeys: {
+      title: 'Tus claves de acceso',
+      lead: 'Abre el panel igual que desbloqueas este dispositivo, sin pasar por Google. Google sigue funcionando.',
+      panel: 'Claves de acceso',
+      only: 'Solo abren el panel. La app de estudio tiene las suyas, en Ajustes.',
+      none: 'Aún no hay claves de acceso.',
+      passkey: 'Clave de acceso',
+      made: 'Creada el',
+      used: 'Último uso el',
+      create: 'Crear clave de acceso',
+      remove: 'Eliminar',
+      created: 'Clave de acceso creada.',
+      removed: 'Clave de acceso eliminada.',
+      here: 'Este dispositivo ya tiene una clave de acceso para el panel.',
+      ask: '¿Eliminar esta clave de acceso?\n\nDejará de abrir el panel y se cerrará la sesión en los demás navegadores que entraron con ella. Google sigue funcionando.',
+      confirm: 'Vuelve a iniciar sesión para cambiar tus claves de acceso.',
+      confirmGoogle: 'Continúa con Google para añadir una clave de acceso.',
+      google: 'Continuar con Google',
+      use: 'Usar una clave de acceso',
+      signIn: 'Iniciar sesión con una clave de acceso',
+      notUsed: 'No se usó ninguna clave de acceso. Inténtalo de nuevo o continúa con Google.',
+      ways: 'El panel se abre con Google o con una clave de acceso creada para él.',
+      as: 'Inicia sesión como'
+    }
   },
   fr: {
     missing: `Saisissez un plafond quotidien.`,
@@ -145,7 +217,31 @@ const translations = {
     signOutFailed:
       'Votre session est peut-être encore ouverte. Vérifiez votre connexion et réessayez de vous déconnecter.',
     daily: `Révisions par jour`,
-    arrows: `Parcourez les jours avec les flèches.`
+    arrows: `Parcourez les jours avec les flèches.`,
+    passkeys: {
+      title: 'Vos clés d’accès',
+      lead: 'Ouvrez le panneau comme vous déverrouillez cet appareil, sans passer par Google. Google reste disponible.',
+      panel: 'Clés d’accès',
+      only: 'Elles n’ouvrent que le panneau. L’application d’étude a les siennes, dans les réglages.',
+      none: 'Aucune clé d’accès pour l’instant.',
+      passkey: 'Clé d’accès',
+      made: 'Créée le',
+      used: 'Dernière utilisation le',
+      create: 'Créer une clé d’accès',
+      remove: 'Supprimer',
+      created: 'Clé d’accès créée.',
+      removed: 'Clé d’accès supprimée.',
+      here: 'Cet appareil a déjà une clé d’accès pour le panneau.',
+      ask: 'Supprimer cette clé d’accès ?\n\nElle n’ouvrira plus le panneau, et les autres navigateurs connectés avec elle seront déconnectés. Google reste disponible.',
+      confirm: 'Reconnectez-vous pour modifier vos clés d’accès.',
+      confirmGoogle: 'Continuez avec Google pour ajouter une clé d’accès.',
+      google: 'Continuer avec Google',
+      use: 'Utiliser une clé d’accès',
+      signIn: 'Se connecter avec une clé d’accès',
+      notUsed: 'Aucune clé d’accès utilisée. Réessayez ou continuez avec Google.',
+      ways: 'Le panneau s’ouvre avec Google ou avec une clé d’accès créée pour lui.',
+      as: 'Connectez-vous avec le compte'
+    }
   }
 } as const;
 

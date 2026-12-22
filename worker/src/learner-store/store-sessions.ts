@@ -88,6 +88,19 @@ export async function removeKey(
   await expireSessions(storage, now);
 }
 
+/**
+ * An administrator becomes a learner, and their admin passkeys and the sessions those opened end for good: being made
+ * an administrator again starts from Google again (0535). Their other sessions go on, in the learner app only.
+ */
+export async function demote(storage: DurableObjectStorage, env: Env, id: string, now: number) {
+  storage.sql.exec("UPDATE sessions SET revoked_at=? WHERE revoked_at IS NULL AND via='admin-passkey'", now);
+  await env.DB.batch([
+    env.DB.prepare("UPDATE users SET role='learner',updated_at=? WHERE id=?").bind(now, id),
+    env.DB.prepare("DELETE FROM passkeys WHERE user_id=? AND profile='admin'").bind(id)
+  ]);
+  await expireSessions(storage, now);
+}
+
 export function liveSession(sql: SqlStorage, mac: string, now: number) {
   return sql
     .exec<Session>('SELECT * FROM sessions WHERE token_mac=? AND revoked_at IS NULL AND expires_at>?', mac, now)
