@@ -363,7 +363,8 @@ test(
           await expect(page.getByRole('heading', { name: title })).toBeVisible();
         }
       );
-      await expect(progress).toHaveCount(0);
+      // Overview keeps a status of its own in a panel (High load mode), so only the loading one must go
+      await expect(progress.filter({ hasText: 'Loading…' })).toHaveCount(0);
       await expect(page.getByRole('heading', { name: title })).toBeVisible();
     }
   }
