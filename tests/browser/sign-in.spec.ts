@@ -2,7 +2,7 @@
  * Sign-in and open sign-up (decisions 0008 and 0014): codes, the human check, limits, sign-up modes,
  * blocking, signing out.
  */
-import type { BrowserContext, Page } from '@playwright/test';
+import type { Browser, BrowserContext, Page } from '@playwright/test';
 import {
   apiCaller,
   codeCount,
@@ -599,7 +599,11 @@ test(
         await sendCode(page, email);
         await page.waitForURL('**/sign-in/code');
         await expect(page.getByText(email)).toBeVisible();
-        await expect(page.locator('form a')).toHaveCount(0);
+        // Never a website. On Android (Chrome's tests run as a Pixel) a main provider's address gets a button that opens
+        // its mail app, an intent and not an address (0492); an iPhone, and iCloud everywhere, get nothing
+        const links = await page.locator('form a').evaluateAll((all) => all.map((a) => a.getAttribute('href')));
+        for (const href of links) expect(href).toMatch(/^intent:\/\//);
+        if (domain === 'icloud.com') expect(links).toEqual([]);
         await expect(page.locator('input[autocomplete=one-time-code]')).toBeVisible();
       } finally {
         await context.close();
@@ -607,6 +611,63 @@ test(
     }
   }
 );
+
+const ANDROID_PHONE =
+  'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+const IPHONE_SAFARI =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
+
+/** The code screen for an address on `domain`, in a browser that says it is `userAgent` */
+async function codeScreenAs(browser: Browser, userAgent: string, domain: string): Promise<BrowserContext> {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent });
+  await fakeHumanCheck(context);
+  const page = await context.newPage();
+  await openSignIn(page);
+  await sendCode(page, uniqueEmail('mailapp').replace('@example.com', '@' + domain));
+  await page.waitForURL('**/sign-in/code');
+  return context;
+}
+
+test.describe('the mail app button on Android (0492)', () => {
+  test('Gmail, Outlook, Yahoo and Proton addresses get a button that opens the app, never a website', async ({
+    browser
+  }) => {
+    for (const [domain, name] of [
+      ['gmail.com', 'Gmail'],
+      ['hotmail.com', 'Outlook'],
+      ['yahoo.com', 'Yahoo Mail'],
+      ['proton.me', 'Proton Mail']
+    ] as const) {
+      const context = await codeScreenAs(browser, ANDROID_PHONE, domain);
+      try {
+        const button = context.pages()[0]!.locator('form a.mail-app');
+        await expect(button).toHaveText(`Open the ${name} app`);
+        const href = await button.getAttribute('href');
+        expect(href, name).toMatch(/^intent:\/\/[a-z]*#Intent;scheme=[a-z-]+;package=[a-z.]+;end$/);
+        expect(href).not.toContain('http');
+      } finally {
+        await context.close();
+      }
+    }
+  });
+
+  test('an iPhone, and an address on another domain or on iCloud, get no button', async ({ browser }) => {
+    for (const [userAgent, domain] of [
+      [IPHONE_SAFARI, 'gmail.com'],
+      [ANDROID_PHONE, 'icloud.com'],
+      [ANDROID_PHONE, 'company.example']
+    ] as const) {
+      const context = await codeScreenAs(browser, userAgent, domain);
+      try {
+        const page = context.pages()[0]!;
+        await expect(page.locator('input[autocomplete=one-time-code]')).toBeVisible();
+        await expect(page.locator('form a')).toHaveCount(0);
+      } finally {
+        await context.close();
+      }
+    }
+  });
+});
 
 test.describe('a site without a Google client', () => {
   // Safari lets no test change an answer once the service worker controls the page, and each sign-in screen asks

@@ -69,6 +69,7 @@ export const en = {
   signIn: 'Sign in',
   resendCode: 'Resend code',
   changeEmail: 'Change email',
+  openMailApp: 'Open the {name} app',
   quickGoogle: 'Google is the quickest way to sign in right now.',
   slowCode: 'Your code may take a few minutes. It works for 10 minutes from the time we send it.',
   codeMinutes: 'Allow about {n} min.',
