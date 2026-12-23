@@ -1,7 +1,7 @@
 /**
  * An administrator made this account start as new, on staging or a local Worker only (decision 0402). The phone forgets
  * everything it keeps for the account, once for each such request, so what comes next is what someone sees who has
- * never used Fluent here: Your way, the gesture demonstration, the default settings. Production never erases.
+ * never used Fluent here: the gesture demonstration, the default settings. Production never erases.
  *
  * Comes with progress sync, after the first card, or right after a sign-in that names a request. A file of its own
  * would be downloaded again at every release (0455).
@@ -43,7 +43,13 @@ export async function eraseCopy(
   removeLocal(pendingPrefsKey(db));
   removeLocal(APPEARANCE_KEY);
   // What this phone has already been shown once. An install and a reminder are facts about the phone, so they stay.
-  writePrompts({ gestureDemoShown: false, shareInvited: false, installSnoozes: 0, installSnoozedUntil: 0 });
+  writePrompts({
+    gestureDemoShown: false,
+    shareInvited: false,
+    assistanceNoted: false,
+    installSnoozes: 0,
+    installSnoozedUntil: 0
+  });
   await clearAccount(accountId);
   return true;
 }

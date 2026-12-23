@@ -1,15 +1,18 @@
 /**
  * Listen's three choices (decision 0050), shared by its screens and Settings. Kept apart from the narration script
- * so the app's first download carries only these few names, not Listen itself.
+ * so the app's first download carries only these few names, not Listen itself. The values on offer are with the
+ * settings that follow the account (decision 0551).
  */
+import { SYNCED_DEFAULTS, THINK_CHOICES, type Guidance, type ThinkSeconds } from '@fluent/shared/synced-settings';
 
-export type Guidance = 'guided' | 'minimal';
-/** Seconds to recall a meaning before it plays */
-export const THINK_CHOICES = [2, 5, 10] as const;
-export type ThinkSeconds = (typeof THINK_CHOICES)[number];
-export const DEFAULT_THINK: ThinkSeconds = 5;
-export type ListenSpeed = 0.5 | 0.75 | 1;
-export const SPEED_CHOICES: ListenSpeed[] = [0.5, 0.75, 1];
+export {
+  SPEED_CHOICES,
+  THINK_CHOICES,
+  type Guidance,
+  type PlaybackSpeed as ListenSpeed,
+  type ThinkSeconds
+} from '@fluent/shared/synced-settings';
+export const DEFAULT_THINK = SYNCED_DEFAULTS.listenThink;
 
 /** Keep a chosen pause when it is still offered, including on a restored phone. */
 export function savedThinkTime(value: unknown): ThinkSeconds {

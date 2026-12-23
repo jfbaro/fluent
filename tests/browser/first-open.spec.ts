@@ -1,18 +1,14 @@
 /**
- * The first open of Fluent on a phone (decision 0079): a welcome with a card to try, Add to Home Screen first in
- * Safari on an iPhone, Your way after the first sign-in on the phone, then the gesture demonstration on the first card (gestures.spec.ts).
+ * The first open of Fluent on a phone (decisions 0079 and 0538): a welcome with a card to try, Add to Home Screen first
+ * in Safari on an iPhone, the first card right after the first sign-in, and the gesture demonstration on it (gestures.spec.ts).
  */
 import type { Page } from '@playwright/test';
 import {
   codeCount,
-  LANGUAGES,
-  speaks,
-  fakeHumanCheck,
   screenSettled,
-  localCount,
   nextCode,
   cardAtRest,
-  settingsSaved,
+  finishSession,
   showMeaning,
   signOutInApp,
   toCodeSignIn,
@@ -122,86 +118,64 @@ test.describe('someone new on Android who put off installation', () => {
     await page.waitForURL('**/welcome');
   });
 
-  test('Your way comes once, after the first sign-in, and its choices shape the first day @smoke @C-SIGNIN-12', async ({
+  test('the first sign-in opens the first card at once, with nothing asked before it @smoke @C-SIGNIN-12', async ({
     page
   }) => {
-    const email = uniqueEmail('your way');
+    const email = uniqueEmail('first card');
     await page.goto('/');
     await page.getByRole('button', { name: 'Get started' }).click();
     await page.waitForURL('**/sign-in');
     await signInWithCode(page, email);
-    await page.waitForURL('**/your-way');
-    await expect(page.getByRole('heading', { name: 'Study plan' })).toBeVisible();
-    // One choice, 10 new cards a day at first, as in Settings. Meanings stay in English (decision 0370): the browser
-    // lists Portuguese after English, and in English Translate waits for Translation assistance, so one line says
-    // where to turn it on (decision 0118).
-    await expect(page.getByRole('radio', { name: '10', exact: true })).toBeChecked();
-    await expect(page.getByRole('heading', { name: 'Meaning language' })).toHaveCount(0);
-    await expect(page.getByRole('radiogroup')).toHaveCount(1);
-    await expect(
-      page.getByText('To see translations, turn on Translation assistance in Settings.', { exact: false })
-    ).toBeVisible();
-    // The number of new cards comes on top of the day's reviews (decision 0188)
-    await expect(
-      page.getByText('10 new cards in addition to your reviews. You can keep going after that.', { exact: false })
-    ).toBeVisible();
-
-    await page.getByRole('radio', { name: '20', exact: true }).click();
-    await expect(
-      page.getByText('20 new cards in addition to your reviews. Expect more reviews in the days ahead.', {
-        exact: false
-      })
-    ).toBeVisible();
-    await page.getByRole('button', { name: 'Start studying' }).click();
     await page.waitForURL((url) => url.pathname === '/');
     await expect(page.locator('article.card .hero')).toBeVisible();
-    await expect(page.locator('button.count')).toHaveAttribute('aria-label', /^Today’s plan: 0 of 20 cards/);
-    await settingsSaved(page, { explanations: 'en', newPerDay: 20, choicesMade: true });
-    await expect.poll(() => localCount(page, 'yourWay.chosen')).toBe(1);
+    // 10 new cards a day, as Settings › Study has them until the learner changes it (decision 0538)
+    await expect(page.locator('button.count')).toHaveAttribute('aria-label', /^Today’s plan: 0 of 10 cards/);
 
-    // Signing out and back in on this phone goes straight to Sign in, and on to the card: no welcome, no Your way
+    // Signing out and back in on this phone goes straight to Sign in, and on to the card: no welcome, nothing asked
     await signOutInApp(page);
     await signInWithCode(page, email);
     await page.waitForURL((url) => url.pathname === '/');
     await expect(page.locator('article.card .hero')).toBeVisible();
-  });
-
-  test('Skip on Your way keeps the defaults and goes to the first card', async ({ page }) => {
-    await page.goto('/');
-    await page.getByRole('button', { name: 'Get started' }).click();
-    await signInWithCode(page, uniqueEmail('skip your way'));
-    await page.waitForURL('**/your-way');
-    await page.getByRole('button', { name: 'Skip', exact: true }).click();
-    await page.waitForURL((url) => url.pathname === '/');
-    await expect(page.locator('article.card .hero')).toBeVisible();
-    await expect(page.locator('button.count')).toHaveAttribute('aria-label', /^Today’s plan: 0 of 10 cards/);
-    await settingsSaved(page, { choicesMade: true });
-    await expect.poll(() => localCount(page, 'yourWay.skipped')).toBe(1);
   });
 });
 
 test.describe('someone new on a phone that speaks only English (decision 0093)', () => {
   test.use({ userAgent: ANDROID_UA, languages: ['en-US'] });
 
-  test('Your way asks only for new cards a day, and no card offers a translation', async ({ page }) => {
+  test('no card offers a translation, and the end of the first round points to none', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Get started' }).click();
     await signInWithCode(page, uniqueEmail('english only'));
-    await page.waitForURL('**/your-way');
-    await expect(page.getByText('You can change your plan in Settings.')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Meaning language' })).toHaveCount(0);
-    await expect(page.getByRole('radiogroup')).toHaveCount(1);
-    await expect(page.getByText('your language', { exact: false })).toHaveCount(0);
-    await page.getByRole('radio', { name: '5', exact: true }).click();
-    await expect(
-      page.getByText('5 new cards in addition to your reviews. You can keep going after that.')
-    ).toBeVisible();
-    await page.getByRole('button', { name: 'Start studying' }).click();
-    await page.waitForURL((url) => url.pathname === '/');
-    await settingsSaved(page, { explanations: 'en', newPerDay: 5, choicesMade: true, translateToChosen: false });
     await cardAtRest(page);
     await showMeaning(page);
     await expect(page.getByRole('button', { name: 'Translate' })).toHaveCount(0);
+    await finishSession(page);
+    await screenSettled(page);
+    await expect(page.getByText('See each meaning in your language.')).toHaveCount(0);
+  });
+});
+
+test.describe('someone new on a phone that speaks English first and Portuguese second (decision 0538)', () => {
+  test.use({ languages: ['en-US', 'pt-BR'] });
+
+  test('the first round ends with one line on where Translation assistance is, and it comes only once', async ({
+    learner: { page }
+  }) => {
+    // In English, help is a choice (decision 0118): the card has no Translate until it is switched on
+    await showMeaning(page);
+    await expect(page.getByRole('button', { name: 'Translate' })).toHaveCount(0);
+    await finishSession(page);
+    const hint = page.getByText('See each meaning in your language.');
+    await expect(hint).toBeVisible();
+    await page.getByRole('button', { name: 'Translation assistance' }).click();
+    await page.waitForURL('**/settings/explanations');
+    await expect(page.getByRole('switch', { name: 'Translation assistance' })).toBeVisible();
+
+    // Said once per phone: the summary has no line when it comes again
+    await page.goto('/');
+    await expect(page.getByText('All done for today')).toBeVisible();
+    await screenSettled(page);
+    await expect(hint).toHaveCount(0);
   });
 });
 
@@ -315,7 +289,6 @@ test.describe('a new account on an iPhone', () => {
           'Your email identifies your account. When you’re online, Fluent saves your progress there by default.'
         );
       await signInWithCode(page, uniqueEmail('where'));
-      await page.getByRole('button', { name: 'Start studying' }).click();
       await expect(page.locator('article.card .hero')).toBeVisible();
       await page.goto('/settings/account');
       await expect(page.getByRole('switch', { name: 'Save automatically' })).toBeChecked();
@@ -404,38 +377,3 @@ test('the first expression and both ways forward share an edge and fit above Saf
     }
   }
 });
-
-test(
-  'on a new phone changing the daily plan keeps Start studying still, in every language (R357)',
-  { tag: '@regression' },
-  async ({ browser }) => {
-    // The meaning language choice is gone (0370); the notes under the daily plan still share one space
-    for (const [, locale] of LANGUAGES) {
-      const context = await browser.newContext({ locale, viewport: { width: 390, height: 844 } });
-      try {
-        await speaks(context, locale === 'en' ? ['en', 'pt-BR'] : [locale]);
-        await fakeHumanCheck(context);
-        const page = await context.newPage();
-        await page.goto('/sign-in');
-        await signInWithCode(page, uniqueEmail('choices'));
-        await page.waitForURL('**/your-way');
-        await expect(page.locator('html')).toHaveAttribute('lang', locale);
-        await expect(page.getByRole('radiogroup')).toHaveCount(1);
-        const start = page.locator('.your-way .btn-primary');
-        await page.evaluate(() => document.fonts.ready.then(() => {}));
-        await screenSettled(page);
-        const y = async () => start.evaluate((e) => e.getBoundingClientRect().top);
-        const before = await y();
-        for (const n of ['20', '5', '10']) {
-          const choice = page.getByRole('radio', { name: n, exact: true });
-          await choice.click();
-          await expect(choice).toBeChecked();
-          expect.soft(Math.abs((await y()) - before), `${locale} ${n}`).toBeLessThanOrEqual(1);
-          await expect(start).toBeInViewport({ ratio: 1 });
-        }
-      } finally {
-        await context.close();
-      }
-    }
-  }
-);

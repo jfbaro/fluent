@@ -125,7 +125,8 @@ class FakeGoogle:
                 self.reply(200, {"audioContent": audio})
 
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        # Looks every hundredth of a second whether to stop: by default each test waited up to half a second at its end
+        threading.Thread(target=self.server.serve_forever, args=(0.01,), daemon=True).start()
         self.url = f"http://127.0.0.1:{self.server.server_port}/v1"
 
     def close(self):

@@ -1,5 +1,7 @@
 # 0332 Keep the next choice in place on the first study plan
 
+Superseded on 23 December 2026 by [0538](0538-study-starts-right-after-sign-in.md): the study plan screen is gone.
+
 Accepted on 20 December 2026. Updates the words and spacing in 0079 and
 0093. Keeps Translation assistance in English (0118) and the order of
 the two choices.

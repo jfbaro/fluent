@@ -48,10 +48,8 @@ test.describe('someone who has never seen Fluent', () => {
     await page.waitForURL('**/sign-in/code');
     await page.locator('.hidden-input').fill(await nextCode(email, seen));
 
-    // Your way asks once, and five new cards make a short first day
-    await page.waitForURL('**/your-way');
-    await page.getByRole('radio', { name: '5', exact: true }).click();
-    await page.getByRole('button', { name: 'Start studying' }).click();
+    // The first card opens at once, with nothing asked first: the first day is Settings › Study's 10 new cards
+    await page.waitForURL((url) => url.pathname === '/');
 
     // The hand shows the gestures on the first card by itself, and leaves the card as it was
     const skip = page.getByRole('button', { name: 'Skip the gesture demonstration' });
@@ -60,11 +58,11 @@ test.describe('someone who has never seen Fluent', () => {
     expect((await savedStudy(page)).answers).toEqual([]);
 
     const done = page.getByText('All done for today');
-    for (let n = 0; n < 5; n++) await answer(page, '2');
+    for (let n = 0; n < 10; n++) await answer(page, '2');
     await expect(done).toBeVisible();
-    expect((await savedStudy(page)).answers).toHaveLength(5);
+    expect((await savedStudy(page)).answers).toHaveLength(10);
 
-    // The next opening is a returning learner's: no welcome, no questions, no hand
+    // The next opening is a returning learner's: no welcome, no hand
     await page.reload();
     await expect(done).toBeVisible();
     await expect(skip).toHaveCount(0);

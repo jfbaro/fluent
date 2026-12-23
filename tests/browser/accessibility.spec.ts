@@ -381,7 +381,7 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
-test('the first open: welcome, sign-in screens, Your way, the first card and its gesture demonstration @smoke', async ({
+test('the first open: welcome, sign-in screens, the first card and its gesture demonstration @smoke', async ({
   page
 }) => {
   await page.goto('/');
@@ -401,10 +401,6 @@ test('the first open: welcome, sign-in screens, Your way, the first card and its
   await page.waitForURL('**/sign-in/code');
   expect(await violations(page), 'one-time code').toEqual([]);
   await page.locator('.hidden-input').fill(await nextCode(email, seen));
-  await page.waitForURL('**/your-way');
-  await screenSettled(page);
-  expect(await violations(page), 'Your way').toEqual([]);
-  await page.getByRole('button', { name: 'Start studying' }).click();
   await cardAtRest(page);
   await screenSettled(page);
   expect(await violations(page), 'first card, front').toEqual([]);

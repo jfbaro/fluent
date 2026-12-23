@@ -61,11 +61,6 @@ const SIGN_OUT_SAVE_MS = 3_000;
 /** Kept because Google's page replaces this one: see `confirming` */
 const CONFIRMING_KEY = 'fluent.confirming';
 
-/** Nothing studied on this phone yet and Your way never answered: the first sign-in here (decision 0079) */
-function firstRun(): boolean {
-  return study.states.size === 0 && !settings.prefs.choicesMade;
-}
-
 export type BootState = 'booting' | 'signed-out' | 'ready' | 'failed';
 
 class AppState {
@@ -286,10 +281,10 @@ class AppState {
       await copy;
       this.saveInvitations(signIn?.invitations);
       this.boot = 'ready';
-      // Right after the first sign-in on this phone, Your way comes before the first card (decision 0079). Google's
-      // answer to Sign in again stays, so its screen collects it (decision 0106).
+      // Signing in opens the first card at once, with nothing asked first (decision 0538). Google's answer to Sign in
+      // again stays, so its screen collects it (decision 0106).
       if (router.route.name.startsWith('sign-in') && !(router.route.name === 'sign-in-google' && this.googlePending()))
-        router.go(firstRun() ? '/your-way' : '/', { replace: true, direction: 'none' });
+        router.go('/', { replace: true, direction: 'none' });
       this.started();
       // Everything below is background work after the first card is on screen.
       const db = this.db;

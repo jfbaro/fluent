@@ -26,4 +26,4 @@ Apply the priority order in [commandments](commandments.md). When two documents 
 | `quality/` | The register of fixed bugs and the tests that keep them fixed; the acceptance walks of the study card and Listen; [ten minutes on a real iPhone](quality/iphone-script.md); [a prompt for an independent review](quality/review-prompt.md) |
 | [`backlog.md`](backlog.md) | What is planned, in order |
 
-Performance evidence: [benchmark protocol](quality/performance-protocol.md) and [dated platform optimisation register](quality/platform-optimisations.md).
+Performance: [what keeps Fluent fast, light and cheap](quality/optimisations.md), each with its check, the [benchmark protocol](quality/performance-protocol.md) and the [dated platform optimisation register](quality/platform-optimisations.md).

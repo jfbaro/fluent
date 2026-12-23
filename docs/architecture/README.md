@@ -350,7 +350,7 @@ The job runs separately from the repository scans and has no deployment permissi
 
 | Browser test file | Covers |
 | --- | --- |
-| `first-open.spec.ts` | Welcome, first sign-in, study plan and the guided study card |
+| `first-open.spec.ts` | Welcome, first sign-in straight to the first card, and the line on Translation assistance after round one |
 | `navigation.spec.ts` | Tab and screen navigation, history and return behaviour |
 | `phone-matrix.spec.ts` | The five tabs offline across languages, appearances and phone widths |
 | `sign-in.spec.ts` | Open sign-up, codes (wrong, expired, used, resent), the human check, new account pacing, two addresses per browser, sign-up modes, blocking, signing out |
@@ -412,8 +412,7 @@ flowchart LR
   Resend --> Code[Code field in Fluent]
   Mail -->|Relay| Code
   Code -->|Verify| Account[Same account]
-  Account -->|First study on the phone| Plan[Study plan]
-  Plan -->|Skip or start| Study[First card]
+  Account -->|First sign-in on the phone, nothing asked| Study[First card]
   Study -->|Once per phone, after Google or a code| Ask[Use Face ID or a passkey next time?]
 ```
 
@@ -488,7 +487,7 @@ flowchart LR
   Uniform -->|Stacked| Fill[Selected button shows its own background] --> Both
 ```
 
-#### Learner typography (0271, 0312, 0313, 0315, 0317, 0318, 0321, 0322, 0329, 0330)
+#### Learner typography (0271, 0312, 0313, 0315, 0317, 0318, 0321, 0322, 0329, 0330, 0545)
 
 ```mermaid
 flowchart LR
@@ -518,7 +517,8 @@ flowchart LR
 
 The unit check reads learner components, including screens loaded on demand.
 R280 to R283 measure the result in both browsers. R319 to R321 cover live size changes, including
-when no fitted control is mounted (0312).
+when no fitted control is mounted (0312). The page is measured once at start, before the app mounts, and again
+only when the page, the sample or the fonts change size (0545).
 
 #### Example emphasis (0223, 0461)
 

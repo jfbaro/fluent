@@ -41,11 +41,11 @@ This document says what Fluent does today and the bar it must meet. Choices made
   Continue in the browser) as the second, quieter choice, which goes straight to Sign in: the recommendation is made
   once, with no second warning ([0539](../decisions/0539-the-welcome-recommends-once.md)). A learner who signed out
   opens on Sign in, not on the welcome.
-- **Study plan** ([0332](../decisions/0332-first-study-plan.md)). After the first sign-in on this phone, before the first card: 5, 10 or 20 new cards a day (10 at
-  first). Meanings stay in English; with the learner's own language (the browser's Portuguese, Spanish or French, 0093)
-  one line says Translate shows it ([0370](../decisions/0370-round-summary.md)). Skip keeps the defaults; both stay in
-  Settings. Shown once per phone,
-  never to a learner who has studied on it.
+- **No questions before the first card** ([0538](../decisions/0538-study-starts-right-after-sign-in.md)). The first
+  sign-in on this phone opens the first card at once, with 10 new cards a day; Settings › Study changes it later.
+  Meanings stay in English. In an English interface, on a phone that lists Portuguese or Spanish, the end of the first
+  round says once, with a link to Settings, where Translation assistance is (0118); the other interfaces show
+  Translate on every card's back.
 - **Gesture demonstration** ([0290](../decisions/0290-a-hand-shows-the-gestures-on-the-first-card.md)). Instead of
   a tour or tips, on the phone's first card a hand drawn like the app's icons pulls the card toward each swipe, on its
   front, so the card names what it does (Knew it, Missed it, Mastered, Hide card, in the learner's swipe layout; only
@@ -338,7 +338,9 @@ French and is off without one, unless picked here, [0093](../decisions/0093-tran
 in English it is the Translation assistance switch, off by default, with Português or Español,
 [0118](../decisions/0118-translation-assistance-in-english.md)), Pronunciation (speed and Play
 automatically) and Listen (Play when opened, time to think, speed, guidance, order of the missed expressions; also
-opened by the icon on Listen's player, [0533](../decisions/0533-listen-opens-on-the-player.md)). **This phone**:
+opened by the icon on Listen's player, [0533](../decisions/0533-listen-opens-on-the-player.md)). Study, Pronunciation and
+Listen follow the account to the learner's other phones ([0551](../decisions/0551-study-pronunciation-and-listen-follow-the-account.md)).
+**This phone**:
 Appearance & language (Automatic, Day, Night; device language, English, Português, Español, Français), Reminders (Off,
 After a day without studying, Every week), Offline downloads (cards and pronunciations, with Listen recordings separate) and Add to Home
 Screen while in a browser tab. **About** includes Report an issue. Open a private editor in Fluent.
@@ -398,9 +400,9 @@ Copy key button and QR code
 - Learning history, progress, personal notes and settings are written on the phone first, and Fluent never waits for
   the network to study. **Save progress to the cloud** ([0114](../decisions/0114-progress-is-kept-in-the-learners-account.md),
   [0115](../decisions/0115-one-rule-for-progress-conflicts.md)): a copy of the answers, hidden cards, expressions with
-  their private notes, Progress estimates, four study settings (new cards per day, topics,
-  retention and maximum interval) and the answer to Hide card's question ([0550](../decisions/0550-hide-question-follows-the-account.md))
-  syncs with the learner's own phones. A release that cannot read part of it waits for its update there and says so. Settings › Account & data
+  their private notes, Progress estimates, the answer to Hide card's question ([0550](../decisions/0550-hide-question-follows-the-account.md))
+  and every other choice on Study, Pronunciation and Listen ([0551](../decisions/0551-study-pronunciation-and-listen-follow-the-account.md))
+  syncs with the learner's own phones. Explanations and the choices under This phone stay on each phone. A release that cannot read part of it waits for its update there and says so. Settings › Account & data
   shows Last account update, pending changes and Save now. Save automatically starts on. When
   switched off, no progress goes to the account until Save now (0162).
   Ordinary automatic saves are scheduled three seconds after launch, within four minutes of a

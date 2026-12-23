@@ -2,7 +2,7 @@
 // Cloudflare services and 10 ms of CPU in one request, so a check holds at most LIMITS.maxObjectsPerCheck objects
 // (R25, R87), and the publish tool sends them in batches of that size (tools/release/batches.mjs).
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { LIMITS } from '@fluent/shared/release';
 import type { Env } from '../env.ts';
 import { listMissing, readObject } from './publication.ts';
@@ -120,4 +120,24 @@ describe('reading a stored object, for the copy of staging to production (decisi
     await expect(ask(env, 'assets/missing.js')).rejects.toMatchObject({ status: 404 });
     expect(reads).toEqual(['assets/missing.js']);
   });
+});
+
+it('asks D1 for the newest release at most once in two seconds, and at once when a publication needs it', async () => {
+  vi.resetModules();
+  const { currentPublication } = await import('./publication.ts');
+  vi.useFakeTimers();
+  try {
+    let reads = 0;
+    const env = {
+      DB: { prepare: () => ({ first: async () => ({ generation: ++reads }) }) }
+    } as unknown as Env;
+    await currentPublication(env);
+    vi.advanceTimersByTime(1999);
+    expect((await currentPublication(env))?.generation).toBe(1);
+    vi.advanceTimersByTime(1);
+    expect((await currentPublication(env))?.generation).toBe(2);
+    expect((await currentPublication(env, true))?.generation).toBe(3);
+  } finally {
+    vi.useRealTimers();
+  }
 });

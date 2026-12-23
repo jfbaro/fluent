@@ -232,11 +232,10 @@ for (const scheme of ['light', 'dark']) {
   await p.screenshot({ path: `${OUT}/${theme}/02-one-time-code.png` });
   await signedOut.close();
 
-  // Your way and the gesture demonstration on the first card, for someone signing in on this phone for the first
-  // time (decision 0290)
+  // The gesture demonstration on the first card, for someone signing in on this phone for the first time (decisions
+  // 0290 and 0538)
   const first = await browser.newContext({ ...PHONE, colorScheme: scheme });
   await fakeHumanCheck(first);
-  await speaks(first, ENGLISH_AND_PORTUGUESE); // Your way offers meanings in English or Portuguese (0093)
   const f = await first.newPage();
   const newEmail = `first-${theme}-${Date.now()}@example.com`;
   await f.goto(`${BASE}/sign-in/email`);
@@ -245,10 +244,7 @@ for (const scheme of ['light', 'dark']) {
   await f.click('button[type=submit]');
   await f.waitForURL('**/sign-in/code');
   await f.locator('.hidden-input').fill(await nextCode(newEmail, before));
-  await f.waitForURL('**/your-way');
-  await wait(600);
-  await f.screenshot({ path: `${OUT}/${theme}/29-your-way.png` });
-  await f.getByRole('button', { name: 'Start studying' }).click();
+  await f.locator('article.card').waitFor();
   // The hand arrives over the front and presses to turn it; then, on the back, it pulls the card toward Knew it. Each
   // moment is held still (every animation paused) for its picture.
   await stillAt(f, () => {

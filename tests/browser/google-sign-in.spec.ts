@@ -40,16 +40,12 @@ test.describe('sign in with Google', () => {
     await setSignUp(admin.call, 'open');
   });
 
-  test('a new person continues with Google, chooses Your way and lands on their first card @smoke', async ({
-    page,
-    admin
-  }) => {
+  test('a new person continues with Google and lands on their first card @smoke', async ({ page, admin }) => {
     const email = uniqueEmail('google-new');
     await page.goto('/sign-in');
     await google(page).click();
     await chooseAccount(page, email);
     await page.waitForURL('**/sign-in/google');
-    await page.waitForURL('**/your-way', { timeout: 20_000 });
     await toFirstCard(page);
     expect((await apiCaller(page)('GET', '/api/v1/me')).json().user.email).toBe(email);
     expect((await userRow(email, admin.call))?.status).toBe('active');

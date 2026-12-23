@@ -9,7 +9,7 @@ import { openSession } from '../../worker/src/sign-in/auth.ts';
 import { syncProgress } from '../../worker/src/progress/progress.ts';
 import { startAsNew } from '../../worker/src/progress/start-as-new.ts';
 import { dayKey } from '../../apps/learner/src/lib/local-day.ts';
-import { OUT_KEY, SEEDED_KEY } from '../../apps/learner/src/lib/progress/progress-log.ts';
+import { LEGACY_AT, OUT_KEY, SEEDED_KEY } from '../../apps/learner/src/lib/progress/progress-log.ts';
 import { readState, seal, syncRound } from '../../apps/learner/src/lib/progress/progress-merge.ts';
 import { eraseCopy } from '../../apps/learner/src/lib/progress/progress-erase.ts';
 import { UserDb } from '../../apps/learner/src/lib/storage/db.ts';
@@ -430,6 +430,71 @@ describe('progress sync between phones', () => {
     await b.settle();
     expect((await b.db.meta('settings')).confirmHide).toBe(false);
     await expectConverged(world, [a, b]);
+  });
+
+  it('every choice on Study, Pronunciation and Listen reaches every phone, and the latest choice wins (0551)', async () => {
+    const world = new World();
+    const a = await Phone.open(world, 'a');
+    const b = await Phone.open(world, 'b');
+    const swapped = { left: 'knew', right: 'missed', up: 'hide', down: 'known' };
+    await a.setSetting('gestures', swapped);
+    await a.setSetting('speed', 0.75);
+    await a.setSetting('listenThink', 10);
+    await a.settle();
+    await b.settle();
+    expect(await b.db.meta('settings')).toMatchObject({ gestures: swapped, speed: 0.75, listenThink: 10 });
+    world.time += MINUTE;
+    await b.setSetting('gestures', { left: 'missed', right: 'knew', up: 'known', down: 'hide' });
+    await b.settle();
+    await a.settle();
+    expect((await a.db.meta('settings')).gestures).toEqual({
+      left: 'missed',
+      right: 'knew',
+      up: 'known',
+      down: 'hide'
+    });
+    await expectConverged(world, [a, b]);
+  });
+
+  it('a release from before 0551 waits for an update at another phone’s swipe layout, then takes it', async () => {
+    const world = new World();
+    const a = await Phone.open(world, 'a');
+    const b = await Phone.open(world, 'b');
+    await a.rate('a.1', 3);
+    await a.setSetting('gestures', { left: 'knew', right: 'missed', up: 'known', down: 'hide' });
+    await a.settle();
+    // The release of decision 0550 reads format 3: it would refuse the layout and pass it for good
+    const post = world.post;
+    world.post = (request, phone) => post(phone === b ? { ...request, format: 3 } : request, phone);
+    expect((await b.sync()).needsUpdate).toBe(true);
+    expect(await readState(b.db)).toMatchObject({ cursor: 0, skipped: 0 });
+    world.post = post;
+    await b.settle();
+    expect((await b.db.meta('settings')).gestures).toEqual({
+      left: 'knew',
+      right: 'missed',
+      up: 'known',
+      down: 'hide'
+    });
+    await expectConverged(world, [a, b]);
+  });
+
+  it('a choice saved in a form Settings no longer offers stays on the phone and holds nothing back (0551)', async () => {
+    const world = new World();
+    const a = await Phone.open(world, 'a');
+    await a.rate('a.1', 3);
+    // Saved before sync by an older release or a backup, with no time: a speed Settings offers, an accent it does not
+    const tx = a.db.tx(['meta'], 'readwrite');
+    tx.objectStore('meta').put({ speed: 0.5, accent: 'au' }, 'settings');
+    await new Promise((resolve) => (tx.oncomplete = resolve));
+    await a.settle();
+    const sent = server
+      .prepare('SELECT changes FROM progress_batches')
+      .all()
+      .flatMap((r) => JSON.parse(r.changes));
+    expect(sent.filter((c) => c.k === 'setting')).toEqual([{ k: 'setting', key: 'speed', at: LEGACY_AT, value: 0.5 }]);
+    expect(sent.filter((c) => c.k === 'review')).toHaveLength(1);
+    expect(await readState(a.db)).toMatchObject({ skipped: 0 });
   });
 
   it('a rating saved by a release from before sync goes out with the memory after it', async () => {
