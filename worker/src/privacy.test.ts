@@ -27,7 +27,7 @@ it('selects a fixed policy and keeps unrecognised language values out of the pag
 
 it('has the five sections in every language', () => {
   for (const [path, html] of files) {
-    expect(html).toContain(`<html lang="${path.split('/')[2]}">`);
+    expect(html.match(/<html lang="([^"]+)">/)?.[1]).toBe(path.split('/')[2]);
     expect(html.match(/<h2>/g)).toHaveLength(5);
   }
 });

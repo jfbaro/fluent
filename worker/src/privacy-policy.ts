@@ -167,15 +167,23 @@ function escapeHtml(text: string) {
 
 export function privacyHtml(language: InterfaceLanguage): string {
   const page = POLICY[language];
-  const sections = page.sections.map(([heading, ...paragraphs]) =>
-    [`<h2>${escapeHtml(heading)}</h2>`, ...paragraphs.map((line) => `<p>${escapeHtml(line)}</p>`)].join('')
-  );
-  return [
-    `<!doctype html><html lang="${language}"><head><meta charset="utf-8">`,
-    '<meta name="viewport" content="width=device-width, initial-scale=1">',
-    `<title>${escapeHtml(page.title)}</title><style>${STYLE}</style></head><body><main>`,
-    `<h1>${escapeHtml(page.title)}</h1><p class="muted">${escapeHtml(page.updated)}</p>`,
-    ...sections,
-    `<p><a href="/">${escapeHtml(page.open)}</a></p></main></body></html>`
-  ].join('');
+  const html = [
+    '<!doctype html><html lang="',
+    escapeHtml(language),
+    '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>',
+    escapeHtml(page.title),
+    '</title><style>',
+    STYLE,
+    '</style></head><body><main><h1>',
+    escapeHtml(page.title),
+    '</h1><p class="muted">',
+    escapeHtml(page.updated),
+    '</p>'
+  ];
+  for (const [heading, ...paragraphs] of page.sections) {
+    html.push('<h2>', escapeHtml(heading), '</h2>');
+    for (const line of paragraphs) html.push('<p>', escapeHtml(line), '</p>');
+  }
+  html.push('<p><a href="/">', escapeHtml(page.open), '</a></p></main></body></html>');
+  return html.join('');
 }
