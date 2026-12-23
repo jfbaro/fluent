@@ -5,35 +5,16 @@
    */
   import type { PersonActivity } from '@fluent/shared/api';
   import { joinMeta } from '@fluent/shared/typeset';
-  import { api } from '../lib/api.ts';
   import { formatCount } from '../lib/format.ts';
-  import { fail } from '../lib/session.svelte.ts';
   import { issues } from '../lib/strings.ts';
   import FaultReports from './FaultReports.svelte';
+  import PersonDetails from './PersonDetails.svelte';
 
   let { id }: { id: string } = $props();
-  let activity = $state<PersonActivity>();
-  let pending = $state(false);
-
-  async function load(person: string) {
-    pending = true;
-    try {
-      activity = await api<PersonActivity>(`/api/v1/admin/users/${person}/activity`);
-    } catch (err) {
-      fail(err, () => load(person));
-    } finally {
-      pending = false;
-    }
-  }
 </script>
 
-<details
-  ontoggle={(e) => {
-    if (e.currentTarget.open && !pending) void load(id);
-  }}
->
-  <summary>{issues.lastWeek}</summary>
-  {#if activity}
+<PersonDetails title={issues.lastWeek} path="/api/v1/admin/users/{id}/activity">
+  {#snippet children(activity: PersonActivity)}
     {#if !activity.days.length && !activity.reports.length}
       <p>{issues.noActivity}</p>
     {:else}
@@ -61,22 +42,10 @@
         <FaultReports reports={activity.reports} lead={(r) => joinMeta([r.kind, r.name, r.where])} />
       {/if}
     {/if}
-  {/if}
-</details>
+  {/snippet}
+</PersonDetails>
 
 <style>
-  details {
-    font-size: var(--fs-footnote);
-    white-space: normal;
-  }
-  summary {
-    cursor: pointer;
-    line-height: var(--tap);
-    color: var(--accent-text);
-  }
-  p {
-    margin-bottom: 8px;
-  }
   .days {
     display: grid;
     gap: 8px;

@@ -13,12 +13,13 @@
   import Segmented from '@fluent/shared/components/Segmented.svelte';
   import { joinMeta } from '@fluent/shared/typeset';
   import PageHeader from '../components/PageHeader.svelte';
-  import LoadingRows from '../components/LoadingRows.svelte';
+  import PagedRows from '../components/PagedRows.svelte';
   import Panel from '../components/Panel.svelte';
   import ScrollTable from '../components/ScrollTable.svelte';
-  import { api, ApiFailure } from '../lib/api.ts';
+  import { api } from '../lib/api.ts';
   import { flash } from '../lib/feedback.svelte.ts';
   import { formatCountry, wrappingDate, formatDateInUtc, formatDay, plural } from '../lib/format.ts';
+  import { PagedList } from '../lib/paged-list.svelte.ts';
   import { peoplePage, type PeopleFilter } from '../lib/people.ts';
   import { inviteQuestion, roleQuestion } from '../lib/roles.ts';
   import { fail } from '../lib/session.svelte.ts';
@@ -26,14 +27,14 @@
   /** The signed-in administrator, who cannot block or demote themselves */
   let { self }: { self: string } = $props();
 
-  let users = $state<UserView[]>([]);
-  let results = $state<'pending' | 'ready' | 'failed'>('pending');
-  let next = $state<string | null>(null);
-  let total = $state<number | null>(null);
-  let paging = $state(false);
   let codes = $state<{ email: string; code: string; expiresAt: number }[]>([]);
   let query = $state('');
   let filter = $state<PeopleFilter>('all');
+  const list = new PagedList<UserView>(async (before, wanted) => {
+    const { users, ...page } = await peoplePage(filter, query, before, wanted);
+    if (!before) startsAsNew = !!page.startsAsNew;
+    return { rows: users, ...page };
+  });
   let inviteEmail = $state('');
   let inviteRole = $state<'learner' | 'admin'>('learner');
   let inviting = $state(false);
@@ -46,45 +47,14 @@
   const STATUS: Record<UserView['status'], string> = { active: 'Active', invited: 'Invited', blocked: 'Blocked' };
   const ROLE: Record<UserView['role'], string> = { learner: 'Learner', admin: 'Administrator' };
 
-  /** The first page for the search and filter on screen (decision 0401); a later answer never shows an older ask */
-  let asked = 0;
-  function readFailed(err: unknown, ask: number, retry: () => Promise<void>) {
-    // A previous query cannot replace the current results. A refusal of the session still applies.
-    if (ask === asked) fail(err, retry);
-    else if (err instanceof ApiFailure && (err.status === 401 || err.code === 'ADMIN_NEEDS_GOOGLE')) fail(err);
-  }
-
+  /** The first page for the search and filter on screen, then the sign-in codes to pass on */
   async function load() {
-    const ask = ++asked;
-    paging = false;
-    if (results === 'failed') results = 'pending';
+    if (!(await list.load(load))) return;
     try {
-      const page = await peoplePage(filter, query, undefined, () => ask === asked);
-      if (ask !== asked) return;
-      ({ users, next, total } = page);
-      startsAsNew = !!page.startsAsNew;
-      results = 'ready';
-      const reply = await api<{ codes: typeof codes }>('/api/v1/admin/sign-in-codes');
-      if (ask === asked) codes = reply.codes;
+      ({ codes } = await api<{ codes: typeof codes }>('/api/v1/admin/sign-in-codes'));
     } catch (err) {
-      if (ask === asked && results === 'pending') results = 'failed';
-      readFailed(err, ask, load);
-    }
-  }
-
-  async function more() {
-    if (results !== 'ready' || !next || paging) return;
-    paging = true;
-    const ask = asked;
-    try {
-      const page = await peoplePage(filter, query, next, () => ask === asked);
-      if (ask !== asked) return;
-      users = [...users, ...page.users];
-      next = page.next;
-    } catch (err) {
-      readFailed(err, ask, more);
-    } finally {
-      if (ask === asked) paging = false;
+      // A search begun meanwhile reads the codes again
+      if (list.results === 'ready') fail(err, load);
     }
   }
 
@@ -152,9 +122,7 @@
   $effect(() => {
     void [filter, query];
     // Invalidate the previous search now, including the time spent waiting for the last keystroke.
-    asked++;
-    results = 'pending';
-    paging = false;
+    list.clear();
     const timer = setTimeout(load, query ? 250 : 0);
     return () => clearTimeout(timer);
   });
@@ -260,11 +228,11 @@
 
   <Panel
     title="Accounts"
-    note={results !== 'ready'
+    note={list.results !== 'ready'
       ? undefined
-      : total !== null
-        ? plural(total, 'account', 'accounts')
-        : `${plural(users.length, 'account', 'accounts')} shown`}
+      : list.total !== null
+        ? plural(list.total, 'account', 'accounts')
+        : `${plural(list.rows.length, 'account', 'accounts')} shown`}
   >
     {#snippet action()}
       <Segmented
@@ -292,11 +260,7 @@
         </button>
       </div>
     {/if}
-    {#if results === 'pending'}
-      <LoadingRows />
-    {:else if results === 'ready' && !users.length}
-      <p class="empty" role="status">{wording.noAccounts}</p>
-    {:else if results === 'ready'}
+    <PagedRows {list} empty={wording.noAccounts}>
       <ScrollTable label="People" class="people records">
         <thead class="head-when-wide">
           <tr>
@@ -308,7 +272,7 @@
           </tr>
         </thead>
         <tbody>
-          {#each users as u (u.id)}
+          {#each list.rows as u (u.id)}
             <tr>
               <td class="person">
                 <span class="email"><EmailAddress address={u.email} /></span>
@@ -334,12 +298,7 @@
           {/each}
         </tbody>
       </ScrollTable>
-      {#if next}
-        <div class="more">
-          <button class="button" disabled={paging} aria-busy={paging} onclick={more}>Show more</button>
-        </div>
-      {/if}
-    {/if}
+    </PagedRows>
   </Panel>
 </div>
 
@@ -356,9 +315,6 @@
   }
   .search {
     margin-bottom: 12px;
-  }
-  .more {
-    margin-top: 12px;
   }
   .pick,
   .picked {

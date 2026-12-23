@@ -8,11 +8,14 @@
   import type { SubmissionView, SubmissionsPage } from '@fluent/shared/api';
   import Segmented from '@fluent/shared/components/Segmented.svelte';
   import { joinMeta } from '@fluent/shared/typeset';
+  import { untrack } from 'svelte';
+  import PagedRows from '../components/PagedRows.svelte';
   import PageHeader from '../components/PageHeader.svelte';
   import Panel from '../components/Panel.svelte';
   import { api } from '../lib/api.ts';
   import { flash } from '../lib/feedback.svelte.ts';
   import { formatDay, formatLanguage, plural } from '../lib/format.ts';
+  import { PagedList } from '../lib/paged-list.svelte.ts';
   import { fail } from '../lib/session.svelte.ts';
 
   /** Three filters fit a 320 pt phone; a withdrawn submission needs nothing from the editor, so none shows it */
@@ -23,52 +26,22 @@
     rejected: 'Rejected'
   };
 
-  let submissions = $state<SubmissionView[]>([]);
-  let next = $state<string | null>(null);
-  let total = $state<number | null>(null);
-  let paging = $state(false);
   let filter = $state<Filter>('with_editor');
 
   /** 50 at a time (decision 0401): waiting ones oldest first, so the queue is worked from its start */
-  const path = (status: Filter, before?: string) =>
-    `/api/v1/admin/submissions?status=${status}${before ? `&before=${encodeURIComponent(before)}` : ''}`;
+  const list = new PagedList<SubmissionView>(async (before) => {
+    const from = before ? `&before=${encodeURIComponent(before)}` : '';
+    const { submissions, ...page } = await api<SubmissionsPage>(`/api/v1/admin/submissions?status=${filter}${from}`);
+    return { rows: submissions, ...page };
+  });
 
-  /** A later answer never shows an older ask */
-  let asked = 0;
-  async function load(status: Filter) {
-    const ask = ++asked;
-    try {
-      const page = await api<SubmissionsPage>(path(status));
-      if (ask !== asked) return;
-      ({ submissions, next, total } = page);
-    } catch (err) {
-      fail(err, () => load(filter));
-    }
-  }
-
-  async function more() {
-    if (!next || paging) return;
-    paging = true;
-    const ask = asked;
-    try {
-      const page = await api<SubmissionsPage>(path(filter, next));
-      if (ask !== asked) return;
-      submissions = [...submissions, ...page.submissions];
-      next = page.next;
-    } catch (err) {
-      fail(err, more);
-    } finally {
-      paging = false;
-    }
-  }
-
-  const note = $derived(
-    filter === 'with_editor'
-      ? `${plural(total ?? submissions.length, 'submission', 'submissions')}, the oldest first`
-      : next
-        ? `The newest ${submissions.length}`
-        : plural(submissions.length, 'submission', 'submissions')
-  );
+  const note = $derived.by(() => {
+    if (list.results !== 'ready') return undefined;
+    const shown = list.rows.length;
+    if (filter === 'with_editor')
+      return `${plural(list.total ?? shown, 'submission', 'submissions')}, the oldest first`;
+    return list.next ? `The newest ${shown}` : plural(shown, 'submission', 'submissions');
+  });
 
   /** The questions before a decision, which cannot be taken back: accepting does not publish anything (0185) */
   const DECISIONS = {
@@ -83,16 +56,20 @@
     try {
       await api(`/api/v1/admin/submissions/${s.id}/resolve`, { body: { status } });
       flash(`“${s.term}” marked ${status}.`);
-      await load(filter);
+      await list.load();
     } catch (err) {
-      fail(err, () => load(filter));
+      fail(err, () => list.load());
     } finally {
       deciding = null;
     }
   }
 
   $effect(() => {
-    void load(filter);
+    void filter;
+    untrack(() => {
+      list.clear();
+      void list.load();
+    });
   });
 </script>
 
@@ -115,11 +92,9 @@
       ]}
     />
   {/snippet}
-  {#if !submissions.length}
-    <p class="empty" role="status">{wording.noSubmissions}</p>
-  {:else}
+  <PagedRows {list} empty={wording.noSubmissions}>
     <ul class="rows">
-      {#each submissions as s (s.id)}
+      {#each list.rows as s (s.id)}
         <li>
           <div class="entry">
             <strong class="term" lang="en">{s.term}</strong>
@@ -137,12 +112,7 @@
         </li>
       {/each}
     </ul>
-    {#if next}
-      <div class="more">
-        <button class="button" disabled={paging} aria-busy={paging} onclick={more}>Show more</button>
-      </div>
-    {/if}
-  {/if}
+  </PagedRows>
 </Panel>
 
 <style>
@@ -168,9 +138,6 @@
   }
   .meta {
     margin-top: 4px;
-  }
-  .more {
-    margin-top: 12px;
   }
   .decide {
     display: grid;

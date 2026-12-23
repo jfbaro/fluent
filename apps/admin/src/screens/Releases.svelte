@@ -9,6 +9,7 @@
   import { isUnderWay, type PromotionView, type PublicationView } from '@fluent/shared/api';
   import PageHeader from '../components/PageHeader.svelte';
   import Panel from '../components/Panel.svelte';
+  import LoadingRows from '../components/LoadingRows.svelte';
   import ScrollTable from '../components/ScrollTable.svelte';
   import { api } from '../lib/api.ts';
   import { flash } from '../lib/feedback.svelte.ts';
@@ -199,6 +200,8 @@
           {/each}
         </tbody>
       </ScrollTable>
+    {:else}
+      <LoadingRows />
     {/if}
   </Panel>
 </div>

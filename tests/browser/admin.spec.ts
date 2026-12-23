@@ -329,7 +329,7 @@ async function whileReading(page: Page, path: string, open: () => Promise<void>,
     path,
     async (route) => {
       await held;
-      await route.continue();
+      await route.fallback();
     },
     { times: 1 }
   );
@@ -558,6 +558,118 @@ test(
     await expect(row).not.toContainText(email);
   }
 );
+
+test(
+  'every section shows that it is loading, Invitations and Releases too, and stops when the server does not answer (R584)',
+  { tag: '@regression' },
+  async ({ admin: { page } }) => {
+    const nav = page.getByRole('navigation', { name: 'Sections' });
+    const loading = page.locator('.panel').getByRole('status').filter({ hasText: 'Loading…' });
+    for (const [name, path] of [
+      ['Overview', '**/api/v1/admin/overview'],
+      ['Catalog', new URL('/', page.url()).href],
+      ['Invitations', '**/api/v1/admin/invitations'],
+      ['Releases', '**/api/v1/admin/publications']
+    ] as const) {
+      const open = () => nav.getByRole('button', { name, exact: true }).click();
+      await page.goto('/admin/#users');
+      await page.reload();
+      await whileReading(page, path, open, () => expect(loading, name).toBeVisible());
+      await expect(loading, name).toHaveCount(0);
+      await page.route(path, (r) => r.abort('connectionreset'));
+      await page.reload();
+      await expect(page.getByRole('alert'), name).toHaveText(/try again|did not answer/i);
+      await expect(loading, name).toHaveCount(0);
+      await page.unroute(path);
+    }
+  }
+);
+
+test(
+  'a panel’s title sits at the same height with a note under it or without one (R585)',
+  { tag: '@regression' },
+  async ({ admin: { page } }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/admin/#health');
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Issue reports' })).toBeVisible();
+    // Beside a button the title is centred on it, so only the titles that stand alone are compared
+    const heights = await page
+      .locator('.panel-head:not(:has(> :nth-child(2))) .panel-title')
+      .evaluateAll((titles) =>
+        titles.map((t) => Math.round(t.getBoundingClientRect().top - t.closest('.panel')!.getBoundingClientRect().top))
+      );
+    expect(heights.length).toBeGreaterThan(2);
+    expect(new Set(heights).size, `${heights}`).toBe(1);
+  }
+);
+
+test(
+  'Submissions says a list is empty only once the server has said so, for the filter on screen (R580)',
+  { tag: '@regression' },
+  async ({ admin: { page } }) => {
+    const row = { id: 'r580', status: 'with_editor', term: 'park the idea', explanationLanguage: 'en' };
+    const list = '**/api/v1/admin/submissions?*';
+    const answer = (submissions: object[]) => ({ json: { submissions, next: null, total: submissions.length } });
+    const status = page.locator('.panel').getByRole('status');
+    const empty = page.getByText('No submissions in this list.');
+    const choose = (name: string) =>
+      page.getByRole('radiogroup', { name: 'Status' }).getByRole('radio', { name }).click();
+    await page.route(list, (r) =>
+      r.fulfill(answer(r.request().url().includes('with_editor') ? [{ ...row, createdAt: Date.now() }] : []))
+    );
+    const pending = async () => {
+      await expect(status).toHaveText('Loading…');
+      await expect(page.getByText(/^0 submissions/)).toHaveCount(0);
+      await expect(page.getByText(row.term)).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Accept', exact: true })).toHaveCount(0);
+    };
+    await page.goto('/admin/#overview');
+    await page.reload();
+    const open = page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Submissions' });
+    await whileReading(page, list, () => open.click(), pending);
+    await expect(page.getByText(row.term)).toBeVisible();
+    // Another filter: the rows of the one before never stand under its title
+    await whileReading(page, list, () => choose('Rejected'), pending);
+    await expect(empty).toBeVisible();
+    // No answer is not an empty list
+    await page.route(list, (r) => r.abort('connectionreset'));
+    await choose('Accepted');
+    await expect(page.getByRole('alert')).toHaveText('The server did not answer. Check the connection and try again.');
+    await expect(empty).toHaveCount(0);
+    await expect(page.getByText(/^0 submissions/)).toHaveCount(0);
+    await page.unroute(list);
+  }
+);
+
+test('a list longer than a page shows the next one under it, and asks once however often it is tapped', async ({
+  admin: { page }
+}) => {
+  const row = (id: string, term: string) => ({
+    id,
+    status: 'with_editor',
+    term,
+    explanationLanguage: 'en',
+    createdAt: Date.now()
+  });
+  let reads = 0;
+  await page.route('**/api/v1/admin/submissions?*', (r) => {
+    const last = r.request().url().includes('before=2%7Cfirst');
+    if (last) reads++;
+    return r.fulfill({
+      json: last
+        ? { submissions: [row('second', 'table the motion')], next: null, total: null }
+        : { submissions: [row('first', 'park the idea')], next: '2|first', total: 2 }
+    });
+  });
+  await page.goto('/admin/?pages#submissions');
+  const more = page.getByRole('button', { name: 'Show more', exact: true });
+  await more.dblclick();
+  await expect(page.locator('.term')).toHaveText(['park the idea', 'table the motion']);
+  await expect(more).toHaveCount(0);
+  await expect(page.getByText('2 submissions, the oldest first')).toBeVisible();
+  expect(reads).toBe(1);
+});
 
 test('the catalog: search, audio coverage and a card’s details', async ({ admin: { page } }) => {
   await page.goto('/admin/#catalog');
