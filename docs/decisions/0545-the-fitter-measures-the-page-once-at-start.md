@@ -1,4 +1,4 @@
-# 0542 The text fitter measures the page once at start
+# 0545 The text fitter measures the page once at start
 
 Accepted on 23 December 2026. Refines [0312](0312-text-size-through-navigation.md).
 
