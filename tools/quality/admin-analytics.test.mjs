@@ -10,23 +10,26 @@ import { handleAdmin } from '../../worker/src/admin/admin.ts';
 import { openSession } from '../../worker/src/sign-in/auth.ts';
 import { adminCounts, prepareAnalytics } from '../../worker/src/usage/admin-analytics.ts';
 import { originalReport } from './support/usage-reference.ts';
-import { closeDay } from '../../worker/src/usage/usage-totals.ts';
+import { copyReport, putReport } from './support/usage-rows.ts';
 
 const NOW = Date.parse('2026-12-18T23:59:55Z');
 const ago = (n) => utcDay(NOW - DAY_MS * n);
 let db, env, analytics, cookie, queries;
 const MIGRATIONS = new URL('../../worker/migrations/', import.meta.url);
-/** 0014 over existing data, and every migration after it */
-const migrate = () => {
-  for (const name of readdirSync(MIGRATIONS)
-    .filter((f) => f.endsWith('.sql') && Number(f.slice(0, 4)) >= 14)
-    .sort())
-    db.exec(readFileSync(new URL(name, MIGRATIONS), 'utf8'));
+let migrated;
+/** 0014 over existing data, and the migrations after it, up to `through` */
+const migrate = (through = Infinity) => {
+  for (const name of readdirSync(MIGRATIONS).sort()) {
+    const number = Number(name.slice(0, 4));
+    if (number > migrated && number <= through) db.exec(readFileSync(new URL(name, MIGRATIONS), 'utf8'));
+  }
+  migrated = through;
 };
 const exec = (sql, ...params) => db.prepare(sql).run(...params);
 beforeEach(async () => {
   vi.spyOn(Date, 'now').mockReturnValue(NOW);
-  db = migratedDatabase(['ana', 'ben', 'owner', 'new', 'paused', 'waiting', 'quiet'], 13);
+  migrated = 13;
+  db = migratedDatabase(['ana', 'ben', 'owner', 'new', 'paused', 'waiting', 'quiet'], migrated);
   db.exec(`UPDATE users SET role='admin' WHERE id='owner';
     UPDATE users SET status='blocked' WHERE id='paused';
     UPDATE users SET status='invited' WHERE id='waiting';`);
@@ -49,7 +52,7 @@ afterEach(() => {
   db.close();
   vi.restoreAllMocks();
 });
-function put(user, install, n, sessions, revision = 1) {
+function dayOf(install, n, sessions, revision) {
   const day = ago(n);
   const data = emptyDay(day);
   data.counters = {
@@ -70,18 +73,17 @@ function put(user, install, n, sessions, revision = 1) {
   data.faults = [{ where: 'private.js:2:3', kind: 'script', name: 'Error', generation: 3, count: 1 }];
   addTiming(data, 'launchMs', 100 * n);
   addTiming(data, 'tapMs', 130);
-  exec(
-    `INSERT INTO usage_days VALUES(?,?,?,?,?,?) ON CONFLICT(user_id,install_id,day) DO UPDATE
-    SET data=excluded.data,revision=excluded.revision,received_at=excluded.received_at
-    WHERE excluded.revision>revision`,
-    user,
-    install,
-    day,
-    revision,
-    NOW - n * DAY_MS,
-    JSON.stringify(data)
-  );
+  return data;
 }
+/** A report from before 0570, which the triggers of D1 counted, or which 0014 finds already there */
+async function putBefore(user, install, n, sessions) {
+  const data = dayOf(install, n, sessions, 1);
+  const at = NOW - n * DAY_MS;
+  exec('INSERT INTO usage_days VALUES(?,?,?,1,?,?)', user, install, data.day, at, JSON.stringify(data));
+  await copyReport(env, user, install, data, 1, at);
+}
+const put = (user, install, n, sessions, revision = 1) =>
+  putReport(env, user, install, dayOf(install, n, sessions, revision), revision, NOW - n * DAY_MS);
 async function admin(section, source) {
   const url = new URL('https://fixture.invalid/api/v1/admin/' + section);
   const res = await handleAdmin(new Request(url, { headers: { cookie } }), env, url.pathname);
@@ -112,19 +114,20 @@ async function compare(hot = true) {
       expect(queries.filter((q) => q.includes('FROM admin_counts'))).toEqual([expect.stringContaining('dirty=1')]);
   }
 }
-it('matches the old Overview, Usage and Coming back for every window, revision, role, closed day and UTC rollover', async () => {
-  // Upgrade over an existing archive, including a day with only part of its raw data left.
-  put('ana', 'first', 89, 3);
-  put('ana', 'retired', 89, 1);
-  await env.DB.batch(closeDay(env.DB, ago(89)));
-  exec("DELETE FROM usage_days WHERE install_id='retired'");
-  for (const n of [63, 32, 30, 29, 7, 6, 4, 3, 0]) put('ana', 'first', n, 3);
+it('matches the old Overview, Usage and Coming back for every window, revision, role, removed report and UTC rollover', async () => {
+  // Reports kept before the first totals (0014), and others the triggers counted, then the move to the stores (0570)
+  for (const n of [89, 63, 32, 30]) await putBefore('ana', 'first', n, 3);
+  await putBefore('ana', 'retired', 89, 1);
+  migrate(21);
+  for (const n of [29, 7, 6]) await putBefore('ana', 'first', n, 3);
+  await putBefore('quiet', 'seventh', 40, 2);
   migrate();
-  put('ana', 'second', 0, 2);
-  put('new', 'third', 0, 1);
-  put('paused', 'fourth', 32, 1);
-  put('ben', 'fifth', 12, 0);
-  put('owner', 'sixth', 10, 2);
+  for (const n of [4, 3, 0]) await put('ana', 'first', n, 3);
+  await put('ana', 'second', 0, 2);
+  await put('new', 'third', 0, 1);
+  await put('paused', 'fourth', 32, 1);
+  await put('ben', 'fifth', 12, 0);
+  await put('owner', 'sixth', 10, 2);
   exec(
     "INSERT INTO submissions(id,user_id,client_id,term,meaning,explanation_language,status,created_at) VALUES('a','ana','s','private','hidden','en','with_editor',0)"
   );
@@ -146,16 +149,18 @@ it('matches the old Overview, Usage and Coming back for every window, revision, 
   vi.mocked(Date.now).mockReturnValue(NOW + 10000);
   await compare();
   vi.mocked(Date.now).mockReturnValue(NOW);
-  put('ana', 'first', 0, 0, 4);
-  put('ana', 'first', 0, 99, 4);
-  put('ana', 'first', 0, 99, 2);
-  put('ben', 'fifth', 12, 2, 2);
+  await put('ana', 'first', 0, 0, 4);
+  await put('ana', 'first', 0, 99, 4);
+  await put('ana', 'first', 0, 99, 2);
+  await put('ben', 'fifth', 12, 2, 2);
   db.exec(
     "UPDATE users SET status='active' WHERE id='waiting'; UPDATE users SET role='admin' WHERE id='new'; UPDATE submissions SET status='accepted'"
   );
-  for (const n of [89, 63, 32]) await env.DB.batch(closeDay(env.DB, ago(n)));
   await compare();
-  db.exec("DELETE FROM usage_days WHERE day IN(SELECT day FROM usage_totals); DELETE FROM users WHERE id='ana'");
+  // The cleanup removes old reports and an account goes: the days keep their anonymous totals, its line is gone
+  exec('DELETE FROM usage_days WHERE day<?', ago(31));
+  await compare();
+  db.exec("DELETE FROM users WHERE id='ana'");
   await compare();
   vi.mocked(Date.now).mockReturnValue(NOW + 10000);
   await compare();
@@ -164,7 +169,7 @@ it('matches the old Overview, Usage and Coming back for every window, revision, 
 
 it('uses exact replacements for late, sampled, incomplete, damaged or unavailable snapshots', async () => {
   migrate();
-  put('ana', 'first', 2, 3);
+  await put('ana', 'first', 2, 3);
   await compare(false);
   await prepareAnalytics(env, NOW);
   await compare();
@@ -200,17 +205,18 @@ it('opens large totals without scanning phone reports or sending names to Analyt
       i + '@example.com',
       NOW
     );
-    put('u' + i, 'phone' + i, 0, 1, i + 1);
+    await put('u' + i, 'phone' + i, 0, 1, i + 1);
   }
   await prepareAnalytics(env, NOW);
   queries.length = 0;
   const report = await admin('usage');
   expect(report).toMatchObject({ activeLearners: 111, sharing: 111, learners: [], installs: 111 });
-  expect(queries.some((q) => q.includes('usage_days') || q.includes('usage_returns'))).toBe(false);
+  expect(queries.some((q) => q.includes('usage_days'))).toBe(false);
   queries.length = 0;
   const first = await admin('usage/learners');
-  // One page reads only its own learners' reports, through the indexes of 0017
+  // The page is chosen through the index of 0017; the reports are in its learners' own stores
   expect(queries.join('\n')).toContain('usage_members_by_upload');
+  expect(queries.some((q) => q.includes('usage_days'))).toBe(false);
   const last = await admin('usage/learners?before=' + first.next);
   expect(first.learners.length).toBe(100);
   expect(last.learners.length).toBe(11);
@@ -255,8 +261,8 @@ it('checks all parts, ignores old trailing parts and retains changes made during
 
 it('counts the phone once and removes the last study day after a correction to zero sessions', async () => {
   migrate();
-  put('ana', 'phone', 3, 1);
+  await put('ana', 'phone', 3, 1);
   await prepareAnalytics(env, NOW);
-  put('ana', 'phone', 3, 0, 2);
+  await put('ana', 'phone', 3, 0, 2);
   await compare();
 });

@@ -7,6 +7,7 @@ import type { Env } from '../env.ts';
 import { HttpError } from '../http.ts';
 import { requirePublisher } from '../release/publication.ts';
 import { isStaging } from '@fluent/shared/test-site';
+import { forgetAccount } from '../usage/usage-tally.ts';
 
 export function sendToStore(
   env: Env,
@@ -14,6 +15,9 @@ export function sendToStore(
   action:
     | 'saved'
     | 'sync'
+    | 'usage'
+    | 'usage-summary'
+    | 'usage-reports'
     | 'remove'
     | 'reset'
     | 'erase'
@@ -27,13 +31,13 @@ export function sendToStore(
     | 'block',
   request?: Request,
   now = Date.now(),
-  session: Record<string, string> = {}
+  extra: Record<string, string> = {}
 ) {
   const store = env.LEARNERS.get(env.LEARNERS.idFromName(id));
   // Construct the private request from scratch. Never forward cookies, paths or routing headers.
   return store.fetch('https://learner/' + action, {
     method: 'POST',
-    headers: { ...session, account: id, time: String(now) },
+    headers: { ...extra, account: id, time: String(now) },
     body: request?.body
   });
 }
@@ -42,7 +46,8 @@ export async function maintainStores(env: Env, now = Date.now()) {
   const removals = await env.DB.prepare('SELECT user_id FROM store_removals LIMIT 5').all<{ user_id: string }>();
   for (const { user_id } of removals.results) {
     const result = await sendToStore(env, user_id, 'remove');
-    if (result.ok) await env.DB.prepare('DELETE FROM store_removals WHERE user_id=?').bind(user_id).run();
+    if (result.ok && (await forgetAccount(env, user_id)))
+      await env.DB.prepare('DELETE FROM store_removals WHERE user_id=?').bind(user_id).run();
   }
   await env.DB.prepare(
     `DELETE FROM progress_batches WHERE rowid IN (

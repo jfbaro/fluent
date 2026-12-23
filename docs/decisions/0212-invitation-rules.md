@@ -1,6 +1,7 @@
 # 0212 Count days for one member at a time
 
 **Accepted.** This amends the fixed numbers and daily rows in [0157](0157-fluent-can-be-by-invitation.md).
+Amended by [0571](0571-a-day-asks-d1-three-times.md): changed rules reach every copy of the Worker within a minute.
 Start with three invitations at once and one more for 40 days in 60, up to three unspent. These are editable
 defaults. Zero starting invitations is valid. Each new account gets the current grant. A change never
 recalculates an earlier grant, lowers a balance or cancels a code. A pending invitation reserves one.

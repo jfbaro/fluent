@@ -38,6 +38,11 @@ describe('the two copies of Fluent on Cloudflare', () => {
     const older = { name: 'fluent', cache: { enabled: false } };
     shareWorkerSettings(older);
     expect(older).toMatchObject({ cache: { enabled: true }, minify: true, alias: CERTIFICATES_LEFT_OUT });
+    // Reminders go in the minute's run (0572): a site with only the ten-minute one would send none
+    const { triggers } = wrangler.unstable_readConfig({
+      config: new URL('../../worker/wrangler.jsonc', import.meta.url).pathname
+    });
+    expect(older.triggers).toEqual(triggers);
   });
 
   it('develops and tests on the bundle that ships: minified, without certificate code, behind the edge cache (decisions 0238, 0531, 0536)', () => {

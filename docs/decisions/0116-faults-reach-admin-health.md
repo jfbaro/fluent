@@ -4,7 +4,8 @@
 faults, the browser and the system), [0017](0017-metrics-and-alerts.md) (its step 3, health per release, is done here)
 and [0069](0069-error-counts.md) (the place in Fluent's own code is kept; the message and stack still never are).
 Amended by [0481](0481-fault-reports.md): the first of each fault of a day also goes as a report with its stack's
-places, its cleaned message and the last actions, kept 7 days.
+places, its cleaned message and the last actions, kept 7 days. Amended by
+[0571](0571-a-day-asks-d1-three-times.md): switching fault details off reaches every phone's upload within a minute.
 
 **Context.** The owner asked for the smallest reliable way to see problems on real phones before learners report
 them: errors, crashes, launches that fail, audio that does not play, storage that runs out, offline and update

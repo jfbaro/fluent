@@ -8,7 +8,6 @@ import {
   type HealthRow
 } from '@fluent/shared/api';
 import type { Env } from '../../../worker/src/env.ts';
-import type { PastFault } from '../../../worker/src/usage/usage-totals.ts';
 import { periodOf } from '../../../worker/src/usage/usage.ts';
 import { parse, rowsSince } from './usage-rows.ts';
 
@@ -108,8 +107,7 @@ function row(key: string, t: Tally): HealthRow {
  * everything else counts for the release the phone reported that day.
  */
 function buildHealth(
-  days: { install: string; data: UsageDay }[],
-  older: PastFault[] = []
+  days: { install: string; data: UsageDay }[]
 ): Omit<HealthReport, 'days' | 'from' | 'diagnostics' | 'attempts'> {
   const releases = new Map<number, Tally>();
   const platforms = new Map<string, Tally>();
@@ -164,8 +162,6 @@ function buildHealth(
     }
   }
 
-  // Older days keep only fault counts per release. Never invent device ids.
-  for (const fault of older) of(releases, fault.generation).problems[PROBLEM_OF[fault.kind]] += fault.count;
   const storage: HealthReport['storage'] = {
     phones: latest.size,
     nearlyFull: 0,
@@ -201,20 +197,10 @@ function buildHealth(
 /** The figures the old Health page showed for a period, from the raw reports */
 export async function originalHealth(env: Env, url: URL) {
   const { from } = periodOf(url);
-  const { rows, archive, recent } = await rowsSince(env, from);
-  const parsed = rows
-    .filter((r) => r.day >= recent)
-    .flatMap((r) => {
+  return buildHealth(
+    (await rowsSince(env, from)).flatMap((r) => {
       const data = parse(r);
       return data ? [{ install: r.install_id, data }] : [];
-    });
-  const older = archive.flatMap((r) => JSON.parse(r.faults) as PastFault[]);
-  for (const row of rows)
-    if (row.day < recent) {
-      const day = parse(row);
-      if (day)
-        for (const f of day.faults ?? [])
-          older.push({ generation: f.generation || generationOf(day.context.release), kind: f.kind, count: f.count });
-    }
-  return buildHealth(parsed, older);
+    })
+  );
 }

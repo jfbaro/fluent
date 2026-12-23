@@ -7,7 +7,7 @@ import { startAsNew } from '../progress/start-as-new.ts';
 import { isTestSite } from '@fluent/shared/test-site';
 import { handleInvitations, memberHistory } from '../sign-in/invitations.ts';
 import { validRules } from '@fluent/shared/invitations';
-import { invitationRules } from '../sign-in/invitation-days.ts';
+import { currentSettings, settingsChanged } from '../operations/settings.ts';
 import { googleEnabled } from '../sign-in/google.ts';
 import { healthReport } from '../usage/health.ts';
 import { faultExamples, sourceMap } from '../usage/fault-reports.ts';
@@ -147,7 +147,7 @@ export async function handleAdmin(request: Request, env: Env, path: string, ctx?
     }
     const report: SecurityReport = {
       highLoad: await currentLoad(env),
-      invitationRules: await invitationRules(env),
+      invitationRules: (await currentSettings(env)).invitationRules,
       waitingInvitations:
         (await env.DB.prepare(
           'SELECT count(*) AS n FROM invitations WHERE expires_at>? AND seats_taken<seats AND cancelled_at IS NULL'
@@ -238,6 +238,7 @@ export async function handleAdmin(request: Request, env: Env, path: string, ctx?
     }
     if (writes.length === 0) throw new HttpError(400, 'INVALID_SETTING', 'Nothing to change.');
     await env.DB.batch(writes);
+    settingsChanged(env);
     if (body.highLoad !== undefined) await currentLoad(env);
     await audit(env, admin, 'settings.update', {
       highLoad: body.highLoad,

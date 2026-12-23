@@ -68,11 +68,13 @@ export const CERTIFICATES_LEFT_OUT = Object.fromEntries(
 );
 
 /**
- * What both Workers always have, however their site was set up: the cache the learner page and immutable files are
- * kept in (decisions 0238 and 0306), a minified bundle (decision 0531) and no certificate code (decision 0536). Setup
- * and every deploy write it, so an older site file gets it too.
+ * What both Workers always have, however their site was set up: when they run on their own (worker/src/operations/
+ * maintenance.ts), the cache the learner page and immutable files are kept in (decisions 0238 and 0306), a minified
+ * bundle (decision 0531) and no certificate code (decision 0536). Setup and every deploy write it, so an older site
+ * file gets it too.
  */
 export function shareWorkerSettings(config) {
+  config.triggers = { crons: ['*/10 * * * *', '* * * * *'] };
   config.cache = { enabled: true };
   config.minify = true;
   config.alias = CERTIFICATES_LEFT_OUT;

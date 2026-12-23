@@ -9,6 +9,8 @@ export interface Env {
   ANALYTICS_ACCOUNT_ID?: string;
   ANALYTICS_TOKEN?: string;
   LEARNERS: DurableObjectNamespace;
+  /** One object that adds up the usage changes of every learner store (0570) */
+  USAGE_TALLY: DurableObjectNamespace;
   OBJECTS: R2Bucket;
   ASSETS: Fetcher;
   /** 'email' sends codes through Resend (decision 0107); 'admin-relay' shows them to admins; 'dev-log' logs them (local only) */

@@ -161,7 +161,8 @@ actions. The order of requests still varies with timing.
   A fifth of those never come back, so only the nightly copy moves them.
   About one learner in eight takes a new phone midway.
 - While the crowd studies, the cleanup and copy job runs every five seconds,
-  the minute tick every minute, two learner stores restart every 1.5 seconds
+  the minute tick every minute, two learner stores restart every 1.5 seconds, the object
+  that adds up statistics restarts every four seconds
   and the whole Worker restarts once. Everyone ends the run offline for two
   days and comes back at the same moment.
 - A stand-in Resend on the same machine refuses more than ten requests a
@@ -170,8 +171,8 @@ actions. The order of requests still varies with timing.
   is refused and counted.
 
 When everyone has saved, the run compares every phone and a fresh phone per
-account with what the learner did, reads each account's store, checks the
-usage uploads and closed days, and runs the jobs 31 days later so the old D1
+account with what the learner did, reads each account's store, counts
+every day's statistics and every person's study days again from what the phones reported, and runs the jobs 31 days later so the old D1
 progress is retired. The report in `docs/quality/load-tests/crowd-<size>.md` (kept: [50](../quality/load-tests/crowd-50.md) and [1k](../quality/load-tests/crowd-1k.md))
 starts with the "Must be zero" table. The run fails unless every number
 there is zero, every failed request fell inside a planned restart, every

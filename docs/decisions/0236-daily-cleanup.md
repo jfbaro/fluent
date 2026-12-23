@@ -1,7 +1,10 @@
 # 0236 Close each usage day once
 
 **Accepted.** Implements 0140 and amends 0011, 0066 and 0150. Amended by [0481](0481-fault-reports.md): fault
-reports go after 7 days, and Clean up now in Admin › Health runs the cleanup at once. The phone and
+reports go after 7 days, and Clean up now in Admin › Health runs the cleanup at once. Amended by
+[0570](0570-usage-in-the-learners-store.md): reports live in each learner's store and a day is no longer closed, so the
+rules below about closing and return dates are history; the 31 days and 13 months stay. Amended by
+[0573](0573-long-lists-in-slices.md): small rows go 5,000 at a time. The phone and
 Worker accept usage up to 30 UTC days old. Keep the extra day in section 12 to
 let the last upload finish. Exports and identifiable views stop at 30 days.
 Delete raw rows older than 31 days only after writing the anonymous total.

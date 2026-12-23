@@ -49,9 +49,9 @@ import { publishBuild } from './publish.mjs';
 import { sitePublisher } from './publisher.mjs';
 import { checkoutCommit, productionProblems, requireFullRun } from './release-gate.mjs';
 import { RESEND_KEY_FILE, resendKey, senderProblem } from './resend-setup.mjs';
-import { bindLearnerStore } from './learner-config.mjs';
+import { bindDurableObjects } from './durable-objects.mjs';
 import { bindAdminAnalytics, shareWorkerSettings, siteOf } from './sites.mjs';
-import { newVapidKeys, REMINDER_CRON } from './vapid.mjs';
+import { newVapidKeys } from './vapid.mjs';
 import { ROOT } from '../local-files.mjs';
 
 const { values } = parseArgs({
@@ -187,8 +187,6 @@ const wranglerConfig = {
     VAPID_PUBLIC_KEY: deployment.vapidPublicKey,
     ...domainVars
   },
-  // Study reminders that are due go out every 10 minutes (decision 0024).
-  triggers: { crons: [REMINDER_CRON, '* * * * *'] },
   // In-memory limits per network, in front of the limits kept in D1 (decision 0014); each site counts its own
   ratelimits: [
     { name: 'AUTH_LIMITER', namespace_id: site.limiters.auth, simple: { limit: 20, period: 60 } },
@@ -198,7 +196,7 @@ const wranglerConfig = {
 };
 wranglerConfig.vars.MAIL_SLOTS = site.name === 'staging' ? 1 : 7;
 shareWorkerSettings(wranglerConfig);
-bindLearnerStore(wranglerConfig);
+bindDurableObjects(wranglerConfig);
 bindAdminAnalytics(wranglerConfig, site);
 writeFileSync(config, JSON.stringify(wranglerConfig, null, 2));
 

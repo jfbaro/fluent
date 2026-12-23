@@ -1,13 +1,26 @@
 /**
- * The per-account SQLite Durable Object (decisions 0234 and 0235): the account's saved progress batches, its
- * checkpoint, its upload limit, the latest request to start as new (0402) and its sessions. Only this Worker reaches it,
- * and only for its own account.
+ * The per-account SQLite Durable Object (decisions 0234, 0235 and 0570): the account's saved progress batches, its
+ * checkpoint, its upload limit, the latest request to start as new (0402), its sessions and its phones' usage reports.
+ * Only this Worker reaches it, and only for its own account.
  */
+import { wakeInTime } from './store-alarm.ts';
 import { demote, expireSessions, identify, issueSession, liveSession, removeKey, revoke } from './store-sessions.ts';
 import type { Env } from '../env.ts';
 import { fail, HttpError, json } from '../http.ts';
 import { erasureOf, exchange, progressRequest } from '../progress/progress.ts';
 import { moveProgress } from '../progress/progress-move.ts';
+import { moveUsage } from '../usage/usage-move.ts';
+import {
+  confirmed,
+  forgetOldUsage,
+  keepUpload,
+  learnerSummary,
+  reportsSince,
+  unconfirmed,
+  USAGE_TABLES
+} from '../usage/usage-store.ts';
+import { sendChanges } from '../usage/usage-tally.ts';
+import { usageRequest } from '../usage/usage-upload.ts';
 
 /**
  * Empties the account's saved progress: its batches, checkpoint, folded ids and upload count. The legacy copy in D1
@@ -68,10 +81,27 @@ export class LearnerStore implements DurableObject {
         sql.exec('ALTER TABLE sessions ADD COLUMN key_id TEXT');
         sql.exec('INSERT INTO versions VALUES(5)');
       });
+    if (!sql.exec('SELECT 1 FROM versions WHERE version=6').toArray().length)
+      ctx.storage.transactionSync(() => {
+        for (const table of USAGE_TABLES) sql.exec(table);
+        sql.exec('INSERT INTO versions VALUES(6)');
+      });
   }
 
+  /** The store wakes on its own to forget old reports and ended sessions, and to offer the tally what it missed. */
   async alarm() {
-    await expireSessions(this.ctx.storage, Date.now());
+    const now = Date.now();
+    const { storage } = this.ctx;
+    storage.transactionSync(() => forgetOldUsage(storage.sql, now));
+    await this.reportChanges();
+    await expireSessions(storage, now);
+  }
+
+  /** Sends the tally every usage change it has not confirmed. What it misses stays here for the next try. */
+  private async reportChanges() {
+    const { sql } = this.ctx.storage;
+    const waiting = unconfirmed(sql);
+    if (waiting && (await sendChanges(this.env, waiting))) confirmed(sql, waiting.through);
   }
 
   // A failure inside blockConcurrencyWhile would otherwise restart the instance.
@@ -146,9 +176,23 @@ export class LearnerStore implements DurableObject {
         });
         return json({ ended: true });
       }
+      if (path === '/usage-summary' || path === '/usage-reports') {
+        await this.serial(() => moveUsage(storage, this.env, id, now));
+        const from = request.headers.get('from')!;
+        return json(path === '/usage-summary' ? learnerSummary(sql, from) : reportsSince(sql, from));
+      }
       const session =
         path === '/copy' ? null : await this.serial(() => identify(storage, this.env, id, mac, now, request.headers));
       if (path === '/check' && session) return json(session.user, 200, session.renew ? { renew: '1' } : {});
+      if (path === '/usage') {
+        const upload = await usageRequest(request, id, now);
+        await this.serial(() => moveUsage(storage, this.env, id, now));
+        const kept = storage.transactionSync(() => liveSession(sql, mac, now) && keepUpload(sql, upload, now));
+        if (!kept) return fail(401, 'SIGNED_OUT');
+        await this.reportChanges();
+        await wakeInTime(storage, now);
+        return json(upload.answer, 200, session?.renew ? { renew: '1' } : {});
+      }
       if (path !== '/sync' && path !== '/copy') return fail(404, 'NOT_FOUND');
       const body = path === '/sync' ? await progressRequest(request, id) : null;
       if (!sql.exec('SELECT 1 FROM imported').toArray().length)

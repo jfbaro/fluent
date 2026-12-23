@@ -8,7 +8,7 @@
   import { invitations as text } from '../lib/invitation-copy.ts';
   import InvitationHistory from '../components/InvitationHistory.svelte';
   import PersonActivity from '../components/PersonActivity.svelte';
-  import type { UserView, UsersPage } from '@fluent/shared/api';
+  import type { UserView } from '@fluent/shared/api';
   import EmailAddress from '@fluent/shared/components/EmailAddress.svelte';
   import Segmented from '@fluent/shared/components/Segmented.svelte';
   import { joinMeta } from '@fluent/shared/typeset';
@@ -19,7 +19,7 @@
   import { api, ApiFailure } from '../lib/api.ts';
   import { flash } from '../lib/feedback.svelte.ts';
   import { formatCountry, wrappingDate, formatDateInUtc, formatDay, plural } from '../lib/format.ts';
-  import { peoplePath, type PeopleFilter } from '../lib/people.ts';
+  import { peoplePage, type PeopleFilter } from '../lib/people.ts';
   import { inviteQuestion, roleQuestion } from '../lib/roles.ts';
   import { fail } from '../lib/session.svelte.ts';
 
@@ -59,7 +59,7 @@
     paging = false;
     if (results === 'failed') results = 'pending';
     try {
-      const page = await api<UsersPage>(peoplePath(filter, query));
+      const page = await peoplePage(filter, query, undefined, () => ask === asked);
       if (ask !== asked) return;
       ({ users, next, total } = page);
       startsAsNew = !!page.startsAsNew;
@@ -77,7 +77,7 @@
     paging = true;
     const ask = asked;
     try {
-      const page = await api<UsersPage>(peoplePath(filter, query, next));
+      const page = await peoplePage(filter, query, next, () => ask === asked);
       if (ask !== asked) return;
       users = [...users, ...page.users];
       next = page.next;

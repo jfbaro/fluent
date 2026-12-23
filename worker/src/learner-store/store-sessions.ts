@@ -2,13 +2,13 @@
  * Sessions kept in the learner store (decision 0235): issue, look up, renew and revoke, each under the store's
  * input gate so a revoked session can never come back.
  */
-import { DAY_MS, HOUR_MS, utcDay } from '@fluent/shared/time';
+import { HOUR_MS, utcDay } from '@fluent/shared/time';
 import type { Env, User } from '../env.ts';
 import { HttpError } from '../http.ts';
-import { visit } from '../sign-in/invitation-days.ts';
+import { visit, VISIT_COLUMNS, type VisitBalance } from '../sign-in/invitation-days.ts';
 import { SESSION_TTL_MS } from '../sign-in/sessions.ts';
+import { SESSION_GRACE_MS, wakeInTime } from './store-alarm.ts';
 
-const END_GRACE = 30 * DAY_MS;
 type Session = {
   via: NonNullable<User['via']>;
   proved_at: number | null;
@@ -22,12 +22,8 @@ const closed = () => new HttpError(401, 'SIGNED_OUT', 'Sign in to continue.');
 
 /** Called at creation, revocation and by the alarm itself. Renewal can only move expiry later. */
 export async function expireSessions(storage: DurableObjectStorage, now: number) {
-  const sql = storage.sql;
-  sql.exec('DELETE FROM sessions WHERE coalesce(revoked_at,expires_at)<=?', now - END_GRACE);
-  const { next } = sql
-    .exec<{ next: number | null }>('SELECT min(coalesce(revoked_at,expires_at)) AS next FROM sessions')
-    .one();
-  if (next !== null) await storage.setAlarm(next + END_GRACE);
+  storage.sql.exec('DELETE FROM sessions WHERE coalesce(revoked_at,expires_at)<=?', now - SESSION_GRACE_MS);
+  await wakeInTime(storage, now);
 }
 
 /** Run under the object input gate. A block cannot land between activation and issue. */
@@ -107,6 +103,27 @@ export function liveSession(sql: SqlStorage, mac: string, now: number) {
     .toArray()[0];
 }
 
+/**
+ * The active account as D1 has it, with this visit noted (decision 0571): one round trip to D1, or two on the first
+ * visit of a day.
+ */
+async function memberNow(env: Env, id: string, now: number, touch: boolean, firstDay: boolean) {
+  const seen = () =>
+    env.DB.prepare("UPDATE users SET last_seen_at=? WHERE id=? AND status='active' RETURNING email,role")
+      .bind(now, id)
+      .first<User>();
+  if (touch && !firstDay) return seen();
+  const member = await env.DB.prepare(
+    `SELECT email,role${firstDay ? ',' + VISIT_COLUMNS : ''} FROM users WHERE id=? AND status='active'`
+  )
+    .bind(id)
+    .first<User & VisitBalance>();
+  if (!member || !firstDay) return member;
+  const noted = member.role === 'learner' && (await visit(env, id, now, member));
+  if (!noted && touch) await seen();
+  return member;
+}
+
 /** A cookie without a route must still be live in D1. Recheck under the same
  * gate as logout-all so a delayed lookup cannot recreate a revoked session. */
 export async function identify(
@@ -145,12 +162,8 @@ export async function identify(
   const touch = now - session.last_seen_at >= HOUR_MS;
   const firstDay = utcDay(session.last_seen_at) !== utcDay(now);
   if (touch || firstDay || headers.get('fresh') === '1' || session.role === 'admin') {
-    const member = await env.DB.prepare("SELECT email,role FROM users WHERE id=? AND status='active'")
-      .bind(id)
-      .first<User>();
+    const member = await memberNow(env, id, now, touch, firstDay);
     if (!member) throw closed();
-    if (firstDay && member.role === 'learner') await visit(env, id, now);
-    if (touch) await env.DB.prepare('UPDATE users SET last_seen_at=? WHERE id=?').bind(now, id).run();
     if (touch || member.role !== session.role || firstDay) {
       sql.exec(
         'UPDATE sessions SET email=?,role=?,last_seen_at=?,expires_at=? WHERE token_mac=?',

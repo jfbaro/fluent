@@ -21,9 +21,9 @@ account must look like.
 | Zone (Free) | `barolab.dev` | Both hostnames, the TLS and caching settings, the two security rules, DNS, Email Routing |
 | Hostnames | `fluent.barolab.dev`, `staging.fluent.barolab.dev` | One Worker each, attached as Workers custom domains |
 | Workers | `fluent` (production), `fluent-staging` | The learner app, `/admin` and `/api/v1` ([0001](../decisions/0001-one-worker-at-one-address.md)) |
-| D1 | `fluent-core`, `fluent-staging-core` | Accounts, sessions, releases, settings, progress batches |
+| D1 | `fluent-core`, `fluent-staging-core` | Accounts, sessions, releases, settings, Admin totals |
 | R2 (private) | `fluent-objects`, `fluent-staging-objects` | Published files and recorded audio, content-addressed |
-| Durable Objects | class `LearnerStore`, one namespace per Worker | One private store per learner ([0234](../decisions/0234-learner-store.md)) |
+| Durable Objects | classes `LearnerStore` and `UsageTally`, one namespace each per Worker | One private store per learner ([0234](../decisions/0234-learner-store.md)), and one object that adds up their daily statistics for Admin ([0570](../decisions/0570-usage-in-the-learners-store.md)) |
 | Analytics Engine | `fluent_admin`, `fluent_staging_admin` | Anonymous Admin counts ([0237](../decisions/0237-admin-analytics.md)) |
 | Registrar | `barolab.dev` | The domain itself |
 
@@ -125,12 +125,12 @@ No Redirect, URL Rewrite, Origin, Header Transform, Cache, Compression or Page r
 | Compatibility date | 2026-12-10 | 2026-12-10 | Fixes which Workers behaviour the code was written for. A new date can change behaviour, so it moves with a release. |
 | Domain | `fluent.barolab.dev` | `staging.fluent.barolab.dev` | One address per site ([0500](../decisions/0500-each-site-has-one-address.md)) |
 | `workers.dev` address | On until the next deploy turns it off | Off | Production gives it up at its next publish |
-| Scheduled triggers | every 10 minutes | every 10 minutes and every minute | Study reminders and upkeep; the minute tick rescues stuck mail ([0240](../decisions/0240-paced-mail.md)). Production gets it with the release. |
+| Scheduled triggers | every 10 minutes | every 10 minutes and every minute | The minute tick sends study reminders ([0572](../decisions/0572-reminders-every-minute.md)) and rescues stuck mail ([0240](../decisions/0240-paced-mail.md)); the other is upkeep. Every deploy writes both, and production gets the minute with the release. |
 | Logs | Workers Logs on, 10% of requests kept | same | Enough to find a failure, small enough for the free log allowance |
 | Minify | On (`minify: true`) | On | The uploaded script is a third smaller, so Cloudflare reads and starts it sooner, at no cost. `setup:cloudflare` and every deploy write it, so a site file that missed it gets it at its next deploy ([0531](../decisions/0531-the-worker-is-minified.md)). Wrangler uploads a source map with it; that a stack in Workers Logs then reads in the original names has not been seen yet, because no script error has been logged since. |
 | Certificate code | Left out (`alias`) from the next deploy | same | Six packages of the passkey library read certificates Fluent never asks for. Without them a new copy starts sooner ([0536](../decisions/0536-the-worker-leaves-certificates-out.md)). Written by the same commands as Minify. |
 | Smart Placement | Off | Off | Every request would pass through the placed Worker ([0306](../decisions/0306-learner-page-at-the-edge.md) keeps the page at the edge instead) |
-| Bindings | `ASSETS`, `DB`, `OBJECTS`, `AUTH_LIMITER`, `REQUEST_LIMITER` | the same, plus `LEARNERS`, `ADMIN_ANALYTICS` | Production gets the last two with the release |
+| Bindings | `ASSETS`, `DB`, `OBJECTS`, `AUTH_LIMITER`, `REQUEST_LIMITER` | the same, plus `LEARNERS`, `ADMIN_ANALYTICS`; both sites get `USAGE_TALLY` with their next deploy | Production gets the last three with the release |
 | Plain variables | `OTP_DELIVERY`, `OWNER_EMAIL`, `SENDER_EMAIL`, `PUBLIC_ORIGIN`, `VAPID_PUBLIC_KEY`, `GOOGLE_CLIENT_ID` | the same, plus `ADMIN_DATASET`, `MAIL_SLOTS` | None is secret |
 | Secrets (names only) | `OTP_PEPPER`, `SESSION_PEPPER`, `PUBLISH_TOKEN`, `VAPID_PRIVATE_KEY`, `RESEND_API_KEY`, `GOOGLE_CLIENT_SECRET` | the same | Setup generates the first four and asks for the rest |
 
@@ -148,7 +148,7 @@ settings. **It cannot see the zone, the registrar or the notifications**, so thi
 | --- | --- | --- |
 | D1 `fluent-core`, `fluent-staging-core` | Region ENAM (eastern North America), read replication off | There is no South America region. Each query from São Paulo costs about 124 ms. |
 | R2 `fluent-objects`, `fluent-staging-objects` | Automatic location, **no public address, no custom domain, no `r2.dev` URL** | Every object is read through the Worker, at most twice per request, and only publishing writes ([0019](../decisions/0019-cost-ceiling.md)). A public bucket would break the cost ceiling. |
-| Durable Objects | Class `LearnerStore`, migration tag `learner-v1`, on staging | Never delete the class: it holds learners' private stores ([deploy.md](deploy.md#learner-stores-0234)). Production gets it with the release. |
+| Durable Objects | Class `LearnerStore`, migration tag `learner-v1`, on staging; class `UsageTally`, tag `usage-v1`, from the next deploy | Never delete either class: one holds learners' private stores ([deploy.md](deploy.md#learner-stores-0234)), the other the statistics on their way to Admin. Production gets both with the release. |
 | Analytics Engine | One dataset per site | Needs `ANALYTICS_*` secrets to be read back |
 
 ## Email
@@ -175,7 +175,7 @@ these happens (the numbers and what each change costs are in [scale.md](scale.md
 - **Before a public launch** (press, a post that may spread): have Workers Paid ready to switch on, and set the daily sign-up cap in
   Admin > Overview as a brake.
 - **About 4,000 daily learners**, half of the free 100,000 requests a day, or any day that ends in error 1027.
-- **D1 at 250 MB**, or about 1,000 daily learners of an hour of study.
+- **D1 at 250 MB**, about 250,000 accounts now that progress and daily statistics are kept in each learner's own store.
 - **Abuse that one rate limiting rule and five custom rules cannot cover**, or the need for a bigger rate limit than 20 per 10 seconds.
 - **Billing.** The budget alert is the only warning. R2 is the one product that bills past its free allowance (10 GB-month, 1 million
   writes, 10 million reads) once a payment method is on file ([0019](../decisions/0019-cost-ceiling.md)).

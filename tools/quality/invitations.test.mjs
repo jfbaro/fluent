@@ -5,6 +5,7 @@ import { accountFor, requestCode } from '../../worker/src/sign-in/auth.ts';
 import { inspectInvitation } from '../../worker/src/sign-in/invitation-access.ts';
 import { balance, handleInvitations } from '../../worker/src/sign-in/invitations.ts';
 import { visit, nextVisit } from '../../worker/src/sign-in/invitation-days.ts';
+import { settingsChanged } from '../../worker/src/operations/settings.ts';
 import { DAY_MS } from '@fluent/shared/time';
 let db, env;
 const now = Date.now(),
@@ -21,6 +22,7 @@ function mode(value) {
 }
 function rules(value) {
   db.prepare("UPDATE app_settings SET value=? WHERE key='invitationRules'").run(JSON.stringify(value));
+  settingsChanged(env);
 }
 const make = async (seats = 1, admin = false) =>
   (await (await handleInvitations(request({ language: 'en', seats }), env, admin ? owner : member, admin)).json())

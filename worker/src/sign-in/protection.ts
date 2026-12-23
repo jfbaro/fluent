@@ -10,6 +10,7 @@ import { utcDay } from '@fluent/shared/time';
 import type { Env } from '../env.ts';
 import { hmac, randomId, safeEqual } from '../crypto.ts';
 import { HttpError, readCookie, setCookie } from '../http.ts';
+import { signUpChoice } from '../operations/settings.ts';
 
 /**
  * The network a request comes from: an IPv4 address, or the /64 prefix of an IPv6 address (one home or
@@ -260,11 +261,6 @@ export async function countEvent(env: Env, event: string, now = Date.now()): Pro
   )
     .bind(utcDay(now), event)
     .run();
-}
-
-function signUpChoice(value: string | undefined): SignUpChoice {
-  // Before decision 0045 the admin could also choose 'invite', which turned new people away exactly like 'paused'.
-  return value === 'invitations' ? 'invitations' : value === 'paused' || value === 'invite' ? 'paused' : 'open';
 }
 
 /** The first sign-in screen never displays caps or needs their counts. */

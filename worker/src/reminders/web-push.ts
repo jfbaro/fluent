@@ -143,6 +143,20 @@ export async function vapidAuthorization(
 }
 
 /**
+ * Signs for each push service once: the header names the service, never the phone, so everything sent in one run to the
+ * same service can carry the same one.
+ */
+export function vapidSigner(vapid: KeyPairB64 & { subject: string }, nowMs: number) {
+  const signed = new Map<string, Promise<string>>();
+  return (endpoint: string): Promise<string> => {
+    const { origin } = new URL(endpoint);
+    const header = signed.get(origin) ?? vapidAuthorization(endpoint, vapid, nowMs);
+    signed.set(origin, header);
+    return header;
+  };
+}
+
+/**
  * Push services Fluent will post to. Anything else is refused when a subscription is saved, so the Worker
  * never sends requests to an address a client chose.
  */
@@ -164,12 +178,14 @@ export function isPushService(endpoint: string): boolean {
   );
 }
 
-/** Sends one encrypted message. Returns the push service's HTTP status, or 0 when the request failed. */
+/** What sendPush returns when Cloudflare allows this run no more outgoing requests: the message never left */
+export const NOT_TRIED = -1;
+
+/** Sends one encrypted message. Returns the push service's HTTP status, 0 when the request failed, or NOT_TRIED. */
 export async function sendPush(
   target: PushTarget,
   payload: unknown,
-  vapid: KeyPairB64 & { subject: string },
-  nowMs: number,
+  authorize: ReturnType<typeof vapidSigner>,
   ttlSeconds: number
 ): Promise<number> {
   try {
@@ -179,7 +195,7 @@ export async function sendPush(
       redirect: 'manual',
       signal: AbortSignal.timeout(7000),
       headers: {
-        Authorization: await vapidAuthorization(target.endpoint, vapid, nowMs),
+        Authorization: await authorize(target.endpoint),
         'Content-Encoding': 'aes128gcm',
         'Content-Type': 'application/octet-stream',
         TTL: String(ttlSeconds),
@@ -189,7 +205,7 @@ export async function sendPush(
     });
     await res.body?.cancel();
     return res.status;
-  } catch {
-    return 0;
+  } catch (error) {
+    return /too many subrequests/i.test(String(error)) ? NOT_TRIED : 0;
   }
 }

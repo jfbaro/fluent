@@ -1,6 +1,8 @@
 # 0237 Read exact Admin totals from Workers Analytics Engine
 
-Accepted on 18 December 2026. Amends 0011, 0043, 0066, 0203, 0216 and 0236.
+Accepted on 18 December 2026. Amends 0011, 0043, 0066, 0203, 0216 and 0236. Amended by
+[0570](0570-usage-in-the-learners-store.md): the groups in D1 change in slices, not with each upload, and named lists read each
+person's store.
 
 [Analytics Engine can sample writes and reads](https://developers.cloudflare.com/analytics/analytics-engine/sampling/).
 A phone can also replace yesterday’s report. Adding upload events would count

@@ -24,7 +24,9 @@ import { mailbox } from './mailbox.mjs';
 import { markdown } from './report.mjs';
 
 const SEED = 20261218;
-const OLD_USAGE_DAYS = [33, 34, 35, 36, 37, 38];
+/** How many days ago each report was that the Worker before 0570 kept in D1: some still correctable, some over a month */
+const OLD_USAGE_DAYS = [2, 3, 9, 33, 34, 35];
+const USAGE_MONTH = 31;
 const secret = () => randomBytes(32).toString('hex');
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 /** A wait that never keeps the run alive once everything else is done */
@@ -83,24 +85,36 @@ async function legacyHistory(learners, start) {
   return histories;
 }
 
-/** Old usage days for the nightly cleanup to close while the crowd studies, and what their totals must be */
-async function oldUsage(DB, learners, today) {
-  const expected = new Map();
+/** What Admin's totals and each person's count of study days must come to, added up from what the phones sent */
+class ExpectedUsage {
+  days = new Map();
+  studied = new Map();
+
+  add(account, { day, context, counters }) {
+    const total = this.days.get(day) ?? { learners: new Set(), counts: {} };
+    this.days.set(day, total);
+    total.learners.add(account);
+    const add = (key, n) => n && (total.counts[key] = (total.counts[key] ?? 0) + n);
+    add(context.platform, 1);
+    for (const [name, n] of Object.entries(counters)) add(context.platform + ':' + name, n);
+    if (counters['session.count']) this.studied.set(account, (this.studied.get(account) ?? new Set()).add(day));
+  }
+}
+
+/**
+ * Reports the Worker before 0570 kept in D1. A person's recent ones move to their store when a phone of theirs next
+ * reports; the cleanup removes the ones over a month old. Neither may change a total.
+ */
+async function oldUsage(DB, learners, today, expected) {
   const statements = [];
   for (const back of OLD_USAGE_DAYS) {
     const day = utcDay(today - back * DAY_MS);
-    const total = { learners: new Set(), counters: {} };
     for (const learner of learners) {
       if ((learner.n + back) % 3 === 0) continue;
-      const platform = learner.n % 2 ? 'ios' : 'android';
       const data = emptyDay(day);
-      data.context = { ...data.context, platform, viewport: 390 };
-      data.counters = { 'launch.count': 1 + (learner.n % 4), 'rate.knew': learner.n % 7 };
-      total.learners.add(learner.world.account);
-      for (const [k, v] of Object.entries(data.counters)) {
-        const key = platform + ' ' + k;
-        total.counters[key] = (total.counters[key] ?? 0) + v;
-      }
+      data.context = { ...data.context, platform: learner.n % 2 ? 'ios' : 'android', viewport: 390 };
+      data.counters = { 'launch.count': 1 + (learner.n % 4), 'session.count': 1, 'rate.knew': learner.n % 7 };
+      expected.add(learner.world.account, data);
       statements.push(
         DB.prepare(
           'INSERT INTO usage_days(user_id,install_id,day,revision,received_at,data) VALUES (?,?,?,1,?,?)'
@@ -113,10 +127,8 @@ async function oldUsage(DB, learners, today) {
         )
       );
     }
-    expected.set(day, { learners: total.learners.size, counters: total.counters });
   }
   for (let i = 0; i < statements.length; i += 200) await DB.batch(statements.slice(i, i + 200));
-  return expected;
 }
 
 const learnersSize = population(process.argv.slice(2));
@@ -125,7 +137,15 @@ const dir = mkdtempSync(join(tmpdir(), 'fluent-crowd-'));
 const r = random(SEED);
 const mail = mailbox({ random: random(SEED + 1), failRate: 0.05, lostRate: 0.03 });
 const findings = tally();
-const stats = { checkpoints: 0, foldedPages: 0, storeRestarts: 0, workerRestarts: 0, maintenance: 0, ticks: 0 };
+const stats = {
+  checkpoints: 0,
+  foldedPages: 0,
+  storeRestarts: 0,
+  tallyRestarts: 0,
+  workerRestarts: 0,
+  maintenance: 0,
+  ticks: 0
+};
 const deliberate = [];
 const signIns = [];
 const started = Date.now();
@@ -153,6 +173,13 @@ async function restartWorker() {
   stats.workerRestarts++;
 }
 
+/** One of the routes only this test has (worker.mjs) */
+const crowd = (path, account) =>
+  fetch(origin + path + (account ? '?id=' + encodeURIComponent(account) : ''), {
+    method: 'POST',
+    headers: { 'X-Run': run }
+  });
+
 const port = await freePort();
 const origin = 'http://127.0.0.1:' + port;
 const options = {
@@ -168,6 +195,7 @@ const options = {
     RUN: run
   },
   store: 'CrowdStore',
+  tally: 'CrowdTally',
   outbound: mail.outbound,
   port
 };
@@ -237,7 +265,8 @@ try {
     });
     if (!res.ok) throw Error('Could not save a legacy history: ' + res.status);
   }
-  const usageExpected = await oldUsage(DB, existing, Date.now());
+  const usageExpected = new ExpectedUsage();
+  await oldUsage(DB, existing, Date.now(), usageExpected);
 
   /**
    * A phone signs in by email code, as the app does, and keeps the session cookie. When a request gets no answer
@@ -333,15 +362,16 @@ try {
       await scheduled('* * * * *').catch(() => undefined);
       stats.ticks++;
     }),
+    whileStudying(4000, async () => {
+      await crowd('/crowd/restart-tally').catch(() => undefined);
+      stats.tallyRestarts++;
+    }),
     whileStudying(1500, async () => {
       const busy = learners.filter((l) => l.world.account && l.phones.length);
       for (let i = 0; i < 2 && busy.length; i++) {
         const l = r.pick(busy);
         deliberate.push({ account: l.world.account, from: Date.now(), to: Date.now() + 5000 });
-        await fetch(origin + '/crowd/restart?id=' + encodeURIComponent(l.world.account), {
-          method: 'POST',
-          headers: { 'X-Run': run }
-        }).catch(() => undefined);
+        await crowd('/crowd/restart', l.world.account).catch(() => undefined);
         stats.storeRestarts++;
       }
     })
@@ -396,8 +426,8 @@ try {
   endStudy();
   await Promise.all(chaos);
   // A usage upload that got no answer is sent again, as the app does at its next launch
-  const unsent = learners.flatMap((l) => l.phones.filter((p) => p.usageUnsent).map((p) => [l, p]));
-  const resent = await Promise.all(unsent.map(([l, p]) => l.uploadUsage(p, p.usageUnsent)));
+  const unsent = learners.flatMap((l) => l.phones.filter((p) => p.unsent.size).map((p) => [l, p]));
+  const resent = await Promise.all(unsent.map(([l, p]) => l.sendUsage(p)));
 
   // Everything settles, then every learner is checked against what its phones did
   console.log('Checking every learner');
@@ -424,12 +454,7 @@ try {
     legacyCopied: 0,
     sessionsLive: 0
   };
-  async function inspect(l) {
-    const res = await fetch(origin + '/crowd/inspect?id=' + encodeURIComponent(l.world.account), {
-      headers: { 'X-Run': run }
-    });
-    return res.json();
-  }
+  const inspect = async (l) => (await crowd('/crowd/inspect', l.world.account)).json();
   const checked = learners.filter((l) => l.world.account);
   for (let i = 0; i < checked.length; i += 25) {
     await Promise.all(
@@ -461,42 +486,48 @@ try {
     );
   }
 
-  // Usage statistics: today's uploads exactly as the last accepted revision, old days closed into exact totals
+  // Usage statistics: every store holds what its phones last had accepted and the recent reports D1 held, and Admin's
+  // totals count each of them once, whatever restarted while they were on their way (0570)
   const usage = {
     uploads: 0,
     resent: unsent.length,
     mismatches: resent.filter((ok) => !ok).length,
-    closedDays: 0,
+    days: 0,
+    moved: 0,
     totalMismatches: 0,
     rawLeft: 0
   };
+  const same = (a, b) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
   for (const l of checked) {
-    for (const [install, sent] of l.usage) {
+    await crowd('/crowd/wake', l.world.account);
+    const held = new Map((await inspect(l)).usage.map((row) => [row.install_id + row.day, row]));
+    // What a store keeps is a month by its learner's clock. What it counted stays counted.
+    const month = utcDay(l.world.time - USAGE_MONTH * DAY_MS);
+    for (const [key, { day, revision, data }] of l.usage) {
       usage.uploads++;
-      const row = await db
-        .prepare('SELECT revision,data FROM usage_days WHERE user_id=? AND install_id=? AND day=?')
-        .bind(l.world.account, install, sent.day)
-        .first();
-      const data = row && JSON.parse(row.data);
-      if (!row || row.revision !== sent.revision || JSON.stringify(data.counters) !== JSON.stringify(sent.counters))
+      const row = held.get(key);
+      if (row ? row.revision !== revision || !same(JSON.parse(row.data).counters, data.counters) : day >= month)
         usage.mismatches++;
+      held.delete(key);
+      usageExpected.add(l.world.account, data);
     }
+    usage.moved += held.size;
   }
-  for (const [day, want] of usageExpected) {
-    const total = await db.prepare('SELECT learners,platforms FROM usage_totals WHERE day=?').bind(day).first();
-    usage.rawLeft += (await db.prepare('SELECT count(*) AS n FROM usage_days WHERE day=?').bind(day).first()).n;
-    if (!total) {
-      usage.totalMismatches++;
-      continue;
-    }
-    usage.closedDays++;
-    const platforms = JSON.parse(total.platforms);
-    const counters = {};
-    for (const [platform, summary] of Object.entries(platforms))
-      for (const [k, v] of Object.entries(summary.counters ?? {})) counters[platform + ' ' + k] = v;
-    if (total.learners !== want.learners || JSON.stringify(counters) !== JSON.stringify(want.counters))
-      usage.totalMismatches++;
+  await crowd('/crowd/settle');
+  usage.days = usageExpected.days.size;
+  for (const [day, { learners: people, counts }] of usageExpected.days) {
+    const group = await db.prepare("SELECT counts FROM admin_counts WHERE kind='day' AND day=?").bind(day).first();
+    if (!group || !same(JSON.parse(group.counts), { ...counts, learners: people.size })) usage.totalMismatches++;
   }
+  const { results: members } = await db.prepare('SELECT user_id,days FROM usage_members').all();
+  for (const { user_id, days } of members)
+    if (days !== (usageExpected.studied.get(user_id)?.size ?? 0)) usage.totalMismatches++;
+  usage.rawLeft = (
+    await db
+      .prepare('SELECT count(*) AS n FROM usage_days WHERE day<?')
+      .bind(utcDay(started - USAGE_MONTH * DAY_MS))
+      .first()
+  ).n;
 
   // Thirty days after each verified copy, the old D1 rows go. The learner store still restores every legacy phone.
   const retire = { before: 0, after: 0 };

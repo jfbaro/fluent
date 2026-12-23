@@ -5,27 +5,33 @@ import { createRequire } from 'node:module';
 import { build } from 'esbuild';
 import { CERTIFICATES_LEFT_OUT } from '../release/sites.mjs';
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
+import { utcDay } from '@fluent/shared/time';
+import { emptyDay } from '@fluent/shared/usage';
 
 const workerRequire = createRequire(new URL('../../worker/package.json', import.meta.url));
 const wrangler = workerRequire('wrangler');
 const { Miniflare, convertV4MiniflareOptions } = createRequire(workerRequire.resolve('wrangler'))('miniflare');
 const root = new URL('../../', import.meta.url);
 const entry = `
-import worker, { LearnerStore } from './worker/src/index.ts';
+import worker, { LearnerStore, UsageTally } from './worker/src/index.ts';
 import { adminCounts } from './worker/src/usage/admin-analytics.ts';
 import { listPeople } from './worker/src/admin/admin-lists.ts';
 import { keepReport } from './worker/src/usage/fault-reports.ts';
 import { notify } from './worker/src/operations/alerts.ts';
 import { vapidKeys } from './worker/src/reminders/push-target.ts';
-import { sendPush } from './worker/src/reminders/web-push.ts';
-export { LearnerStore };
+import { sendPush, vapidSigner } from './worker/src/reminders/web-push.ts';
+import { openSession } from './worker/src/sign-in/sessions.ts';
+import { usageReport } from './worker/src/usage/usage.ts';
+export { LearnerStore, UsageTally };
 export default {
   async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
     if (pathname === '/push') {
       const { target } = await request.json();
-      return Response.json(await sendPush(target, { kind: 'reminder' }, vapidKeys(env), Date.now(), 60));
+      return Response.json(await sendPush(target, { kind: 'reminder' }, vapidSigner(vapidKeys(env), Date.now()), 60));
     }
+    if (pathname === '/sign-in') return new Response(await openSession(env, (await request.json()).id, Date.now(), 'code'));
+    if (pathname === '/usage-report') return usageReport(env, new URL(request.url));
     if (pathname === '/telegram') await notify(env, { kind: 'server', count: 1, at: 0, active: true });
     else if (pathname === '/analytics') await adminCounts(env, 'overview');
     else if (pathname === '/fault-reports') {
@@ -87,7 +93,10 @@ beforeAll(async () => {
       },
       d1Databases: ['DB'],
       analyticsEngineDatasets: { ADMIN_ANALYTICS: { dataset: 'fluent_fixture' } },
-      durableObjects: { LEARNERS: { className: 'LearnerStore', useSQLite: true } },
+      durableObjects: {
+        LEARNERS: { className: 'LearnerStore', useSQLite: true },
+        USAGE_TALLY: { className: 'UsageTally', useSQLite: true }
+      },
       outboundService: (request) => {
         sent.push(request.url);
         return respond();
@@ -110,10 +119,10 @@ beforeEach(() => {
   respond = () => Response.json({ id: 'fixture' });
 });
 
-const call = (path, body) =>
+const call = (path, body, cookie = '') =>
   local.dispatchFetch('https://fixture.invalid' + path, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Origin: 'https://fixture.invalid' },
+    headers: { 'Content-Type': 'application/json', Origin: 'https://fixture.invalid', Cookie: cookie },
     body: JSON.stringify(body)
   });
 
@@ -185,6 +194,37 @@ it('keeps at most 20 reports of one fault a day on D1, and marks one sent again 
       .map((r) => r.user_id)
       .sort()
   ).toEqual(['fault-0', 'fault-21']);
+});
+
+it('two phones’ reports go through their stores and the tally to Admin’s totals in D1, once each (0570)', async () => {
+  const day = utcDay(Date.now());
+  const report = async (id, revision, counters) => {
+    await db
+      .prepare(
+        `INSERT OR IGNORE INTO users(id,email,role,status,created_at,updated_at) VALUES(?,?,'learner','active',1,1)`
+      )
+      .bind(id, id + '@example.com')
+      .run();
+    const cookie = (await (await call('/sign-in', { id })).text()).split(';')[0];
+    const installId = `00000000-0000-4000-8000-00000000000${id.at(-1)}`;
+    const data = { ...emptyDay(day), counters, context: { release: '12·a1b2c3d4', platform: 'ios' } };
+    const answer = await call('/api/v1/usage', { accountId: id, installId, days: [{ day, revision, data }] }, cookie);
+    expect(await answer.json()).toMatchObject({ accepted: [{ day, revision }] });
+  };
+  await report('phone-1', 1, { 'session.count': 1, 'rate.knew': 4 });
+  await report('phone-2', 1, { 'session.count': 1, 'rate.knew': 7 });
+  const totals = async () => (await call('/usage-report?days=7')).json();
+  expect(await totals()).toMatchObject({ sharing: 2, activeLearners: 2, installs: 2, daily: [{ day, reviews: 11 }] });
+  await report('phone-1', 2, { 'session.count': 2, 'rate.knew': 5 });
+  await report('phone-1', 2, { 'session.count': 2, 'rate.knew': 5 });
+  expect(await totals()).toMatchObject({
+    installs: 2,
+    daily: [{ day, learners: 2, sessions: 3, reviews: 12 }],
+    learners: [
+      { email: 'phone-2@example.com', reviews: 7 },
+      { email: 'phone-1@example.com', reviews: 5 }
+    ]
+  });
 });
 
 it('starts the passkey library for a passkey request only, so no other one waits for it (0536)', () => {
