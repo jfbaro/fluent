@@ -382,7 +382,8 @@ Copy key button and QR code
 - **Reminders.** Off until the learner turns them on in Settings › Reminders; nothing offers them
   ([0112](../decisions/0112-reminders-only-when-asked.md)). After a day without studying: each study moves the next
   reminder to a day later, so a learner who studies every day gets none. Every week: at the time of day they were
-  turned on. On iPhone only in the Home Screen app. Notifications carry no card or progress.
+  turned on. Fluent sends one within a minute or two of its time, and never twice
+  ([0572](../decisions/0572-reminders-every-minute.md)). On iPhone only in the Home Screen app. Notifications carry no card or progress.
 - **Phone screens.** A window outside the portrait phone range shows “Optimized for rectangular phone screens” with Continue in this browser ([0164](../decisions/0164-phone-window.md)).
 
 ## Offline, updates and data
@@ -422,8 +423,8 @@ Copy key button and QR code
   ([0483](../decisions/0483-hot-spots.md)), choices changed in Settings, how far the day's plan got, Listen use, speed, tap response
   and error counts, stored on the phone while offline and uploaded about once a day, at a moment drawn in the session (decision 0480). Never which card, card text, notes or answers. Settings › Account & data switches them off.
   The phone keeps 90 days for its local profile. Days marked local only stay private even
-  after sharing resumes. The upload and named reporting window is 30 days. Scheduled cleanup
-  closes days older than 31 days before removing the raw rows.
+  after sharing resumes. The upload and named reporting window is 30 days. Each account's
+  own store keeps its phones' reports for 31 days ([0570](../decisions/0570-usage-in-the-learners-store.md)).
   Anonymous totals last 13 months. Issue reports expire after 13 months and attempts after three calendar months (0236, 0491).
 - **Fault reports** ([0481](../decisions/0481-fault-reports.md)): while sharing and the owner's fault details are on,
   the first of each fault of a day goes at once with the places in Fluent's own scripts its stack names, its message
@@ -467,7 +468,7 @@ Catalog (read-only, with audio coverage) and Releases (history and rollback).
 
 Usage counts everyone who reported activity in the period. Learner details
 cover up to 30 days. Above 100 people sharing statistics, Show learners opens
-the first 100 in order of reviews. Show more keeps the totals for the whole
+the first 100, the most recent report first. Show more keeps the totals for the whole
 period ([0237](../decisions/0237-admin-analytics.md)).
 
 ### High load mode

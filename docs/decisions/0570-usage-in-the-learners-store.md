@@ -29,7 +29,7 @@ goal, reached at about 130,000 learners a day.
   changes of every store and remembers the last number of each, so a change sent again is not counted again. If the
   tally does not answer, the phone still gets its answer and the store offers the change again within the hour.
 - **The tally brings the sum to D1 in slices**: after 500 changes, after ten minutes, or the moment an administrator
-  opens Overview, Usage, Health or People. A slice is one transaction that starts with "only if the last one ended
+  opens Usage or Health. A slice is one transaction that starts with "only if the last one ended
   here" (`usage_settled`), so one whose answer was lost cannot count twice.
 - **Admin reads the same groups as before.** Only a person's own line (Usage › Learners, People's last 7 days, the
   export) asks that person's store, for one page of people at a time. A store that does not answer is an error on the
@@ -45,7 +45,7 @@ resumable. From the first row of that copy D1 refuses to change them (`usage_mov
 to what was already copied; its phone gets an error and sends the same days again later, as after any failed upload.
 Installed older versions of the app send what they always sent. Reports of people who do not come back leave D1 with
 the daily cleanup after 31 days. A later migration drops the three empty tables once both sites have run this for 31
-days ([backlog](../product/backlog.md)).
+days ([backlog](../backlog.md)).
 
 Two numbers change on purpose. A phone that two accounts share counts once for each of them; D1 counted it once, for
 whoever reported last. And when an account is deleted, the anonymous totals of its days stay, as they already did for

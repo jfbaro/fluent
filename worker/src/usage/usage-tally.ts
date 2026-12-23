@@ -10,7 +10,7 @@ import { MINUTE_MS } from '@fluent/shared/time';
 import { Changes, type GroupChange } from './report-counts.ts';
 import type { NumberedChange, Offer, PersonDays } from './usage-store.ts';
 
-/** The longest a change waits here before Admin's totals have it; Admin's own pages bring it at once */
+/** The longest a change waits here before Admin's totals have it; Usage and Health bring it at once */
 const WAIT_MS = 10 * MINUTE_MS;
 /** Changes that end the wait, and the most one transaction in D1 takes, in changes and in characters */
 const FULL = 500;

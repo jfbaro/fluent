@@ -2,6 +2,8 @@
 
 Accepted on 20 December 2026. Amends [0116](0116-faults-reach-admin-health.md) (how Health counts phones) and
 [0237](0237-admin-analytics.md) (Health joins the counts kept as reports change). Keeps 0011, 0069 and 0236.
+Amended by [0570](0570-usage-in-the-learners-store.md): the learner's store works out what a report changes, no longer a trigger in
+D1, and the export goes by pages of 50 people.
 
 **Context.** The owner asked whether the admin still works with a million active learners. Overview and Usage already
 read small groups of totals (0237). Health did not. Each time it opened, it read every phone report of the period and

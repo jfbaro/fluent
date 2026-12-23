@@ -23,7 +23,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0008](0008-sign-in-code-delivery.md) | Email codes in the learner's language, with admin relay until a sending domain exists | Accepted, amended by 0014, 0076 and 0107 |
 | [0009](0009-meaning-language-and-translation.md) | Meaning language and Translate language are separate settings | Accepted, amended by 0093 and 0118 |
 | [0010](0010-parked-items.md) | Parked work and items since resolved | Open in part. Domain and mail unparked by 0107 and 0123 |
-| [0011](0011-usage-statistics.md) | Separate daily usage statistics from private account progress | Amended by 0015, 0023, 0064, 0066, 0069, 0116, 0150, 0236, 0237, 0480 and 0483 |
+| [0011](0011-usage-statistics.md) | Separate daily usage statistics from private account progress | Amended by 0015, 0023, 0064, 0066, 0069, 0116, 0150, 0236, 0237, 0480, 0483 and 0570 |
 | [0012](0012-gestures.md) | Gesture guide overlay, swipe layout, edge swipe back and haptics | Accepted, amended by 0020; ratings and swipes superseded by 0030, guide removed by 0052. See 0130 |
 | [0013](0013-support-the-creator.md) | Support Fluent through Ko-fi: a quiet line in Settings, tips listed in the admin | Accepted, built; Ko-fi page `jfbaro`, extended by 0080 |
 | [0014](0014-open-sign-up-and-abuse-protection.md) | Sign-up controls, blocking and abuse protection | Amended by 0022, 0045, 0107, 0157, 0212, 0235, 0240 to 0243 and 0401 |
@@ -36,7 +36,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0021](0021-card-turns-over.md) | Show meaning turns the card over to its answer face | Accepted, extended by 0059 (a tap turns it back); motion replaced by 0100, restored by 0127 |
 | [0022](0022-sign-in-with-google.md) | Sign in with Google next to email codes, collected by the app that started it | Amended by 0028, 0029, 0076, 0114, 0235, 0534 and 0535 |
 | [0023](0023-learner-profile-on-the-phone.md) | Collection never stops; a learner profile stays on the phone; more study statistics uploaded | Amended by 0065, 0114, 0150 and 0236 |
-| [0024](0024-home-screen-and-reminders.md) | Home Screen help, opt-in reminders and phone window guidance | Accepted, amended by 0074, 0075, 0079, 0088 and 0119; reminders amended by 0112. See 0164 |
+| [0024](0024-home-screen-and-reminders.md) | Home Screen help, opt-in reminders and phone window guidance | Accepted, amended by 0074, 0075, 0079, 0088 and 0119; reminders amended by 0112 and 0572. See 0164 |
 | [0025](0025-quality-and-security-checks.md) | Lighthouse, installability, security headers, size budgets and free security scans in CI | Amended by 0054, 0178, 0198, 0205, 0246, 0247, 0454 and 0560 |
 | [0026](0026-free-tiers-only.md) | Free tiers only: no paid service while Fluent grows | Accepted, amended by 0046; one paid run of recordings in 0092; email codes through Resend from a paid domain in 0107 |
 | [0027](0027-workers-dev-address.md) | Fluent lives at fluent.jfbaro.workers.dev, no custom domain for now | Superseded by 0123 |
@@ -234,8 +234,8 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0233](0233-phone-checkpoints.md) | A phone builds a checkpoint in parts | Accepted, amended by 0381 |
 | [0234](0234-learner-store.md) | Verify the move to a per-account SQLite store | Accepted, amended by 0381. See 0235 |
 | [0235](0235-session-routing.md) | Validate and revoke sessions in the learner store | Clip exception in 0239 |
-| [0236](0236-daily-cleanup.md) | Close each usage day once | Accepted, amended by 0237 and 0481 |
-| [0237](0237-admin-analytics.md) | Read exact Admin totals from Workers Analytics Engine | Accepted, amended by 0400 and 0401 |
+| [0236](0236-daily-cleanup.md) | Close each usage day once | Accepted, amended by 0237, 0481, 0570 (a day is no longer closed) and 0573 |
+| [0237](0237-admin-analytics.md) | Read exact Admin totals from Workers Analytics Engine | Accepted, amended by 0400, 0401 and 0570 |
 | [0238](0238-immutable-edge.md) | Share only immutable release files at the edge | Amended by 0306 |
 | [0239](0239-clip-pass.md) | Check a short clip pass before the private edge cache | Accepted |
 | [0240](0240-paced-mail.md) | Pace mail and keep each code with its place in line | Accepted |
@@ -327,8 +327,8 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0370](0370-round-summary.md) | End a round with a summary; missed cards come back when the learner asks | Accepted |
 | [0380](0380-property-tests.md) | Check the rules with generated cases, quickly in every run and for days on a Mac | Accepted |
 | [0381](0381-cursor-behind-the-checkpoint.md) | Check a phone's cursor behind the checkpoint too | Accepted |
-| [0400](0400-health-from-day-totals.md) | Admin › Health reads one group a day, and the usage export comes in pages | Accepted |
-| [0401](0401-admin-lists-in-pages.md) | Admin lists come in pages: People searched on the server, Submissions (waiting oldest first), the audit log and the Usage learners by most recent report | Accepted |
+| [0400](0400-health-from-day-totals.md) | Admin › Health reads one group a day, and the usage export comes in pages | Accepted, amended by 0570 |
+| [0401](0401-admin-lists-in-pages.md) | Admin lists come in pages: People searched on the server, Submissions (waiting oldest first), the audit log and the Usage learners by most recent report | Accepted, amended by 0573 |
 | [0402](0402-start-as-new.md) | On staging, an administrator can make an account start as new | Accepted |
 | [0410](0410-equal-misses-play-the-harder-card-first.md) | Missed expressions with the same record play the harder catalog card first | Accepted, amends 0099 |
 | [0420](0420-the-pwa-page.md) | One page says how Fluent works as an app, and where it stops | Accepted |
@@ -362,9 +362,9 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0463](0463-compact-labels.md) | Use translation positions for literal keys in built scripts | Accepted |
 | [0464](0464-drag-from-card-buttons.md) | Drag from any button on the study card | Accepted; native pan retired by 0470 |
 | [0470](0470-the-card-moves-itself-and-comes-up-from-the-stack.md) | The card moves itself, and the next card comes up from the stack | Accepted, see proposal 0501 |
-| [0480](0480-spread-usage-uploads.md) | Spread the daily statistics uploads, and let a busy site ask phones to wait | Accepted |
+| [0480](0480-spread-usage-uploads.md) | Spread the daily statistics uploads, and let a busy site ask phones to wait | Accepted; its later step built by 0570 |
 | [0481](0481-fault-reports.md) | Fault reports: the stack, a cleaned message and the last actions, kept 7 days, with Clean up now | Accepted |
-| [0482](0482-person-last-7-days.md) | One person's last 7 days (counts and fault reports) in Admin › People | Accepted |
+| [0482](0482-person-last-7-days.md) | One person's last 7 days (counts and fault reports) in Admin › People | Accepted, amended by 0570 |
 | [0483](0483-hot-spots.md) | Hot spots: moves between screens, taps on named controls and where the app is put away, as daily counters shown in Admin › Usage | Accepted |
 | [0484](0484-private-source-maps.md) | Private source maps: each learner script's map kept in R2 under maps/, read only by Admin to show a stack as source code | Accepted |
 | [0485](0485-basic-is-a-topic-that-starts-off.md) | Add Basic to Topics, off to start | Accepted |
@@ -399,3 +399,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0537](0537-face-id-asked-once-after-signing-in.md) | Sign in shows a passkey only on a phone where one was turned on; Fluent asks once, over the first card after signing in, whether to use Face ID or the phone's equivalent | Accepted, amends 0534 |
 | [0550](0550-hide-question-follows-the-account.md) | The answer to Hide card's question follows the account to every phone; a release that cannot read it waits for its update there | Accepted, amends 0114 and 0115 |
 | [0560](0560-scroll-areas-keep-their-own-layer.md) | Every scroll area keeps its own layer, a card's still copy is not measured by the word fitter, and the Safari frame numbers are read against a floor measured on an empty page | Accepted, refines 0025 |
+| [0570](0570-usage-in-the-learners-store.md) | Each person's daily statistics live in their own store, and one object adds them up for Admin, so the shared database holds a million learners a month | Accepted, amends 0011, 0236, 0237, 0400 and 0482, builds the last step of 0480 |
+| [0571](0571-a-day-asks-d1-three-times.md) | A normal day asks the shared database three times instead of ten; the owner's switches are kept for a minute; a test keeps it there | Accepted, amends 0116, 0212 and 0235 |
+| [0572](0572-reminders-every-minute.md) | Every reminder that is due leaves in its minute, and none is sent twice | Accepted, amends 0024 |
+| [0573](0573-long-lists-in-slices.md) | People search, the cleanup and a day's counts keep a fixed size however long the table is | Accepted, amends 0236 and 0401 |

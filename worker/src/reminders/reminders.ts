@@ -35,6 +35,7 @@ const MAX_FAILURES = 5;
 const RETRY_MS = HOUR_MS;
 /** A reminder the phone could not receive within this long is not worth delivering late */
 const TTL_SECONDS = 12 * 3600;
+
 function validSubscription(body: Partial<ReminderSubscription>, now: number): ReminderSubscription {
   const { frequency, nextAt } = body;
   const { endpoint, p256dh, auth } = pushTarget(body);

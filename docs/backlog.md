@@ -15,6 +15,7 @@ Keep the issue and branch with each item and record any change of direction.
 | 2 | Recorded audio | English Study coverage is complete in the [manifests](audio/audio-pipeline-spec.md#recordings-in-the-repository-manifests). Finish 760 meanings each in Portuguese and Spanish, and French meanings and prompts. A second voice remains an option. |
 | 3 | Privacy notice and account deletion | The Worker serves `/privacy`. Review retention wording in four languages and learner-initiated deletion. Blocking an account preserves its data. |
 | 4 | Remaining data cleanup | Declined suggestions after one year and the admin log after two years remain open. Keep payments. Usage, issue attempts, expired sessions and sign-in records are covered by 0236. |
+| 4a | Finish the move of daily statistics ([0570](decisions/0570-usage-in-the-learners-store.md)) | 31 days after both sites run migration 0022: a migration drops `usage_days`, `usage_totals`, `usage_returns`, `usage_moves` and their triggers and views, and `usage-move.ts`, its limit of pages, the `usage_days` line of the cleanup and of Admin › Health go with it. |
 | 5 | Alerts and a daily summary | Owner alerts are implemented (0242). A separate daily summary is still open. |
 | 6 | Install prompt, per platform | Done: [0024](decisions/0024-home-screen-and-reminders.md) |
 | 7 | Real-phone pass | iPhone and Android, VoiceOver and TalkBack, before each public release ([0010](decisions/0010-parked-items.md)) |

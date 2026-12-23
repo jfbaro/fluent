@@ -19,7 +19,7 @@ See [invitations](invitations.md) for admission, offline sharing, reservations, 
 | `apps/learner/src/sw` | Learner service worker, served at the stable URL `/sw.js` | The learner's phone |
 | `apps/admin` | Admin PWA at `/admin`, for a computer first and fine on a phone, online only ([0062](../decisions/0062-the-admin-looks-like-fluent.md), [0078](../decisions/0078-the-admin-lines-up-and-says-failures-in-words.md)) | Any browser |
 | `worker` | One Worker per site with a SQLite Durable Object class for private sessions and progress | Cloudflare Workers |
-| `worker/migrations` | D1 schema: accounts, legacy sessions, codes, passkeys, submissions, publications, audit, usage statistics, encrypted mail, invitation and alert state, retained counts and frozen progress during migration ([0114](../decisions/0114-progress-is-kept-in-the-learners-account.md)) | Cloudflare D1 |
+| `worker/migrations` | D1 schema: accounts, legacy sessions, codes, passkeys, submissions, publications, audit, Admin's daily totals, encrypted mail, invitation and alert state, retained counts and frozen progress during migration ([0114](../decisions/0114-progress-is-kept-in-the-learners-account.md)) | Cloudflare D1 |
 | `packages/shared` | Contracts shared by all three: release manifest, content shards, API types, usage statistics format, security headers, design tokens; base styles, text fitting, punctuation and the components both apps use | Build time |
 | `tools/catalog` | Catalog CSV to content-addressed text shards | Developer machine |
 | `tools/release` | Release assembly, publishing, deployment to staging and production with its gate and outside check, local development | Developer machine |
@@ -56,7 +56,7 @@ the [platform register](../quality/platform-optimisations.md). A module's first 
 | `mail/` | The mail queue, its sealed envelopes, Resend and the email templates |
 | `learner-store/` | The per-account SQLite Durable Object, its client and its sessions |
 | `progress/` | Progress sync, the checkpoint and the move from D1 |
-| `usage/` | Usage statistics, issue reports, daily totals, Admin counts, Health, issue attempts, return rates |
+| `usage/` | Usage statistics in each learner's store and the tally that adds them up, issue reports, Admin counts, Health, issue attempts, return rates |
 | `operations/` | Alerts, the daily cleanup, the ten-minute maintenance run, High load mode, the audit trail |
 | `reminders/` | Study reminders and Web Push |
 
@@ -79,9 +79,10 @@ not send private progress to Admin, the editor, usage reports or Analytics Engin
 | Workers Cache | Eligible public assets, content and release manifests; the learner page per variant until a publication purges it (0306) | API responses, recordings and `/sw.js` |
 | Cache API `fluent-audio-v1` | Whole recordings after authorisation. Every access first checks the pass or session. | Session cookies |
 | D1 `DB` (`fluent-core`) | Accounts, roles, legacy sessions, code challenges, encrypted pending mail, permits, limits, invitations, visits, settings, push endpoints, alerts, Ko-fi tips, submissions, publications and audit. Frozen progress stays at least 30 days after verified transfer. | Supporter emails or a copy of new private saves |
-| D1 reporting tables | Security events, issue attempts, daily usage, return dates, anonymous totals, cleanup runs, Admin counts and snapshot digests | Private notes or individual review events |
+| D1 reporting tables | Security events, issue attempts, anonymous daily totals, each person's study days counted and latest report day, how far the tally's slices reach, cleanup runs and snapshot digests | Phones' reports (0570; those of people not back since the move stay until 31 days old), private notes or individual review events |
 | Workers Analytics Engine `ADMIN_ANALYTICS` | Anonymous totals for one site, including timing buckets and return counts by UTC sign-up date | Accounts, emails, install IDs, fault details, private progress and notes |
-| SQLite Durable Object `LearnerStore` via `LEARNERS` | One account’s saved batches, checkpoint, upload limit, sessions (0235) and, on staging, its latest request to start as new (0402) | Other accounts or admin reports |
+| SQLite Durable Object `LearnerStore` via `LEARNERS` | One account’s saved batches, checkpoint, upload limit, sessions (0235), its phones' usage reports of 31 days (0570) and, on staging, its latest request to start as new (0402) | Other accounts or admin reports |
+| SQLite Durable Object `UsageTally` via `USAGE_TALLY` | Changes to Admin's totals waiting for D1, usually under ten minutes, each with an account id, and the last number taken from each account (0570) | Reports, emails, progress |
 | Phone: Cache Storage | Verified immutable objects (`fluent-assets-v1`) and committed HTML snapshots (`fluent-html-v1`) | API responses |
 | Phone: IndexedDB `fluent-release` | Active, previous and candidate snapshot pointers, verification records, client pins | Study data |
 | Phone: IndexedDB `fluent-shell` | Last account for offline launch | Review history |
@@ -257,7 +258,7 @@ flowchart LR
   Settled --> Play[Show gestures without rating]
 ```
 
-## Usage statistics (0011, 0236 and 0237)
+## Usage statistics (0011, 0237 and 0570)
 
 ```text
 Settings › Report an issue ──localStorage──> POST /api/v1/issue-attempts ──> D1 issue_attempts ──> Admin › Health (0150)
@@ -272,12 +273,15 @@ crashes, failed launches, saves, audio, worker ──fault()──┘ (kind, one
                                usage-store.ts: IndexedDB fluent-usage, one record per account and day
                                              │ about once per 24 h; within the hour for a fault; page or service worker
                                              ▼
-               POST /api/v1/usage ──sanitizeDay (fixed labels from counts)──> D1 usage_days (highest revision per user, install, day)
+               POST /api/v1/usage ──sanitizeDay (fixed labels from counts)──> the account's LearnerStore (highest revision per install, day)
+                                             │ what changed, numbered, until confirmed
+                                             ▼
+                               UsageTally: adds up hundreds of changes, one slice at a time, each once
                                              │
                                              ▼
-                      D1 changes ──> anonymous counts ──> scheduled snapshots in Workers Analytics Engine
+                      D1 anonymous counts ──> scheduled snapshots in Workers Analytics Engine
                       Verified SQL results + later D1 changes ──> Overview, Usage and Coming back
-                      D1 only ──> stopped list, named learner pages and export (pages of 1,000 reports)
+                      D1 ──> stopped list; D1 and each person's store ──> named learner pages and export (pages of 50 people)
                       D1 day groups ──> GET /api/v1/admin/health ──> Admin › Health (faults by release, browser and system; storage)
 ```
 
@@ -289,8 +293,8 @@ when a learner enters its denominator. A phone's latest reported settings count 
 Faults (decision 0116): `lib/usage/faults.ts` keeps an error's one-word name and the first place in Fluent's own scripts
 its stack names; `lib/usage/last-run.ts` keeps a small record in localStorage that tells the next launch whether the last
 one crashed on screen or never showed its first screen; the service worker keeps its own faults in `fluent-usage`
-for the app to count. `worker/src/operations/alerts.ts` adds the site’s incident list from settings. `worker/src/usage/health.ts` builds the Health report from one `health` group a day and each phone's latest labels in `admin_counts` (migration 0016, [0400](../decisions/0400-health-from-day-totals.md)), fault counts of days closed before 0016 in `usage_totals`, `cleanup_runs` and `issue_attempts`. It never reads a phone report.
-Every ten minutes, reminders run first. Daily cleanup starts from 06:00 UTC. Close a day and preserve return dates in the same D1 batch as its first delete. [0236](../decisions/0236-daily-cleanup.md) sets each cutoff.
+for the app to count. `worker/src/operations/alerts.ts` adds the site’s incident list from settings. `worker/src/usage/health.ts` builds the Health report from one `health` group a day and each phone's latest labels in `admin_counts` (migration 0016, [0400](../decisions/0400-health-from-day-totals.md)), `cleanup_runs` and `issue_attempts`. It never reads a phone report.
+Reminders go every minute ([0572](../decisions/0572-reminders-every-minute.md)), apart from the ten-minute upkeep. Daily cleanup starts from 06:00 UTC, and [0236](../decisions/0236-daily-cleanup.md) sets each cutoff. A day's totals need no closing: deleting a report no longer changes them (0570).
 
 `lib/usage/frames.ts` measures frame pacing during swipes, screen changes and library scroll with a
 requestAnimationFrame loop; the refresh rate is estimated per motion (60, 90 or 120 Hz).

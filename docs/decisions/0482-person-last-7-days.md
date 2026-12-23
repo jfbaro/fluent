@@ -3,6 +3,7 @@
 Accepted on 21 December 2026. Builds on [0481](0481-fault-reports.md) (fault reports) and
 [0401](0401-admin-lists-in-pages.md) (People's server search). Keeps [0011](0011-usage-statistics.md) and
 [0114](0114-progress-is-kept-in-the-learners-account.md): no card, rating, memory state or note reaches an admin screen.
+Amended by [0570](0570-usage-in-the-learners-store.md): the days come from the person's own store.
 
 **Context.** The owner asked to search what happened, ideally per person: when a learner writes that something broke,
 the owner wants to see that person's recent days and errors without reading every phone's report.
