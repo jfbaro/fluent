@@ -59,5 +59,5 @@ speed, gestures and Listen choices, and answered yes.
 - Adding a setting to the account is one entry in `SyncedSettings` and `SYNCED_DEFAULTS`, its check in
   `SETTING_VALUES` and its format in `SETTING_FORMAT` (`packages/shared/src/progress-sync.ts`) with `PROGRESS_FORMAT`
   raised. The types make each of the four complete.
-- The launch scripts grow by about 50 bytes gzipped (the defaults and offered values the Worker now shares), so their
-  budget goes from 123 to 123.1 KB.
+- The launch scripts grow by about 50 bytes gzipped (the defaults and offered values the Worker now shares) and the
+  scripts loaded later by about 250. Both stay within their budgets.
