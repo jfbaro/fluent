@@ -34,7 +34,7 @@
     },
     "service worker": {
       "files": "build/worker-assets/sw.js",
-      "gzipKb": 12.4
+      "gzipKb": 12.5
     },
     "admin scripts": {
       "files": "build/admin/assets/*.js",

@@ -4,28 +4,29 @@
  */
 import { REQUEST_TIMEOUT_MS } from './api.ts';
 
-/** When something last arrived for any download of this page or service worker, and for one that someone waits for */
-let anyAt = 0;
+/** When something last arrived for a download that someone waits for, in this page or service worker */
 let waitedAt = 0;
 
 /**
- * The fetch takes `signal`, and its answer is read through `read`: `AbortError` after `REQUEST_TIMEOUT_MS` of silence.
+ * The fetch takes `signal`, and its answer is read through `read`: `AbortError` once the download has gone silent.
  *
- * A weak connection sends the downloads one behind another, the ones someone waits for first (HTTP/3 priorities, 0073).
- * One that is only waiting for its place is not silent: what arrives for those ahead of it counts for it too. `waited`
- * says whether someone waits for this one, and may change while it is on its way.
+ * `waited` says whether someone waits for this one, and may change while it is on its way. If nobody does, it may only
+ * be behind the card on screen, and has four times `REQUEST_TIMEOUT_MS`. If someone does, it has one, counted from the
+ * last arrival for any download that someone waits for: a slow connection brings them one behind another.
  */
 export function whileHeard(waited = () => true): { signal: AbortSignal; read: (answer: Response) => Response } {
   const silence = new AbortController();
   let ownAt = performance.now();
   let timer = setTimeout(check, REQUEST_TIMEOUT_MS);
   function check() {
-    const left = Math.max(ownAt, waited() ? waitedAt : anyAt) + REQUEST_TIMEOUT_MS - performance.now();
-    if (left > 0) timer = setTimeout(check, left);
+    const most = ownAt + 4 * REQUEST_TIMEOUT_MS;
+    const until = waited() ? Math.min(most, Math.max(ownAt, waitedAt) + REQUEST_TIMEOUT_MS) : most;
+    const left = until - performance.now();
+    if (left > 0) timer = setTimeout(check, Math.min(left, REQUEST_TIMEOUT_MS));
     else silence.abort();
   }
   const heard = () => {
-    ownAt = anyAt = performance.now();
+    ownAt = performance.now();
     if (waited()) waitedAt = ownAt;
   };
   return {

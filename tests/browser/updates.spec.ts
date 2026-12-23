@@ -415,6 +415,7 @@ test(
   'an update whose download goes silent is asked for again by itself, while the installed release opens and keeps every answer',
   { tag: '@C-UPDATES-04' },
   async ({ networkPage: page, network }) => {
+    test.setTimeout(150_000); // A file that nobody waits for is given up after a minute (0592)
     const genA = await publish('A598');
     await adopt(page, genA);
     await page.keyboard.press('2');
@@ -434,7 +435,7 @@ test(
     expect(await publication(page), 'the release in use opens').toBe(genA);
     expect(await historyCount(page)).toBe(1);
 
-    await expect.poll(async () => (await workerStatus(page)).updateReady, { timeout: 40_000 }).toBe(true);
+    await expect.poll(async () => (await workerStatus(page)).updateReady, { timeout: 80_000 }).toBe(true);
     await page.reload();
     await expect(page.locator('article.card')).toBeVisible();
     expect(await publication(page)).toBe(genB);

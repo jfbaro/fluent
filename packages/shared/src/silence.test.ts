@@ -63,16 +63,10 @@ function unanswered(waited: () => boolean) {
 /** Something arrives for another download */
 const arrives = (waited: boolean) => void whileHeard(() => waited).read(new Response());
 
-it.each([
-  ['nobody waits for', 'any other', false, false],
-  ['nobody waits for', 'one someone waits for', false, true],
-  ['someone waits for', 'another one someone waits for', true, true]
-])('a download %s keeps its place while %s arrives', async (_one, _other, waited, otherWaited) => {
-  const givenUpAfter = unanswered(() => waited);
-  await givenUpAfter(REQUEST_TIMEOUT_MS - 1000);
-  arrives(otherWaited);
-  expect(await givenUpAfter(REQUEST_TIMEOUT_MS - 1)).toBe(false);
-  expect(await givenUpAfter(1), 'fifteen seconds after the last arrival').toBe(true);
+it('gives a download that nobody waits for a minute, as it may only be behind the card on screen', async () => {
+  const givenUpAfter = unanswered(() => false);
+  expect(await givenUpAfter(4 * REQUEST_TIMEOUT_MS - 1)).toBe(false);
+  expect(await givenUpAfter(1)).toBe(true);
 });
 
 it('someone waiting hears after fifteen seconds, whatever arrives in the background', async () => {
@@ -82,12 +76,27 @@ it('someone waiting hears after fifteen seconds, whatever arrives in the backgro
   expect(await givenUpAfter(1000)).toBe(true);
 });
 
+it('a download someone waits for keeps its place while another one they wait for arrives', async () => {
+  const givenUpAfter = unanswered(() => true);
+  await givenUpAfter(REQUEST_TIMEOUT_MS - 1000);
+  arrives(true);
+  expect(await givenUpAfter(REQUEST_TIMEOUT_MS - 1)).toBe(false);
+  expect(await givenUpAfter(1), 'fifteen seconds after the last arrival').toBe(true);
+});
+
+it('one stuck download is given up after a minute, however much arrives for the others', async () => {
+  const givenUpAfter = unanswered(() => true);
+  for (let second = 1; second < 60; second++) {
+    expect(await givenUpAfter(1000), `after ${second} seconds`).toBe(false);
+    arrives(true);
+  }
+  expect(await givenUpAfter(1000)).toBe(true);
+});
+
 it('someone who starts to wait for a background download hears within fifteen seconds', async () => {
   let waited = false;
   const givenUpAfter = unanswered(() => waited);
-  await givenUpAfter(REQUEST_TIMEOUT_MS - 1000);
-  arrives(false);
-  await givenUpAfter(2000);
+  await givenUpAfter(REQUEST_TIMEOUT_MS + 1000);
   waited = true;
   expect(await givenUpAfter(REQUEST_TIMEOUT_MS)).toBe(true);
 });
