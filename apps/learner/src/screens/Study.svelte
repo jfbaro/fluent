@@ -1635,6 +1635,7 @@
   .state-link.start {
     justify-self: start;
     justify-content: start;
+    padding-inline-start: 0;
   }
   .answers .row {
     gap: 14px;
