@@ -188,6 +188,12 @@ export class CardTurn {
    * lifted toward the top while a drag is on. Read once per motion, before the face changes.
    */
   stackPose(): string {
+    // Until it draws the next frame, Safari answers for a lift that has just ended with a place from early in it (R583)
+    const now = performance.now();
+    for (const lift of this.stack?.getAnimations() ?? []) {
+      const end = Number(lift.startTime) + Number(lift.effect?.getComputedTiming().endTime);
+      if (lift.startTime !== null && now >= end) lift.finish();
+    }
     const pose = this.stack ? getComputedStyle(this.stack).transform : 'none';
     if (pose === 'none') return `scale(${UNDER_SCALE})`;
     const m = new DOMMatrixReadOnly(pose);

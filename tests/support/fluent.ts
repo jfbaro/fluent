@@ -777,7 +777,12 @@ export async function showMeaning(page: Page): Promise<void> {
 }
 
 /** Drags the study card by (dx, dy) in twelve steps and waits for the motion to settle */
-export async function swipeCard(page: Page, dx: number, dy: number, { settle = 750, steps = 12 } = {}): Promise<void> {
+export async function swipeCard(
+  page: Page,
+  dx: number,
+  dy: number,
+  { settle = 750, steps = 12, held = false } = {}
+): Promise<void> {
   // A finger lands where the card is seen: wait until it has finished turning or arriving.
   await cardAtRest(page);
   const box = (await page.locator('article.card').boundingBox())!;
@@ -789,6 +794,7 @@ export async function swipeCard(page: Page, dx: number, dy: number, { settle = 7
     await page.mouse.move(x + (dx * i) / steps, y + (dy * i) / steps);
     await wait(12);
   }
+  if (held) await page.waitForFunction(() => document.querySelector('.under-card')!.getAnimations().length === 0);
   await page.mouse.up();
   await wait(settle);
 }

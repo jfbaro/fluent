@@ -1131,7 +1131,8 @@ test(
   async ({ learner: { page } }) => {
     await cardAtRest(page);
     const read = await watchArrival(page);
-    await swipeCard(page, 200, 0);
+    // Held until the card beneath lies still, lifted: its place is then one number, whichever clock reads it
+    await swipeCard(page, 200, 0, { held: true });
     await expect(page.locator('.toast')).toContainText('Knew it');
     await cardAtRest(page);
     await page.keyboard.press('1');
@@ -1142,6 +1143,41 @@ test(
     // Opaque: nothing shows through it. Stacked: the card beneath lies smaller and lower. From the stack: it starts there.
     for (const arrival of arrivals)
       expect(JSON.parse(arrival)).toEqual({ opaque: true, stacked: true, fromStack: true });
+  }
+);
+
+test(
+  'the next card starts where the card beneath lies, also when its lift ends as the answer is saved (R583)',
+  { tag: ['@regression', '@C-STUDY-07', '@frames'] },
+  async ({ learner: { page } }) => {
+    await cardAtRest(page);
+    // A lift slow enough to be under way at the release. Then the page is kept busy past its end in the same moment the
+    // rating is saved, so no frame is drawn in between: a slow phone at the wrong time.
+    await page.addStyleTag({ content: '.under-card { transition-duration: 1.2s !important; }' });
+    const read = await watchArrival(page);
+    await page.evaluate(() => {
+      const seen = window as unknown as { liftEnded: boolean };
+      seen.liftEnded = false;
+      let lifted = 0;
+      document.querySelector('.under-card')!.addEventListener('transitionrun', () => (lifted ||= performance.now()));
+      const open = IDBDatabase.prototype.transaction;
+      IDBDatabase.prototype.transaction = function (this: IDBDatabase, ...args: Parameters<typeof open>) {
+        const saving = open.apply(this, args);
+        saving.addEventListener('complete', () => {
+          if (args[1] !== 'readwrite' || !lifted || seen.liftEnded) return;
+          // By the page's clock: asking the lift itself would stop its own for the rest of this turn
+          seen.liftEnded = performance.now() < lifted + 1200;
+          while (performance.now() < lifted + 1300);
+        });
+        return saving;
+      };
+    });
+    await swipeCard(page, 200, 0, { settle: 0 });
+    await expect(page.locator('.toast')).toContainText('Knew it');
+    await cardAtRest(page);
+    expect(await page.evaluate(() => (window as unknown as { liftEnded: boolean }).liftEnded)).toBe(true);
+    const { arrivals } = await read();
+    expect(arrivals.map((a) => JSON.parse(a))).toEqual([{ opaque: true, stacked: true, fromStack: true }]);
   }
 );
 
