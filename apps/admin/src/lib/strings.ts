@@ -1,4 +1,5 @@
-/** Labels for Health and Usage, in the document language. */
+/** Labels for Health and Usage, and the owner alerts, in the document language. */
+import { alertEnglish, alertText } from '@fluent/shared/alerts';
 import { ADMIN_LANGUAGE } from './language.ts';
 
 const english = {
@@ -295,3 +296,4 @@ const translations = {
 } as const;
 
 export const issues = ADMIN_LANGUAGE === 'en' ? english : translations[ADMIN_LANGUAGE];
+export const alerts = ADMIN_LANGUAGE === 'en' ? alertEnglish : alertText[ADMIN_LANGUAGE];

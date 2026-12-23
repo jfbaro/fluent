@@ -1,34 +1,38 @@
-/** Only these labels and counts can appear outside Admin. */
+/**
+ * Only these labels and counts can appear outside Admin. English stands apart, so that Admin, which opens in it, leaves
+ * the other languages out of its script (0587).
+ */
+export const alertEnglish = {
+  title: 'Owner alerts',
+  device: 'Alerts on this iPhone',
+  setup: 'Add Admin to your Home Screen and allow notifications.',
+  empty: 'No alerts yet.',
+  failed: 'Could not change alerts. Check notification permissions and try again.',
+  full: 'Three devices already receive alerts. Turn one off first.',
+  off: 'Push alerts are not set up.',
+  recovery: 'Back to normal',
+  cap: 'Daily sign-up cap reached',
+  load: 'High load mode',
+  quota: 'Email limit reached',
+  budget: 'Monthly email use at 80% or more',
+  delay: 'Mail waiting over five minutes',
+  mail: 'Email delivery failures',
+  expired: 'Unsent emails expired',
+  unused: 'Fewer than 30% of codes used',
+  spike: 'Surge in new accounts',
+  google: 'Google sign-in limit reached',
+  database: 'Database unavailable',
+  space: 'Database over 80% full',
+  server: 'Server errors',
+  faults: 'More phone errors than usual',
+  cleanup: 'No cleanup in 48 hours',
+  push: 'Turn alerts on again in Admin',
+  deploy: 'Release check failed',
+  check: 'Human check unavailable',
+  used: 'Codes used'
+};
 export const alertText = {
-  en: {
-    title: 'Owner alerts',
-    device: 'Alerts on this iPhone',
-    setup: 'Add Admin to your Home Screen and allow notifications.',
-    empty: 'No alerts yet.',
-    failed: 'Could not change alerts. Check notification permissions and try again.',
-    full: 'Three devices already receive alerts. Turn one off first.',
-    off: 'Push alerts are not set up.',
-    recovery: 'Back to normal',
-    cap: 'Daily sign-up cap reached',
-    load: 'High load mode',
-    quota: 'Email limit reached',
-    budget: 'Monthly email use at 80% or more',
-    delay: 'Mail waiting over five minutes',
-    mail: 'Email delivery failures',
-    expired: 'Unsent emails expired',
-    unused: 'Fewer than 30% of codes used',
-    spike: 'Surge in new accounts',
-    google: 'Google sign-in limit reached',
-    database: 'Database unavailable',
-    space: 'Database over 80% full',
-    server: 'Server errors',
-    faults: 'More phone errors than usual',
-    cleanup: 'No cleanup in 48 hours',
-    push: 'Turn alerts on again in Admin',
-    deploy: 'Release check failed',
-    check: 'Human check unavailable',
-    used: 'Codes used'
-  },
+  en: alertEnglish,
   'pt-BR': {
     title: 'Alertas do proprietário',
     device: 'Alertas neste iPhone',
@@ -122,7 +126,7 @@ export function alertLanguage(value: unknown): AlertLanguage {
   return typeof value === 'string' && Object.hasOwn(alertText, value) ? (value as AlertLanguage) : 'en';
 }
 export type AlertKind = Exclude<
-  keyof typeof alertText.en,
+  keyof typeof alertEnglish,
   'title' | 'device' | 'setup' | 'empty' | 'failed' | 'full' | 'off' | 'recovery' | 'used'
 >;
 export type Incident = { kind: AlertKind; count: number; at: number; active: boolean };

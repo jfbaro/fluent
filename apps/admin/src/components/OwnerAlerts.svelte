@@ -3,15 +3,14 @@
    * Owner alerts on this computer (decisions 0155 and 0242): turn push notifications for the site's alerts on or off.
    */
   import { onMount } from 'svelte';
-  import { alertText, type AlertReport } from '@fluent/shared/alerts';
-  import { ADMIN_LANGUAGE } from '../lib/language.ts';
+  import type { AlertReport } from '@fluent/shared/alerts';
   import { api, ApiFailure } from '../lib/api.ts';
-  import { issues } from '../lib/strings.ts';
+  import { ADMIN_LANGUAGE } from '../lib/language.ts';
+  import { alerts as text, issues } from '../lib/strings.ts';
   import { wrappingDate, formatCount } from '../lib/format.ts';
   import Panel from './Panel.svelte';
 
   let { alerts }: { alerts: AlertReport } = $props();
-  const text = alertText[ADMIN_LANGUAGE];
   const route = '/api/v1/admin/alerts';
   const supported = 'serviceWorker' in navigator && 'Notification' in window && 'PushManager' in window;
   const scope = new URL('/admin/', location.href).href;
