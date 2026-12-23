@@ -79,6 +79,40 @@ async function saveNow(page: Page): Promise<void> {
   await expect(page.locator('.toast')).toContainText('Your progress is saved in your account.');
 }
 
+/**
+ * Settings saved by a release from before they followed the account: on this phone, with no time to sync them by. The
+ * first setup finishes first, and the first card shows after the reload, so neither cuts the other short.
+ */
+async function savedBeforeSync(page: Page, values: Record<string, unknown>): Promise<void> {
+  await offlineReady(page);
+  await page.evaluate(async (values) => {
+    const name = (await indexedDB.databases()).map((d) => d.name ?? '').find((n) => n.startsWith('fluent-user-'))!;
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const r = indexedDB.open(name);
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+    });
+    const tx = db.transaction('meta', 'readwrite');
+    const meta = tx.objectStore('meta');
+    const read = meta.get('settings');
+    read.onsuccess = () => {
+      const { syncAt = {}, ...saved } = read.result ?? {};
+      for (const key of Object.keys(values)) delete syncAt[key];
+      meta.put({ ...saved, ...values, syncAt }, 'settings');
+    };
+    await new Promise((resolve, reject) => {
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  }, values);
+  await page.reload();
+  await toFirstCard(page);
+}
+
+/** As chosen long ago: the time a setting chosen before it followed the account goes with (decision 0550) */
+const LONG_AGO = Date.UTC(2020, 0, 1);
+
 /** The learner switches to another app and back: what changed goes to the account as Fluent leaves the screen */
 async function leaveAndComeBack(page: Page): Promise<void> {
   const saved = page.waitForResponse((r) => r.url().endsWith(SYNC));
@@ -235,37 +269,13 @@ test.describe('progress in your account', () => {
     learner: { page, email },
     browser
   }) => {
-    // "Don't ask me again" answered on a release from before 0550: saved on this phone, with no time to sync it by.
-    // The first setup finishes first, so the reload below never cuts its downloads short
-    await offlineReady(page);
-    await page.evaluate(async () => {
-      const name = (await indexedDB.databases()).map((d) => d.name ?? '').find((n) => n.startsWith('fluent-user-'))!;
-      const db = await new Promise<IDBDatabase>((resolve, reject) => {
-        const r = indexedDB.open(name);
-        r.onsuccess = () => resolve(r.result);
-        r.onerror = () => reject(r.error);
-      });
-      const tx = db.transaction('meta', 'readwrite');
-      const meta = tx.objectStore('meta');
-      const read = meta.get('settings');
-      read.onsuccess = () => {
-        const { syncAt, ...saved } = read.result ?? {};
-        delete syncAt?.confirmHide;
-        meta.put({ ...saved, confirmHide: false, syncAt: syncAt ?? {} }, 'settings');
-      };
-      await new Promise((resolve, reject) => {
-        tx.oncomplete = resolve;
-        tx.onerror = () => reject(tx.error);
-      });
-      db.close();
-    });
-    await page.reload();
-    await toFirstCard(page);
+    // "Don't ask me again" answered on a release from before 0550
+    await savedBeforeSync(page, { confirmHide: false });
     await saveNow(page);
     expect(await changesOnServer(page)).toContainEqual({
       k: 'setting',
       key: 'confirmHide',
-      at: Date.UTC(2020, 0, 1),
+      at: LONG_AGO,
       value: false
     });
 
@@ -286,6 +296,39 @@ test.describe('progress in your account', () => {
     await settingsSaved(page, { confirmHide: true });
     await openTab(page, 'Study');
     await askToHide(page, await heroText(page));
+    expect(errors).toEqual([]);
+    await phone.close();
+  });
+
+  test('every choice on Study, Pronunciation and Listen follows the account, also one made before it did (0551)', async ({
+    learner: { page, email },
+    browser
+  }) => {
+    // A slower speed and a longer pause chosen on a release from before 0551, and an accent no release offers
+    await savedBeforeSync(page, { speed: 0.75, listenThink: 10, accent: 'au' });
+    await saveNow(page);
+    const sent = (await changesOnServer(page)).filter((c) => c.k === 'setting');
+    expect(sent).toContainEqual({ k: 'setting', key: 'speed', at: LONG_AGO, value: 0.75 });
+    expect(sent).toContainEqual({ k: 'setting', key: 'listenThink', at: LONG_AGO, value: 10 });
+    expect(
+      sent.filter((c) => c.key === 'accent'),
+      'what Settings does not offer stays on the phone'
+    ).toEqual([]);
+    // The swipes, chosen now
+    await page.goto('/settings/swipe-guide');
+    await page.locator('button.row', { hasText: 'Swipe left' }).click();
+    await page.locator('dialog[open] button[role=radio]', { hasText: 'Knew it' }).click();
+    await settingsSaved(page, { gestures: { left: 'knew', right: 'missed' } });
+    await saveNow(page);
+
+    const { phone, page: other, errors } = await newPhone(browser);
+    await signIn(other, email);
+    await other.goto('/settings/pronunciation');
+    await expect(other.getByRole('radio', { name: '0.75×', exact: true })).toHaveAttribute('aria-checked', 'true');
+    await other.goto('/settings/listen');
+    await expect(other.getByRole('radio', { name: '10 s', exact: true })).toHaveAttribute('aria-checked', 'true');
+    await other.goto('/settings/swipe-guide');
+    await expect(other.locator('button.row', { hasText: 'Swipe left' })).toContainText('Knew it');
     expect(errors).toEqual([]);
     await phone.close();
   });

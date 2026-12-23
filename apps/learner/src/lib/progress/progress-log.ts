@@ -12,8 +12,6 @@
  */
 import { keyOf, later } from '@fluent/shared/progress-order';
 export { keyOf, later };
-import { DEFAULT_TOPIC_CHOICES } from '@fluent/shared/catalog';
-import { SCHEDULER_DEFAULTS } from '@fluent/shared/fsrs-settings';
 import type {
   HideChange,
   PersonalChange,
@@ -21,7 +19,7 @@ import type {
   SettingChange,
   WireMemory
 } from '@fluent/shared/progress-sync';
-import { SYNCED_SETTINGS, type SyncedSetting } from '@fluent/shared/synced-settings';
+import { SYNCED_DEFAULTS, SYNCED_SETTINGS, type SyncedSetting } from '@fluent/shared/synced-settings';
 import type { MemoryState, PersonalExpression, Snapshot } from '../storage/db.ts';
 
 /** A change waiting to be sent: `sync:c:<what it changes>` */
@@ -156,23 +154,14 @@ export const LEGACY_AT = Date.UTC(2020, 0, 1);
 /** When each synced study setting was last chosen on this phone, from Settings (settings.svelte.ts) */
 export type SettingTimes = Partial<Record<SyncedSetting, number>>;
 
+/** Whether a setting still has its default: the same topics in any order, the same swipe for every direction */
 function isDefaultSetting(key: SyncedSetting, value: unknown): boolean {
-  switch (key) {
-    case 'newPerDay':
-      return value === SCHEDULER_DEFAULTS.newCardsPerDay;
-    case 'retention':
-      return value === SCHEDULER_DEFAULTS.desiredRetention;
-    case 'maxInterval':
-      return value === SCHEDULER_DEFAULTS.maximumIntervalDays;
-    case 'topics':
-      return (
-        Array.isArray(value) &&
-        value.length === DEFAULT_TOPIC_CHOICES.length &&
-        DEFAULT_TOPIC_CHOICES.every((t) => value.includes(t))
-      );
-    case 'confirmHide':
-      return value === true;
-  }
+  const first: unknown = SYNCED_DEFAULTS[key];
+  if (Array.isArray(first))
+    return Array.isArray(value) && value.length === first.length && first.every((t) => value.includes(t));
+  if (first && typeof first === 'object')
+    return !!value && Object.entries(first).every(([k, v]) => (value as Record<string, unknown>)[k] === v);
+  return value === first;
 }
 
 /**

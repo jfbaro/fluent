@@ -4,6 +4,8 @@
  */
 import * as fc from 'fast-check';
 import { TOPIC_CHOICES } from '../../packages/shared/src/catalog.ts';
+import { ACTIONS, EXITS } from '../../packages/shared/src/swipe-layout.ts';
+import { ACCENTS, GUIDANCE_CHOICES, SPEED_CHOICES, THINK_CHOICES } from '../../packages/shared/src/synced-settings.ts';
 import { DAY_MS, utcDay } from '../../packages/shared/src/time.ts';
 import type {
   HideChange,
@@ -105,7 +107,30 @@ export const setting: fc.Arbitrary<SettingChange> = fc.oneof(
     at: time,
     value: fc.subarray([...TOPIC_CHOICES], { minLength: 1 })
   }),
-  fc.record({ k: fc.constant('setting'), key: fc.constant('confirmHide'), at: time, value: fc.boolean() })
+  fc.record({ k: fc.constant('setting'), key: fc.constant('confirmHide'), at: time, value: fc.boolean() }),
+  // Every choice on Study, Pronunciation and Listen (decision 0551)
+  ...(['autoPlayExpression', 'autoPlayMeaning', 'swipeFeedback', 'listenShuffle', 'listenAutoPlay'] as const).map(
+    (key) => fc.record({ k: fc.constant('setting'), key: fc.constant(key), at: time, value: fc.boolean() })
+  ),
+  ...(
+    [
+      ['accent', ACCENTS],
+      ['speed', SPEED_CHOICES],
+      ['listenThink', THINK_CHOICES],
+      ['listenSpeed', SPEED_CHOICES],
+      ['listenGuidance', GUIDANCE_CHOICES]
+    ] as const
+  ).map(([key, choices]) =>
+    fc.record({ k: fc.constant('setting'), key: fc.constant(key), at: time, value: fc.constantFrom(...choices) })
+  ),
+  fc.record({
+    k: fc.constant('setting'),
+    key: fc.constant('gestures'),
+    at: time,
+    value: fc
+      .shuffledSubarray([...ACTIONS], { minLength: 4, maxLength: 4 })
+      .map((actions) => Object.fromEntries(EXITS.map((exit, i) => [exit, actions[i]])))
+  })
 ) as fc.Arbitrary<SettingChange>;
 
 /** Any change, ratings most often, as in a real history */

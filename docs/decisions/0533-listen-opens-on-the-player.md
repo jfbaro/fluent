@@ -22,7 +22,7 @@ day the first one only stood in the way.
 - **Play when opened** is a switch at the top of Settings › Listen, off at first. When on, a tap on Listen's tab opens
   it already playing from where it stopped, one tap less. Only that tap does it: an app that opens on Listen by itself,
   Back, Settings and the network never start sound. The choice stays on this phone and is counted as the other choices
-  of Settings are.
+  of Settings are. Since [0551](0551-study-pronunciation-and-listen-follow-the-account.md) it follows the account.
 - **The top bar** has Shuffle, the list and the way to Settings › Listen beside the time of 0521. It has no Back:
   Listen is a tab, and its tabs stay below. The number of expressions and their total time moved to the list.
 - **A failure is explained on the card**, with Play still there. Fluent prepares again when the network returns and waits

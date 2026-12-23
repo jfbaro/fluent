@@ -335,7 +335,9 @@ French and is off without one, unless picked here, [0093](../decisions/0093-tran
 in English it is the Translation assistance switch, off by default, with Português or Español,
 [0118](../decisions/0118-translation-assistance-in-english.md)), Pronunciation (speed and Play
 automatically) and Listen (Play when opened, time to think, speed, guidance, order of the missed expressions; also
-opened by the icon on Listen's player, [0533](../decisions/0533-listen-opens-on-the-player.md)). **This phone**:
+opened by the icon on Listen's player, [0533](../decisions/0533-listen-opens-on-the-player.md)). Study, Pronunciation and
+Listen follow the account to the learner's other phones ([0551](../decisions/0551-study-pronunciation-and-listen-follow-the-account.md)).
+**This phone**:
 Appearance & language (Automatic, Day, Night; device language, English, Português, Español, Français), Reminders (Off,
 After a day without studying, Every week), Offline downloads (cards and pronunciations, with Listen recordings separate) and Add to Home
 Screen while in a browser tab. **About** includes Report an issue. Open a private editor in Fluent.
@@ -395,9 +397,9 @@ Copy key button and QR code
 - Learning history, progress, personal notes and settings are written on the phone first, and Fluent never waits for
   the network to study. **Save progress to the cloud** ([0114](../decisions/0114-progress-is-kept-in-the-learners-account.md),
   [0115](../decisions/0115-one-rule-for-progress-conflicts.md)): a copy of the answers, hidden cards, expressions with
-  their private notes, Progress estimates, four study settings (new cards per day, topics,
-  retention and maximum interval) and the answer to Hide card's question ([0550](../decisions/0550-hide-question-follows-the-account.md))
-  syncs with the learner's own phones. A release that cannot read part of it waits for its update there and says so. Settings › Account & data
+  their private notes, Progress estimates, the answer to Hide card's question ([0550](../decisions/0550-hide-question-follows-the-account.md))
+  and every other choice on Study, Pronunciation and Listen ([0551](../decisions/0551-study-pronunciation-and-listen-follow-the-account.md))
+  syncs with the learner's own phones. Explanations and the choices under This phone stay on each phone. A release that cannot read part of it waits for its update there and says so. Settings › Account & data
   shows Last account update, pending changes and Save now. Save automatically starts on. When
   switched off, no progress goes to the account until Save now (0162).
   Ordinary automatic saves are scheduled three seconds after launch, within four minutes of a

@@ -37,7 +37,8 @@ their thumb is.
 - **Hide card keeps asking.** A swipe that hides asks first, as its button does, on whichever direction it is
   (0070); Undo brings the card back from the side it left.
 - **Per phone, not in the account.** The layout stays on the phone, as before. It changes no plan and no schedule, and a
-  learner may hold two phones differently (0114 syncs only the settings that shape the plan).
+  learner may hold two phones differently (0114 syncs only the settings that shape the plan). Replaced by
+  [0551](0551-study-pronunciation-and-listen-follow-the-account.md): the layout follows the account.
 - **Older saves.** A layout saved with two sides keeps them, with Know it by heart up and Hide card down as before. The
   four-way layouts from before 0030 still start at the default.
 - **Hints follow.** The second and third tips of the first card name the direction of Knew it, Missed it and Know it by
