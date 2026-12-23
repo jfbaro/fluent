@@ -13,6 +13,7 @@
   import { wrappingDate, formatDay } from '../lib/format.ts';
   import { invitations as text, languages, messages } from '../lib/invitation-copy.ts';
   import { ADMIN_LANGUAGE } from '../lib/language.ts';
+  import LoadingRows from '../components/LoadingRows.svelte';
   import PageHeader from '../components/PageHeader.svelte';
 
   const path = '/api/v1/admin/invitations';
@@ -206,6 +207,8 @@
       <p class="empty" role="status">{text.empty}</p>
     {/each}
     {#if list.more}<button class="button" disabled={busy} onclick={() => list && more(list)}>{text.more}</button>{/if}
+  {:else}
+    <LoadingRows />
   {/if}
 </div>
 <dialog class="panel" bind:this={dialog} aria-labelledby="invite-title" onclose={() => (display = undefined)}>

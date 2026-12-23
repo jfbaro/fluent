@@ -51,7 +51,6 @@
     wide.addEventListener('change', present);
     return () => wide.removeEventListener('change', present);
   });
-  let loading = $state(true);
   let catalog = $state<PublishedCatalog | null>(null);
   let query = $state('');
   let selected = $state<CardRecord | null>(null);
@@ -74,11 +73,9 @@
   );
 
   function load() {
-    loading = true;
     loadCatalog()
       .then((c) => (catalog = c))
-      .catch((err) => fail(err, load))
-      .finally(() => (loading = false));
+      .catch((err) => fail(err, load));
   }
 
   $effect(load);
@@ -161,7 +158,7 @@
       </dialog>
     {/if}
   </div>
-{:else if loading}
+{:else}
   <Panel title="Published cards">
     <LoadingRows />
   </Panel>

@@ -222,6 +222,23 @@ test('a browser that keeps no passkeys shows Google only, and asks for nothing @
   expect(asked).toEqual([]);
 });
 
+test(
+  'Your passkeys stops loading when the server does not answer (R586)',
+  { tag: '@regression' },
+  async ({ page, browserName, consoleErrors, admin: { call: owner } }) => {
+    const email = await newAdmin(owner);
+    await passkeyPhone(page, browserName);
+    await page.goto('/admin/');
+    await google(page, email);
+    await page.route('**/api/v1/admin/passkeys', (route) => route.abort('connectionreset'));
+    await openPasskeys(page);
+    await expect(page.getByRole('alert')).toHaveText(/The server did not answer/);
+    await expect(page.getByText('Loading…')).toHaveCount(0);
+    // The browser writes the read this test cut off, and nothing else
+    for (const error of consoleErrors.splice(0)) expect(error).toMatch(/ERR_CONNECTION_RESET|admin\/passkeys/);
+  }
+);
+
 test('Your passkeys fits every phone at normal and double type, Day and Night @C-ADMIN-11', async ({
   page,
   browserName,

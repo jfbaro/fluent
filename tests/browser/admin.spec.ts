@@ -560,6 +560,51 @@ test(
 );
 
 test(
+  'every section shows that it is loading, Invitations and Releases too, and stops when the server does not answer (R584)',
+  { tag: '@regression' },
+  async ({ admin: { page } }) => {
+    const nav = page.getByRole('navigation', { name: 'Sections' });
+    const loading = page.locator('.panel').getByRole('status').filter({ hasText: 'Loading…' });
+    for (const [name, path] of [
+      ['Overview', '**/api/v1/admin/overview'],
+      ['Catalog', new URL('/', page.url()).href],
+      ['Invitations', '**/api/v1/admin/invitations'],
+      ['Releases', '**/api/v1/admin/publications']
+    ] as const) {
+      const open = () => nav.getByRole('button', { name, exact: true }).click();
+      await page.goto('/admin/#users');
+      await page.reload();
+      await whileReading(page, path, open, () => expect(loading, name).toBeVisible());
+      await expect(loading, name).toHaveCount(0);
+      await page.route(path, (r) => r.abort('connectionreset'));
+      await page.reload();
+      await expect(page.getByRole('alert'), name).toHaveText(/try again|did not answer/i);
+      await expect(loading, name).toHaveCount(0);
+      await page.unroute(path);
+    }
+  }
+);
+
+test(
+  'a panel’s title sits at the same height with a note under it or without one (R585)',
+  { tag: '@regression' },
+  async ({ admin: { page } }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/admin/#health');
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Issue reports' })).toBeVisible();
+    // Beside a button the title is centred on it, so only the titles that stand alone are compared
+    const heights = await page
+      .locator('.panel-head:not(:has(> :nth-child(2))) .panel-title')
+      .evaluateAll((titles) =>
+        titles.map((t) => Math.round(t.getBoundingClientRect().top - t.closest('.panel')!.getBoundingClientRect().top))
+      );
+    expect(heights.length).toBeGreaterThan(2);
+    expect(new Set(heights).size, `${heights}`).toBe(1);
+  }
+);
+
+test(
   'Submissions says a list is empty only once the server has said so, for the filter on screen (R580)',
   { tag: '@regression' },
   async ({ admin: { page } }) => {
