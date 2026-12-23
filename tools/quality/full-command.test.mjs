@@ -66,6 +66,27 @@ it('follows its own run and refuses a moved or dirty checkout without deploying'
   expect(calls.some(([cmd]) => cmd === 'gh')).toBe(false);
 });
 
+it('waits for GitHub to show a run it has just started, and gives up with its own words', async () => {
+  let missing = 2;
+  const run = (program, [command, action]) => {
+    if (action === 'view' && missing-- > 0) throw Error('HTTP 404: Not Found');
+    if (action === 'view') return JSON.stringify({ headSha: 'abc', headBranch: 'main', event: 'workflow_dispatch' });
+    return {
+      'rev-parse': 'abc',
+      branch: 'main',
+      status: '',
+      'ls-remote': 'abc refs/heads/main',
+      remote: 'https://github.com/jfbaro/fluent.git',
+      workflow: 'https://github.com/jfbaro/fluent/actions/runs/42'
+    }[command];
+  };
+  const wait = vi.fn();
+  expect(await start('full', run, undefined, wait)).toMatch(/runs\/42$/);
+  expect(wait).toHaveBeenCalledTimes(2);
+  missing = Infinity;
+  await expect(start('full', run, undefined, wait)).rejects.toThrow('HTTP 404');
+});
+
 it.each([
   ['staging', 'Verify staging', 'verify-staging.yml'],
   ['weekly', 'Weekly security', 'weekly-security.yml']

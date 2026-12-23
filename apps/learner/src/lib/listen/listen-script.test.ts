@@ -10,7 +10,7 @@ import {
   type Piece,
   type ScriptInput
 } from './listen-script.ts';
-import { layout, phaseAt, samePlace, secondsToMeaning, seconds, trackAt } from './listen-timeline.ts';
+import { layout, phaseAt, samePlace, secondsToMeaning, trackAt, type Timeline } from './listen-timeline.ts';
 import { synthesize } from './listen-sounds.ts';
 import prompts from '../../../../../content/audio/listen-prompts.csv?raw';
 
@@ -226,6 +226,8 @@ describe('timeline (A01, A02)', () => {
   });
 
   it('speech slows with the speed, the wait does not', () => {
+    /** Real-time length of a timeline, in seconds */
+    const seconds = (timeline: Timeline) => timeline.length / timeline.sampleRate / timeline.rate;
     const at1 = seconds(layout(buildScript(input({ think: 10, cards: ['a'] })), lengths, 1, SR));
     const at05 = seconds(layout(buildScript(input({ think: 10, cards: ['a'] })), lengths, 0.5, SR));
     expect(at05 - 10).toBeCloseTo(2 * (at1 - 10), 3);

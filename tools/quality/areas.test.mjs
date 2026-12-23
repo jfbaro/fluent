@@ -30,7 +30,7 @@ describe('the map of areas (0511)', () => {
   });
 
   it('gives every file of the apps, the Worker and the shared package an area with journeys', () => {
-    const source = files.filter((path) => /^(apps|worker|packages)\//.test(path));
+    const source = files.filter((path) => /^(apps|worker|packages)\//.test(path) && !/\.test\.ts$/.test(path));
     expect(source.length).toBeGreaterThan(200);
     const unproven = source.filter((path) => planFor([path]).journeys.length === 0 && !planFor([path]).rehearse);
     expect(unproven).toEqual([]);
@@ -64,6 +64,17 @@ describe('what a pull request runs', () => {
       rehearse: false,
       catalog: false
     });
+  });
+
+  it('runs nothing beyond smoke for unit tests, which every pull request runs whole (0581)', () => {
+    const tests = [
+      'worker/src/release/objects.test.ts',
+      'tools/release/sites.test.mjs',
+      'tools/audio/test_audio_tools.py',
+      'tests/properties/study.test.ts'
+    ];
+    expect(planFor(tests)).toMatchObject({ areas: ['tools'], journeys: [], rehearse: false });
+    expect(planFor([...tests, 'worker/src/release/objects.ts']).rehearse).toBe(true);
   });
 
   it('reads the published catalog again when it changes, and no journey that has its own (0512)', () => {

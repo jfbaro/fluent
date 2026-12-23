@@ -9,6 +9,7 @@ import {
   signIn,
   openTab,
   cardAtRest,
+  toFirstCard,
   type Call,
   adminAccount
 } from '../support/fluent.ts';
@@ -47,7 +48,7 @@ test('an invitation link discloses who sees the email and uses one seat only aft
       (await apiCaller(page)('POST', '/api/v1/auth/invitation', { invitation: item.code })).json().status;
     expect(await inspect()).toBe('valid');
     await page.locator('.hidden-input').fill(await nextCode(email, seen));
-    await page.waitForURL('**/your-way');
+    await toFirstCard(page);
     expect(await inspect()).toBe('used');
     const list = (await call('GET', '/api/v1/admin/invitations')).json().items;
     expect(list.find((i: { id: string }) => i.id === item.id).people[0].email).toEqual(email);
@@ -74,7 +75,7 @@ test('a spoken invitation accepts grouped digits and joins through Google @C-SIG
     await page.getByRole('button', { name: 'Continue with Google' }).click();
     await page.fill('#google-email', uniqueEmail('seats'));
     await page.getByRole('button', { name: 'Continue' }).click();
-    await page.waitForURL('**/your-way');
+    await toFirstCard(page);
     const result = await call('GET', '/api/v1/admin/invitations');
     expect(result.json().items.find((i: { id: string }) => i.id === item.id).taken).toBe(1);
   } finally {
@@ -228,7 +229,7 @@ test('Admin sends a seats code in Portuguese, revokes access without a refund an
   await guest.getByRole('button', { name: 'Continue with Google' }).click();
   await guest.fill('#google-email', email);
   await guest.getByRole('button', { name: 'Continue' }).click();
-  await guest.waitForURL('**/your-way');
+  await toFirstCard(guest);
   await page.reload();
   await page.getByRole('button', { name: new RegExp(note) }).click();
   await expect(modal.getByText(email)).toBeVisible();
@@ -303,7 +304,7 @@ test('without an invitation, a new Google address gets a way back and an existin
     expect((await call('POST', '/api/v1/admin/users', { email })).status).toBe(201);
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await google();
-    await page.waitForURL('**/your-way');
+    await toFirstCard(page);
   } finally {
     await configure(call, 'open');
   }
@@ -324,7 +325,7 @@ test('Admin sees one notice when a group fills and can offer a further seat on t
       await guest.getByRole('button', { name: 'Continue with Google' }).click();
       await guest.fill('#google-email', uniqueEmail('seat-' + place));
       await guest.getByRole('button', { name: 'Continue' }).click();
-      await guest.waitForURL('**/your-way');
+      await toFirstCard(guest);
       expect((await apiCaller(guest)('PATCH', path, { seats: 3 })).status).toBe(403);
     } finally {
       await ctx.close();

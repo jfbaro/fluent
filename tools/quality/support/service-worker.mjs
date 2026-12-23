@@ -1,0 +1,215 @@
+// The learner's service worker, whole, in Node: what a browser gives it (its own IndexedDB, Cache Storage, open pages)
+// and a small site that publishes releases and answers when the test says so. Browser tests prove what a person sees;
+// this proves what they cannot tell apart: how many files go out at once, in which order and with which hint (0580).
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { IDBFactory } from 'fake-indexeddb';
+import { vi } from 'vitest';
+import { SW_PROTOCOL } from '../../../apps/learner/src/lib/release/sw-protocol.ts';
+import { ROOT } from '../../local-files.mjs';
+
+/** The learner page as it is before a release fills it */
+const PAGE = readFileSync(join(ROOT, 'apps/learner/index.html'), 'utf8');
+const ORIGIN = 'https://fluent.test';
+const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
+const startTimer = globalThis.setTimeout;
+export const tick = (ms = 0) => new Promise((resolve) => startTimer(resolve, ms));
+
+/** Waits until `done()` is true, for work the worker does on its own */
+export async function until(done, what = 'the worker') {
+  const giveUp = performance.now() + 4000;
+  while (performance.now() < giveUp) {
+    if (await done()) return;
+    await tick(5);
+  }
+  throw new Error(`waited four seconds for ${what}`);
+}
+
+/** Cache Storage as the worker uses it: whole answers kept by path */
+function cacheStorage() {
+  const stores = new Map();
+  const path = (key) => new URL(typeof key === 'string' ? key : key.url, ORIGIN).pathname;
+  const open = async (name) => {
+    if (!stores.has(name)) stores.set(name, new Map());
+    const kept = stores.get(name);
+    return {
+      match: async (key) => kept.get(path(key))?.clone(),
+      put: async (key, answer) => void kept.set(path(key), answer),
+      delete: async (key) => kept.delete(path(key)),
+      keys: async () => [...kept.keys()].map((key) => ({ url: ORIGIN + key }))
+    };
+  };
+  return { open };
+}
+
+/**
+ * The site: it publishes releases and records every request. An answer leaves at once, or waits for the test when
+ * `holds(path)` says so: `out()` lists what is waiting, in the order it was asked, and `answer(path)` lets it go.
+ */
+export class Site {
+  files = new Map();
+  /** Every request so far: { path, priority, cache, range } */
+  asked = [];
+  waiting = [];
+  holds = () => false;
+  generation = 0;
+
+  /** Publishes a release with `assets` app files and `cards` cards of three recordings, and answers its parts */
+  publish({ assets = 3, cards = 4, packs = false, mark = 'a' } = {}) {
+    const file = (url, body, kind = 'script', required = true) => {
+      const bytes = Buffer.from(body);
+      this.files.set(url, bytes);
+      return { url, sha256: sha256(bytes), bytes: bytes.length, kind, type: 'text/plain', required };
+    };
+    const app = Array.from({ length: assets }, (_, i) => file(`/assets/app-${mark}-${i}.js`, `app ${mark} ${i}`));
+    const clips = {};
+    for (let card = 0; card < cards; card++) {
+      clips[`card-${card}`] = {};
+      for (const slot of ['t', 'm', 'x']) {
+        const bytes = Buffer.from(`recording ${card} ${slot}`);
+        const digest = sha256(bytes);
+        this.files.set(`/audio/${digest}.mp3`, bytes);
+        clips[`card-${card}`][slot] = [`/audio/${digest}.mp3`, digest, bytes.length];
+      }
+    }
+    const index = { schema: 1, accent: 'us', clips, ...(packs ? { packs: 1 } : {}) };
+    const catalog = file(`/content/catalog-${mark}.json`, `{"catalog":"${mark}"}`, 'text');
+    const audio = file(`/content/audio-${mark}.json`, JSON.stringify(index), 'index');
+    const manifest = {
+      schema: 1,
+      releaseId: sha256(mark).slice(0, 16),
+      builtAt: '2026-01-01T00:00:00.000Z',
+      minWorkerProtocol: 1,
+      localDataSchema: { readMin: 1, readMax: 2, write: 1 },
+      apiContract: 1,
+      assets: [...app, catalog, audio],
+      content: { catalog: catalog.url, locales: {}, audioIndex: audio.url },
+      stats: { cards, audioClips: cards * 3, audioBytes: 0, requiredBytes: 0 }
+    };
+    const entry = file(`/releases/${mark}.json`, JSON.stringify(manifest), 'manifest');
+    this.generation++;
+    const page = PAGE.replace('__FLUENT_PUBLICATION__', String(this.generation))
+      .replace('__FLUENT_RELEASE_MANIFEST__', entry.url)
+      .replace('__FLUENT_RELEASE_MANIFEST_SHA256__', entry.sha256);
+    this.files.set('/', Buffer.from(page));
+    const wanted = Object.values(clips)
+      .flatMap((slots) => Object.values(slots))
+      .map(([url, digest, bytes]) => ({ url, sha256: digest, bytes }));
+    return { generation: this.generation, assets: manifest.assets, clips: wanted, ids: Object.keys(clips) };
+  }
+
+  fetch = (input, init = {}) => {
+    const path = new URL(typeof input === 'string' ? input : input.url, ORIGIN).pathname;
+    const request = { path, priority: init.priority, cache: init.cache, range: init.headers?.Range };
+    this.asked.push(request);
+    if (!this.holds(path)) return Promise.resolve(this.reply(request));
+    return new Promise((resolve) => this.waiting.push({ path, go: () => resolve(this.reply(request)) }));
+  };
+
+  reply({ path, range }) {
+    const body = this.files.get(path);
+    const [, from, to] = /^bytes=(\d+)-(\d+)$/.exec(range ?? '') ?? [];
+    const headers = { 'Content-Type': path === '/' ? 'text/html; charset=utf-8' : 'application/octet-stream' };
+    const answer = !body
+      ? new Response('', { status: 404 })
+      : new Response(from ? body.subarray(+from, +to + 1) : body, { status: from ? 206 : 200, headers });
+    // Node calls a same-origin answer "default"; a browser calls it "basic", and the worker asks for that.
+    Object.defineProperty(answer, 'type', { value: 'basic' });
+    return answer;
+  }
+
+  out = () => this.waiting.map(({ path }) => path);
+  timesAsked = (path) => this.asked.filter((request) => request.path === path).length;
+
+  answer(path) {
+    const [held] = this.waiting.splice(
+      this.waiting.findIndex((request) => request.path === path),
+      1
+    );
+    held.go();
+  }
+
+  answerAll() {
+    this.holds = () => false;
+    for (const { go } of this.waiting.splice(0)) go();
+  }
+}
+
+/** A phone that opens the site: the worker's own modules, fresh, over what the phone keeps */
+export async function openPhone(site) {
+  const listeners = new Map();
+  const page = { id: 'page-1', url: `${ORIGIN}/`, visibilityState: 'visible', messages: [] };
+  page.postMessage = (message) => page.messages.push(message);
+  const pages = [page];
+  const navigator = { onLine: true, languages: ['en'], storage: { estimate: async () => ({ usage: 0, quota: 1e10 }) } };
+  const self = {
+    location: new URL(`${ORIGIN}/sw.js`),
+    navigator,
+    addEventListener: (type, run) => listeners.set(type, run),
+    skipWaiting: async () => undefined,
+    registration: { update: async () => undefined },
+    clients: {
+      claim: async () => undefined,
+      matchAll: async () => pages,
+      get: async (id) => pages.find((one) => one.id === id)
+    }
+  };
+  vi.stubGlobal('self', self);
+  vi.stubGlobal('navigator', navigator);
+  vi.stubGlobal('caches', cacheStorage());
+  vi.stubGlobal('indexedDB', new IDBFactory());
+  vi.stubGlobal('fetch', site.fetch);
+  // The worker's own timers, to stop them with the phone
+  const timers = [];
+  vi.stubGlobal('setTimeout', (...args) => {
+    timers.push(startTimer(...args));
+    return timers.at(-1);
+  });
+  vi.resetModules();
+  await import('../../../apps/learner/src/sw/service-worker.ts');
+
+  /** Sends an event as the browser does and waits for everything the worker asked it to wait for */
+  const dispatch = async (type, event) => {
+    const work = [];
+    let answer;
+    listeners.get(type)({
+      ...event,
+      waitUntil: (promise) => work.push(promise),
+      respondWith: (promise) => (answer = promise)
+    });
+    const response = await answer;
+    await Promise.all(work);
+    return response;
+  };
+  const send = (message) => {
+    const replies = [];
+    return dispatch('message', {
+      data: { protocol: SW_PROTOCOL, ...message },
+      source: page,
+      ports: [{ postMessage: (reply) => replies.push(reply) }]
+    }).then(() => replies[0]);
+  };
+  return {
+    page,
+    pages,
+    navigator,
+    send,
+    status: async () => (await send({ type: 'status' })).status,
+    /** Opens Fluent in a page, as at every launch, and gives the page the worker served */
+    launch: async (id = page.id) => {
+      page.id = id;
+      const request = { mode: 'navigate', method: 'GET', url: `${ORIGIN}/`, referrer: '' };
+      const response = await dispatch('fetch', { request, resultingClientId: id });
+      return Number(response.headers.get('X-Fluent-Publication'));
+    },
+    /** Ends the worker, as the browser does with one that has nothing left to do */
+    close: async () => {
+      site.answerAll();
+      await tick(20);
+      timers.forEach((timer) => clearTimeout(timer));
+      await tick(20);
+      vi.unstubAllGlobals();
+    }
+  };
+}

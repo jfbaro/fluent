@@ -26,8 +26,8 @@ import {
 import { readSavedLayout } from './study/gestures.ts';
 import { keptTopics } from './study/new-card-choice.ts';
 import {
+  assistanceHintDue as assistanceHintDueFor,
   assistedLanguageFor,
-  ownLanguageFor,
   pickedBefore0093,
   translateLanguageFor
 } from './i18n/interface-language.ts';
@@ -57,8 +57,6 @@ export interface Preferences extends SyncedSettings {
   translateToChosen: boolean;
   /** Save asks before an expression goes to the editor, until Don't ask me again (decision 0184) */
   confirmShare: boolean;
-  /** Your way has been answered or skipped, so it never comes again on this phone (decision 0079) */
-  choicesMade: boolean;
   bulkOnMobileData: boolean;
   downloadAll: boolean;
   /** Usage statistics: counts, speed and errors uploaded about once a day (docs/decisions/0011) */
@@ -93,7 +91,6 @@ const DEFAULTS: Preferences = {
   translateTo: 'off',
   translateToChosen: false,
   confirmShare: true,
-  choicesMade: false,
   bulkOnMobileData: false,
   downloadAll: false,
   shareUsage: true,
@@ -199,19 +196,22 @@ class Settings {
     } catch {
       pending = null;
     }
-    // Coin animations was a switch until decision 0100, tipsLeft counted the first card's tips until 0290 and
-    // twoRatingsNote kept the note about 0030 until 0515: whatever an older version saved for them is left behind
+    // Coin animations was a switch until decision 0100, tipsLeft counted the first card's tips until 0290,
+    // twoRatingsNote kept the note about 0030 until 0515 and choicesMade recorded the study plan screen until 0538:
+    // whatever an older version saved for them is left behind
     const {
       swipeGuideSeen,
       coinAnimations,
       tipsLeft,
       twoRatingsNote,
+      choicesMade,
       ...stored
     }: Partial<Preferences> & {
       swipeGuideSeen?: boolean;
       coinAnimations?: boolean;
       tipsLeft?: number;
       twoRatingsNote?: string;
+      choicesMade?: boolean;
     } = translateToPicked({
       ...(saved ?? {}),
       ...(pending ?? {})
@@ -330,19 +330,16 @@ class Settings {
 export const settings = new Settings();
 
 /**
- * The learner's own language, "your language" in the copy (decision 0093): the browser's Portuguese, Spanish or
- * French, or the one chosen for the interface. Null on a phone that speaks none of them.
- */
-export function ownLanguage(): LocaleCode | null {
-  return ownLanguageFor(navigator.languages ?? [], settings.prefs.interface);
-}
-
-/**
  * The language Translate shows, or null when there is no Translate: the one picked in Settings; without a pick, none
  * in an English interface (decision 0118) and the learner's own language in the others (decision 0093)
  */
 export function translateLanguage(): LocaleCode | null {
   return translateLanguageFor(settings.prefs, navigator.languages ?? []);
+}
+
+/** An English interface points to Translation assistance, on a phone that lists a language it offers (decision 0538) */
+export function assistanceHintDue(): boolean {
+  return assistanceHintDueFor(settings.prefs, navigator.languages ?? []);
 }
 
 /** The language Translation assistance shows once switched on: the one picked last, the own one, or Portuguese (0118) */

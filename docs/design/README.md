@@ -11,7 +11,7 @@
 | 19 to 21 | Listen: its list, the wait, the meaning | `mockups/day/19-listen.png`, `20-listen-player.png`, `21-listen-meaning.png` |
 | 25 | Progress as one long page: target, time and days studied, the new-cards suggestion, Coming up, Hardest for you | `mockups/day/25-progress-whole.png` |
 | 26 | The invitation code way in, where an administrator relays codes | `mockups/day/26-invitation-code.png` |
-| 27 to 31 | The welcome (in Safari on an iPhone, and elsewhere), Your way, the gesture demonstration on the first card: the hand turning the front, and pulling the back toward Knew it | `mockups/day/27-welcome-iphone-safari.png`, `28-welcome.png`, `29-your-way.png`, `30-gesture-demo.png`, `31-gesture-demo-swipe.png` |
+| 27 to 31 | The welcome (in Safari on an iPhone, and elsewhere), the gesture demonstration on the first card: the hand turning the front, and pulling the back toward Knew it. Number 29, Your way, was removed by [0538](../decisions/0538-study-starts-right-after-sign-in.md) | `mockups/day/27-welcome-iphone-safari.png`, `28-welcome.png`, `30-gesture-demo.png`, `31-gesture-demo-swipe.png` |
 | 32 to 36 | The tab bar on Study, Listen, Library, Progress and Settings | `mockups/day/32-study-tabs.png`, `33-listen-tabs.png`, `34-library-tabs.png`, `35-progress-tabs.png`, `36-settings-tabs.png` |
 | 37 | The launch image an iPhone shows while Fluent opens from the Home Screen | `mockups/day/37-launch.png` |
 
@@ -66,8 +66,9 @@ recordings (the Worker must run with `--audio-fixtures`).
 [The end of a round](reviews/0333) and the actions around it
 ([0333](../decisions/0333-after-the-last-card.md)).
 
-[The first study plan](reviews/0332) updates mockup 29
-([0332](../decisions/0332-first-study-plan.md)).
+[The first study plan](reviews/0332) updated mockup 29 ([0332](../decisions/0332-first-study-plan.md)); the screen
+ended with [0538](../decisions/0538-study-starts-right-after-sign-in.md), and mockup 29 with it. The review stays as
+the record.
 
 [Sign-in at 390 points](reviews/0331) updates mockups 01 and 02
 ([0331](../decisions/0331-sign-in-choices.md)).

@@ -250,7 +250,7 @@ test.describe('progress in your account', () => {
 
     const { phone, page: other, errors } = await newPhone(browser);
     await signIn(other, email);
-    expect(new URL(other.url()).pathname, 'no Your way: this account has studied before').toBe('/');
+    expect(new URL(other.url()).pathname, 'a new phone for this account opens on Study with its progress').toBe('/');
     expect(await answersOn(other)).toEqual(answers);
     expect(await cardsOn(other)).toEqual(cards);
     const [mine] = await accountRecords<{ term: string; meaning: string; note: string }>(other, 'personal');
@@ -520,7 +520,7 @@ test.describe('progress in your account', () => {
   });
 
   test(
-    'a new account opens Your way at once, with no wait for progress it cannot have (R151)',
+    'a new account opens its first card at once, with no wait for progress it cannot have (R151)',
     { tag: '@regression' },
     async ({ browser }) => {
       const { phone, page } = await newPhone(browser, { serviceWorkers: 'block' });
@@ -529,10 +529,12 @@ test.describe('progress in your account', () => {
         await wait(25_000);
         await route.abort().catch(() => undefined);
       });
-      const yourWay = page.waitForURL('**/your-way', { timeout: 30_000, waitUntil: 'commit' }).then(() => Date.now());
+      const opened = page
+        .waitForURL((url) => url.pathname === '/', { timeout: 30_000, waitUntil: 'commit' })
+        .then(() => Date.now());
       await enterCode(page, uniqueEmail('new account opens at once'));
       const entered = Date.now();
-      expect((await yourWay) - entered).toBeLessThan(5_000);
+      expect((await opened) - entered).toBeLessThan(5_000);
       await expect(page.getByText('Getting your progress…')).toHaveCount(0);
       await phone.close();
     }
@@ -559,10 +561,8 @@ test.describe('progress in your account', () => {
       false
     );
 
-    // The same address signs in as for the first time: Your way, then the hand on the first card
+    // The same address signs in as for the first time: the hand on the first card
     await enterCode(page, email);
-    await page.waitForURL('**/your-way');
-    await page.getByRole('button', { name: 'Skip', exact: true }).click();
     await page.getByRole('button', { name: 'Skip the gesture demonstration' }).click({ timeout: 20_000 });
     await expect(page.locator('article.card')).toBeVisible();
     expect(await answersOn(page)).toEqual([]);
