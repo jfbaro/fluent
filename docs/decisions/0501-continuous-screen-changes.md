@@ -1,6 +1,6 @@
 # 0501 Keep a screen readable as it changes
 
-Proposed on 21 December 2026. Amends the motion in
+Accepted on 22 December 2026 and built in #395. Amends the motion in
 [0118](0118-translation-assistance-in-english.md) and the preparation state in
 [0161](0161-listen-preparation-and-restart.md). Clarifies
 [0470](0470-the-card-moves-itself-and-comes-up-from-the-stack.md).
