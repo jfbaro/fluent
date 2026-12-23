@@ -26,7 +26,7 @@ import { releaseClips } from './clips.mjs';
 import { readPublication, requirePublication } from './checked-publication.mjs';
 import { copyRelease } from './copy-release.mjs';
 import { onWorkersDev } from './domain.mjs';
-import { listed, MATCHES, parityGaps } from './parity.mjs';
+import { deployStops, listed, MATCHES, parityGaps } from './parity.mjs';
 import { shareSiteFiles } from './promotion.mjs';
 import { publishBuild } from './publish.mjs';
 import { sitePublisher } from './publisher.mjs';
@@ -84,19 +84,14 @@ replaceText(config, JSON.stringify(wranglerConfig, null, 2));
 
 // Staging tests a release only if it runs like production (decision 0077). Staging stops while it lacks something
 // production has; production stops at any difference, so a setting tried on staging first reaches both or neither.
+// A shared switch this site lacks only until one of its own migrations adds it is compared again after them (R601).
 const gaps = parityGaps(ROOT);
-const stopping = site.name === 'staging' ? gaps.filter((gap) => gap.stagingLacks) : gaps;
-if (stopping.length) {
-  const fix =
-    site.name === 'staging'
-      ? 'Give staging the same: npm run setup:cloudflare -- --staging, with the option production was set up with.'
-      : 'Give production the same with npm run setup:cloudflare (it asks what a production deploy asks), or undo ' +
-        'the change on staging.';
-  const who = site.name === 'staging' ? 'Staging' : 'Production';
-  console.error(`${who} refused: staging differs from production.\n${listed(stopping)}\n${fix}`);
-  process.exit(1);
-}
-if (gaps.length) console.warn(`Staging differs from production, which production will refuse:\n${listed(gaps)}`);
+refuseIf(deployStops(site.name, gaps, false));
+// What production's own deploy would refuse at: a row its migrations add with staging's value waits for them (R601)
+const productionRefuses = deployStops('production', gaps, false);
+if (productionRefuses.length)
+  console.warn(`Staging differs from production, which production will refuse:\n${listed(productionRefuses)}`);
+else if (gaps.length) console.log(`Production's deploy settles these itself:\n${listed(gaps)}`);
 else console.log(MATCHES);
 // A failed check must not leave an earlier pass standing. A staging Worker older than its records (before decision
 // 0081) answers 404 and has no pass to clear.
@@ -104,6 +99,8 @@ if (site.name === 'staging') await staging.keep('staging-pass', null).catch(unle
 
 run('npm', ['run', 'build']);
 run('npx', ['wrangler', 'd1', 'migrations', 'apply', 'DB', '--remote', '--config', config]);
+// Before the new Worker: the Worker before goes on serving on the new tables if this stops (deploy.md, Rollback)
+if (gaps.some((gap) => gap.waitsFor?.site === site.name)) refuseIf(deployStops(site.name, parityGaps(ROOT), true));
 const message = values.note ? ['--message', values.note] : [];
 run('npx', ['wrangler', 'deploy', '--config', config, '--tag', commit.slice(0, 12), ...message]);
 const siteFlag = values.staging ? ['--staging'] : [];
@@ -136,7 +133,7 @@ if (site.name === 'staging') {
       commit,
       releaseId: release.releaseId,
       manifestKey: release.manifestKey,
-      productionGaps: gaps.map((gap) => gap.text)
+      productionGaps: productionRefuses.map((gap) => gap.text)
     });
     console.log(
       `Staging passed on ${commit.slice(0, 7)}. Now run npm run verify:staging: production takes generation ${release.generation} only after it.`
@@ -168,6 +165,19 @@ async function siteFilesProblems() {
   return [
     'GitHub holds older site files than the Mac: run npm run setup:promote -- --share on the Mac, then press again'
   ];
+}
+
+/** Stops the deploy, saying what to do, when `stopping` holds a difference between the sites (0077) */
+function refuseIf(stopping) {
+  if (!stopping.length) return;
+  const fix =
+    site.name === 'staging'
+      ? 'Give staging the same: npm run setup:cloudflare -- --staging, with the option production was set up with.'
+      : 'Give production the same with npm run setup:cloudflare (it asks what a production deploy asks), or undo ' +
+        'the change on staging.';
+  const who = site.name === 'staging' ? 'Staging' : 'Production';
+  console.error(`${who} refused: staging differs from production.\n${listed(stopping)}\n${fix}`);
+  process.exit(1);
 }
 
 function unlessOlderWorker(error) {

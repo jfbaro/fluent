@@ -116,7 +116,15 @@ Check parity again after configuration changes.
 [Parity](../../tools/release/parity.mjs) compares configuration, secret names
 and shared settings. `npm run check:parity` reports the differences. A staging
 deploy stops if a required production feature is missing there. Other differences
-warn on staging. Any reported difference stops a production deploy.
+warn on staging. Any reported difference stops a production deploy. It compares the
+configuration each deploy writes, with the settings every deploy gives both sites,
+so an older site file is no difference. A shared setting a site lacks only because
+one of its own migrations, not applied yet, adds the other site's value (production
+before 0011 has no invitation rules) names that migration instead of Admin: the
+deploy applies the migrations, compares again and stops before the new Worker if
+any difference remains (R601). Then the Worker before goes on serving. A migration
+that would add another value stops before anything changes. Staging's pass lists
+only what production's deploy refuses, which Publish to production reads.
 
 | Keep aligned | Site-specific by design |
 | --- | --- |

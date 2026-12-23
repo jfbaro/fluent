@@ -11,16 +11,18 @@
  *   3. the admin's switches both sites share (SHARED_SWITCHES in app_settings).
  *
  * `deploy` runs it first. A staging deploy stops while staging lacks something production has; any other
- * difference (a setting tried on staging first) only warns there. A production deploy stops at any difference.
+ * difference (a setting tried on staging first) only warns there. A production deploy stops at any difference. A
+ * shared switch the deploying site lacks only because one of its own migrations, not applied yet, adds it waits for
+ * that migration: the deploy compares again after its migrations, before the new Worker, and stops there (R601).
  *
  *   npm run check:parity        lists every difference, and exits 1 when there is one
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { d1Rows } from './d1.mjs';
-import { siteOf } from './sites.mjs';
+import { shareWorkerSettings, siteOf } from './sites.mjs';
 
 /** Configuration entries that name a site's own resources or keys: they must exist on both, with their own values */
 const OWN_VALUES = [
@@ -39,8 +41,9 @@ const OWN_VALUES = [
 /**
  * One difference between the sites. `stagingLacks` marks what production has and staging does not: staging then
  * tests less than learners get, so even a staging deploy stops. Anything else (a value tried on staging first, a
- * secret only staging has) stops only production.
- * @typedef {{ text: string, stagingLacks: boolean }} Gap
+ * secret only staging has) stops only production. `waitsFor` names a migration the site has not applied yet that adds
+ * the missing row (R601).
+ * @typedef {{ text: string, stagingLacks: boolean, waitsFor?: { site: 'production' | 'staging', migration: string } }} Gap
  */
 
 /** A value as it reads in a difference, with email addresses shortened (the owner's is a variable) */
@@ -124,19 +127,83 @@ export const OWN_SWITCHES = [
   'alertSamples'
 ];
 
-/** @returns {Gap[]} how the switches both sites share differ, set in each site's /admin */
-export function settingGaps(production, staging) {
+/**
+ * @param {{ key: string, value: string }[]} production
+ * @param {{ key: string, value: string }[]} staging
+ * @param {{ production: Map<string, Seed>, staging: Map<string, Seed> }} pending the shared switches each site's
+ *   migrations not applied yet add, with the migration and the value (`pendingSwitches`)
+ * @returns {Gap[]} how the switches both sites share differ, set in each site's /admin. A row a site lacks waits for
+ *   its migration only when that migration adds the other site's value: any other would stop the deploy after
+ *   migrations no older Worker can take back, so it stops before them (R601).
+ */
+export function settingGaps(production, staging, pending = { production: new Map(), staging: new Map() }) {
   const value = (rows, key) => rows.find((row) => row.key === key)?.value;
   const gaps = [];
   for (const key of SHARED_SWITCHES) {
     const [a, b] = [value(production, key), value(staging, key)];
     if (a === b) continue;
+    const site = a === undefined ? 'production' : b === undefined ? 'staging' : null;
+    const seed = site ? pending[site].get(key) : undefined;
+    const other = site === 'production' ? 'staging' : 'production';
+    const waits = seed && seed.value === (site === 'production' ? b : a);
+    const settles = !seed
+      ? 'set it in /admin'
+      : waits
+        ? `migration ${seed.migration} adds it`
+        : `migration ${seed.migration} adds ${seed.value}: give ${other} that value in /admin first`;
     gaps.push({
-      text: `setting ${key}: production has ${a ?? 'nothing'}, staging has ${b ?? 'nothing'} (set it in /admin)`,
-      stagingLacks: b === undefined
+      text: `setting ${key}: production has ${a ?? 'nothing'}, staging has ${b ?? 'nothing'} (${settles})`,
+      stagingLacks: b === undefined,
+      ...(waits ? { waitsFor: { site, migration: seed.migration } } : {})
     });
   }
   return gaps;
+}
+
+/** A shared switch a migration adds: the migration's name and the value it writes */
+/** @typedef {{ migration: string, value: string }} Seed */
+
+/**
+ * The shared switches that the migrations a site has not applied add to app_settings, each with the first migration
+ * that adds it and the value it writes. A site set up before a switch existed gets its row from that migration, which
+ * its next deploy applies.
+ * @param {string[]} applied the names of the migrations the site has applied
+ * @param {[string, string][]} migrations every migration, name and SQL, in the order they apply
+ * @returns {Map<string, Seed>}
+ */
+export function pendingSwitches(applied, migrations) {
+  const adds = new Map();
+  for (const [name, sql] of migrations) {
+    if (applied.includes(name)) continue;
+    for (const [insert] of sql.matchAll(/INSERT\s+(?:OR\s+\w+\s+)?INTO\s+app_settings\b[^;]*/gi))
+      for (const [, key, value] of insert.matchAll(/(?:VALUES|\),)\s*\(\s*'(\w+)'\s*,\s*'((?:[^']|'')*)'/gi))
+        if (SHARED_SWITCHES.includes(key) && !adds.has(key))
+          adds.set(key, { migration: name, value: value.replaceAll("''", "'") });
+  }
+  return adds;
+}
+
+/**
+ * A site's Wrangler configuration as its next deploy writes it: every deploy gives both sites the settings they always
+ * share (`shareWorkerSettings`) before it compares them, so an older site file is not a difference (R601).
+ */
+export function deployedConfig(config, site) {
+  const deployed = structuredClone(config);
+  shareWorkerSettings(deployed, site);
+  return deployed;
+}
+
+/**
+ * The gaps that stop a deploy of `site` (0077): staging's while staging lacks something, production's at any. Before
+ * the site's migrations, a switch one of them adds waits for it; after them, it stops like any other gap (R601).
+ * @param {'production' | 'staging'} site
+ * @param {Gap[]} gaps
+ * @param {boolean} afterMigrations
+ */
+export function deployStops(site, gaps, afterMigrations) {
+  return gaps.filter(
+    (gap) => (site === 'production' || gap.stagingLacks) && (afterMigrations || gap.waitsFor?.site !== site)
+  );
 }
 
 /** @returns {Gap[]} every difference between the two sites, read through Wrangler from this computer */
@@ -155,7 +222,7 @@ export function parityGaps(root) {
         env: { ...process.env, WRANGLER_SEND_METRICS: 'false' }
       });
     return {
-      config: JSON.parse(readFileSync(config, 'utf8')),
+      config: deployedConfig(JSON.parse(readFileSync(config, 'utf8')), site),
       secrets: JSON.parse(wrangler('secret', 'list', '--format', 'json')).map((secret) => secret.name),
       settings: d1Rows(
         { root, config },
@@ -166,8 +233,24 @@ export function parityGaps(root) {
   return [
     ...configGaps(production.config, staging.config),
     ...secretGaps(production.secrets, staging.secrets),
-    ...settingGaps(production.settings, staging.settings)
+    ...settingGaps(production.settings, staging.settings, {
+      production: missingSwitchesComing(root, sites[0], production),
+      staging: missingSwitchesComing(root, sites[1], staging)
+    })
   ];
+}
+
+/** The shared switches a site lacks that its migrations not applied yet add; asks D1 only when one is missing */
+function missingSwitchesComing(root, site, { config, settings }) {
+  if (SHARED_SWITCHES.every((key) => settings.some((row) => row.key === key))) return new Map();
+  const table = config.d1_databases?.[0]?.migrations_table ?? 'd1_migrations';
+  const applied = d1Rows({ root, config: site.config(root) }, `SELECT name FROM ${table}`).map((row) => row.name);
+  const folder = join(root, 'worker/migrations');
+  const migrations = readdirSync(folder)
+    .filter((name) => name.endsWith('.sql'))
+    .sort()
+    .map((name) => [name, readFileSync(join(folder, name), 'utf8')]);
+  return pendingSwitches(applied, migrations);
 }
 
 /** The differences as a list to print */
