@@ -215,7 +215,7 @@ async function route(request: Request, env: Env, url: URL, ctx?: ExecutionContex
     out.headers.set('Service-Worker-Allowed', '/');
     return out;
   }
-  if (path === '/privacy' && (request.method === 'GET' || request.method === 'HEAD')) return privacyPage(request);
+  if (path === '/privacy' && (request.method === 'GET' || request.method === 'HEAD')) return privacyPage(request, env);
   if (path === '/admin' || path.startsWith('/admin/')) return serveAdmin(request, env, url);
   if (isObjectPath(path)) return serveObject(request, env, path, ctx);
   if (request.method !== 'GET' && request.method !== 'HEAD') return fail(405, 'METHOD_NOT_ALLOWED');

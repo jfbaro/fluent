@@ -56,7 +56,7 @@ the admin shows no code form. Break glass: `npm run admin:break-glass` on the Ma
 sessions, and prints the relayed code from D1. The learner app keeps both ways to sign in.
 
 **Privacy policy.** Publishing the Google client needs a home page and a privacy policy. The Worker serves
-the policy at `/privacy` (`worker/src/privacy.ts`), outside the learner app, and the service worker leaves it to
+the policy at `/privacy` (`worker/src/privacy.ts`, its words in `privacy-policy.ts`), outside the learner app, and the service worker leaves it to
 the network. Keep it in step with what the server stores.
 
 **Setup.** [docs/operations/google-sign-in.md](../operations/google-sign-in.md).
