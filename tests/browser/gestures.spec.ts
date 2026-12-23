@@ -1251,37 +1251,42 @@ test(
   }
 );
 
-test(
-  'cancelling Hide brings the card back without a release instruction (R503)',
-  { tag: '@regression' },
-  async ({ learner: { page } }) => {
-    await cardAtRest(page);
-    const term = await heroText(page);
-    await swipeCard(page, 0, 260);
-    const sheet = page.locator('dialog[open]');
-    await expect(sheet.getByRole('heading', { name: /^Hide “.+”\?$/ })).toBeVisible();
-    const card = page.locator('article.card');
-    await expect(card).toHaveAttribute('data-armed', 'true');
-    // Observe the very start of the return, even if no frame fits between it and rest.
-    const returning = await card.evaluateHandle((node) => {
-      const labels: string[] = [];
-      const reverse = Animation.prototype.reverse;
-      Animation.prototype.reverse = function () {
-        if ((this.effect as KeyframeEffect)?.target === node) {
-          labels.push(node.getAttribute('data-swipe') ?? '');
-          Animation.prototype.reverse = reverse;
-        }
-        reverse.call(this);
-      };
-      return labels;
-    });
-    await sheet.getByRole('button', { name: 'Cancel' }).click();
-    await expect(sheet).toHaveCount(0);
-    await cardAtRest(page);
-    expect(await returning.evaluate((labels) => labels)).toEqual(['']);
-    expect(await heroText(page)).toBe(term);
-  }
-);
+// Down is the card's only while its text fits. A three-line expression can scroll on Safari's test screen (R204).
+test.describe(() => {
+  test.use({ viewport: WHOLE_IPHONE_15 });
+  test(
+    'cancelling Hide brings the card back without a release instruction (R503)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await cardAtRest(page);
+      const term = await heroText(page);
+      await expect(page.locator('article.card.text-scrolls'), 'the text fits').toHaveCount(0);
+      await swipeCard(page, 0, 260);
+      const sheet = page.locator('dialog[open]');
+      await expect(sheet.getByRole('heading', { name: /^Hide “.+”\?$/ })).toBeVisible();
+      const card = page.locator('article.card');
+      await expect(card).toHaveAttribute('data-armed', 'true');
+      // Observe the very start of the return, even if no frame fits between it and rest.
+      const returning = await card.evaluateHandle((node) => {
+        const labels: string[] = [];
+        const reverse = Animation.prototype.reverse;
+        Animation.prototype.reverse = function () {
+          if ((this.effect as KeyframeEffect)?.target === node) {
+            labels.push(node.getAttribute('data-swipe') ?? '');
+            Animation.prototype.reverse = reverse;
+          }
+          reverse.call(this);
+        };
+        return labels;
+      });
+      await sheet.getByRole('button', { name: 'Cancel' }).click();
+      await expect(sheet).toHaveCount(0);
+      await cardAtRest(page);
+      expect(await returning.evaluate((labels) => labels)).toEqual(['']);
+      expect(await heroText(page)).toBe(term);
+    }
+  );
+});
 
 test(
   'Show the gestures starts from the answer and leaves the same card unrated, even offline (R366)',
