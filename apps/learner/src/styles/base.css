@@ -18,8 +18,10 @@ body {
 
 html {
   --text-unit: calc(1rem / 16);
-  /* From the tab bar's pill to the bottom edge: above the home indicator, never less than 8px (0544) */
-  --tabbar-lift: max(calc(env(safe-area-inset-bottom) - 18px), 8px);
+  /* From the tab bar's pill to the bottom edge: above the home indicator, else up to 8px, less as the screen gets short:
+     none under 560px tall, where every point is the card's (R145). Viewport units ignore the browser's zoom, so a
+     zoomed page keeps its own height's share. (0544) */
+  --tabbar-lift: max(calc(env(safe-area-inset-bottom) - 18px), clamp(0px, calc((100dvh - 560px) / 20), 8px));
   font-size: 100%;
 }
 
