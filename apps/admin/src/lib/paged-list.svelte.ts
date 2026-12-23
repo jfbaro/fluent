@@ -3,7 +3,7 @@
  * until that choice is answered, and a later answer never shows an older ask (R504, R580).
  */
 import { ApiFailure } from './api.ts';
-import { fail } from './session.svelte.ts';
+import type { Fail } from './session.svelte.ts';
 
 export interface ListPage<Row> {
   rows: Row[];
@@ -25,9 +25,12 @@ export class PagedList<Row> {
   paging = $state(false);
   #asked = 0;
   readonly #read: ReadPage<Row>;
+  readonly #fail: Fail;
 
-  constructor(read: ReadPage<Row>) {
+  /** `fail` is the section's own, from `sectionFail()` */
+  constructor(read: ReadPage<Row>, fail: Fail) {
     this.#read = read;
+    this.#fail = fail;
   }
 
   /** Another choice on screen: nothing read so far answers it, and nothing still on its way will */
@@ -85,7 +88,7 @@ export class PagedList<Row> {
 
   /** An ask no longer on screen has nothing to say about it, but a session the server refused still ends */
   #failed(err: unknown, ask: number, reload: () => unknown): void {
-    if (ask === this.#asked) fail(err, reload);
-    else if (err instanceof ApiFailure && (err.status === 401 || err.code === 'ADMIN_NEEDS_GOOGLE')) fail(err);
+    if (ask === this.#asked) this.#fail(err, reload);
+    else if (err instanceof ApiFailure && (err.status === 401 || err.code === 'ADMIN_NEEDS_GOOGLE')) this.#fail(err);
   }
 }

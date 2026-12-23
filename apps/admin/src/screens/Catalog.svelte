@@ -13,8 +13,9 @@
   import Panel from '../components/Panel.svelte';
   import { clipCount, loadCatalog, PAGE_SIZE, searchCards, type PublishedCatalog } from '../lib/catalog.ts';
   import { formatCount, plural } from '../lib/format.ts';
-  import { fail } from '../lib/session.svelte.ts';
+  import { sectionFail } from '../lib/session.svelte.ts';
 
+  const fail = sectionFail();
   let copyStatus = $state('');
   let opener: HTMLButtonElement;
   let detail = $state<HTMLDialogElement>();

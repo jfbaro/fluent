@@ -2,6 +2,7 @@
  * Who is signed in to the admin, and whether that session may use it: administrators signed in with Google, with a
  * passkey made for the admin, or with an email code while the break-glass window is open (0022, 0029 and 0535).
  */
+import { onDestroy } from 'svelte';
 import { pause } from '@fluent/shared/time';
 import type { GoogleHandoff, GoogleStart, MeResponse, SignInOptions } from '@fluent/shared/api';
 import { beginHandoff, clearHandoff, pendingHandoff } from '@fluent/shared/google-sign-in';
@@ -9,7 +10,6 @@ import { passkeysWork } from '@fluent/shared/passkey';
 import { api, ApiFailure, discardPendingReplies, PreviousWorkspace } from './api.ts';
 import { errorMessage } from './errors.ts';
 import { clearError, feedback, showError } from './feedback.svelte.ts';
-import { currentScreen } from './screen.ts';
 
 type SessionStep = 'checking' | 'checkFailed' | 'signingOut' | 'signOutFailed';
 
@@ -28,24 +28,35 @@ function leaveWorkspace(): void {
   clearError();
 }
 
+/** Says why a section's request failed. `reload` is its own load, offered as a Reload button. */
+export type Fail = (err: unknown, reload?: () => unknown) => void;
+
 /**
- * Says why a request failed; an expired session, or one the admin does not take, goes back to sign in. `reload` is
- * the screen's own load: it is offered as a Reload button when no answer came back or the server failed, where
- * loading again is the way to see what is true now (design audit D08). A refusal in words needs no button.
+ * Makes `fail` for the section that is opening. Once the section is left, a read of it means nothing on screen and its
+ * Reload would load a section that is gone, however late the read was sent (R316, R599). A change it asked for still
+ * says what happened, if nothing else is shown.
  */
-export function fail(err: unknown, reload?: () => unknown): void {
+export function sectionFail(): Fail {
+  let open = true;
+  onDestroy(() => (open = false));
+  return (err, reload) => fail(err, reload, open);
+}
+
+/**
+ * Says why a request failed; an expired session, or one the admin does not take, goes back to sign in. Reload is
+ * offered when no answer came back or the server failed, where loading again is the way to see what is true now
+ * (design audit D08). A refusal in words needs no button.
+ */
+function fail(err: unknown, reload?: () => unknown, open = true): void {
   if (err instanceof PreviousWorkspace) return;
   const known = err instanceof ApiFailure;
   if (known && err.status === 401) leaveWorkspace();
   if (known && err.code === 'ADMIN_NEEDS_GOOGLE') session.access = false;
-  // A section left while its request was out (R316): a read of it means nothing here, and its Reload would load a
-  // section no longer on screen. A change it asked for still says what happened, if nothing else is shown.
-  const left = known && err.screen !== currentScreen();
-  if (left && (!err.change || feedback.error)) return;
+  if (!open && (!known || !err.change || feedback.error)) return;
   const unsettled = !known || err.status === 0 || err.status >= 500;
   showError(
     known ? err.message : 'Something went wrong. Reload the page and try again.',
-    unsettled && !left ? reload : null
+    unsettled && open ? reload : null
   );
 }
 

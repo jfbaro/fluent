@@ -16,7 +16,9 @@
   import { flash } from '../lib/feedback.svelte.ts';
   import { formatDay, formatLanguage, plural } from '../lib/format.ts';
   import { PagedList } from '../lib/paged-list.svelte.ts';
-  import { fail } from '../lib/session.svelte.ts';
+  import { sectionFail } from '../lib/session.svelte.ts';
+
+  const fail = sectionFail();
 
   /** Three filters fit a 320 pt phone; a withdrawn submission needs nothing from the editor, so none shows it */
   type Filter = 'with_editor' | 'accepted' | 'rejected';
@@ -33,7 +35,7 @@
     const from = before ? `&before=${encodeURIComponent(before)}` : '';
     const { submissions, ...page } = await api<SubmissionsPage>(`/api/v1/admin/submissions?status=${filter}${from}`);
     return { rows: submissions, ...page };
-  });
+  }, fail);
 
   const note = $derived.by(() => {
     if (list.results !== 'ready') return undefined;

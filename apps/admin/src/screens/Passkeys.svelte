@@ -19,9 +19,10 @@
   import { api, ApiFailure } from '../lib/api.ts';
   import { clearError, flash } from '../lib/feedback.svelte.ts';
   import { formatDay } from '../lib/format.ts';
-  import { fail, startGoogle, startSession } from '../lib/session.svelte.ts';
+  import { sectionFail, startGoogle, startSession } from '../lib/session.svelte.ts';
   import { wording } from '../lib/wording.ts';
 
+  const fail = sectionFail();
   const PATH = '/api/v1/admin/passkeys';
   const text = wording.passkeys;
 

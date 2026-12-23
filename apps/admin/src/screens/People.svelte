@@ -22,7 +22,9 @@
   import { PagedList } from '../lib/paged-list.svelte.ts';
   import { peoplePage, type PeopleFilter } from '../lib/people.ts';
   import { inviteQuestion, roleQuestion } from '../lib/roles.ts';
-  import { fail } from '../lib/session.svelte.ts';
+  import { sectionFail } from '../lib/session.svelte.ts';
+
+  const fail = sectionFail();
 
   /** The signed-in administrator, who cannot block or demote themselves */
   let { self }: { self: string } = $props();
@@ -34,7 +36,7 @@
     const { users, ...page } = await peoplePage(filter, query, before, wanted);
     if (!before) startsAsNew = !!page.startsAsNew;
     return { rows: users, ...page };
-  });
+  }, fail);
   let inviteEmail = $state('');
   let inviteRole = $state<'learner' | 'admin'>('learner');
   let inviting = $state(false);
