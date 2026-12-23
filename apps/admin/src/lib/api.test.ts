@@ -39,41 +39,16 @@ it.each([
 });
 
 describe('a published file', () => {
-  /** A server that sends one letter every `every` ms, and nothing more after `letters` */
-  function server(letters: number, every: number, ends = true): void {
+  it('is given up when it goes silent', async () => {
     vi.useFakeTimers();
     vi.stubGlobal('navigator', { onLine: true });
-    vi.stubGlobal('fetch', async (_url: string, { signal }: RequestInit) => {
-      let sent = 0;
-      return new Response(
-        new ReadableStream({
-          start(answer) {
-            signal?.addEventListener('abort', () => answer.error(signal.reason));
-            const timer = setInterval(() => {
-              if (sent++ < letters) answer.enqueue(new TextEncoder().encode('a'));
-              else {
-                clearInterval(timer);
-                if (ends) answer.close();
-              }
-            }, every);
-          }
-        })
-      );
-    });
-  }
-
-  it('is read to its end on a slow connection that keeps sending', async () => {
-    server(12, REQUEST_TIMEOUT_MS - 1000);
-    const text = readFile('/content/catalog.json');
-    await vi.advanceTimersByTimeAsync(13 * REQUEST_TIMEOUT_MS);
-    await expect(text).resolves.toBe('a'.repeat(12));
-    expect(vi.getTimerCount()).toBe(0);
-  });
-
-  it('is given up when it stops half way', async () => {
-    server(3, 100, false);
+    vi.stubGlobal(
+      'fetch',
+      (_url: string, { signal }: RequestInit) =>
+        new Promise((_, reject) => signal!.addEventListener('abort', () => reject(signal!.reason)))
+    );
     const failure = expect(readFile('/content/catalog.json')).rejects.toMatchObject({ status: 0, code: 'NO_RESPONSE' });
-    await vi.advanceTimersByTimeAsync(300 + REQUEST_TIMEOUT_MS);
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS);
     await failure;
   });
 

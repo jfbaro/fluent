@@ -122,6 +122,131 @@ describe('a look for a new release (0106)', () => {
   });
 });
 
+describe('a download that goes silent (0592)', () => {
+  const CATALOG = '/content/catalog-b.json';
+  /** How long a download that nobody waits for may be silent, and one that someone waits for */
+  const MINUTE = 60_000;
+  const WAITED = 15_000;
+  const indexOf = (release) => release.assets.find(({ kind }) => kind === 'index').url;
+
+  it('is asked again after a minute without a byte, while the release in use keeps opening', async () => {
+    const first = await installed();
+    const second = site.publish({ mark: 'b' });
+    site.holds = (path) => path === CATALOG;
+    const update = phone.send({ type: 'check-update' });
+    await out(1);
+    expect(await phone.launch()).toBe(first.generation);
+
+    phone.silence(MINUTE);
+    await until(() => site.out().length === 0, 'the silent request to end');
+    phone.skipPauses();
+    await until(() => site.timesAsked(CATALOG) === 2, 'the second try');
+    site.answerAll();
+    await update;
+    expect((await phone.status()).updateReady).toBe(true);
+    expect(await phone.launch()).toBe(second.generation);
+  });
+
+  it('gives up after four tries, keeps the release in use, and the next look finishes the update', async () => {
+    const first = await installed();
+    const second = site.publish({ mark: 'b' });
+    site.holds = (path) => path === CATALOG;
+    const update = phone.send({ type: 'check-update' });
+    for (let attempt = 1; attempt <= 4; attempt++) {
+      await until(() => site.timesAsked(CATALOG) === attempt && site.out().length === 1, `try ${attempt}`);
+      phone.silence(MINUTE);
+      await until(() => site.out().length === 0, 'the silent request to end');
+      await settle();
+      phone.skipPauses();
+    }
+    await update;
+    expect((await phone.status()).updateReady).toBe(false);
+    expect(await phone.launch()).toBe(first.generation);
+    expect(await phone.cached()).toEqual(expect.arrayContaining(first.assets.map(({ url }) => url)));
+
+    site.answerAll();
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 5 * 60_000);
+    await phone.send({ type: 'check-update' });
+    expect((await phone.status()).updateReady).toBe(true);
+    expect(await phone.launch()).toBe(second.generation);
+  });
+
+  it('answers a first page within one silence, and a new try starts at once', async () => {
+    const release = site.publish();
+    const catalog = release.assets.find(({ kind }) => kind === 'text').url;
+    phone = await openPhone(site);
+    site.holds = (path) => path === catalog;
+    const waiting = phone.read(catalog).then(
+      () => 'answered',
+      () => 'failed'
+    );
+    await out(1);
+    phone.silence(WAITED);
+    expect(await waiting).toBe('failed');
+    expect(site.timesAsked(catalog)).toBe(1);
+
+    site.holds = () => false;
+    expect(await (await phone.read(catalog)).text()).toBe('{"catalog":"a"}');
+  });
+
+  it('leaves an update alone for a minute, as it may only be behind the card on screen', async () => {
+    await installed();
+    const next = site.publish({ mark: 'b' });
+    for (const path of ['/', indexOf(next), CATALOG]) {
+      const before = site.timesAsked(path);
+      site.holds = (asked) => asked === path;
+      vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 5 * MINUTE);
+      const update = phone.send({ type: 'check-update' });
+      await out(1);
+      phone.silence(WAITED);
+      await settle();
+      expect(site.out(), `${path} is still on its way`).toEqual([path]);
+      phone.silence(MINUTE - WAITED);
+      await until(() => site.out().length === 0, `${path} to end`);
+      site.holds = () => false;
+      phone.skipPauses();
+      await update;
+      expect(site.timesAsked(path)).toBeGreaterThan(before);
+    }
+    expect((await phone.status()).updateReady).toBe(true);
+  });
+
+  it('gives up on the page of a first installation after fifteen seconds, as someone is waiting', async () => {
+    const release = site.publish();
+    phone = await openPhone(site);
+    site.holds = (path) => path === '/';
+    const setup = phone.send({ type: 'setup' });
+    await out(1);
+    phone.silence(WAITED);
+    await setup;
+    expect(site.out()).toEqual([]);
+
+    site.holds = (path) => path === indexOf(release);
+    const again = phone.send({ type: 'setup' });
+    await out(1);
+    phone.silence(WAITED);
+    await again;
+    expect(site.out()).toEqual([]);
+
+    site.holds = () => false;
+    await phone.send({ type: 'setup' });
+    expect((await phone.status()).offlineReady).toBe(true);
+  });
+
+  it('does not keep someone waiting through four tries for a file they opened', async () => {
+    const release = await installed();
+    const [clip] = release.clips;
+    site.holds = isAudio;
+    await phone.send({ type: 'want', priority: 0, items: [clip] });
+    await out(1);
+    phone.silence(WAITED);
+    await until(() => site.out().length === 0, 'the silent request to end');
+    phone.skipPauses();
+    await settle();
+    expect(site.timesAsked(clip.url)).toBe(1);
+  });
+});
+
 describe('Download library', () => {
   it('asks for sixteen packs at once and leaves the study places free (0303, 0351)', async () => {
     const release = await installed({ cards: 60, packs: true });
