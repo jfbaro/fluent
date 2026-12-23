@@ -35,7 +35,6 @@
     white-space: normal;
   }
   summary {
-    cursor: pointer;
     line-height: var(--tap);
     color: var(--accent-text);
   }

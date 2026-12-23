@@ -72,9 +72,9 @@
       </div>
     {:else}
       <!-- Nothing to choose here: one plain state, how to get reminders where there is a way, and back to Study -->
-      <div class="scroll state">
+      <div class="scroll empty-state">
         <span class="state-mark" aria-hidden="true"><Icon name="bell" size={34} /></span>
-        <p class="body">
+        <p class="caption">
           {t(
             homeScreen.way === 'ios'
               ? 'remindersInstallFirst'
@@ -115,16 +115,5 @@
     flex: none;
     margin-top: 1px;
     color: var(--accent-text);
-  }
-  .state {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-  .body {
-    margin: 0;
-    font-size: var(--fs-callout);
-    letter-spacing: var(--track-small);
-    line-height: 1.45;
   }
 </style>

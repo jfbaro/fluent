@@ -183,7 +183,7 @@
   <div class="surface">
     {#if !report}
       <!-- No charts, counts or first-day claim until the phone's history answers (0090). -->
-      <div class="scroll first-day">
+      <div class="scroll empty-state">
         <span class="state-mark" aria-hidden="true"><Icon name="chart" size={34} stroke={2.2} /></span>
         {#if failed}
           <p class="caption" role="alert">{t('screenFailed')}</p>
@@ -198,9 +198,9 @@
       {/if}
     {:else if !report.hasReviews}
       <!-- Decision 0090: before the first rating, one sentence instead of empty charts and dashes -->
-      <div class="scroll first-day">
+      <div class="scroll empty-state">
         <span class="state-mark" aria-hidden="true"><Icon name="chart" size={34} stroke={2.2} /></span>
-        <h2 class="state-title">{t('progressFirstTitle')}</h2>
+        <h2 class="empty-title">{t('progressFirstTitle')}</h2>
         <p class="caption">{t('progressFirstBody')}</p>
       </div>
       <div class="foot">
@@ -331,11 +331,6 @@
 </div>
 
 <style>
-  .first-day {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
   .kicker:first-child {
     margin: 0;
   }
@@ -382,7 +377,6 @@
     gap: 4px 12px;
     padding: 16px 0;
   }
-  .first-day p,
   .chart-head :is(.group, .range) {
     margin: 0;
   }

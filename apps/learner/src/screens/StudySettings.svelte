@@ -107,10 +107,13 @@
 <style>
   /* A control under the group's title: its own name above it, in the secondary ink */
   .sub {
-    margin: 14px 0 8px;
+    margin: 14px 0 var(--label-gap);
     font-size: var(--fs-callout);
     letter-spacing: var(--track-small);
     font-weight: 600;
     color: var(--ink-2);
+  }
+  .group-title + .sub {
+    margin-top: 0;
   }
 </style>

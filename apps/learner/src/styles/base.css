@@ -22,6 +22,8 @@ html {
      none under 560px tall, where every point is the card's (R145). Viewport units ignore the browser's zoom, so a
      zoomed page keeps its own height's share. (0544) */
   --tabbar-lift: max(env(safe-area-inset-bottom) - 18px, clamp(0px, (100dvh - 560px) / 20, 8px));
+  --label-gap: 8px; /* under a label: its paragraph, its rows or its smaller label (0591) */
+  --button-height: 60px; /* a main button and every button stacked with it (0591) */
   font-size: 100%;
 }
 
@@ -145,7 +147,7 @@ textarea.entry-field {
 
 /* The label over a group of rows in a screen: quieter than the rows and far quieter than the bar's title (0542) */
 .group-title {
-  margin: var(--section-gap) 0 6px;
+  margin: var(--section-gap) 0 var(--label-gap);
   font-size: var(--fs-subhead);
   font-weight: 600;
   letter-spacing: var(--track-text);
@@ -330,6 +332,32 @@ p.caption:first-child {
   margin-top: 0;
 }
 
+/* A screen with nothing to show yet (0591): the round mark, a headline as large as the screen's own title and no
+   larger, a sentence and, where the next step is on the same screen, a link under it. A button at the foot is for
+   a step that leads to another tab. */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.empty-state > :is(p, h2) {
+  margin: 0;
+}
+
+.empty-title {
+  font-size: var(--fs-list-title);
+  font-weight: 700;
+  letter-spacing: var(--track-list);
+  line-height: 1.2;
+}
+
+.empty-state .btn-text {
+  font-weight: 600;
+  text-align: start;
+}
+
 /* ---------- Sheets and choices ---------- */
 
 /* The headline of a sheet, and of a list with nothing in it (0542) */
@@ -354,7 +382,7 @@ p.caption:first-child {
   justify-content: center;
   align-items: center;
   width: 100%;
-  min-height: 56px;
+  min-height: var(--button-height);
   font-size: var(--fs-button);
   font-weight: 400;
 }
@@ -394,67 +422,53 @@ details[open] > summary::after {
 
 /* ---------- Buttons ---------- */
 
-.btn-primary {
+/* A main button and the one stacked with it are one height, and one gap from their icon (0591). Words too long for
+   one line, even at their smallest (components/ButtonLabel.svelte), take two balanced lines that keep clear of the
+   edges, and the icon beside them keeps its size (decision 0058) */
+.btn-primary,
+.btn-secondary {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
   width: 100%;
-  min-height: 60px;
+  min-height: var(--button-height);
   padding: 8px 20px;
   border-radius: var(--radius-control);
-  background: var(--accent);
-  color: var(--accent-ink);
   font-size: var(--fs-button);
   font-weight: 600;
   letter-spacing: var(--track-list);
-  text-decoration: none;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
   transition:
     transform var(--dur-fast) var(--ease-out),
     background var(--dur-fast);
 }
 
-.btn-primary:active {
-  transform: scale(0.98);
-  background: var(--accent-pressed);
-}
-
-.btn-primary:disabled {
-  opacity: 0.45;
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  text-decoration: none;
 }
 
 .btn-secondary {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 56px;
-  padding: 8px 20px;
-  border-radius: var(--radius-control);
   background: var(--chip);
   color: var(--ink);
-  font-size: var(--fs-button);
-  font-weight: 600;
-  letter-spacing: var(--track-list);
-  transition: transform var(--dur-fast) var(--ease-out);
 }
 
+.btn-primary:active,
 .btn-secondary:active {
   transform: scale(0.98);
 }
 
-.btn-secondary:disabled {
-  opacity: 0.45;
+.btn-primary:active {
+  background: var(--accent-pressed);
 }
 
-/* Words too long for one line, even at their smallest (components/ButtonLabel.svelte), take two balanced lines that
-   keep clear of the edges, and the icon beside them keeps its size (decision 0058) */
-.btn-primary,
-.btn-secondary {
-  line-height: 1.2;
-  text-align: center;
-  text-wrap: balance;
+.btn-primary:disabled,
+.btn-secondary:disabled {
+  opacity: 0.45;
 }
 
 .btn-primary > svg,
@@ -588,7 +602,7 @@ header.bar .btn-text {
 
 /* Settings lists from the heading to the last switch or radio option (0329, 0338, 0340). */
 .preferences .group-title:not(:first-child) {
-  margin: 20px 0 8px;
+  margin-top: 20px;
 }
 .preferences .rows .row {
   min-height: 52px;

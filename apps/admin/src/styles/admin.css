@@ -450,7 +450,6 @@ code {
   white-space: normal;
   text-align: center;
   text-wrap: balance;
-  text-decoration: none;
   transition: transform var(--dur-fast) var(--ease-out);
 }
 
@@ -471,10 +470,6 @@ code {
   background: var(--accent-pressed);
 }
 
-.button.danger {
-  color: var(--danger);
-}
-
 /* An action repeated on every row: its words alone, so a list is not a wall of buttons; the tap size stays */
 .button.quiet {
   padding: 0 12px;
@@ -486,7 +481,8 @@ code {
   background: var(--chip);
 }
 
-.button.quiet.danger {
+.badge.danger,
+.button.danger {
   color: var(--danger);
 }
 
@@ -591,10 +587,6 @@ code {
   color: var(--accent-text);
 }
 
-.badge.danger {
-  color: var(--danger);
-}
-
 .dot {
   width: 8px;
   height: 8px;
@@ -638,21 +630,39 @@ code {
   font-size: var(--fs-caption);
   font-weight: 400;
 }
-.notes summary {
+/* One disclosure, as in the learner (0543, 0591): no browser triangle, and a chevron that turns down when it opens.
+   Where the summary says Show or Hide itself, it has no chevron too. */
+summary {
+  display: block;
   cursor: pointer;
-  min-height: var(--tap);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  list-style: none;
 }
-.notes summary::-webkit-details-marker {
+summary::after {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 8px;
+  vertical-align: 2px;
+  border: solid;
+  border-width: 0 2px 2px 0;
+  rotate: -45deg;
+}
+details[open] > summary::after {
+  rotate: 45deg;
+  translate: 0 -2px;
+}
+.notes > summary::after {
   display: none;
 }
+.notes summary,
 .notes .link {
   display: flex;
   align-items: center;
+}
+.notes summary {
+  min-height: var(--tap);
+  justify-content: space-between;
+  gap: 16px;
 }
 .notes dl {
   display: grid;

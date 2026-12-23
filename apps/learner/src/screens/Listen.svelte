@@ -152,13 +152,13 @@
         {@const message = problemText(view.problem)}
         {@const offerEnglish =
           kind === 'missing' && language === 'fr' && currentRelease()?.manifest.content.listen?.locales.en}
-        <div class="scroll state" use:overflows>
+        <div class="scroll empty-state" use:overflows>
           {#if offerEnglish}
             <p class="missing whole-words" role="alert" use:fitText={{ min: 0.65, text: message }}>
               {message}
             </p>
           {:else}
-            <h2 class="state-title">{t('yourListeningList')}</h2>
+            <h2 class="empty-title">{t('yourListeningList')}</h2>
             <p class="caption body" role="alert">{message}</p>
           {/if}
           {#if kind === 'missing'}<p class="caption body muted">
@@ -174,19 +174,19 @@
           {@render goToStudy(true)}
         </div>
       {:else if view.kind === 'locked'}
-        <div class="scroll state" use:overflows>
+        <div class="scroll empty-state" use:overflows>
           <span class="state-mark" aria-hidden="true">
             <ProgressRing value={view.have / UNLOCK_CARDS} size={80} />
             <Icon name="headphones" size={32} />
           </span>
-          <h2 class="state-title">{t('yourListeningList')}</h2>
+          <h2 class="empty-title">{t('yourListeningList')}</h2>
           <p class="count">{t('listenLockedProgress', { n: view.have })}</p>
           <p class="caption body">{t('listenLockedBody', { label: t('missedIt') })}</p>
         </div>
         <div class="foot">{@render goToStudy(false)}</div>
       {:else}
-        <div class="scroll state">
-          <h2 class="state-title">{t('yourListeningList')}</h2>
+        <div class="scroll empty-state">
+          <h2 class="empty-title">{t('yourListeningList')}</h2>
           <p class="caption body" role="status">{t('preparingAudio')}</p>
         </div>
       {/if}
@@ -201,20 +201,12 @@
     line-height: 1.2;
     font-size: calc(var(--fs-row) * var(--fit, 1));
   }
-  .state {
-    display: flex;
-    flex-direction: column;
-    gap: calc(4 * var(--grid));
-  }
   .state-mark {
     background: none;
     grid-template: 100% / 100%;
   }
   .state-mark :global(svg) {
     grid-area: 1 / 1;
-  }
-  .state .body {
-    margin: 0;
   }
   .body:first-of-type {
     color: var(--ink);

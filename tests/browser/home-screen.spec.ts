@@ -216,6 +216,15 @@ test.describe('iPhone in a browser tab', () => {
     await page.locator('dialog[open]').getByRole('button', { name: 'Close' }).click();
     await page.goto('/settings/reminders');
     await expect(page.getByText('Add Fluent to your Home Screen to get reminders.')).toBeVisible();
+    // Nothing to show yet looks as it does on every screen (R592), and its two buttons are one height (R593)
+    const state = page.locator('.screen .empty-state');
+    await expect(state.locator('.state-mark')).toBeVisible();
+    await expect(state.locator('.empty-title')).toHaveCount(0);
+    expect(
+      await page
+        .locator('.screen :is(.btn-primary, .btn-secondary)')
+        .evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)))
+    ).toEqual([60, 60]);
     await page.getByRole('button', { name: 'Show me' }).click();
     await expect(page.locator('dialog[open]').getByText('Install Fluent')).toBeVisible();
     await page.locator('dialog[open]').getByRole('button', { name: 'Close' }).click();

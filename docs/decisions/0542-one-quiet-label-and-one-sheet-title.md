@@ -35,3 +35,7 @@ two sheets still had them at 20 pt: Account and Passkeys (`.prose`), and the Tod
 everywhere, as a `.caption` on a screen and a `.sheet-body` in a sheet (they share one rule). `.prose` is gone, and
 the Support sheet no longer sets its own size. Rows and the reading text of a card stay at 20 pt. The shared-type
 guard now protects `.sheet-body` as it does `.caption`, and R591 measures a note on two screens and three sheets.
+
+**Amended again on 23 December 2026 by [0591](0591-one-empty-state-one-button-height-one-gap.md).** The space under a
+label is 8 pt (`--label-gap`), not 6. The headline of a list with nothing in it is the bar's 24 pt (`.empty-title`),
+not the sheet's 28 pt: it is never larger than the title of its own screen.

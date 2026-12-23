@@ -157,3 +157,91 @@ test('a note has one size, on a screen and in a sheet (R591)', async ({ learner:
   await page.getByRole('button', { name: 'Hide card' }).click();
   await is17('Hide card sheet', page.locator('dialog[open] .caption').first());
 });
+
+// Six screens have nothing to show yet, and each was built its own way: a headline of 34 pt over a bar title of 24 pt
+// on Progress and Listen, 28 pt in Library, none on Reminders and Invitations, and a mark on only some of them.
+test(
+  'every screen with nothing to show has the same mark and a headline no larger than its title (R592)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    const barTitle = page.locator('.screen .bar h1.title').first();
+    const seen: Record<string, string> = {};
+    const read = async (name: string, titled: boolean) => {
+      const state = page.locator('.screen .empty-state').first();
+      await expect(state, name).toBeVisible();
+      await expect(state.locator('.state-mark'), name + ' has its mark').toBeVisible();
+      const size = await barTitle.evaluate((el) => getComputedStyle(el).fontSize);
+      if (titled) {
+        const title = state.locator('.empty-title');
+        await expect(title, name + ' headline size').toHaveCSS('font-size', size);
+        await expect(title, name + ' headline weight').toHaveCSS('font-weight', '700');
+        seen[name] = await title.textContent().then((text) => text ?? '');
+      } else {
+        await expect(state.locator('.empty-title'), name + ' has no headline').toHaveCount(0);
+        seen[name] = '';
+      }
+    };
+
+    await page.goto('/progress');
+    await read('Progress', true);
+    await page.goto('/listen');
+    await read('Listen', true);
+    await page.goto('/settings/invitations');
+    await read('Invitations', false);
+    await page.goto('/library');
+    await page.getByRole('radio', { name: 'Mine' }).click();
+    await read('Library, Mine', true);
+    await page.getByRole('searchbox').fill('zzzzqq');
+    await read('Library, no result', true);
+
+    // Reminders shows its state only on an iPhone that has not installed Fluent: home-screen.spec.ts looks at it too
+    expect(Object.keys(seen)).toHaveLength(5);
+  }
+);
+
+test('buttons stacked in a sheet or a screen are one height (R593)', async ({ learner: { page } }) => {
+  const heights = (scope: string) =>
+    page
+      .locator(`${scope} :is(.btn-primary, .btn-secondary, .sheet-cancel)`)
+      .evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)));
+
+  await page.goto('/');
+  await cardAtRest(page);
+  await page.getByRole('button', { name: 'Hide card' }).click();
+  await expect(page.locator('dialog[open] .sheet-cancel')).toBeVisible();
+  expect(await heights('dialog[open]'), 'Hide card and Cancel').toEqual([60, 60]);
+
+  // Show me and Go to Study, on Reminders, are looked at in home-screen.spec.ts: they show only on an iPhone
+});
+
+test('the space under a label is one space, before a paragraph or a smaller label (R594)', async ({
+  learner: { page }
+}) => {
+  // From the bottom of the label (or of the line that holds it) to the top of what comes next, in CSS pixels
+  const under = async (label: string, next: string) => {
+    const gap = await page
+      .locator(label)
+      .first()
+      .evaluate((el, selector) => {
+        const after = document.querySelector(selector)!;
+        return Math.round(after.getBoundingClientRect().top - el.getBoundingClientRect().bottom);
+      }, next);
+    return gap;
+  };
+
+  await page.goto('/settings/account');
+  await expect(page.locator('.screen .group-title').first()).toBeVisible();
+  expect(await under('.screen .group-title', '.screen p.body'), 'Account').toBe(8);
+  await page.goto('/settings');
+  await expect(page.locator('.screen .group-title').nth(1)).toBeVisible();
+  expect(
+    await under('.screen .group-title:nth-of-type(2)', '.screen .group-title:nth-of-type(2) + ul'),
+    'Settings'
+  ).toBe(8);
+  await page.goto('/settings/downloads');
+  await expect(page.locator('.screen .summary').first()).toBeVisible();
+  expect(await under('.screen .summary', '.screen p.caption'), 'Downloads').toBe(8);
+  await page.goto('/settings/study');
+  await expect(page.locator('.screen h3.sub').first()).toBeVisible();
+  expect(await under('.screen .group-title:has(+ h3.sub)', '.screen h3.sub'), 'Study settings').toBe(8);
+});

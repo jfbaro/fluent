@@ -125,6 +125,9 @@
   .summary .group-title {
     margin: 0;
   }
+  .summary + .caption {
+    margin-top: var(--label-gap);
+  }
   .on {
     font-size: var(--fs-subhead);
     letter-spacing: var(--track-small);

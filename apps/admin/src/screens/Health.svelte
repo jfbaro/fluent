@@ -459,7 +459,6 @@
   .message summary {
     min-height: var(--tap);
     padding: 12px 0;
-    cursor: pointer;
     border-top: 1px solid var(--line);
   }
   .message p {
