@@ -491,6 +491,15 @@ describe('when a round fails (decision 0114)', () => {
     expect(status.problem).toBeNull();
   });
 
+  it('the round right after signing in goes out whatever the browser says of the connection', async () => {
+    const { status, engine } = phone();
+    nav.onLine = false;
+    engine.start();
+    await expect(engine.now(true)).resolves.toBe(true);
+    expect(sent()).toBe(1);
+    expect(status.problem).toBeNull();
+  });
+
   it('a request cut off as the phone goes offline waits for the connection, not for a retry', async () => {
     const { status, engine } = phone();
     engine.start();

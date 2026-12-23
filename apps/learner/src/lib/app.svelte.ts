@@ -233,7 +233,7 @@ class AppState {
    * An account the server says has nothing saved (a new one) opens at once (decision 0188).
    */
   private async restore(db: UserDb, accountId: string, savedProgress: boolean | undefined): Promise<void> {
-    if (savedProgress === false || !settings.prefs.autoSync || !navigator.onLine) return;
+    if (savedProgress === false || !settings.prefs.autoSync) return;
     const counts = await Promise.all((['cards', 'reviews', 'personal'] as const).map((store) => db.count(store)));
     if (counts.some((n) => n > 0)) return;
     this.restoring = true;
@@ -242,7 +242,7 @@ class AppState {
       const engine = startSync(this.syncHost(db, accountId));
       // False when the wait ran out, or the round failed or left some for later: either way it keeps coming
       const came = await Promise.race([
-        engine.then((e) => e?.now()).then((done) => done !== false),
+        engine.then((e) => e?.now(true)).then((done) => done !== false),
         new Promise<boolean>((resolve) => setTimeout(() => resolve(false), RESTORE_WAIT_MS))
       ]);
       this.restoreContinues = !came;
@@ -331,12 +331,16 @@ class AppState {
     if (account) await this.open(account);
   }
 
-  /** Sign-up mode and human check for the sign-in screens; kept from the last answer when offline */
-  async loadSignInOptions(): Promise<SignInOptions | null> {
+  /**
+   * Sign-up mode and human check for the sign-in screens; kept from the last answer when offline. `mustAnswer` fails
+   * instead, for whoever asks to know whether there is a connection.
+   */
+  async loadSignInOptions(mustAnswer = false): Promise<SignInOptions | null> {
     try {
       this.signInOptions = await api<SignInOptions>('/api/v1/auth/options', { timeoutMs: 8000 });
-    } catch {
+    } catch (err) {
       // Offline or unreachable: the screens keep what they had, and sending a code says why it failed.
+      if (mustAnswer) throw err;
     }
     return this.signInOptions;
   }
