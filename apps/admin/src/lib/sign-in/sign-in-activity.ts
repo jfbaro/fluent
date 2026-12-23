@@ -3,13 +3,11 @@
  * column per day, oldest on the left, so a person reads each event across time. Events are grouped by what they
  * are about; an event with no count in the period is named under the table instead of filling a row with zeros.
  */
-import { alertText } from '@fluent/shared/alerts';
-import { ADMIN_LANGUAGE } from '../language.ts';
 import { invitations as text } from '../invitation-copy.ts';
+import { alerts } from '../strings.ts';
 import type { SecurityEvent, SecurityReport } from '@fluent/shared/api';
 import { formatMonth } from '../format.ts';
 
-const alerts = alertText[ADMIN_LANGUAGE];
 const EVENT_LABELS: Record<SecurityEvent, string> = {
   'invitation.created': text.made,
   'invitation.used': text.joined,

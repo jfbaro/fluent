@@ -421,4 +421,5 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0584](0584-the-privacy-policy-is-a-file.md) | The privacy policy is one file per language in the Worker's static assets, 25 KB less for the Worker to read at every start | Accepted, amends 0028, refines 0536 |
 | [0585](0585-one-scheduling-model-on-the-phone.md) | The phone gets only the FSRS-6 model, put together from the library's own parts: 3.8 KB less at every launch | Accepted, extends 0035 and 0455 |
 | [0586](0586-the-frame-runs-every-journey.md) | A change to the frame or to a style every screen shares runs every journey on its pull request, so it is not Full that finds what it broke | Accepted, amends 0511 |
+| [0587](0587-admin-carries-only-what-it-shows.md) | Admin carries only the language it opens in and the design tokens it reads: 2.2 KB less of scripts and 0.4 KB less of styles | Accepted, extends 0192 and 0229 |
 | [0590](0590-a-checkpoint-keeps-every-answer.md) | A checkpoint keeps every answer no Undo took back, so late Undos never change what Listen and Progress read; only releases that fold this way are offered one | Accepted, amends 0233 and replaces 0518 |

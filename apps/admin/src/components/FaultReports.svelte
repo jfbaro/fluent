@@ -6,7 +6,7 @@
   import type { FaultExample } from '@fluent/shared/api';
   import { joinMeta, META_SEPARATOR } from '@fluent/shared/typeset';
   import { formatDateInUtc } from '../lib/format.ts';
-  import { sourcePlace } from '../lib/source-maps.ts';
+  import { sourcePlace, type SourcePlace } from '../lib/source-maps.ts';
   import { issues } from '../lib/strings.ts';
 
   let {
@@ -19,7 +19,15 @@
 
   /** Which reports' stacks are open: a stack's source places are looked up only once it is (decision 0484) */
   let stacksOpen = $state<boolean[]>([]);
-  const placeOf = (frame: string) => sourcePlace(frame).catch(() => null);
+  /** The source places found so far, by frame. */
+  const places = $state<Record<string, SourcePlace | null>>({});
+  const findPlaces = (frames: string[]) => {
+    for (const frame of frames)
+      void sourcePlace(frame).then(
+        (place) => (places[frame] = place),
+        () => null
+      );
+  };
 </script>
 
 <ol class="reports">
@@ -36,21 +44,20 @@
       </div>
       {#if r.message}<code>{r.message}</code>{/if}
       {#if r.frames.length}
-        <details bind:open={stacksOpen[i]}>
+        <details bind:open={stacksOpen[i]} ontoggle={(e) => e.currentTarget.open && findPlaces(r.frames)}>
           <summary class="link">{issues.stack} ({r.frames.length})</summary>
           {#if stacksOpen[i]}
             <ol>
               {#each r.frames as frame, j (j)}
+                {@const place = places[frame]}
                 <li>
                   <code>{frame}</code>
-                  {#await placeOf(frame) then place}
-                    {#if place}
-                      {@const at = `${place.source}:${place.line}:${place.column}`}
-                      <br /><code class="source">{at}</code>{#if place.name}{META_SEPARATOR}<span class="meta">
-                          {place.name}
-                        </span>{/if}
-                    {/if}
-                  {/await}
+                  {#if place}
+                    {@const at = `${place.source}:${place.line}:${place.column}`}
+                    <br /><code class="source">{at}</code>{#if place.name}{META_SEPARATOR}<span class="meta">
+                        {place.name}
+                      </span>{/if}
+                  {/if}
                 </li>
               {/each}
             </ol>

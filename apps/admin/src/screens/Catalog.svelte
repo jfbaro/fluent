@@ -5,7 +5,6 @@
    */
   import { copyText } from '@fluent/shared/clipboard';
   import { wording } from '../lib/wording.ts';
-  import { ADMIN_LANGUAGE } from '../lib/language.ts';
   import type { CardRecord } from '@fluent/shared/catalog';
   import { joinMeta } from '@fluent/shared/typeset';
   import Facts from '../components/Facts.svelte';
@@ -16,13 +15,6 @@
   import { formatCount, plural } from '../lib/format.ts';
   import { fail } from '../lib/session.svelte.ts';
 
-  const labels = {
-    en: ['Copy ID', 'Copied', 'Select the ID and copy it.'],
-    'pt-BR': ['Copiar ID', 'Copiado', 'Selecione o ID e copie.'],
-    es: ['Copiar ID', 'Copiado', 'Selecciona el ID y cópialo.'],
-    fr: ['Copier l’identifiant', 'Copié', 'Sélectionnez l’identifiant et copiez-le.']
-  } as const;
-  const [copy, copied, manual] = labels[ADMIN_LANGUAGE];
   let copyStatus = $state('');
   let opener: HTMLButtonElement;
   let detail = $state<HTMLDialogElement>();
@@ -32,7 +24,7 @@
     opener?.focus({ preventScroll: true });
   }
   async function copyId(id: string) {
-    const result = (await copyText(id)) ? copied : manual;
+    const result = (await copyText(id)) ? wording.copied : wording.copyByHand;
     if (selected?.i === id) copyStatus = result;
   }
   $effect(() => {
@@ -153,7 +145,7 @@
             { label: 'ID', value: selected.i }
           ]}
         />
-        <button class="link" onclick={() => selected && copyId(selected.i)}>{copy}</button>
+        <button class="link" onclick={() => selected && copyId(selected.i)}>{wording.copyId}</button>
         <span class="note" role="status">{copyStatus}</span>
       </dialog>
     {/if}
