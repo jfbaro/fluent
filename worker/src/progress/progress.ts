@@ -23,7 +23,7 @@ import { DAY_MS } from '@fluent/shared/time';
 import type { Env } from '../env.ts';
 import { withSession } from '../sign-in/sessions.ts';
 
-import { acceptCheckpoint, batchId, checkpointHead, offer, readCheckpoint } from './checkpoint.ts';
+import { PLACE, acceptCheckpoint, checkpointHead, namesPlace, offer, placeAt, readCheckpoint } from './checkpoint.ts';
 import { HttpError, json, readJson } from '../http.ts';
 
 export async function syncProgress(request: Request, env: Env, now = Date.now(), highLoad = false): Promise<Response> {
@@ -66,23 +66,26 @@ export function erasureOf(sql: SqlStorage): string | null {
 }
 
 /** Called in one SQLite transaction with the account's upload count and checkpoint. */
-export function exchange(sql: SqlStorage, body: ProgressSyncRequest, now: number, highLoad = false) {
-  const { cursor, cursorId, push } = body;
+export function exchange(sql: SqlStorage, request: ProgressSyncRequest, now: number, highLoad = false) {
+  const { cursor, push } = request;
   // The account starts as new since this phone last looked (decision 0402): nothing it sends is stored. A release that
   // knows the request empties its copy; an older one is refused and keeps trying, storing nothing.
   const erased = erasureOf(sql);
-  if (erased !== null && body.erased !== erased) {
-    if (body.erased === undefined)
+  if (erased !== null && request.erased !== erased) {
+    if (request.erased === undefined)
       throw new HttpError(409, 'PROGRESS_ERASED', 'This account starts as new. Update Fluent to go on saving.');
     return json({ stored: [], pull: [], cursor: 0, cursorId: null, more: false, erased });
   }
   const head = checkpointHead(sql);
   // Also behind the checkpoint: a phone away since a restore must still send what the store lost (R392)
-  if (cursor > 0 && batchId(sql, head, cursor) !== cursorId)
+  const place = cursor > 0 ? placeAt(sql, head, cursor) : null;
+  if (place !== null && !namesPlace(request.cursorId, place))
     return json({ stored: [], pull: [], cursor: 0, cursorId: null, more: false, reset: true });
+  // From here the cursor names its whole place, also for a phone that still keeps only the batch's id (0574)
+  const body = { ...request, cursorId: place };
   if (body.checkpoint) {
     acceptCheckpoint(sql, head, body, now);
-    return json({ stored: [], pull: [], cursor, cursorId, more: false });
+    return json({ stored: [], pull: [], cursor, cursorId: place, more: false });
   }
   const stored: ProgressSyncResponse['stored'] = [];
   if (push.length) {
@@ -114,11 +117,11 @@ export function exchange(sql: SqlStorage, body: ProgressSyncRequest, now: number
   }
   if (cursor < head.seq) return json(readCheckpoint(sql, head, body, stored));
   const own = new Set(push.map((b) => b.id));
-  const answer: ProgressSyncResponse = { stored, pull: [], cursor, cursorId, more: false };
+  const answer: ProgressSyncResponse = { stored, pull: [], cursor, cursorId: place, more: false };
   let bytes = 0,
     i = 0;
-  for (const row of sql.exec<{ id: string; seq: number; v: number; changes: string }>(
-    'SELECT id,seq,v,changes FROM progress_batches WHERE seq>? ORDER BY seq LIMIT ?',
+  for (const row of sql.exec<{ id: string; place: string; seq: number; v: number; changes: string }>(
+    `SELECT id,${PLACE} AS place,seq,v,changes FROM progress_batches WHERE seq>? ORDER BY seq LIMIT ?`,
     cursor,
     PROGRESS_LIMITS.pullBatches + 1
   )) {
@@ -127,11 +130,11 @@ export function exchange(sql: SqlStorage, body: ProgressSyncRequest, now: number
       break;
     }
     answer.cursor = row.seq;
-    answer.cursorId = row.id;
+    answer.cursorId = row.place;
     if (!own.has(row.id)) {
       bytes += row.changes.length;
       const changes: PulledBatch['changes'] = JSON.parse(row.changes);
-      answer.pull.push({ ...row, v: versionFor(body.format, row.v, changes), changes });
+      answer.pull.push({ id: row.place, seq: row.seq, v: versionFor(body.format, row.v, changes), changes });
     }
   }
   if (!answer.more && readsCheckpoints(body) && answer.cursor > head.seq && !answer.pull.length)

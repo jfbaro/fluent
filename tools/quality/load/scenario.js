@@ -80,22 +80,19 @@ export default function () {
   for (let round = 0; round <= plan.pushes; round++) {
     const push = round ? [batch(n, round, plan, day, now)] : [];
     const id = push[0]?.id ?? null;
-    if (
-      !request(
-        'sync',
-        '/api/v1/progress/sync',
-        { format, accountId, cursor: Math.max(0, round - 1), cursorId, push },
-        (v) =>
-          !v.reset &&
-          !v.more &&
-          v.cursor === round &&
-          v.cursorId === id &&
-          v.stored.length === push.length &&
-          (!round || (v.stored[0].id === id && v.stored[0].seq === round))
-      )
-    )
-      return;
-    cursorId = id;
+    const saved = request(
+      'sync',
+      '/api/v1/progress/sync',
+      { format, accountId, cursor: Math.max(0, round - 1), cursorId, push },
+      (v) =>
+        !v.reset &&
+        !v.more &&
+        v.cursor === round &&
+        v.stored.length === push.length &&
+        (!round || (v.stored[0].id === id && v.stored[0].seq === round && v.cursorId.startsWith(id + '@')))
+    );
+    if (!saved) return;
+    cursorId = saved.json().cursorId;
     for (let i = round; i < plan.clips; i += plan.pushes + 1) request('clip', clips[(n * 7919 + i) % clips.length]);
   }
   const data = {

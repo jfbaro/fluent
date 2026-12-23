@@ -270,7 +270,7 @@ sequenceDiagram
     S-->>P: Erased: nothing is kept
     P->>P: Forget the account once and open on the welcome
   end
-  opt Another id or none (a restore lost batches)
+  opt Another batch, another saving time or none (a restore lost batches)
     S-->>P: Reset: the phone sends everything again
   end
   S->>S: Commit accepted batches once
@@ -291,8 +291,9 @@ sequenceDiagram
 The phone sends batches only under its saving choice. A fully caught-up phone
 can propose positions for batches older than 35 days. A verified checkpoint
 retains the necessary history. An interrupted move resumes without exposing an empty or partial account.
-A real cursor mismatch still allows recovery: the store keeps the id of every folded batch, so a phone
-behind the checkpoint is checked too ([0381](../decisions/0381-cursor-behind-the-checkpoint.md)).
+A real cursor mismatch still allows recovery: a cursor names its batch and when the store saved it, so a batch sent
+again after a restore is not taken for the one the phone read ([0574](../decisions/0574-a-cursor-names-when-its-batch-was-saved.md)).
+The store keeps both for every folded batch, so a phone behind the checkpoint is checked too ([0381](../decisions/0381-cursor-behind-the-checkpoint.md)).
 On staging an administrator can make an account start as new: the store and the legacy D1 rows are erased, and until a
 phone sends the id of that request the store keeps nothing it sends ([0402](../decisions/0402-start-as-new.md)). A rollback keeps the store,
 the newer saves and the session reader. See [scale](../operations/scale.md)
