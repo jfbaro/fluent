@@ -109,11 +109,6 @@ export function secondsToMeaning(timeline: Timeline, track: TrackTimes, sample: 
   return Math.max(1, Math.ceil((track.reveal - sample) / timeline.sampleRate / timeline.rate - 1e-6));
 }
 
-/** Real-time length of a timeline, in seconds */
-export function seconds(timeline: Timeline): number {
-  return timeline.length / timeline.sampleRate / timeline.rate;
-}
-
 /**
  * When each track begins, in real seconds from the first one, and how long the tracks last together (the opening and
  * the closing left out): the time the learner's place in a pass is read from (listen-time.ts)
