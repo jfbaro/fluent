@@ -7,6 +7,3 @@ export function newVapidKeys() {
   const point = Buffer.concat([Buffer.from([4]), Buffer.from(jwk.x, 'base64url'), Buffer.from(jwk.y, 'base64url')]);
   return { publicKey: point.toString('base64url'), privateKey: jwk.d };
 }
-
-/** When the Worker sends the study reminders that are due */
-export const REMINDER_CRON = '*/10 * * * *';

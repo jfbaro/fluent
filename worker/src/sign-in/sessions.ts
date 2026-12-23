@@ -67,31 +67,32 @@ async function credentials(request: Request, env: Env, now: number) {
   return row ? { id: row.user_id, token: value, mac, legacy: true, due: now - row.last_seen_at >= HOUR_MS } : null;
 }
 
+/** The actions that carry the phone's own body to its store. `extra` is what the Worker adds for them. */
+const WITH_BODY = ['sync', 'usage'];
+
 export async function withSession(
   request: Request,
   env: Env,
-  action: 'sync' | 'check' | 'logout' | 'logout-all',
+  action: 'sync' | 'usage' | 'check' | 'logout' | 'logout-all',
   now = Date.now(),
-  highLoad = false
+  extra: Record<string, string> = {}
 ) {
   const auth = await credentials(request, env, now);
   if (!auth) return fail(401, 'SIGNED_OUT', 'Sign in to continue.');
-  const result = await sendToStore(env, auth.id, action, action === 'sync' ? request : undefined, now, {
+  const carries = WITH_BODY.includes(action);
+  const result = await sendToStore(env, auth.id, action, carries ? request : undefined, now, {
+    ...extra,
     mac: auth.mac,
-    ...(highLoad ? { busy: '1' } : {}),
     legacy: auth.legacy ? '1' : '0',
     fresh: /^\/api\/v1\/(?:admin\/|me$)/.test(new URL(request.url).pathname) ? '1' : '0'
   });
-  if (result.ok && (action === 'sync' || action === 'check')) {
+  if (result.ok && (carries || action === 'check')) {
     const path = new URL(request.url).pathname;
     if (path.startsWith('/audio/') || path === '/api/v1/me' || action === 'sync') {
       passes.set(request, await clipCookie(env, readCookie(request, env, SESSION_COOKIE)!, now));
     }
   }
-  if (
-    result.headers.has('renew') ||
-    (auth.legacy && auth.due && result.ok && (action === 'sync' || action === 'check'))
-  ) {
+  if (result.headers.has('renew') || (auth.legacy && auth.due && result.ok && (carries || action === 'check'))) {
     renewals.set(request, await routed(env, auth.id, auth.token));
     const clean = new Response(result.body, result);
     clean.headers.delete('renew');

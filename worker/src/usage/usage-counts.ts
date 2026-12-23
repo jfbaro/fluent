@@ -9,11 +9,12 @@ import {
   HISTOGRAM_NAMES,
   HISTOGRAMS,
   ratingsIn,
-  RATING_COUNTERS,
   type Platform,
   type UsageDay
 } from '@fluent/shared/usage';
+import type { Env } from '../env.ts';
 import type { CountGroup } from './admin-analytics.ts';
+import { storedSummary } from './person-usage.ts';
 
 export function summary(day: UsageDay): UsageSummary {
   const timings = {} as UsageSummary['timings'];
@@ -32,7 +33,7 @@ type Daily = {
 };
 const BANDS = ['finished', 'most', 'half', 'some', 'none'] as const;
 
-/** Decode open days to the same shape as the immutable archive. */
+/** One day's group as the reports it came from, added up by the kind of phone */
 function dailyCounts(day: string, counts: Counts): Daily {
   const platforms: Daily['platforms'] = {};
   for (const p of ['android', 'ios', 'other'] as const) {
@@ -84,7 +85,7 @@ export function usageCounts(rows: CountGroup[], recent: string, from: string, no
     const { day, kind } = row;
     const counts: Counts = JSON.parse(row.counts);
     if (kind === 'day') {
-      const group = (counts as { archive?: Daily }).archive ?? dailyCounts(day, counts);
+      const group = dailyCounts(day, counts);
       if (!group.learners) continue;
       const sum = emptyDay(day);
       for (const [p, data] of Object.entries(group.platforms) as [Platform, UsageDay][]) {
@@ -144,36 +145,22 @@ export async function stoppedLearners(db: D1Database, now: number) {
 }
 
 export const LEARNER_PAGE = 100;
-type LearnerRow = UsageReport['learners'][number] & { cursorDay: string; cursorId: string };
-// As in mergeDay, take the latest non-missing value for each setting.
-// The ten date characters and sixteen rowid digits sort same-day uploads in
-// insertion order. The first byte of the value is at SQL position 27.
+
 /**
  * Learners who shared statistics since `from`, 100 at a time, the most recent report first (decision 0401). The page
- * is chosen from the per-learner table of 0014 through its index; only its learners' reports are then read.
+ * is chosen from the per-learner table of 0014 through its index; then only its learners' stores are asked.
  */
-export async function learnerPage(db: D1Database, from: string, before: string | null) {
-  const [day, id] = cursorOf(before, ['9999-12-31', '']);
-  const { results } = await db
-    .prepare(
-      `WITH page AS (
-    SELECT user_id,uploaded FROM usage_members INDEXED BY usage_members_by_upload
-    WHERE uploaded<>'' AND uploaded>=?2 AND (uploaded,user_id)<(?3,?4) ORDER BY uploaded DESC,user_id DESC LIMIT ?5)
-    SELECT p.uploaded AS cursorDay,p.user_id AS cursorId,u.email,count(DISTINCT d.install_id) AS installs,
-    count(DISTINCT CASE WHEN json_extract(d.data,'$.counters."session.count"')>0 THEN d.day END) AS activeDays,
-    coalesce(sum(coalesce(json_extract(d.data,'$.counters."session.count"'),0)),0) AS sessions,
-    coalesce(sum(coalesce(json_extract(d.data,'$.counters."session.activeMs"'),0)),0) AS activeMs,
-    coalesce(sum((SELECT coalesce(sum(value),0) FROM json_each(d.data,'$.counters') WHERE key IN (SELECT value FROM json_each(?1)))),0) AS reviews,
-    substr(max(d.day||printf('%016x',d.rowid)||json_extract(d.data,'$.context.platform')),27) AS platform,
-    substr(max(d.day||printf('%016x',d.rowid)||json_extract(d.data,'$.context.release')),27) AS release,
-    max(d.received_at) AS lastUploadAt
-    FROM page p JOIN users u ON u.id=p.user_id
-    LEFT JOIN usage_days d INDEXED BY usage_days_by_user_day ON d.user_id=p.user_id AND d.day>=?2
-      AND NOT EXISTS(SELECT 1 FROM usage_totals t WHERE t.day=d.day)
-    GROUP BY p.user_id ORDER BY p.uploaded DESC,p.user_id DESC`
-    )
-    .bind(JSON.stringify(RATING_COUNTERS), from, day, id, LEARNER_PAGE + 1)
-    .all<LearnerRow>();
-  const { items, next } = pageOf(results, LEARNER_PAGE, (r) => [r.cursorDay, r.cursorId]);
-  return { learners: items.map(({ cursorDay: _, cursorId: __, ...row }) => row), next };
+export async function learnerPage(env: Env, from: string, before: string | null) {
+  const { results } = await env.DB.prepare(
+    `SELECT m.uploaded,m.user_id AS id,u.email FROM usage_members m INDEXED BY usage_members_by_upload
+    JOIN users u ON u.id=m.user_id WHERE m.uploaded<>'' AND m.uploaded>=? AND (m.uploaded,m.user_id)<(?,?)
+    ORDER BY m.uploaded DESC,m.user_id DESC LIMIT ?`
+  )
+    .bind(from, ...cursorOf(before, ['9999-12-31', '']), LEARNER_PAGE + 1)
+    .all<{ uploaded: string; id: string; email: string }>();
+  const { items, next } = pageOf(results, LEARNER_PAGE, (r) => [r.uploaded, r.id]);
+  const learners: UsageReport['learners'] = await Promise.all(
+    items.map(async ({ id, email }) => ({ email, ...(await storedSummary(env, id, from)) }))
+  );
+  return { learners, next };
 }

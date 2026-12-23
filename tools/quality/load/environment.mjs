@@ -166,7 +166,8 @@ async function exercise(local, dir, learners, run, signal, sample) {
   const metrics = await runK6(dir, signal);
   const cpu = Math.round(cpuMs() - start);
   const counts = await (await call('/counts')).json();
-  const uploads = await DB.prepare('SELECT COUNT(DISTINCT user_id) AS n FROM usage_days').first('n');
+  // The tally has brought every phone's day to D1 by now (0570)
+  const uploads = await DB.prepare('SELECT count(*) AS n FROM usage_members WHERE uploaded=?').bind(day).first('n');
   return { metrics, counts, cpu, uploads, clipKeys: clips.length };
 }
 
@@ -190,6 +191,7 @@ export async function withEnvironment(learners, signal, sample) {
         SW: readFileSync('build/worker-assets/sw.js', 'utf8')
       },
       store: 'MeasuredStore',
+      tally: 'MeasuredTally',
       outbound: () => new Response(null, { status: 403 })
     });
     return await exercise(local, dir, learners, run, signal, sample);

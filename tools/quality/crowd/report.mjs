@@ -66,8 +66,8 @@ ${zero('Gaps in an account’s batch numbers', s.gaps)}
 ${zero('Batches in an account that its phones never sent', s.foreign)}
 ${zero('Confirmed batches missing or renumbered', s.lostConfirmed)}
 ${zero('Usage uploads not stored as last accepted', r.usage.mismatches)}
-${zero('Closed usage days with wrong totals', r.usage.totalMismatches)}
-${zero('Raw usage rows left after closing', r.usage.rawLeft)}
+${zero('Days or people with wrong usage totals', r.usage.totalMismatches)}
+${zero('Usage reports over a month old left in D1', r.usage.rawLeft)}
 ${zero('Old D1 progress rows left 30 days after each verified copy', r.retire.after)}
 ${zero('Emails sent twice for one code', mail.duplicateEmails)}
 ${zero('Requests Resend refused for pace', mail.refusedByResendPace)}
@@ -80,10 +80,11 @@ ${r.correctness.examples.length ? 'First differences:\n\n' + r.correctness.examp
 ${n(s.accounts)} accounts checked. ${n(s.withCheckpoint)} folded old answers into a checkpoint during the run
 (${n(r.chaos.checkpoints)} proposals sent, ${n(r.chaos.foldedPages)} checkpoint pages read). ${n(s.legacyCopied)} of
 ${n(r.learners.legacy)} legacy histories were copied and verified, ${n(r.retire.before)} old D1 rows before retirement.
-${n(r.chaos.storeRestarts)} store restarts and ${n(r.chaos.workerRestarts)} restart of the whole Worker during study gave
-${n(r.failures.deliberate)} failed requests, all retried. Maintenance ran ${n(r.chaos.maintenance)} times during traffic.
-${n(r.usage.uploads)} phones' usage days were checked (${n(r.usage.resent ?? 0)} sent again after an upload got no answer) and
-${n(r.usage.closedDays)} old days were closed into totals.
+${n(r.chaos.storeRestarts)} store restarts, ${n(r.chaos.tallyRestarts)} restarts of the usage tally and
+${n(r.chaos.workerRestarts)} of the whole Worker during study gave ${n(r.failures.deliberate)} failed requests, all retried.
+Maintenance ran ${n(r.chaos.maintenance)} times during traffic. ${n(r.usage.uploads)} phones' usage days were checked
+(${n(r.usage.resent ?? 0)} sent again after an upload got no answer), ${n(r.usage.moved)} older reports had moved from D1 into
+their stores, and the totals of ${n(r.usage.days)} days were added up again.
 
 ## Sign-in codes
 

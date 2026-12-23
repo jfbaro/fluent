@@ -1,24 +1,23 @@
 /**
- * The daily cleanup (decisions 0140 and 0236): closes usage days, then deletes what has outlived its retention, in
- * small slices under a lease, and reports how the last run went.
+ * The daily cleanup (decisions 0140 and 0573): deletes what has outlived its retention, in small slices under a lease,
+ * and reports how the last run went.
  */
 import { FAULT_REPORT_DAYS } from '@fluent/shared/fault-reports';
 import { ISSUE_PICTURE_DAYS, ISSUE_REPORT_MONTHS } from '@fluent/shared/api';
 import { DAY_MS, monthsBefore, utcDay } from '@fluent/shared/time';
 import type { Env } from '../env.ts';
-import { closeDay } from '../usage/usage-totals.ts';
 
-const MAX_DAYS = 4;
 const LEASE_MS = 60_000;
-const STOP_MS = 5_000;
+/** Rows of one table a slice deletes. The tables every sign-in and upload adds to have small rows and take more. */
+const ROWS = 500;
+const SMALL_ROWS = 5_000;
 
 /**
  * One transaction per slice. The separate lease can be lost without losing any work. `force` (Clean up now in Admin ›
  * Health, decision 0481) runs before 06:00 UTC too, and reopens a day whose run has finished.
  */
 export async function cleanup(env: Env, now = Date.now(), force = false) {
-  const start = Date.now(),
-    db = env.DB,
+  const db = env.DB,
     day = utcDay(now);
   if (!force && new Date(now).getUTCHours() < 6) return;
   const until = now + LEASE_MS;
@@ -33,13 +32,7 @@ export async function cleanup(env: Env, now = Date.now(), force = false) {
     .first();
   if (!lease) return;
   try {
-    const cutoff = utcDay(now - 31 * DAY_MS);
-    const days = await db
-      .prepare('SELECT DISTINCT day FROM usage_days WHERE day<? ORDER BY day LIMIT ?')
-      .bind(cutoff, MAX_DAYS)
-      .all<{ day: string }>();
-    if (Date.now() - start >= STOP_MS) throw Error('Slice budget');
-    // A full page may mean more work. A full delete also clears the finish time.
+    // A full delete may mean more work, so it clears the finish time again.
     // If another run took the lease before this batch, the NOT NULL check on
     // slices aborts the transaction before it can delete anything without a log.
     const work: D1PreparedStatement[] = [
@@ -48,132 +41,48 @@ export async function cleanup(env: Env, now = Date.now(), force = false) {
           `UPDATE cleanup_runs SET slices=CASE WHEN lease_until=?3 THEN slices+1 END,
  finished_at=?1,last_error=NULL WHERE day=?2`
         )
-        .bind(days.results.length === MAX_DAYS ? null : now, day, until)
+        .bind(now, day, until)
     ];
-    for (const old of days.results) work.push(...closeDay(db, old.day));
-    // All SQL is static. Pair each delete with changes() in the same D1 batch.
-    const remove = (table: string, statement: D1PreparedStatement) => {
+    // Every table and condition is written here; only the moment each kept row must be newer than is bound. The count of
+    // rows deleted joins the log in the same transaction.
+    const older = (table: string, condition: string, limit: number, than: number | string) =>
+      db
+        .prepare(`DELETE FROM ${table} WHERE rowid IN (SELECT rowid FROM ${table} WHERE ${condition} LIMIT ${limit})`)
+        .bind(than);
+    const remove = (table: string, condition: string, than: number | string, limit = ROWS) =>
       work.push(
-        statement,
+        older(table, condition, limit, than),
         db
           .prepare(
             `UPDATE cleanup_runs SET
  deleted=json_set(deleted,?1,coalesce(json_extract(deleted,?1),0)+changes()),
- finished_at=CASE WHEN changes()>=500 THEN NULL ELSE finished_at END WHERE day=?2 AND lease_until=?3`
+ finished_at=CASE WHEN changes()>=?4 THEN NULL ELSE finished_at END WHERE day=?2 AND lease_until=?3`
           )
-          .bind('$.' + table, day, until)
+          .bind('$.' + table, day, until, limit)
       );
-    };
-    remove(
-      'usage_days',
-      db
-        .prepare(
-          `DELETE FROM usage_days WHERE rowid IN
- (SELECT d.rowid FROM usage_days d JOIN usage_totals t ON d.day=t.day WHERE d.day<? ORDER BY d.day LIMIT 500)`
-        )
-        .bind(cutoff)
-    );
-    remove(
-      'fault_reports',
-      db
-        .prepare(
-          'DELETE FROM fault_reports WHERE rowid IN (SELECT rowid FROM fault_reports WHERE received_at<? LIMIT 500)'
-        )
-        .bind(now - FAULT_REPORT_DAYS * DAY_MS)
-    );
-    remove(
-      'issue_attempts',
-      db
-        .prepare(
-          'DELETE FROM issue_attempts WHERE rowid IN (SELECT rowid FROM issue_attempts WHERE attempted_at<? LIMIT 500)'
-        )
-        .bind(monthsBefore(now, 3))
-    );
-    remove(
-      'issue_reports',
-      db
-        .prepare(
-          'DELETE FROM issue_reports WHERE rowid IN (SELECT rowid FROM issue_reports WHERE received_at<? LIMIT 500)'
-        )
-        .bind(monthsBefore(now, ISSUE_REPORT_MONTHS))
-    );
-    remove(
-      'issue_report_pictures',
-      db
-        .prepare(
-          'DELETE FROM issue_report_pictures WHERE rowid IN (SELECT rowid FROM issue_report_pictures WHERE received_at<? LIMIT 500)'
-        )
-        .bind(now - ISSUE_PICTURE_DAYS * DAY_MS)
-    );
-    remove(
-      'sessions',
-      db
-        .prepare(
-          'DELETE FROM sessions WHERE rowid IN (SELECT rowid FROM sessions WHERE coalesce(revoked_at,expires_at)<? LIMIT 500)'
-        )
-        .bind(now - 30 * DAY_MS)
-    );
-    remove(
-      'rate_limits',
-      db
-        .prepare(
-          'DELETE FROM rate_limits WHERE rowid IN (SELECT rowid FROM rate_limits WHERE window_start<? LIMIT 500)'
-        )
-        .bind(now - 3 * DAY_MS)
-    );
-    remove(
-      'otp_challenges',
-      db
-        .prepare(
-          'DELETE FROM otp_challenges WHERE rowid IN (SELECT rowid FROM otp_challenges WHERE expires_at<?1 AND (expires_at>=0 OR created_at<?1) LIMIT 500)'
-        )
-        .bind(now - DAY_MS)
-    );
-    remove(
-      'google_sign_ins',
-      db
-        .prepare(
-          'DELETE FROM google_sign_ins WHERE rowid IN (SELECT rowid FROM google_sign_ins WHERE expires_at<? LIMIT 500)'
-        )
-        .bind(now - DAY_MS)
-    );
-    // Passkey questions nobody answered (0534). Not counted, so the batch stays within its 40 statements
-    work.push(
-      db
-        .prepare(
-          'DELETE FROM passkey_challenges WHERE rowid IN (SELECT rowid FROM passkey_challenges WHERE expires_at<? LIMIT 2000)'
-        )
-        .bind(now - DAY_MS)
-    );
+    const yesterday = now - DAY_MS;
     const ninety = now - 90 * DAY_MS;
+    // Reports from before 0570 of people whose phones have not come back since; the others are in their own stores
+    remove('usage_days', 'day<?', utcDay(now - 31 * DAY_MS));
+    // Sign-up days stay: they are what Coming back is counted from
     remove(
-      'invitations',
-      db
-        .prepare(
-          'DELETE FROM invitations WHERE rowid IN (SELECT rowid FROM invitations WHERE seats_taken=0 AND (expires_at<?1 OR cancelled_at<?1) LIMIT 500)'
-        )
-        .bind(ninety)
+      'admin_counts',
+      "day<? AND kind IN ('day','health','phone','active','sharing')",
+      utcDay(monthsBefore(now, 13))
     );
-    remove(
-      'security_days',
-      db
-        .prepare('DELETE FROM security_days WHERE rowid IN (SELECT rowid FROM security_days WHERE day<? LIMIT 500)')
-        .bind(utcDay(ninety))
-    );
-    remove(
-      'usage_totals',
-      db
-        .prepare(
-          `DELETE FROM usage_totals WHERE rowid IN (SELECT t.rowid FROM usage_totals t WHERE day<? AND NOT EXISTS (SELECT 1 FROM usage_days d WHERE d.day=t.day) LIMIT 500)`
-        )
-        .bind(utcDay(monthsBefore(now, 13)))
-    );
-    remove(
-      'cleanup_runs',
-      db
-        .prepare('DELETE FROM cleanup_runs WHERE rowid IN (SELECT rowid FROM cleanup_runs WHERE day<? LIMIT 500)')
-        .bind(utcDay(ninety))
-    );
+    remove('fault_reports', 'received_at<?', now - FAULT_REPORT_DAYS * DAY_MS);
+    remove('issue_attempts', 'attempted_at<?', monthsBefore(now, 3));
+    remove('issue_reports', 'received_at<?', monthsBefore(now, ISSUE_REPORT_MONTHS));
+    remove('issue_report_pictures', 'received_at<?', now - ISSUE_PICTURE_DAYS * DAY_MS);
+    remove('sessions', 'coalesce(revoked_at,expires_at)<?', now - 30 * DAY_MS);
+    remove('rate_limits', 'window_start<?', now - 3 * DAY_MS, SMALL_ROWS);
+    remove('otp_challenges', 'expires_at<?1 AND (expires_at>=0 OR created_at<?1)', yesterday, SMALL_ROWS);
+    remove('google_sign_ins', 'expires_at<?', yesterday, SMALL_ROWS);
+    // Passkey questions nobody answered (0534). Not counted, so the batch stays within its 40 statements
+    work.push(older('passkey_challenges', 'expires_at<?', SMALL_ROWS, yesterday));
+    remove('invitations', 'seats_taken=0 AND (expires_at<?1 OR cancelled_at<?1)', ninety);
+    remove('security_days', 'day<?', utcDay(ninety));
+    remove('cleanup_runs', 'day<?', utcDay(ninety));
     work.push(
       db
         .prepare(
@@ -198,8 +107,7 @@ export async function cleanup(env: Env, now = Date.now(), force = false) {
 const NOW_SLICES = 5;
 
 /**
- * Clean up now (decision 0481): the owner's button in Admin › Health runs the cleanup at once, a few slices of 500
- * rows each, the same work the daily run does. When the daily run holds the lease, it waits for that one.
+ * Clean up now (decision 0481): the owner's button in Admin › Health runs the cleanup at once, a few slices, the same work the daily run does. When the daily run holds the lease, it waits for that one.
  */
 export async function cleanUpNow(env: Env): Promise<{ slices: number; finished: boolean; busy: boolean }> {
   let slices = 0;

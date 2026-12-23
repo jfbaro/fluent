@@ -27,9 +27,13 @@ import type { Env } from '../env.ts';
 import { HttpError, IMMUTABLE_PRIVATE, json, notFound, readJson } from '../http.ts';
 import { backgroundLoad } from '../operations/high-load.ts';
 import { signal } from '../operations/alerts.ts';
+import { recentSettings } from '../operations/settings.ts';
 import { requireUser } from '../sign-in/auth.ts';
 import { exceededLimit } from '../sign-in/protection.ts';
-import { comeBackLater, diagnosticsOn, overloaded } from './usage.ts';
+import { comeBackLater } from './usage-upload.ts';
+
+/** D1 refuses work it has no room to queue with an error that says it is overloaded */
+export const overloaded = (error: unknown) => /overloaded/i.test(String((error as Error | null)?.message ?? error));
 
 /** Requests one person may send a day: 20 faults a day in fours, and the same again with Report an issue */
 const UPLOADS_A_DAY = 30;
@@ -49,7 +53,7 @@ export async function receiveFaultReports(request: Request, env: Env, ctx?: Exec
   if (!Array.isArray(body.reports) || !body.reports.length || body.reports.length > FAULT_REPORTS_PER_UPLOAD)
     throw new HttpError(400, 'INVALID_REPORTS');
   // The owner's switch for fault details (decision 0116): off, nothing is kept
-  if (!(await diagnosticsOn(env))) return json({ accepted: 0 });
+  if (!(await recentSettings(env)).diagnostics) return json({ accepted: 0 });
 
   const now = Date.now();
   const context = checkContext(body.context);

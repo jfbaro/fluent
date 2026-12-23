@@ -17,14 +17,14 @@ import { listPeople } from './worker/src/admin/admin-lists.ts';
 import { keepReport } from './worker/src/usage/fault-reports.ts';
 import { notify } from './worker/src/operations/alerts.ts';
 import { vapidKeys } from './worker/src/reminders/push-target.ts';
-import { sendPush } from './worker/src/reminders/web-push.ts';
+import { sendPush, vapidSigner } from './worker/src/reminders/web-push.ts';
 export { LearnerStore };
 export default {
   async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
     if (pathname === '/push') {
       const { target } = await request.json();
-      return Response.json(await sendPush(target, { kind: 'reminder' }, vapidKeys(env), Date.now(), 60));
+      return Response.json(await sendPush(target, { kind: 'reminder' }, vapidSigner(vapidKeys(env), Date.now()), 60));
     }
     if (pathname === '/telegram') await notify(env, { kind: 'server', count: 1, at: 0, active: true });
     else if (pathname === '/analytics') await adminCounts(env, 'overview');
@@ -87,7 +87,10 @@ beforeAll(async () => {
       },
       d1Databases: ['DB'],
       analyticsEngineDatasets: { ADMIN_ANALYTICS: { dataset: 'fluent_fixture' } },
-      durableObjects: { LEARNERS: { className: 'LearnerStore', useSQLite: true } },
+      durableObjects: {
+        LEARNERS: { className: 'LearnerStore', useSQLite: true },
+        USAGE_TALLY: { className: 'UsageTally', useSQLite: true }
+      },
       outboundService: (request) => {
         sent.push(request.url);
         return respond();

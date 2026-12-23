@@ -1,8 +1,10 @@
 // SQLite and a serial input gate per named object. The browser tests use local workerd.
 import { DatabaseSync } from 'node:sqlite';
 import { LearnerStore } from '../../../worker/src/learner-store/learner-store.ts';
+import { UsageTally } from '../../../worker/src/usage/usage-tally.ts';
 
-export function learnerStores(env) {
+/** A Durable Object namespace of `Class`, each object with its own SQLite database */
+function objects(Class, env) {
   const objects = new Map();
   function open(id) {
     if (objects.has(id)) return objects.get(id);
@@ -23,8 +25,12 @@ export function learnerStores(env) {
     const storage = {
       sql,
       sync: async () => {},
+      alarm: null,
+      alarmsSet: 0,
+      getAlarm: async () => storage.alarm,
       setAlarm: async (at) => {
         storage.alarm = at;
+        storage.alarmsSet++;
       },
       transactionSync(fn) {
         db.exec('BEGIN');
@@ -42,21 +48,34 @@ export function learnerStores(env) {
         objects.delete(id);
       }
     };
-    const instance = new LearnerStore({ storage, blockConcurrencyWhile: async (fn) => fn() }, env);
+    const start = () => new Class({ storage, blockConcurrencyWhile: async (fn) => fn() }, env);
     let queue = Promise.resolve();
-    const store = {
+    const inTurn = (work) => {
+      const result = queue.then(work);
+      queue = result.catch(() => {});
+      return result;
+    };
+    const object = {
       db,
       storage,
-      instance,
+      instance: start(),
+      /** A new instance on the same storage, as after an eviction or a deploy */
+      restart: () => (object.instance = start()),
       fetch(url, init) {
         const request = new Request(url, { ...init, duplex: 'half' });
-        const response = queue.then(() => instance.fetch(request));
-        queue = response.catch(() => {});
-        return response;
-      }
+        return inTurn(() => object.instance.fetch(request));
+      },
+      /** Runs the alarm if its time has come */
+      ring: (now) =>
+        inTurn(async () => {
+          if (storage.alarm === null || storage.alarm > now) return false;
+          storage.alarm = null;
+          await object.instance.alarm();
+          return true;
+        })
     };
-    objects.set(id, store);
-    return store;
+    objects.set(id, object);
+    return object;
   }
   return {
     idFromName: (id) => id,
@@ -67,4 +86,10 @@ export function learnerStores(env) {
       objects.clear();
     }
   };
+}
+
+/** The learner stores of `env`, which also receives the tally they send their usage changes to (0570) */
+export function learnerStores(env) {
+  env.USAGE_TALLY ??= objects(UsageTally, env);
+  return objects(LearnerStore, env);
 }

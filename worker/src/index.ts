@@ -7,15 +7,15 @@
  *   /admin/*           admin PWA (static assets, online only)
  *   /api/v1/*          JSON API (study progress sync: progress.ts)
  *
- * A cron trigger sends the study reminders that are due (reminders.ts).
+ * Two cron triggers send waiting mail and reminders each minute, and keep the data tidy every ten (maintenance.ts).
  */
 import { countEvent } from './sign-in/protection.ts';
 import { signal } from './operations/alerts.ts';
 import { requirePublisher } from './release/publication.ts';
 import { currentLoad, backgroundLoad } from './operations/high-load.ts';
-import { drainMail } from './mail/mail.ts';
 import { attachRenewal } from './sign-in/sessions.ts';
 export { LearnerStore } from './learner-store/learner-store.ts';
+export { UsageTally } from './usage/usage-tally.ts';
 import { resetCheckAccount } from './learner-store/store-client.ts';
 import { handleInvitations } from './sign-in/invitations.ts';
 import { inspectInvitation } from './sign-in/invitation-access.ts';
@@ -66,8 +66,8 @@ import { receiveKofi } from './support.ts';
 import { receiveAttempt } from './usage/issue-attempts.ts';
 import { receiveReport } from './usage/issue-reports.ts';
 import { receiveFaultReports } from './usage/fault-reports.ts';
-import { receiveUsage } from './usage/usage.ts';
-import { maintenance } from './operations/maintenance.ts';
+import { receiveUsage } from './usage/usage-upload.ts';
+import { everyMinute, maintenance } from './operations/maintenance.ts';
 import { handleReminders } from './reminders/reminders.ts';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -249,7 +249,7 @@ export default {
   },
 
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    if (_controller.cron === '* * * * *') ctx.waitUntil(drainMail(env));
+    if (_controller.cron === '* * * * *') ctx.waitUntil(everyMinute(env));
     else ctx.waitUntil(maintenance(env, _controller.scheduledTime));
   }
 } satisfies ExportedHandler<Env>;

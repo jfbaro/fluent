@@ -32,9 +32,9 @@ import { publishBuild } from './publish.mjs';
 import { sitePublisher } from './publisher.mjs';
 import { checkoutCommit, productionProblems, requestedReleaseProblems, requireFullRun } from './release-gate.mjs';
 import { readSiteFiles, siteFilesDigest } from './site-files.mjs';
-import { bindLearnerStore } from './learner-config.mjs';
+import { bindDurableObjects } from './durable-objects.mjs';
 import { bindAdminAnalytics, shareWorkerSettings, siteOf } from './sites.mjs';
-import { newVapidKeys, REMINDER_CRON } from './vapid.mjs';
+import { newVapidKeys } from './vapid.mjs';
 
 const { values } = parseArgs({ options: { staging: { type: 'boolean' }, note: { type: 'string' } } });
 const site = siteOf(values);
@@ -80,10 +80,9 @@ if (!deployment.vapidPublicKey) {
 const wranglerConfig = JSON.parse(configText);
 wranglerConfig.vars = { ...wranglerConfig.vars, VAPID_PUBLIC_KEY: deployment.vapidPublicKey };
 wranglerConfig.workers_dev = onWorkersDev(wranglerConfig.vars.PUBLIC_ORIGIN, deployment.url);
-wranglerConfig.triggers = { crons: [REMINDER_CRON, '* * * * *'] };
 wranglerConfig.vars.MAIL_SLOTS = site.name === 'staging' ? 1 : 7;
 shareWorkerSettings(wranglerConfig);
-bindLearnerStore(wranglerConfig);
+bindDurableObjects(wranglerConfig);
 bindAdminAnalytics(wranglerConfig, site);
 replaceText(config, JSON.stringify(wranglerConfig, null, 2));
 

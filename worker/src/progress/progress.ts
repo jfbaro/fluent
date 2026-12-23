@@ -27,7 +27,7 @@ import { acceptCheckpoint, batchId, checkpointHead, offer, readCheckpoint } from
 import { HttpError, json, readJson } from '../http.ts';
 
 export async function syncProgress(request: Request, env: Env, now = Date.now(), highLoad = false): Promise<Response> {
-  return withSession(request, env, 'sync', now, highLoad);
+  return withSession(request, env, 'sync', now, highLoad ? { busy: '1' } : {});
 }
 
 /** The phone's release reads checkpoint pages (decision 0233), so it may fold the account's old batches into one */

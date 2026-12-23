@@ -14,7 +14,7 @@ import { forAdmin, type Env, type User } from '../env.ts';
 import { changeSetting, readSetting } from './alert-settings.ts';
 import { HttpError, json, readJson } from '../http.ts';
 import { pushTarget, vapidKeys } from '../reminders/push-target.ts';
-import { sendPush, type PushTarget } from '../reminders/web-push.ts';
+import { sendPush, vapidSigner, type PushTarget } from '../reminders/web-push.ts';
 import { HOUR_MS } from '@fluent/shared/time';
 
 type Device = PushTarget & { language: AlertLanguage; owner: string };
@@ -89,11 +89,12 @@ export async function notify(env: Env, alert: Incident) {
       .first<{ id: string }>();
     if (!user) return;
     const expired: Device[] = [];
+    const authorize = vapidSigner(vapid, Date.now());
     await Promise.allSettled(
       devices
         .filter((d) => d.owner === user.id)
         .map(async (d) => {
-          const status = await sendPush(d, { message: message(d.language), kind: alert.kind }, vapid, Date.now(), 3600);
+          const status = await sendPush(d, { message: message(d.language), kind: alert.kind }, authorize, 3600);
           if (status === 410 || status === 404) expired.push(d);
         })
     );

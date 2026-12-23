@@ -3,13 +3,12 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { migratedDatabase, d1 } from './support/d1-sqlite.mjs';
 import { learnerStores } from './support/learner-store.mjs';
 import { DAY_MS as DAY, monthsBefore, utcDay } from '../../packages/shared/src/time.ts';
-import { emptyDay, addTiming } from '../../packages/shared/src/usage.ts';
+import { emptyDay } from '../../packages/shared/src/usage.ts';
 import { cleanup, cleanUpNow, cleanupStatus } from '../../worker/src/operations/cleanup.ts';
-import { usageReport, receiveUsage, usageExport } from '../../worker/src/usage/usage.ts';
+import { usageReport } from '../../worker/src/usage/usage.ts';
 import { healthReport } from '../../worker/src/usage/health.ts';
-import { openSession } from '../../worker/src/sign-in/sessions.ts';
 import worker from '../../worker/src/index.ts';
-import * as reminders from '../../worker/src/reminders/reminders.ts';
+import * as alertChecks from '../../worker/src/operations/alert-checks.ts';
 
 const NOW = Date.parse('2026-05-31T06:00:00Z');
 const ago = (n) => utcDay(NOW - n * DAY);
@@ -22,24 +21,21 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 function fixture() {
   const db = migratedDatabase(['ana', 'ben']);
-  const env = { DB: d1(db), SESSION_PEPPER: 'test'.repeat(10), OTP_DELIVERY: 'dev-log' };
+  const env = { DB: d1(db) };
+  env.LEARNERS = learnerStores(env);
   const query = (sql, ...args) => db.prepare(sql).all(...args);
   const run = (sql, ...args) => db.prepare(sql).run(...args);
   run('UPDATE users SET created_at=?', NOW - 99 * DAY);
-  const sums = new Map();
-  let seed = 95;
   for (let n = 0; n < 100; n++) {
     const at = NOW - n * DAY,
       day = ago(n),
       key = String(n);
+    // Reports from before the stores had them (0570)
     for (let p = 0; p < (n === 99 ? 503 : 2); p++) {
       const data = emptyDay(day);
-      seed = (seed * 16807) % 2147483647;
-      const count = (seed % 8) + 1;
-      data.counters['session.count'] = count;
+      data.counters['session.count'] = 1 + (n % 8);
       data.context = { platform: p % 2 ? 'ios' : 'android', planTotal: 10, planDone: 8, release: '12·a1b2c3d4' };
       data.faults = [{ kind: 'save', generation: 11, count: 1, name: 'Error', where: 'rate' }];
-      addTiming(data, 'launchMs', 120);
       run(
         'INSERT INTO usage_days VALUES (?,?,?,1,?,?)',
         p % 2 ? 'ana' : 'ben',
@@ -48,7 +44,6 @@ function fixture() {
         at,
         JSON.stringify(data)
       );
-      sums.set(day, (sums.get(day) ?? 0) + count);
     }
     run("INSERT INTO issue_attempts VALUES (?,?,'ana','{}')", key, at);
     run("INSERT INTO issue_reports(id,user_id,received_at,message) VALUES (?,'ana',?,'Message')", key, at);
@@ -86,7 +81,9 @@ function fixture() {
   const picture = 'INSERT INTO issue_report_pictures(report_id,received_at,jpeg) VALUES (?,?,?)';
   run(picture, 'kept', NOW - 380 * DAY, '/9j/AAAA');
   run(picture, 'fresh', NOW - 10 * DAY, '/9j/AAAA');
-  run("INSERT INTO usage_totals VALUES ('2024-01-01',0,'{}','{}','[]')");
+  // Totals of a day from 14 months ago go, except its sign-ups
+  for (const kind of ['day', 'health', 'phone', 'active', 'sharing', 'signup'])
+    run('INSERT INTO admin_counts(kind,day,counts) VALUES (?,?,?)', kind, '2025-04-01', '{"n":1}');
   run("INSERT INTO cleanup_runs(day,started_at,lease_until) VALUES ('2024-01-01',0,0)");
   const state = () => query('SELECT * FROM cleanup_runs WHERE day=?', ago(0))[0];
   function hash() {
@@ -95,20 +92,18 @@ function fixture() {
       digest.update(JSON.stringify(query('SELECT * FROM "' + name + '" ORDER BY rowid')));
     return digest.digest('hex');
   }
+  const totals = query("SELECT kind,day,counts FROM admin_counts WHERE day>'2025-04-01' ORDER BY kind,day");
   function check() {
     expect(query('PRAGMA foreign_key_check')).toEqual([]);
-    const actual = query("SELECT day,platforms FROM usage_totals WHERE day>='2025-01-01'");
-    const source = query('SELECT DISTINCT day FROM usage_days');
-    expect(new Set([...actual, ...source].map((r) => r.day)).size).toBe(100);
-    for (const row of actual) {
-      const parts = Object.values(JSON.parse(row.platforms));
-      if (parts.reduce((n, p) => n + p.counters['session.count'], 0) !== sums.get(row.day))
-        throw Error('Partial total');
-      if (row.platforms.includes('install-')) throw Error('Identifying total');
-    }
+    // The day's totals never change while its reports go
+    expect(query("SELECT kind,day,counts FROM admin_counts WHERE day>'2025-04-01' ORDER BY kind,day")).toEqual(totals);
     expect(query('SELECT count(*) AS n FROM progress_batches')[0].n).toBe(100);
   }
-  return { db, env, query, run, hash, state, check };
+  const close = () => {
+    env.LEARNERS.close();
+    db.close();
+  };
+  return { db, env, query, run, hash, state, check, close };
 }
 async function finish(f, overlap = false) {
   for (let i = 0; i < 40 && !f.state()?.finished_at; i++) {
@@ -121,10 +116,12 @@ async function finish(f, overlap = false) {
   expect(f.state()?.finished_at).toBe(NOW);
   return f.hash();
 }
-it('closes 100 days in small transactions, preserves 90-day reports and return dates, and expires only old rows', async () => {
+it('works in small transactions, keeps the 90-day reports and who came back, and removes only old rows', async () => {
   const f = fixture();
   const report = async () => (await usageReport(f.env, url)).json();
   const before = await report();
+  const health = async () => (await healthReport(f.env, url)).json();
+  const healthBefore = await health();
   expect(await cleanup(f.env, NOW - 1)).toBeUndefined();
   expect(f.state()).toBeUndefined();
   await cleanup(f.env, NOW);
@@ -135,21 +132,14 @@ it('closes 100 days in small transactions, preserves 90-day reports and return d
   const after = await report();
   for (const key of ['daily', 'totals', 'platforms', 'plans', 'cohorts', 'stopped'])
     expect(after[key], key).toEqual(before[key]);
-  expect((await (await usageExport(f.env, url)).json()).rows.length).toBe(60);
-  const health = await (await healthReport(f.env, url)).json();
-  expect(health.releases.find((r) => r.key === '11').problems.saves).toBe(180);
-  expect(health.cleanup.overdue).toBe(false);
+  const { cleanup: status, ...figures } = await health();
+  expect(figures).toEqual({ ...healthBefore, cleanup: undefined });
+  expect(status.overdue).toBe(false);
+  expect(healthBefore.cleanup.overdue).toBe(true);
   expect((await cleanupStatus(f.env, NOW + 2 * DAY + 1)).overdue).toBe(true);
   expect(monthsBefore(NOW, 3)).toBe(Date.parse('2026-02-28T06:00:00Z'));
-  expect(f.query('SELECT day1,day7,day30,days FROM usage_returns')[0]).toEqual({
-    day1: ago(98),
-    day7: ago(92),
-    day30: ago(69),
-    days: 68
-  });
   const tables = {
     usage_days: 64,
-    usage_totals: 68,
     rate_limits: 4,
     sessions: 31,
     security_days: 91,
@@ -165,19 +155,21 @@ it('closes 100 days in small transactions, preserves 90-day reports and return d
   for (const [table, n] of Object.entries(tables))
     expect(f.query('SELECT count(*) AS n FROM ' + table)[0].n, table).toBe(n);
   expect(f.query('SELECT min(day) AS day FROM usage_days')[0].day).toBe(ago(31));
+  expect(f.query("SELECT kind FROM admin_counts WHERE day='2025-04-01'")).toEqual([{ kind: 'signup' }]);
   await cleanup(f.env, NOW);
   expect(f.hash()).toBe(hash);
   f.run("DELETE FROM users WHERE id='ana'");
-  expect(f.query("SELECT * FROM usage_returns WHERE user_id='ana'")).toEqual([]);
   expect(f.query('SELECT * FROM issue_attempts')).toEqual([]);
   expect(f.query('SELECT * FROM issue_reports')).toEqual([]);
   expect(f.query('SELECT * FROM issue_report_pictures')).toEqual([]);
   expect(f.query('SELECT * FROM fault_reports')).toEqual([]);
   expect(f.query('PRAGMA foreign_key_check')).toEqual([]);
-  f.db.close();
+  f.close();
 });
 it('Clean up now runs before 06:00 UTC, a few slices at a time, and again after the day’s run finished (0481)', async () => {
   const f = fixture();
+  f.db.exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<3000)
+    INSERT INTO security_days SELECT '2025-05-01','event '||i,1 FROM n`);
   const early = NOW - 3 * 3_600_000;
   vi.spyOn(Date, 'now').mockReturnValue(early);
   expect(await cleanup(f.env, early)).toBeUndefined();
@@ -196,19 +188,21 @@ it('Clean up now runs before 06:00 UTC, a few slices at a time, and again after 
   // While the daily run holds the lease, the button waits for it
   f.run('UPDATE cleanup_runs SET lease_until=? WHERE day=?', early + 60_000, ago(0));
   expect(await cleanUpNow(f.env)).toEqual({ slices: 0, finished: false, busy: true });
-  f.db.close();
+  f.close();
 });
 it('a crash at each statement boundary, overlapping runs and a repeated run converge to the same database', async () => {
   const baseline = fixture();
   const hash = await finish(baseline);
-  baseline.db.close();
+  baseline.close();
   for (const overlap of [true, false]) {
     const f = fixture();
     if (!overlap) {
       const original = f.env.DB.batch;
       let at = 0;
-      f.env.DB.batch = async (list) =>
-        original(
+      let statements = 1;
+      f.env.DB.batch = async (list) => {
+        statements = list.length;
+        return original(
           list.map((s, i) => ({
             now: () => {
               const out = s.now();
@@ -217,55 +211,50 @@ it('a crash at each statement boundary, overlapping runs and a repeated run conv
             }
           }))
         );
-      for (; at < 30; at++) {
+      };
+      for (; at < statements; at++) {
         await cleanup(f.env, NOW);
         expect(f.state().last_error).toBe('Slice failed');
         expect(f.state().slices).toBe(0);
         f.check();
       }
+      expect(statements).toBeGreaterThan(25);
       f.env.DB.batch = original;
     }
     expect(await finish(f, overlap)).toBe(hash);
-    f.db.close();
+    f.close();
   }
-  // Thirty interrupted runs over a database whose every report also feeds Health's day groups (0400)
 }, 20_000);
-it('an expired lease can resume and a legacy upload cannot recreate a closed day', async () => {
+it('an expired lease can resume', async () => {
   const f = fixture();
   f.run('INSERT INTO cleanup_runs(day,started_at,lease_until) VALUES (?,?,?)', ago(0), NOW - 100000, NOW + 1);
   await cleanup(f.env, NOW);
   expect(f.state().slices).toBe(0);
   await cleanup(f.env, NOW + 2);
   expect(f.state().slices).toBe(1);
-  f.env.LEARNERS = learnerStores(f.env);
-  const cookie = (await openSession(f.env, 'ana', NOW, 'code')).split(';')[0];
-  const installId = crypto.randomUUID();
-  const days = [99, 31, 30].map((n) => ({ day: ago(n), revision: 1, data: emptyDay(ago(n)) }));
-  const req = new Request(url, {
-    method: 'POST',
-    headers: { cookie },
-    body: JSON.stringify({ accountId: 'ana', installId, days })
-  });
-  expect((await (await receiveUsage(req, f.env)).json()).accepted).toHaveLength(3);
-  expect(f.query('SELECT day FROM usage_days WHERE install_id=?', installId)).toEqual([{ day: ago(30) }]);
-  f.env.LEARNERS.close();
-  f.db.close();
+  f.close();
 });
-it('the scheduled Worker sends reminders before attempting cleanup, even when cleanup fails', async () => {
+it('takes ten times as many of the small rows every sign-in leaves behind (0573)', async () => {
+  const f = fixture();
+  f.db.exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<5100)
+    INSERT INTO rate_limits SELECT 'old:'||i,0,1 FROM n`);
+  await cleanup(f.env, NOW);
+  expect(JSON.parse(f.state().deleted).rate_limits).toBe(5000);
+  expect(f.state().finished_at).toBeNull();
+  await finish(f);
+  expect(f.query('SELECT count(*) AS n FROM rate_limits')[0].n).toBe(4);
+  f.close();
+});
+it('a cleanup that fails does not keep the ten-minute run from the alert checks after it', async () => {
   const db = migratedDatabase();
   const env = { DB: d1(db) };
-  const sent = vi.spyOn(reminders, 'sendDueReminders').mockResolvedValue({});
+  const checked = vi.spyOn(alertChecks, 'checkAlerts').mockResolvedValue();
   db.exec('DROP TABLE cleanup_runs');
   let work;
-  await worker.scheduled({ scheduledTime: NOW }, env, {
-    waitUntil: (p) => {
-      work = p;
-    }
-  });
+  await worker.scheduled({ cron: '*/10 * * * *', scheduledTime: NOW }, env, { waitUntil: (p) => (work = p) });
   await work;
-  expect(sent).toHaveBeenCalledOnce();
   expect(console.error).toHaveBeenCalledWith('Cleanup unavailable');
-  expect(sent.mock.invocationCallOrder[0]).toBeLessThan(console.error.mock.invocationCallOrder[0]);
+  expect(checked).toHaveBeenCalledOnce();
   db.close();
 });
 
@@ -281,5 +270,5 @@ it('a delayed slice that lost its lease cannot delete or miscount work', async (
   expect(f.state().lease_until).toBe(NOW + 120000);
   expect(f.query('SELECT count(*) AS n FROM usage_days')[0].n).toBe(701);
   expect(f.query('SELECT count(*) AS n FROM issue_attempts')[0].n).toBe(100);
-  f.db.close();
+  f.close();
 });
