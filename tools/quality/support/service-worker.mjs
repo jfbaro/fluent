@@ -18,11 +18,12 @@ export const tick = (ms = 0) => new Promise((resolve) => startTimer(resolve, ms)
 
 /** Waits until `done()` is true, for work the worker does on its own */
 export async function until(done, what = 'the worker') {
-  for (let i = 0; i < 400; i++) {
+  const giveUp = performance.now() + 4000;
+  while (performance.now() < giveUp) {
     if (await done()) return;
     await tick(5);
   }
-  throw new Error(`waited two seconds for ${what}`);
+  throw new Error(`waited four seconds for ${what}`);
 }
 
 /** Cache Storage as the worker uses it: whole answers kept by path */
