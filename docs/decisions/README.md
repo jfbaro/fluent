@@ -40,7 +40,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0025](0025-quality-and-security-checks.md) | Lighthouse, installability, security headers, size budgets and free security scans in CI | Amended by 0054, 0178, 0198, 0205, 0246, 0247, 0454 and 0560 |
 | [0026](0026-free-tiers-only.md) | Free tiers only: no paid service while Fluent grows | Accepted, amended by 0046; one paid run of recordings in 0092; email codes through Resend from a paid domain in 0107 |
 | [0027](0027-workers-dev-address.md) | Fluent lives at fluent.jfbaro.workers.dev, no custom domain for now | Superseded by 0123 |
-| [0028](0028-google-testing-until-privacy-page.md) | Google sign-in stays in Testing until the privacy page at `/privacy` is live | Policy amended by 0114, 0150 and 0236 |
+| [0028](0028-google-testing-until-privacy-page.md) | Google sign-in stays in Testing until the privacy page at `/privacy` is live | Policy amended by 0114, 0150 and 0236; served from files by 0584 |
 | [0029](0029-sign-in-methods.md) | Learners sign in with Google or an email code; the admin with Google only | Accepted, built, extended by 0534 and 0535 |
 | [0030](0030-two-grade-study-card.md) | Study card: two grades (Knew it, Missed it), flip to reveal, Hide as a button, visible buttons | Accepted, built in 0052; front rules superseded by 0059; hints replaced by 0079. See 0130 |
 | [0031](0031-typescript-7-waits.md) | TypeScript 7 waits until svelte-check supports it | Accepted |
@@ -411,3 +411,4 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0573](0573-long-lists-in-slices.md) | People search, the cleanup and a day's counts keep a fixed size however long the table is | Accepted, amends 0236 and 0401 |
 | [0580](0580-each-optimisation-names-its-check.md) | Every improvement in speed, size or cost names the test or budget that fails when it is lost; the service worker's downloads are tested in Node | Accepted, extends 0203, 0510 and 0514 |
 | [0581](0581-unit-tests-run-no-journeys.md) | A change to a unit test alone runs no journeys and no update rehearsal: no phone receives it, and every pull request runs all unit tests | Accepted, amends 0511 |
+| [0584](0584-the-privacy-policy-is-a-file.md) | The privacy policy is one file per language in the Worker's static assets, 25 KB less for the Worker to read at every start | Accepted, amends 0028, refines 0536 |

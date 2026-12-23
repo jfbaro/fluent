@@ -10,7 +10,8 @@
  *  - writes the HTML template (html/learner.<sha>.html) that points at that inventory,
  *  - lays out every immutable object under build/release/objects/<key> for publishing,
  *  - sets the scripts' private source maps aside under build/release/maps/ (decision 0484), outside the inventory,
- *  - copies the admin build into the Worker static assets under /admin.
+ *  - copies the admin build into the Worker static assets under /admin,
+ *  - writes the privacy policy there, one file per language (decision 0584).
  * The publication generation is assigned by the Worker when the release is committed.
  */
 import { createHash } from 'node:crypto';
@@ -21,6 +22,8 @@ import { INSTALL_SCREENSHOTS, INSTALL_SCREENSHOT_SIZE } from '../design/install-
 import { LAUNCH_SCREENS, LAUNCH_THEMES, launchFile, launchMedia } from '../design/launch-screens.mjs';
 import { previewBlock } from '../../packages/shared/src/link-preview.ts';
 import { LOCAL_DATA_SCHEMA, sourceMapKey } from '../../packages/shared/src/release.ts';
+import { INTERFACE_LANGUAGES } from '../../packages/shared/src/api.ts';
+import { privacyHtml } from '../../worker/src/privacy-policy.ts';
 import { LINK_PREVIEWS, ROBOTS_TXT, linkPreviewTags } from './link-preview.mjs';
 import { checkLaunch } from './learner-scripts.mjs';
 
@@ -251,6 +254,9 @@ if (!process.argv.includes('--learner-only')) {
     cpSync(ADMIN, join(WORKER_ASSETS, 'admin'), { recursive: true });
   }
   writeFileSync(join(WORKER_ASSETS, 'robots.txt'), ROBOTS_TXT);
+  mkdirSync(join(WORKER_ASSETS, 'privacy'), { recursive: true });
+  for (const language of INTERFACE_LANGUAGES)
+    writeFileSync(join(WORKER_ASSETS, 'privacy', `${language}.html`), privacyHtml(language));
   writeFileSync(join(WORKER_ASSETS, '.assetsignore'), '');
 }
 

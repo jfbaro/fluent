@@ -74,7 +74,7 @@ not send private progress to Admin, the editor, usage reports or Analytics Engin
 
 | Store | Holds | Never holds |
 | --- | --- | --- |
-| Worker Static Assets `ASSETS` | Stable `/sw.js`, Admin including `/admin/alerts.js` and supporting static files | Private account data |
+| Worker Static Assets `ASSETS` | Stable `/sw.js`, Admin including `/admin/alerts.js`, the privacy policy in each language and supporting static files | Private account data |
 | R2 `OBJECTS` (`fluent-objects`) | Immutable HTML templates, release manifests, code, text shards and clips with digest metadata; private source maps under `maps/` that only Admin reads (0484) | Personal data |
 | Workers Cache | Eligible public assets, content and release manifests; the learner page per variant until a publication purges it (0306) | API responses, recordings and `/sw.js` |
 | Cache API `fluent-audio-v1` | Whole recordings after authorisation. Every access first checks the pass or session. | Session cookies |
