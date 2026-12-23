@@ -401,7 +401,6 @@
   .skip {
     margin-top: var(--text-gap);
     align-self: flex-start;
-    padding: 0;
   }
   .reveal {
     display: block;

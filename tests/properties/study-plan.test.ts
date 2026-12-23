@@ -6,6 +6,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { SCHEDULER_DEFAULTS } from '../../packages/shared/src/fsrs-settings.ts';
+import { isLayout } from '../../packages/shared/src/swipe-layout.ts';
 import { DAY_MS, HOUR_MS, MINUTE_MS } from '../../packages/shared/src/time.ts';
 import type { CardState, MemoryState } from '../../apps/learner/src/lib/storage/db.ts';
 import { dayKey, endOfDay, startOfDay } from '../../apps/learner/src/lib/local-day.ts';
@@ -16,7 +17,6 @@ import {
   actionOf,
   assign,
   exitOf,
-  isLayout,
   readSavedLayout,
   type SwipeLayout
 } from '../../apps/learner/src/lib/study/gestures.ts';

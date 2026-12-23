@@ -56,5 +56,9 @@
       "files": "apps/learner/src/assets/link-preview.*.png",
       "kb": 60
     }
+  },
+  "launch behind the edge": {
+    "requests": 5,
+    "bytes": 500
   }
 }

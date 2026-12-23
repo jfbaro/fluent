@@ -410,7 +410,6 @@
   }
   .empty button {
     margin-top: 8px;
-    padding: 0;
     text-align: start;
     font-weight: 600;
   }

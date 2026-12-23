@@ -13,15 +13,7 @@
 import type { Outcome } from '@fluent/shared/fsrs-settings';
 import { DEFAULT_LAYOUT, EXITS, isLayout, type Action, type Exit, type SwipeLayout } from '@fluent/shared/swipe-layout';
 
-export {
-  ACTIONS,
-  DEFAULT_LAYOUT,
-  EXITS,
-  isLayout,
-  type Action,
-  type Exit,
-  type SwipeLayout
-} from '@fluent/shared/swipe-layout';
+export { ACTIONS, DEFAULT_LAYOUT, EXITS, type Action, type Exit, type SwipeLayout } from '@fluent/shared/swipe-layout';
 
 /** Keyboard shortcuts: 1 Missed it, 2 Knew it, 3 Mastered, whichever way carries them */
 export const RATING_KEYS: Record<Outcome, string> = { missed: '1', knew: '2', known: '3' };

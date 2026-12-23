@@ -343,7 +343,7 @@ The job runs separately from the repository scans and has no deployment permissi
 | `npm run render:pix-qr` | The Pix QR code in Support Fluent, from the key in `lib/support.ts` ([0080](../decisions/0080-pix-in-support-fluent.md)) |
 | `npm run test:perf` | Frame pacing and layout counts with the CPU slowed four times |
 | `npm run test:perf:sync` | Saving a long history (1,600 cards, 20,000 ratings from before sync) to the account while the learner studies, and a new phone restoring it: frames, long tasks, requests and bytes with the CPU slowed four times ([0114](../decisions/0114-progress-is-kept-in-the-learners-account.md)) |
-| `npm run test:network` | Requests, bytes and waits of a first install, a launch and Download library behind a stand-in for Cloudflare's edge (HTTP/2, compression, a delay per answer) |
+| `npm run test:network` | Requests, bytes and waits of a first install, a launch and Download library behind a stand-in for Cloudflare's edge (HTTP/2, compression, a delay per answer); Full runs it without the library and fails when a later launch downloads something ([0583](../decisions/0583-a-later-launch-downloads-nothing.md)) |
 | `npm run load-test -- 10k` | [Local k6 test](../operations/load-test.md) of concurrent learner days on a temporary Worker. The same command accepts `100k` and `1m`. |
 | `npm run test:crowd -- 50` | [Crowd test](../operations/load-test.md#check-many-learners-at-once): many learners on one to three phones each, with restarts, scheduled jobs and a sign-up burst, on a temporary Worker; every phone and store must end exactly as its learner left it. The same command accepts `200`, `1k` and `3k` ([0263](../decisions/0263-crowd-test.md)) |
 | `npm run test:lighthouse` | Lighthouse scores and lab Web Vitals on a phone within budget, and both apps installable ([0025](../decisions/0025-quality-and-security-checks.md)) |
@@ -692,8 +692,9 @@ flowchart LR
   Merge -->|Interrupted| Retry[Read again]
 ```
 
-Ordinary batches use format 1. The phone advertises format 2 for checkpoints.
-See [0233](../decisions/0233-phone-checkpoints.md) and [0518](../decisions/0518-checkpoints-keep-every-miss.md).
+Ordinary batches use format 1. A phone that reads checkpoint pages sends format 2 or more, and the store offers a
+checkpoint to fold only to one that sends 5, whose checkpoints keep every answer.
+See [0233](../decisions/0233-phone-checkpoints.md) and [0590](../decisions/0590-a-checkpoint-keeps-every-answer.md).
 
 ### Address and promotion
 

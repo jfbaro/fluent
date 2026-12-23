@@ -462,12 +462,16 @@ details[open] > summary::after {
   flex: none;
 }
 
+/* It starts at the edge of the text above it (R587); in a bar it keeps clear of its neighbours */
 .btn-text {
   min-height: var(--tap);
-  padding: 0 4px;
   color: var(--accent-text);
   font-size: var(--fs-nav);
   font-weight: 400;
+}
+
+header.bar .btn-text {
+  padding: 0 4px;
 }
 
 .btn-plain {

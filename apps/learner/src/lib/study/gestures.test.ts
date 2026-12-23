@@ -1,3 +1,4 @@
+import { isLayout } from '@fluent/shared/swipe-layout';
 import { describe, expect, it } from 'vitest';
 import {
   ACTIONS,
@@ -10,7 +11,6 @@ import {
   exitLabel,
   exitOf,
   isDefault,
-  isLayout,
   RATING_KEYS,
   readSavedLayout,
   type SwipeLayout

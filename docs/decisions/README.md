@@ -231,7 +231,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0230](0230-usage-labels.md) | Group installation counts by displayed release name | Accepted |
 | [0231](0231-admin-phone-controls.md) | Let Admin controls grow with text and keep the selected tab in reach | Accepted |
 | [0232](0232-admin-tables.md) | Keep actions with records and make every column reachable on a phone | Accepted |
-| [0233](0233-phone-checkpoints.md) | A phone builds a checkpoint in parts | Accepted, amended by 0381 and 0574 |
+| [0233](0233-phone-checkpoints.md) | A phone builds a checkpoint in parts | Accepted, amended by 0381, 0574 and 0590 |
 | [0234](0234-learner-store.md) | Verify the move to a per-account SQLite store | Accepted, amended by 0381. See 0235 |
 | [0235](0235-session-routing.md) | Validate and revoke sessions in the learner store | Amended by 0571. Clip exception in 0239 |
 | [0236](0236-daily-cleanup.md) | Close each usage day once | Accepted, amended by 0237, 0481, 0570 (a day is no longer closed) and 0573 |
@@ -385,7 +385,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0515](0515-prune-and-renumber.md) | The commandments shorter and numbered in order; a skipped test says why and since when | Accepted |
 | [0516](0516-consolidate.md) | One command after a batch says whether the repository is whole and what was left behind | Accepted |
 | [0517](0517-weekly-report.md) | Every Monday, four numbers say whether Fluent is getting steadier | Accepted |
-| [0518](0518-checkpoints-keep-every-miss.md) | A checkpoint keeps every miss and the first answers of each sampled day, so a late Undo cannot uncover one already folded | Accepted |
+| [0518](0518-checkpoints-keep-every-miss.md) | A checkpoint keeps every miss and the first answers of each sampled day, so a late Undo cannot uncover one already folded | Replaced by 0590 |
 | [0520](0520-report-sent-screen.md) | After Report an issue, a calm screen that thanks the learner, says when to expect an answer and animates once | Accepted |
 | [0521](0521-listen-time-in-the-top-bar.md) | Listen's player shows the time of the hour it is in, in the top bar as Study shows its plan | Accepted, amended by 0533 |
 | [0522](0522-a-filled-field-keeps-its-look.md) | A field the browser filled keeps its look: one shared rule paints over Chrome's, Safari's and Chrome on iPhone's tint, in Day and Night | Accepted, amends 0264 |
@@ -417,6 +417,8 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0580](0580-each-optimisation-names-its-check.md) | Every improvement in speed, size or cost names the test or budget that fails when it is lost; the service worker's downloads are tested in Node | Accepted, extends 0203, 0510 and 0514 |
 | [0581](0581-unit-tests-run-no-journeys.md) | A change to a unit test alone runs no journeys and no update rehearsal: no phone receives it, and every pull request runs all unit tests | Accepted, amends 0511 |
 | [0582](0582-no-forgotten-promises.md) | No promise is left without anyone waiting for it, in the code, the tests and the tools | Accepted |
+| [0583](0583-a-later-launch-downloads-nothing.md) | A later launch downloads nothing: at most five requests and 500 bytes behind a stand-in for Cloudflare's edge, checked by Full | Accepted, extends 0073 and 0580 |
 | [0584](0584-the-privacy-policy-is-a-file.md) | The privacy policy is one file per language in the Worker's static assets, 25 KB less for the Worker to read at every start | Accepted, amends 0028, refines 0536 |
 | [0585](0585-one-scheduling-model-on-the-phone.md) | The phone gets only the FSRS-6 model, put together from the library's own parts: 3.8 KB less at every launch | Accepted, extends 0035 and 0455 |
 | [0586](0586-the-frame-runs-every-journey.md) | A change to the frame or to a style every screen shares runs every journey on its pull request, so it is not Full that finds what it broke | Accepted, amends 0511 |
+| [0590](0590-a-checkpoint-keeps-every-answer.md) | A checkpoint keeps every answer no Undo took back, so late Undos never change what Listen and Progress read; only releases that fold this way are offered one | Accepted, amends 0233 and replaces 0518 |

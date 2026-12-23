@@ -180,6 +180,22 @@ test('every scroll area keeps its own layer, so a scrolled frame never repaints 
   await expect.poll(layer).toBe('transform');
 });
 
+test('a change inside a screen or a Library row never makes the phone lay out and paint what is around it (0580)', async ({
+  learner: { page }
+}) => {
+  await openTab(page, 'Library');
+  const top = page.locator('.stack > .layer:not(.under)');
+  for (const part of ['.screen', '.vlist li'])
+    await expect
+      .poll(() =>
+        top
+          .locator(part)
+          .first()
+          .evaluate((el) => getComputedStyle(el).contain)
+      )
+      .toBe('layout paint');
+});
+
 test(
   'the Progress selection stays inside its control when French labels stack or return to one row (R268)',
   { tag: '@regression' },
@@ -1459,6 +1475,31 @@ test(
       if (one.body) expect(one.body, `${one.where}: text size`).toBe(seen[0]!.body);
       for (const width of one.answers) expect(width, `${one.where}: an answer across the sheet`).toBe(one.width);
     }
+  }
+);
+
+test(
+  'a text button starts where the text above it does (R587)',
+  { tag: '@regression' },
+  async ({ learner: { page }, consoleErrors }) => {
+    /** Where the first words of an element start, whatever room its box keeps around them */
+    const start = (el: Element) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return range.getBoundingClientRect().left;
+    };
+    await page.route('**/api/v1/passkeys', (route) => route.fulfill({ status: 500, json: {} }));
+    for (const [path, name, above] of [
+      ['/settings/account', 'Sign out', page.getByText('Share usage statistics')],
+      ['/settings/passkeys', 'Try again', page.getByRole('alert')]
+    ] as const) {
+      await page.goto(path);
+      const button = page.getByRole('button', { name, exact: true });
+      await expect(button).toBeVisible();
+      expect(await button.evaluate(start), name).toBeCloseTo(await above.evaluate(start), 0);
+    }
+    // The browser reports the answer this test refused, and nothing else
+    for (const error of consoleErrors.splice(0)) expect(error).toContain('500');
   }
 );
 

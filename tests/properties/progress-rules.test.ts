@@ -7,6 +7,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { buildCheckpoint } from '../../packages/shared/src/checkpoint.ts';
 import { checkpointBefore513 } from '../support/checkpoint-before-513.ts';
+import { checkpointBefore590 } from '../support/checkpoint-before-590.ts';
 import { keyOf, later, laterPersonal } from '../../packages/shared/src/progress-order.ts';
 import {
   PROGRESS_LIMITS,
@@ -376,6 +377,41 @@ describe('the miss before the last one, decision 0518', () => {
   it('stays when a rating in the same millisecond replaces the last miss (soak seed 1916569356)', () => {
     const replaced = { ...ratings[25]!, grade: 4 } as ProgressChange;
     expect(missedAt([...retained(ratings, since), replaced])).toEqual(missedAt([...ratings, replaced]));
+  });
+});
+
+describe('every answer stays, decision 0590', () => {
+  const DAY = 86_400_000;
+  const after = { s: 1, d: 5, due: T0 + 60 * DAY, last: null, st: 2, ss: 'review', reps: 1, lapses: 0, sd: 1, ls: 0 };
+  const rate = (d: number, n: number, grade: number) =>
+    ({
+      k: 'review',
+      card: 'c:3',
+      at: T0 + d * DAY + 3_600_000 + n * 600_000,
+      grade,
+      ms: 900,
+      early: false,
+      before: null,
+      after,
+      day: new Date(T0 + d * DAY).toISOString().slice(0, 10)
+    }) as ProgressChange;
+  // A card answered on day 0; on day 1 with Knew it, then missed; then on five more days, five answers each
+  const answers = [rate(0, 0, 3), rate(1, 0, 3), rate(1, 1, 1)];
+  for (const d of [3, 5, 7, 9, 11]) for (let n = 0; n < 5; n++) answers.push(rate(d, n, 3));
+  const since = T0 + 61 * DAY;
+  const listen = (changes: readonly ProgressChange[]) => readers(changes, since).listen;
+
+  it('Listen counts the same misses after a fold, when late Undos take back a whole day and bring an older one into its sample (R590)', () => {
+    // A phone offline for weeks took back all of day 11: day 1 joins the card's last five days, and its first answer
+    // is Knew it, so Listen has nothing to replay. The rule of 0518 had folded that answer away, leaving the miss
+    // after it as the day's first (soak seeds 1657475039 and others, rounds 4 and 6).
+    const undos = answers.slice(-5).map((r) => ({ k: 'undo', card: 'c:3', at: r.at }) as ProgressChange);
+    const fold = (rule: typeof retained) => listen([...rule(answers, since), ...undos]);
+    expect(listen([...answers, ...undos])).toEqual([]);
+    expect(fold(retained)).toEqual([]);
+    const before0590 = (changes: ProgressChange[], from: number) =>
+      checkpointBefore590({ base: 1, upTo: 2, id: 'checkpoint', since: from, changes }).keep.map((i) => changes[i]!);
+    expect(fold(before0590)).not.toEqual(listen([...answers, ...undos]));
   });
 });
 

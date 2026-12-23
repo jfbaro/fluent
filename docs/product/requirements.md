@@ -418,9 +418,8 @@ Copy key button and QR code
   possible saved progress can wait up to 15 seconds for a restore. After four seconds the phone
   explains the wait. Remaining changes can arrive after study starts (0188).
   Answers are immutable and deduplicated. For other items the most recent change wins.
-  The account restores the last 35 days in full. For earlier days it keeps the answers needed for
-  schedules, Undo, level and Listen, every miss included, with estimates and deletion markers. Original phones
-  retain their complete local history ([0233](../decisions/0233-phone-checkpoints.md), [0518](../decisions/0518-checkpoints-keep-every-miss.md)).
+  The account keeps every answer no Undo took back, at any age, with the latest value of every other item,
+  estimates and deletion markers ([0233](../decisions/0233-phone-checkpoints.md), [0590](../decisions/0590-a-checkpoint-keeps-every-answer.md)).
   Account & data can export a checksummed file and merge it on another phone. The receiving
   phone keeps its choices for automatic saving, usage sharing and sharing confirmation.
   When the progress has not reached
