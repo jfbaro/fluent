@@ -18,6 +18,7 @@ const REPORT = 'build/consolidate.md';
 const CHECKS = [
   ['Formatting', 'npm run format:check'],
   ['Types and components', 'npm run check'],
+  ['Forgotten promises', 'npm run check:promises'],
   ['Unused code and dependencies', 'npm run check:unused'],
   ['Unit, contract and property tests', 'npm test']
 ];

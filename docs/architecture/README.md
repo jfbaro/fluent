@@ -310,7 +310,7 @@ Network test → local HTTP/2 edge → path and query only → fixed loopback Wo
 Update rehearsal → base checkout’s local keys → same signed-in phone after the update
 ```
 
-Pull requests run the first five checks, the size budgets, security, the smoke journeys and
+Pull requests run the first six checks, the size budgets, security, the smoke journeys and
 [every journey of the areas they touch](../decisions/0511-journeys-of-the-area.md) in Chrome and Safari. The job Done
 reads each description against the [rule of done](../done.md).
 Use [Light between batches and Full before publishing](../operations/deploy.md#testing-between-batches-and-before-release).
@@ -322,6 +322,7 @@ The job runs separately from the repository scans and has no deployment permissi
 | --- | --- |
 | `npm run format:check` | Code is formatted by Prettier (Markdown and content are not) |
 | `npm run check` | Type and Svelte checks with zero errors and zero warnings |
+| `npm run check:promises` | Every promise in the apps, the Worker, the tests and the tools is waited for, or marked `void` ([0582](../decisions/0582-no-forgotten-promises.md)) |
 | `npm run check:unused` | No unused files, exports or dependencies (knip) |
 | `npm test` | Unit tests: 100 days of interrupted, simultaneous and repeated cleanup, scheduler, progress, highlight, typography, release manifest, catalog build, usage format and store, swipe layout, frame pacing, backup, progress sync (the Worker's checks, several phones, when rounds run), sign-in emails, protection, UTC days, the regression register, and the property tests of `tests/properties` from a fixed seed ([0380](../decisions/0380-property-tests.md)) |
 | `npm run test:properties` | Only the property tests: rules of progress sync, studying, Listen, text, library files, the release gate and invitations, each checked on generated cases ([0380](../decisions/0380-property-tests.md)) |

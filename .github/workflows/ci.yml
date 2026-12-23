@@ -31,6 +31,7 @@ jobs:
       - run: npm ci
       - run: npm run format:check
       - run: npm run check
+      - run: npm run check:promises
       - run: npm run check:unused
       - run: npm test
       - run: npm run build

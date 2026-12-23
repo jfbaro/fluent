@@ -1,0 +1,11 @@
+{
+  // The tools are plain JavaScript: this only gives npm run check:promises the types of what they call (0582)
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "allowJs": true,
+    "strict": false
+  },
+  "include": ["**/*.mjs", "**/*.ts", "../tests/perf/**/*.mjs", "../tests/perf/**/*.ts"]
+}

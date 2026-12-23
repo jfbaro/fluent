@@ -55,12 +55,12 @@ describe('the checks a release needs', () => {
 
   it('refuses a failed, cancelled, skipped or unfinished journey, and any other red check', () => {
     const runs = green();
-    runs[4].conclusion = 'failure';
-    runs[5].conclusion = 'cancelled';
-    runs[6].conclusion = 'skipped';
-    runs[7].status = 'in_progress';
-    runs[7].conclusion = null;
-    runs[2].conclusion = 'failure';
+    runs[4]!.conclusion = 'failure';
+    runs[5]!.conclusion = 'cancelled';
+    runs[6]!.conclusion = 'skipped';
+    runs[7]!.status = 'in_progress';
+    runs[7]!.conclusion = null;
+    runs[2]!.conclusion = 'failure';
     expect(checkProblems(runs)).toEqual([
       'Lighthouse, installability, security headers, bundle size: failure',
       'Every journey / chrome, part 1: failure',
