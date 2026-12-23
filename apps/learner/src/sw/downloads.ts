@@ -7,6 +7,7 @@
 import type { AssetEntry } from '@fluent/shared/release';
 import { libraryPacks, missingRuns, type LibraryPack } from '@fluent/shared/library-packs';
 import { sha256Hex } from '@fluent/shared/digest';
+import { whileHeard } from '@fluent/shared/silence';
 import { HOUR_MS, pause } from '@fluent/shared/time';
 import {
   SW_PROTOCOL,
@@ -147,6 +148,8 @@ async function runJob(job: Job): Promise<void> {
     } catch (err) {
       if (stopsDownload(err, job.priority === 4, job.url)) break;
       if (job.priority === 5) break; // The next study window can retry a speculative download.
+      // Someone is waiting for this file: they hear after one silence, not after four (0592).
+      if (!job.priority && (err as Error).name === 'AbortError') break;
       await retryDelay(attempt);
     }
   }
@@ -197,14 +200,16 @@ async function fetchPack(pack: LibraryPack, urlOf: Map<string, string>): Promise
     const first = run[0]!;
     const end = run.at(-1)!.offset + run.at(-1)!.bytes;
     const whole = run.length === pack.clips.length;
+    const { signal, read } = whileHeard();
     const res = await fetch(pack.url, {
       credentials: 'same-origin',
       cache: 'no-store',
       priority: 'low',
+      signal,
       headers: { 'X-Fluent-Download': 'library', ...(whole ? {} : { Range: `bytes=${first.offset}-${end - 1}` }) }
     });
     if (!usableResponse(res, true, whole ? 200 : 206)) return false;
-    const bytes = await res.arrayBuffer();
+    const bytes = await read(res).arrayBuffer();
     // A broken stream can also resolve with just the first bytes. Use the same recovery as a rejected read.
     const expected = end - first.offset;
     if (bytes.byteLength < expected) throw new Error();

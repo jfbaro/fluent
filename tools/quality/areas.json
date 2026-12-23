@@ -196,6 +196,7 @@
     "packages/shared/src/repository.ts": ["release"],
     "packages/shared/src/save-file.ts": ["sync", "admin"],
     "packages/shared/src/served-files": ["updates"],
+    "packages/shared/src/silence": ["updates", "study", "admin"],
     "packages/shared/src/study-limits.ts": ["study", "sync"],
     "packages/shared/src/synced-settings.ts": ["sync", "settings"],
     "packages/shared/src/typeset": ["look"],

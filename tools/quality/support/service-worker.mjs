@@ -8,6 +8,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { vi } from 'vitest';
 import { SW_PROTOCOL } from '../../../apps/learner/src/lib/release/sw-protocol.ts';
 import { requestResult } from '../../../apps/learner/src/lib/storage/idb.ts';
+import { REQUEST_TIMEOUT_MS } from '../../../packages/shared/src/api.ts';
 import { ROOT } from '../../local-files.mjs';
 
 /** The learner page as it is before a release fills it */
@@ -15,6 +16,7 @@ const PAGE = readFileSync(join(ROOT, 'apps/learner/index.html'), 'utf8');
 const ORIGIN = 'https://fluent.test';
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const startTimer = globalThis.setTimeout;
+const stopTimer = globalThis.clearTimeout;
 export const tick = (ms = 0) => new Promise((resolve) => startTimer(resolve, ms));
 
 /** Waits until `done()` is true, for work the worker does on its own */
@@ -110,7 +112,14 @@ export class Site {
     const request = { path, priority: init.priority, cache: init.cache, range: init.headers?.Range };
     this.asked.push(request);
     if (!this.holds(path)) return Promise.resolve(this.reply(request));
-    return new Promise((resolve) => this.waiting.push({ path, go: () => resolve(this.reply(request)) }));
+    return new Promise((resolve, reject) => {
+      const held = { path, go: () => resolve(this.reply(request)) };
+      this.waiting.push(held);
+      init.signal?.addEventListener('abort', () => {
+        this.waiting = this.waiting.filter((one) => one !== held);
+        reject(init.signal.reason);
+      });
+    });
   };
 
   reply({ path, range }) {
@@ -174,6 +183,11 @@ export async function openPhone(site) {
     timers.push({ timer, run, wait });
     return timer;
   });
+  vi.stubGlobal('clearTimeout', (timer) => {
+    stopTimer(timer);
+    const left = timers.filter((one) => one.timer !== timer);
+    timers.splice(0, timers.length, ...left);
+  });
   vi.resetModules();
   await import('../../../apps/learner/src/sw/service-worker.ts');
 
@@ -211,9 +225,27 @@ export async function openPhone(site) {
         timers.findIndex((one) => one.wait === wait),
         1
       );
-      clearTimeout(due.timer);
+      stopTimer(due.timer);
       due.run();
     },
+    /** Fifteen seconds pass in which no file on its way sends a byte (0592) */
+    silence: () => {
+      const due = timers.filter((one) => one.wait === REQUEST_TIMEOUT_MS);
+      for (const { timer, run } of due) {
+        clearTimeout(timer);
+        run();
+      }
+    },
+    /** The pauses before a download is tried again pass at once */
+    skipPauses: () => {
+      const due = timers.filter((one) => one.wait > 500 && one.wait < 10_000);
+      for (const { timer, run } of due) {
+        clearTimeout(timer);
+        run();
+      }
+    },
+    /** What a page gets when it asks for a file of the release */
+    read: (path) => dispatch('fetch', { request: new Request(ORIGIN + path) }),
     /** Every file on the phone */
     cached: async () => {
       const kept = await (await files.open('fluent-assets-v1')).keys();
@@ -237,7 +269,7 @@ export async function openPhone(site) {
     close: async () => {
       site.answerAll();
       await tick(20);
-      timers.forEach(({ timer }) => clearTimeout(timer));
+      timers.forEach(({ timer }) => stopTimer(timer));
       await tick(20);
       vi.unstubAllGlobals();
     }

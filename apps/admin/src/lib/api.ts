@@ -3,6 +3,7 @@
  * release, and a failure that names its cause.
  */
 import { REQUEST_TIMEOUT_MS } from '@fluent/shared/api';
+import { whileHeard } from '@fluent/shared/silence';
 import { errorMessage, unansweredCode } from './errors.ts';
 import { currentScreen } from './screen.ts';
 
@@ -70,32 +71,15 @@ export async function api<T>(
   return data;
 }
 
-/**
- * The text of a file of the published release. It is given up after `REQUEST_TIMEOUT_MS` without a byte, not in all: the
- * catalog is large, and a slow connection that keeps sending gets to the end of it.
- */
+/** The text of a file of the published release. A slow connection that keeps sending gets to the end of it (0592). */
 export async function readFile(url: string): Promise<string> {
   const asked = { screen: currentScreen(), change: false };
-  const silence = new AbortController();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const heard = () => {
-    clearTimeout(timer);
-    timer = setTimeout(() => silence.abort(), REQUEST_TIMEOUT_MS);
-  };
-  heard();
   try {
-    const res = await fetch(url, { credentials: 'same-origin', signal: silence.signal });
+    const { signal, read } = whileHeard();
+    const res = await fetch(url, { credentials: 'same-origin', signal });
     if (!res.ok) throw new ApiFailure(res.status, 'HTTP', errorMessage(res.status, 'HTTP'), asked);
-    const bytes = new TransformStream<Uint8Array, Uint8Array>({
-      transform(chunk, out) {
-        heard();
-        out.enqueue(chunk);
-      }
-    });
-    return await new Response(res.body?.pipeThrough(bytes)).text();
+    return await read(res).text();
   } catch (err) {
     throw err instanceof ApiFailure ? err : unanswered(asked);
-  } finally {
-    clearTimeout(timer);
   }
 }

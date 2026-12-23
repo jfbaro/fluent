@@ -282,10 +282,12 @@ without a second copy in the HTTP cache.
 | 4 | Explicit Full library download |
 | 5 | Longer Smart forecast, one card at a time |
 
-For ordinary transient errors, retry up to four attempts with exponential
-delay and jitter. Stop on lost connectivity, a refused session, integrity
-failure or exhausted storage. A failed speculative job waits for the next
-forecast. Pause removes queued bulk jobs. Running jobs may finish.
+A download that receives no byte for 15 seconds has failed (0592). For ordinary
+transient errors, retry up to four attempts with exponential delay and jitter.
+A silent priority 0 file is not retried: the person hears at once. Stop on lost
+connectivity, a refused session, integrity failure or exhausted storage. A
+failed speculative job waits for the next forecast. Pause removes queued bulk
+jobs. Running jobs may finish.
 
 Only priority 4 audio sends `X-Fluent-Download: library`. A 503 with
 `Retry-After: 3600` pauses this download for an hour and stores the deadline.

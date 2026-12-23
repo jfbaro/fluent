@@ -8,6 +8,7 @@ import { clipRefs, type AudioIndexShard, type ListenIndexShard } from '@fluent/s
 import { ASSET_CACHE, type WantItem } from '../lib/release/sw-protocol.ts';
 import { sha256Hex } from '@fluent/shared/digest';
 import { contentTypeFor } from '@fluent/shared/served-files';
+import { whileHeard } from '@fluent/shared/silence';
 import { control, getRelease, markVerified, pinned, write, type Control, type ReleaseRecord } from './records.ts';
 
 /** Listen's optional indexes (content/listen-<voice>-<locale>.<sha>.json), loaded only when Listen opens */
@@ -47,14 +48,16 @@ export async function fetchAndStore(
   library = false,
   mode: RequestCache = url.startsWith('/audio/') ? 'no-store' : 'default'
 ): Promise<Response> {
+  const { signal, read } = whileHeard();
   const res = await fetch(url, {
     credentials: 'same-origin',
     cache: mode,
     priority,
+    signal,
     ...(library ? { headers: { 'X-Fluent-Download': 'library' } } : {})
   });
   if (!usableResponse(res, library, 200)) throw new Error(`${url}: HTTP ${res.status}`);
-  const bytes = await res.arrayBuffer();
+  const bytes = await read(res).arrayBuffer();
   const actual = await sha256Hex(bytes);
   if (actual !== expectedSha) {
     if (mode === 'default') return fetchAndStore(url, expectedSha, priority, library, 'reload');

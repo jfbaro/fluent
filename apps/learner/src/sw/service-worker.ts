@@ -25,6 +25,7 @@ import { LOCAL_DATA_SCHEMA, WORKER_PROTOCOL, type AssetEntry } from '@fluent/sha
 import { sha256Hex } from '@fluent/shared/digest';
 import { documentHeaders } from '@fluent/shared/security';
 import { byteRange, contentRange, contentTypeFor } from '@fluent/shared/served-files';
+import { whileHeard } from '@fluent/shared/silence';
 import { ASSET_CACHE, SW_PROTOCOL, type PageMessage, type WorkerMessage } from '../lib/release/sw-protocol.ts';
 import { fileKind } from '../lib/usage/faults.ts';
 import {
@@ -197,9 +198,11 @@ async function immutable(req: Request, path: string): Promise<Response> {
     if (expected && (await request(expected, 0))) full = await cachedResponse(path);
     if (!full) {
       // Unknown or unverifiable object: pass through without storing it as a trusted dependency.
-      return fetch(req).catch((err: unknown) => {
+      if (path.startsWith('/audio/')) return fetch(req);
+      const { signal, read } = whileHeard();
+      return fetch(req, { signal }).then(read, (err: unknown) => {
         // A file the app needs was neither on the phone nor reachable; a clip not downloaded is not a fault (0116)
-        if (!path.startsWith('/audio/')) noteFault('offline', err, fileKind(path));
+        noteFault('offline', err, fileKind(path));
         throw err;
       });
     }
@@ -258,23 +261,18 @@ function discover(force = false, install = false): Promise<void> {
     try {
       const before = await control();
       if (!before.active && !before.candidate && !install) return;
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 15_000);
-      // A worker-initiated request is not intercepted by this worker's navigation handler. The timer covers the whole
-      // page: a body that stops halfway would otherwise hold every later check (decision 0106).
-      const html = await fetch('/', {
+      // A worker-initiated request is not intercepted by this worker's navigation handler. A page that stops halfway
+      // would otherwise hold every later check (decision 0106).
+      const { signal, read } = whileHeard();
+      const res = await fetch('/', {
         cache: 'no-cache',
         credentials: 'same-origin',
-        signal: controller.signal,
+        signal,
         headers: { Accept: 'text/html' }
-      })
-        .then((res) =>
-          res.status !== 200 || !(res.headers.get('Content-Type') ?? '').startsWith('text/html') || res.redirected
-            ? null
-            : res.text()
-        )
-        .finally(() => clearTimeout(timer));
-      if (html === null) return;
+      });
+      if (res.status !== 200 || !(res.headers.get('Content-Type') ?? '').startsWith('text/html') || res.redirected)
+        return;
+      const html = await read(res).text();
       const generation = Number(meta(html, 'fluent-publication'));
       const manifestUrl = meta(html, 'fluent-release-manifest');
       const manifestSha = meta(html, 'fluent-release-manifest-sha256');

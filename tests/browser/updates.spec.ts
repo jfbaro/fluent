@@ -370,6 +370,78 @@ test('someone who has not signed in downloads no release, and signing in sets th
   await offlineReady(page);
 });
 
+/** An answer that never comes, as on a signal too weak to carry it */
+const silence = () => new Promise<number>(() => undefined);
+
+// The browser inside another app, where a friend's link often opens, has no service worker
+for (const [where, serviceWorkers] of [
+  ['in a browser', 'allow'],
+  ['inside another app', 'block']
+] as const)
+  test.describe(() => {
+    test.use({ serviceWorkers });
+    test(
+      `${where}, someone new hears soon that the library did not arrive, and Try again opens the first card (R598)`,
+      { tag: '@regression' },
+      async ({ page, network, consoleErrors }) => {
+        let askedAt = 0;
+        network.interrupt = (path) => {
+          if (!path.startsWith('/content/catalog.')) return 0;
+          askedAt ||= Date.now();
+          return silence();
+        };
+        // The card this waits for comes only after Try again
+        const signedIn = signIn(page, uniqueEmail('weak signal'), undefined, { origin: network.origin }).catch(
+          () => null
+        );
+        await expect(
+          page.getByText('Fluent couldn’t load your library. Check your connection and try again.')
+        ).toBeVisible({ timeout: 60_000 });
+        expect(Date.now() - askedAt, 'one silence, not one for every try').toBeLessThan(20_000);
+        network.interrupt = () => 0;
+        await page.getByRole('button', { name: 'Try again' }).click();
+        await expect(page.locator('article.card')).toBeVisible();
+        await signedIn;
+        consoleErrors.splice(
+          0,
+          consoleErrors.length,
+          ...consoleErrors.filter((e) => !/boot failed|Failed to load|AbortError|\/content\/catalog\./.test(e))
+        );
+      }
+    );
+  });
+
+test(
+  'an update whose download goes silent is asked for again by itself, while the installed release opens and keeps every answer',
+  { tag: '@C-UPDATES-04' },
+  async ({ networkPage: page, network }) => {
+    const genA = await publish('A598');
+    await adopt(page, genA);
+    await page.keyboard.press('2');
+    await expect.poll(() => historyCount(page)).toBe(1);
+
+    const genB = await publish(`silent-${genA}`);
+    let silent = '';
+    network.interrupt = (path) => {
+      if (silent || !path.startsWith('/assets/')) return 0;
+      silent = path;
+      return silence();
+    };
+    void checkForUpdate(page).catch(() => undefined);
+    await expect.poll(() => silent).not.toBe('');
+    await page.reload();
+    await expect(page.locator('article.card')).toBeVisible();
+    expect(await publication(page), 'the release in use opens').toBe(genA);
+    expect(await historyCount(page)).toBe(1);
+
+    await expect.poll(async () => (await workerStatus(page)).updateReady, { timeout: 40_000 }).toBe(true);
+    await page.reload();
+    await expect(page.locator('article.card')).toBeVisible();
+    expect(await publication(page)).toBe(genB);
+    expect(await historyCount(page), 'the answer given before the update').toBe(1);
+  }
+);
+
 /** Makes the once-a-day sign-in check due now, as it is on a phone whose cookie ran out months after the last one */
 const signInCheckDue = (page: Page) =>
   page.evaluate(async () => {
