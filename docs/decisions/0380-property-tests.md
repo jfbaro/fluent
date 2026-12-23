@@ -22,6 +22,7 @@ about 48 hours on the Mac, which costs no tokens and nothing on Cloudflare.
   | --- | --- |
   | `progress-rules.test.ts` | The format of a change and a batch, which change wins in any order, what a checkpoint keeps (0114, 0115, 0233) |
   | `progress-sync.test.ts` | Phones running the learner's own sync code against the Worker's, in memory, with lost, repeated and refused requests, two tabs at once, clocks off by minutes to days, restores from a backup and checkpoints: every phone and a new one end the same |
+  | `progress-connection.test.ts` | One phone's own saving engine while the browser is right or wrong about the connection: the account holds every answer once, and Fluent says that all is saved only when it is (0594) |
   | `study-plan.test.ts` | One rating, the day's plan, a whole day of study in 12 time zones, the learner's calendar, the swipe layout (0030, 0057, 0070, 0110, 0130, 0370) |
   | `listen-pass.test.ts` | A Listen pass while the learner stops, shuffles, misses and hides (0071, 0099) |
   | `text.test.ts` | Curly punctuation, words that never break at a hyphen, the largest size that fits, facts on one line (0048, 0159) |
@@ -59,8 +60,8 @@ about 48 hours on the Mac, which costs no tokens and nothing on Cloudflare.
 - The download window never goes below 4 files, so it would exceed a limit under 4. The app passes 128 and 16, so
   the property draws limits of 4 and more.
 
-**Consequences.** `npm test` takes about 6 seconds longer. `npm run check` also type-checks the property tests: the
-two that run the Worker's code use Cloudflare's types beside the browser's (`tests/properties/tsconfig.worker.json`),
+**Consequences.** `npm test` takes about 6 seconds longer. `npm run check` also type-checks the property tests: those
+that run the Worker's code use Cloudflare's types beside the browser's (`tests/properties/tsconfig.worker.json`),
 so the root names `@cloudflare/workers-types`, the version the Worker already uses. A soak on the Mac costs no tokens
 and no Cloudflare requests. The fixes of R390 and R391 add 0.1 KB to the launch scripts, which stay within their
 budget, and 0.5 KB to the offline release (5,214.6 to 5,215.1 KB), whose budget rises from 5,215 to 5,216 KB.

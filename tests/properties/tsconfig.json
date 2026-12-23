@@ -2,5 +2,11 @@
   // The properties that only read shared and learner code, with the browser's types
   "extends": "../tsconfig.json",
   "include": ["**/*.ts"],
-  "exclude": ["progress-sync.test.ts", "invitations.test.ts", "usage-totals.test.ts"]
+  "exclude": [
+    "progress-account.ts",
+    "progress-connection.test.ts",
+    "progress-sync.test.ts",
+    "invitations.test.ts",
+    "usage-totals.test.ts"
+  ]
 }

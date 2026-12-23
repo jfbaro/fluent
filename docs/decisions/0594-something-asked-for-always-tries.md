@@ -25,6 +25,11 @@ sent follow `connection`. Five seconds after it opens, Fluent already asks the s
 answered only by the server, so it also tells Fluent that there is a connection, and what was waiting starts then. A
 phone that really is offline sends nothing more than before, and one whose browser is wrong is put right at each opening.
 
+**An answer is never lost or saved twice.** Being wrong about the connection only changes when a request leaves. An
+answer stays on the phone until the account confirms it, and a batch sent again has the same ID, so the account
+stores it once. A property test checks this with the browser wrong in either direction while requests are lost, answered
+to nobody, doubled and refused ([0380](0380-property-tests.md), `progress-connection.test.ts`).
+
 We left out trying again every few minutes: it would spend battery on requests that fail, to help a case that the next
 opening already solves.
 
