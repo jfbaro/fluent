@@ -918,6 +918,43 @@ test(
 );
 
 test(
+  'a long word in a meaning or an example gets smaller and leaves its play button in place (R588)',
+  { tag: '@regression' },
+  async ({ learner: { page } }) => {
+    await cardAtRest(page);
+    await turnOnTranslationAssistance(page, 'pt-BR');
+    for (const [width, zoom] of [
+      [320, 1],
+      [390, 1.3]
+    ] as const) {
+      await page.setViewportSize({ width, height: 640 });
+      for (const path of ['/', '/library/en-c8c1d055705f8a95']) {
+        await page.goto(path);
+        if (path === '/') await showMeaning(page);
+        await page.evaluate((z) => (document.documentElement.style.zoom = String(z)), zoom);
+        const where = `${path} at ${width} pt, ${zoom * 100}% text`;
+        /** The right edge of every play button beside a text, with `word` in each text */
+        const edges = async (word: string) => {
+          await page.evaluate((word) => {
+            for (const text of document.querySelectorAll<HTMLElement>('.explanation p:has(+ .mini)'))
+              text.textContent = `Uma ${word} aqui`;
+          }, word);
+          await settled(page);
+          expect(await splitWords(page, '.explanation p:has(+ .mini)'), `${where}: ${word}`).toEqual([]);
+          return page
+            .locator('.explanation p + .mini')
+            .evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().right)));
+        };
+        const usual = await edges('ideia');
+        expect(usual.length, where).toBeGreaterThan(1);
+        for (const word of ['responsabilidade', 'antecipadamente', 'desproporcionalmente'])
+          expect(await edges(word), `${where}: ${word}`).toEqual(usual);
+      }
+    }
+  }
+);
+
+test(
   'long catalog words still fit a whole line at double text size (R240)',
   { tag: '@regression' },
   async ({ learner: { page } }) => {

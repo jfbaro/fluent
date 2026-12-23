@@ -1097,7 +1097,7 @@ test('the Home Screen, the browser tab, Sign in and the admin show the same app 
   await page.goto('/sign-in');
   const mark = page.locator('.brand img');
   await expect(mark).toBeVisible();
-  expect(await mark.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await expect.poll(() => mark.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   expect(await (await request.get((await mark.getAttribute('src'))!)).text(), 'Sign in shows the tab icon').toBe(
     artwork
   );
