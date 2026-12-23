@@ -44,11 +44,12 @@ They are separate files from `ci.yml` so they can change without touching it. Ea
 | Lighthouse (mobile, simulated slow 4G) | Performance | Accessibility | Best practices | SEO |
 | --- | --- | --- | --- | --- |
 | Learner sign-in, study, library, progress, settings | 99 to 100 | 100 | 100 | 100 |
-| Admin sign-in (desktop) | 100 | 100 | 96 | 88 |
+| Admin sign-in (desktop) | 100 | 100 | 96 | 100 (88 until 22 December 2026, before its meta description) |
 
 - Every page must keep performance at 85 or more, accessibility, best practices and SEO at 100. The admin sign-in may
-  stay at 96 and 85: it logs a 401 while it checks who is signed in, and it has no meta description. Both are
-  deliberate.
+  stay at 96 for best practices: it logs a 401 while it checks who is signed in, which is deliberate: a quiet console
+  would need the server to answer that check another way, for a private page. Its SEO is 100 since [0560](0560-scroll-areas-keep-their-own-layer.md) gave
+  the page a meta description; it stays `noindex`.
 - SEO leaves out "page is blocked from indexing": search engines are kept out on purpose (`noindex` on the learner
   page since [0047](0047-link-previews.md)).
 - Lab Web Vitals on every page: LCP at most 2.5 s and CLS at most 0.1 (Google's "good" thresholds), FCP at most

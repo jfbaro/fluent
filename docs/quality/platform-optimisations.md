@@ -289,6 +289,20 @@ cache fixture, down from one. Check real timing and failure rates on each
 domain at release. Use direct R2 reads if edge storage is unavailable.
 Remove this cache if privacy or ordinary clip timings worsen.
 
+## Scroll areas and the still copy, 22 December 2026
+
+Added and adopted 22 December 2026 with [decision 0560](../decisions/0560-scroll-areas-keep-their-own-layer.md). Owner:
+whoever changes `.scroll` in `apps/learner/src/styles/base.css`, the Library's list or `lib/study/card-turn.ts`; the
+release reviewer checks both on a physical iPhone before the next release that touches a scroll area.
+
+| Change and reason | Evidence, fallback and removal |
+| --- | --- |
+| `will-change: transform` on `.scroll` (`styles/base.css`) and on the Library's scroll area (`screens/Library.svelte`): in Playwright's WebKit on Linux, which draws in software, a scrolled frame repainted the whole surface and its shadow. | Playwright 1.66.1, WebKit 27.2 (revision 2388), four cores, 22 December 2026. Library scrolled by script, 100 px a frame, 9 runs of 70 frames: 70 ms a frame (median), none on time, to 17 ms and 99.4%. Settings: 83 ms to 19 ms. Chromium at 4x: 98.6% to 99.4%. `layout.spec.ts` › every scroll area keeps its own layer. Not yet checked on a real iPhone, in Safari or from the Home Screen, nor the memory of one more layer; modern iOS may already give a scroll area its own. Fallback: the property does nothing where it is not needed. Retire it when the frame report shows no gap without it, or if a phone shows memory pressure. |
+| `data-still` on the card's copy (`lib/study/card-turn.ts` `cover`) and the check in `watchWords` (`packages/shared/src/fit-text.ts`): the word fitter measured a copy that already showed fitted text. | Chromium at 4x, 22 December 2026: the callback on release took 9 to 17 ms and now none; frames over 33 ms in 20 warm releases 16 to 13, worst 67 to 50 ms. `gestures.spec.ts` › the still copy of a card that leaves is not measured again. Fallback: without the mark the copy is measured as before. Retire it if the copy goes. |
+
+The frame report ends with two rows measured on a page with nothing of Fluent in it, the runner's floor. They are read
+with the app's rows, in [the protocol](performance-protocol.md#the-runners-floor).
+
 ## Edge copy of the learner page
 
 Added and adopted 19 December 2026 with [decision 0306](../decisions/0306-learner-page-at-the-edge.md). Owner:

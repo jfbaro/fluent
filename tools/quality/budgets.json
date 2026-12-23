@@ -11,8 +11,7 @@
       "cumulative-layout-shift": 0.1
     },
     "admin sign-in": {
-      "best-practices": 96,
-      "seo": 85
+      "best-practices": 96
     }
   },
   "bundle": {
@@ -44,6 +43,10 @@
     "admin styles": {
       "files": "build/admin/assets/*.css",
       "gzipKb": 9
+    },
+    "Worker": {
+      "files": "build/worker/index.js",
+      "kb": 415
     },
     "offline release": {
       "release": "build/release/release.json",

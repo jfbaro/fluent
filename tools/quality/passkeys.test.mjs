@@ -1,15 +1,17 @@
 /** Passkeys end to end through the Worker's router, on synthetic accounts and a key made of plain code (0534) */
+import { createRequire } from 'node:module';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import worker from '../../worker/src/index.ts';
 import { LearnerStore } from '../../worker/src/learner-store/learner-store.ts';
 import { CONFIRM_MS } from '../../worker/src/sign-in/passkeys.ts';
 import { cleanup } from '../../worker/src/operations/cleanup.ts';
-import { passkey } from './support/authenticator.mjs';
+import { passkey, signES256 } from './support/authenticator.mjs';
 import { site } from './support/passkey-site.mjs';
 
 const ORIGIN = 'https://fluent.example.com';
 const STAGING = 'https://staging.fluent.example.com';
 const DAY = 86_400_000;
+const RSA = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };
 
 let home;
 beforeEach(() => {
@@ -61,6 +63,18 @@ describe('signing in with a passkey', () => {
     const refused = await home.signIn(key, over);
     expect(refused).toMatchObject({ status: 401, body: { error: 'PASSKEY_REFUSED' }, cookie: undefined });
     expect((await home.signIn(key)).status).toBe(200);
+  });
+
+  it('works with the RSA keys of older Windows computers too', async () => {
+    const key = await passkey({ origin: ORIGIN, kind: 'RS256' });
+    expect((await home.make(await home.phone('ana'), key)).status).toBe(200);
+    expect((await home.signIn(key)).body.user.id).toBe('ana');
+    const { privateKey } = await crypto.subtle.generateKey(
+      { ...RSA, modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) },
+      false,
+      ['sign', 'verify']
+    );
+    expect((await home.signIn(key, { privateKey })).body.error).toBe('PASSKEY_REFUSED');
   });
 
   it('refuses a signature of another key, and a use count that went back', async () => {
@@ -159,6 +173,49 @@ describe('staging and production', () => {
     expect((await at(local, 'http://127.0.0.1:8787')).passkeys).toBe(false);
     expect((await home.api('auth/passkey/options', { from: 'https://fluent.example.workers.dev' })).status).toBe(404);
   });
+});
+
+// Fluent asks for no proof of the device's model, so the code that reads certificates is not in the Worker (0536)
+describe('the proof a new key can bring', () => {
+  const make = async (prove) => home.make(await home.phone('ana'), await passkey({ origin: ORIGIN }), { prove });
+
+  it('a key that signs for itself is kept only when the signature is its own', async () => {
+    const itself = (key) => async (bytes, own) => ({
+      format: 'packed',
+      statement: { alg: -7, sig: await signES256(key ?? own, bytes) }
+    });
+    const { privateKey } = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+    expect(await make(itself(privateKey))).toMatchObject({ status: 400, body: { error: 'PASSKEY_REFUSED' } });
+    expect((await make(itself())).status).toBe(200);
+  });
+
+  it('a certificate is refused, even a well-made one', async () => {
+    // The library's own certificate package makes it: only what the Worker imports is left out
+    const ofLibrary = createRequire(createRequire(import.meta.url).resolve('@simplewebauthn/server'));
+    ofLibrary('reflect-metadata');
+    const { X509CertificateGenerator } = ofLibrary('@peculiar/x509');
+    const device = { name: 'ECDSA', namedCurve: 'P-256', hash: 'SHA-256' };
+    const keys = await crypto.subtle.generateKey(device, true, ['sign', 'verify']);
+    const name = 'C=US, O=Example, OU=Authenticator Attestation, CN=Example';
+    const certificate = await X509CertificateGenerator.createSelfSigned({ name, keys, signingAlgorithm: device });
+    const reply = await make(async (bytes) => ({
+      format: 'packed',
+      statement: { alg: -7, sig: await signES256(keys.privateKey, bytes), x5c: [new Uint8Array(certificate.rawData)] }
+    }));
+    expect(reply).toMatchObject({ status: 400, body: { error: 'PASSKEY_REFUSED' } });
+    expect(home.db.prepare('SELECT count(*) AS n FROM passkeys').get().n).toBe(0);
+  });
+
+  it.each(['fido-u2f', 'android-key', 'android-safetynet', 'tpm', 'apple', 'compound'])(
+    'refuses the certificate format %s without a fault',
+    async (format) => {
+      const statement = { ver: '2.0', alg: -7, sig: new Uint8Array(70), x5c: [new Uint8Array([0x30, 0])] };
+      expect(await make(async () => ({ format, statement }))).toMatchObject({
+        status: 400,
+        body: { error: 'PASSKEY_REFUSED' }
+      });
+    }
+  );
 });
 
 describe('the keys of an account', () => {

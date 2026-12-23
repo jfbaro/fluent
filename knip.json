@@ -24,6 +24,7 @@
       "project": ["src/**/*.{ts,svelte}!", "!src/**/*.test.ts!"]
     },
     "worker": {
+      "entry": ["src/sign-in/no-certificates.ts!"],
       "project": ["src/**/*.ts!", "!src/**/*.test.ts!"]
     },
     "packages/shared": {

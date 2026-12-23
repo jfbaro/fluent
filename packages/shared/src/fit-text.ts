@@ -62,6 +62,12 @@ export function wholeWords(text: string): string {
   );
 }
 
+/**
+ * A still copy of something already fitted, laid over the page for a motion (the study card leaving). It is only looked
+ * at, so adding it needs no measuring (0560).
+ */
+const STILL = '[data-still]';
+
 // Headings, prose and labels can exceed the usual minimum at large system sizes
 // (0224, 0312). Never resize an input or code.
 // Measure paragraphs, never the whole card when a button changes its label (0300).
@@ -137,7 +143,9 @@ export function watchWords(root: HTMLElement): void {
         if (!panel.hasAttribute('open')) continue;
         for (const block of panel.querySelectorAll<HTMLElement>(PROSE)) prose.add(block);
       } else if (change.type === 'characterData') keepWords(change.target, prose);
-      else for (const added of change.addedNodes) keepWords(added, prose);
+      else
+        for (const added of change.addedNodes)
+          if (!(added instanceof Element && added.closest(STILL))) keepWords(added, prose);
     }
     // The only writes in this synchronous sweep replace visible hyphens (0159).
     // Their blocks are already in the set. Do not fit those words again (0322).

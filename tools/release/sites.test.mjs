@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import { codeDelivery } from '../../worker/src/mail/emails.ts';
-import { shareWorkerSettings, siteOf } from './sites.mjs';
+import { CERTIFICATES_LEFT_OUT, shareWorkerSettings, siteOf } from './sites.mjs';
 
 const wrangler = createRequire(new URL('../../worker/package.json', import.meta.url))('wrangler');
 
@@ -34,16 +34,17 @@ describe('the two copies of Fluent on Cloudflare', () => {
     expect(codeDelivery({ OTP_DELIVERY: 'email' }, staging.checkAccount)).toBe('relay');
   });
 
-  it('puts the same cache and minified bundle in a new or an older site file (decisions 0238, 0531)', () => {
+  it('puts the same cache and bundle settings in a new or an older site file (decisions 0238, 0531, 0536)', () => {
     const older = { name: 'fluent', cache: { enabled: false } };
     shareWorkerSettings(older);
-    expect(older).toMatchObject({ cache: { enabled: true }, minify: true });
+    expect(older).toMatchObject({ cache: { enabled: true }, minify: true, alias: CERTIFICATES_LEFT_OUT });
   });
 
-  it('develops and tests on the minified bundle that ships (decision 0531)', () => {
+  it('develops and tests on the bundle that ships: minified, without certificate code (decisions 0531, 0536)', () => {
     const config = wrangler.unstable_readConfig({
       config: new URL('../../worker/wrangler.jsonc', import.meta.url).pathname
     });
     expect(config.minify).toBe(true);
+    expect(config.alias).toEqual(CERTIFICATES_LEFT_OUT);
   });
 });

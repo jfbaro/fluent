@@ -73,6 +73,8 @@ body {
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   padding: 26px var(--pad) 28px;
+  /* Its own layer: a scrolled frame moves the layer and never repaints the surface and its shadow (0560) */
+  will-change: transform;
 }
 
 /* A screen's state in a few words: all done, list complete, locked */
