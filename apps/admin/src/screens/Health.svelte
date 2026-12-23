@@ -24,11 +24,13 @@
   import PageHeader from '../components/PageHeader.svelte';
   import Panel from '../components/Panel.svelte';
   import ScrollTable from '../components/ScrollTable.svelte';
+  import ShowMore from '../components/ShowMore.svelte';
   import { api } from '../lib/api.ts';
   import { clearError, flash } from '../lib/feedback.svelte.ts';
   import { utcDay } from '@fluent/shared/time';
   import { issues } from '../lib/strings.ts';
   import { formatCount, formatShare, formatDateInUtc, wrappingDate } from '../lib/format.ts';
+  import { PagedList } from '../lib/paged-list.svelte.ts';
   import { fail } from '../lib/session.svelte.ts';
   import { timingCell } from '../lib/usage/usage-view.ts';
 
@@ -64,10 +66,11 @@
   /** Each fault's reports, once asked for (decision 0481) */
   let examples = $state<Record<string, FaultExample[] | 'loading'>>({});
   let cleaning = $state(false);
-  /** The private reports read so far, a page at a time, and where the next page starts (decision 0491) */
-  let messages = $state<IssueReport[]>([]);
-  let nextMessages = $state<string | null>(null);
-  let moreMessages = $state(false);
+  /** The private reports, a page at a time; the first comes with the report (decision 0491) */
+  const messages = new PagedList<IssueReport>(async (before) => {
+    const page = await api<IssueReportsPage>(`/api/v1/admin/issue-reports?before=${encodeURIComponent(before!)}`);
+    return { rows: page.reports, next: page.next, total: null };
+  });
 
   async function load(period: number) {
     loading = true;
@@ -77,7 +80,7 @@
       // A slower answer for a period no longer chosen never replaces the chosen one (R496)
       if (period !== days) return;
       report = answer;
-      ({ reports: messages, next: nextMessages } = answer.reports);
+      messages.start(answer.reports.reports, answer.reports.next);
     } catch (err) {
       if (period === days) fail(err, () => load(period));
     } finally {
@@ -88,22 +91,6 @@
   $effect(() => {
     void load(days);
   });
-
-  async function olderMessages() {
-    if (!nextMessages || moreMessages) return;
-    moreMessages = true;
-    try {
-      const page = await api<IssueReportsPage>(
-        `/api/v1/admin/issue-reports?before=${encodeURIComponent(nextMessages)}`
-      );
-      messages = [...messages, ...page.reports];
-      nextMessages = page.next;
-    } catch (err) {
-      fail(err, olderMessages);
-    } finally {
-      moreMessages = false;
-    }
-  }
 
   /** The switch for fault details, after a confirmation that says what changes */
   async function switchDetails(on: boolean) {
@@ -250,8 +237,8 @@
       </div>
     {/if}
     {#if report.days > 30}<div class="meta">{issues.recent}</div>{/if}
-    <Panel title={issues.reports} note={messages.length ? issues.reportsNote : issues.empty}>
-      {#each messages as item (item)}
+    <Panel title={issues.reports} note={messages.rows.length ? issues.reportsNote : issues.empty}>
+      {#each messages.rows as item (item)}
         <details class="message">
           <summary>{wrappingDate(item.at)} · <bdi>{item.email}</bdi></summary>
           <p dir="auto">{item.message}</p>
@@ -275,13 +262,7 @@
           {/if}
         </details>
       {/each}
-      {#if nextMessages}
-        <div class="more">
-          <button class="button" disabled={moreMessages} aria-busy={moreMessages} onclick={olderMessages}>
-            {issues.olderReports}
-          </button>
-        </div>
-      {/if}
+      <ShowMore list={messages} label={issues.olderReports} />
     </Panel>
     {#if report.attempts?.length}
       <Panel title={issues.title} note={issues.note}>
