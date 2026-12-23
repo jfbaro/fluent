@@ -180,15 +180,17 @@ export interface Checkpoint extends CheckpointRange {
 
 export interface ProgressSyncRequest {
   format?: number;
-  page?: { upTo: number; after: string };
+  /** Where a checkpoint read in pages goes on, as the last answer gave it. `id` is the place of its last batch. */
+  page?: { upTo: number; id?: string; after: string };
   checkpoint?: Checkpoint;
   /** The account the phone's database belongs to; refused when it is not the session's (409) */
   accountId: string;
   /** The number of the last batch this phone has from the server, 0 at first */
   cursor: number;
   /**
-   * The id of that batch. A batch under that number with another id, or none, means the server lost batches (a
-   * database restore) and numbers them again: the answer is `reset`.
+   * That batch's place, as the server gave it: its id and when it was saved (decision 0574). Another batch under that
+   * number, the same one saved at another time, or none, means the server lost batches (a database restore) and numbers
+   * them again: the answer is `reset`. A phone sends back what it got and reads nothing in it.
    */
   cursorId: string | null;
   /**
@@ -202,6 +204,7 @@ export interface ProgressSyncRequest {
 
 /** A batch stored on the server. `changes` is checked JSON, as the Worker stored it. */
 export interface PulledBatch {
+  /** Its place, which a phone that stops after this batch sends as its `cursorId` */
   id: string;
   seq: number;
   v: number;
@@ -217,13 +220,13 @@ export interface ProgressSyncResponse {
   stored: { id: string; seq: number }[];
   /** Batches after the cursor, oldest first, without the ones this request sent */
   pull: PulledBatch[];
-  /** The cursor to send next time, and the id of its batch */
+  /** The cursor to send next time, and the place of its batch */
   cursor: number;
   cursorId: string | null;
   /** More batches wait after this answer */
   more: boolean;
   /**
-   * The server has no batch under the phone's cursor with its id: it lost batches (a database restore). Nothing was
+   * The server has no batch at the phone's place: it lost batches (a database restore). Nothing was
    * stored; the phone sends its whole history again and reads from 0.
    */
   reset?: true;

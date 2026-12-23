@@ -375,6 +375,26 @@ describe('progress sync between phones', () => {
     await expectConverged(world, [a, b], { folded: true, restored: [b] });
   });
 
+  it('a phone up to date before a restore still hears of an Undo, when a batch sent again takes the number it had (R570)', async () => {
+    const world = new World({ storeClock: true });
+    const [a, b, c] = await Promise.all(['a', 'b', 'c'].map((name) => Phone.open(world, name)));
+    const backup = backUp();
+    await a.rate('a.1', 1);
+    await a.settle();
+    world.time += MINUTE;
+    await b.rate('a.1', 1);
+    // b's rating is saved as number 2, but b never hears so, and c reads up to it
+    await expect(b.sync('answer lost')).rejects.toThrow(Failure);
+    await c.settle();
+    restore(backup);
+    // a takes its rating back, which is the new number 1. Then b sends the same batch again: number 2, as c knows it
+    world.time += MINUTE;
+    await a.undo();
+    await a.settle();
+    await b.settle();
+    await expectConverged(world, [a, b, c]);
+  });
+
   it('a batch in a newer format waits for an update, and nothing after it is merged', async () => {
     const world = new World();
     const a = await Phone.open(world, 'a');

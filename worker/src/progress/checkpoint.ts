@@ -18,6 +18,7 @@ import {
 import { DAY_MS } from '@fluent/shared/time';
 import { HttpError } from '../http.ts';
 
+/** `id` is the place of its last batch (placeAt) */
 type Head = { seq: number; id: string; next_at: number };
 type Part = { name: string; changes: string };
 const MAX_BATCHES = 128;
@@ -29,16 +30,28 @@ export function checkpointHead(sql: SqlStorage): Head {
 }
 
 /**
- * The id of the batch the store numbered `seq`, saved or already folded into the checkpoint, or undefined when it
- * has none: a phone whose cursor names another id holds batches the store lost in a restore (decision 0381).
+ * A phone's place in the store: the id of the last batch it has, and when the store saved it (decision 0574). After a
+ * restore the same batch can be sent again and get the number it had, with other batches before it. It is then saved
+ * at another time, so the place vouches for every batch before it too. Phones send it back as they got it.
  */
-export function batchId(sql: SqlStorage, head: Head, seq: number): string | undefined {
+export const PLACE = "id||'@'||received_at";
+
+/**
+ * The place of the batch the store numbered `seq`, saved or already folded into the checkpoint, or undefined when it
+ * has none: a phone whose cursor names another place holds batches the store lost in a restore (decision 0381).
+ */
+export function placeAt(sql: SqlStorage, head: Head, seq: number): string | undefined {
   if (seq === head.seq) return head.id;
   const rows =
     seq < head.seq
       ? sql.exec<{ id: string }>('SELECT id FROM folded_batches WHERE seq=?', seq)
-      : sql.exec<{ id: string }>('SELECT id FROM progress_batches WHERE seq=?', seq);
+      : sql.exec<{ id: string }>(`SELECT ${PLACE} AS id FROM progress_batches WHERE seq=?`, seq);
   return rows.toArray()[0]?.id;
+}
+
+/** Whether a phone's cursor names this place. One kept since before decision 0574 is the batch's id alone. */
+export function namesPlace(cursorId: string | null | undefined, place: string | undefined): place is string {
+  return place !== undefined && (place === cursorId || place.startsWith(cursorId + '@'));
 }
 
 // Ratings and Undos need each other. Everything else is an independent register.
@@ -124,11 +137,11 @@ export function acceptCheckpoint(sql: SqlStorage, head: Head, body: ProgressSync
   sql.exec(
     'INSERT OR REPLACE INTO checkpoint VALUES(1,?,?,?)',
     source.upTo,
-    source.id,
+    placeAt(sql, head, source.upTo),
     backlog ? now : now + 7 * DAY_MS
   );
   sql.exec(
-    'INSERT OR REPLACE INTO folded_batches SELECT seq,id FROM progress_batches WHERE seq<=? AND received_at<?',
+    `INSERT OR REPLACE INTO folded_batches SELECT seq,${PLACE} FROM progress_batches WHERE seq<=? AND received_at<?`,
     source.upTo,
     source.since
   );
@@ -141,7 +154,8 @@ export function readCheckpoint(
   body: ProgressSyncRequest,
   stored: ProgressSyncResponse['stored']
 ): ProgressSyncResponse {
-  const after = body.page?.upTo === head.seq && typeof body.page.after === 'string' ? body.page.after : '';
+  // A page read before a restore can belong to another checkpoint with the same number: that one is read from its start
+  const after = body.page?.id === head.id && typeof body.page.after === 'string' ? body.page.after : '';
   const changes: ProgressChange[] = [];
   /** The part read so far as one batch, in the version the asking phone sees (decision 0550) */
   const batch = () => ({
@@ -162,7 +176,7 @@ export function readCheckpoint(
         cursor: body.cursor,
         cursorId: body.cursorId,
         more: true,
-        page: { upTo: head.seq, after: end }
+        page: { upTo: head.seq, id: head.id, after: end }
       };
     }
     changes.push(...JSON.parse(row.changes));

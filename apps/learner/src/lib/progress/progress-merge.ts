@@ -62,7 +62,7 @@ import {
 } from './progress-log.ts';
 
 export interface SyncState {
-  /** Number and id of the last server batch merged here */
+  /** Number and place of the last server batch merged here (decision 0574) */
   page?: ProgressSyncRequest['page'];
   cursor: number;
   cursorId: string | null;

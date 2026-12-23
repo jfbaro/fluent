@@ -64,7 +64,7 @@ export class LearnerStore implements DurableObject {
       });
     if (!sql.exec('SELECT 1 FROM versions WHERE version=3').toArray().length)
       ctx.storage.transactionSync(() => {
-        // The number and id of each batch folded into the checkpoint, to check a phone's cursor behind it (0381)
+        // The number and place of each batch folded into the checkpoint, to check a phone's cursor behind it (0381, 0574)
         sql.exec('CREATE TABLE folded_batches(seq INTEGER PRIMARY KEY,id TEXT)');
         sql.exec('INSERT INTO versions VALUES(3)');
       });

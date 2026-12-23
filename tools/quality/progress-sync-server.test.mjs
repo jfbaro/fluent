@@ -77,6 +77,8 @@ const review = (card, at, before = null) => ({
   after: memory(at)
 });
 const batch = (id, changes) => ({ id: id.padEnd(16, '0'), changes });
+/** The place of a batch in the store: its id and when it was saved (decision 0574) */
+const place = (id, savedAt = NOW) => id.padEnd(16, '0') + '@' + savedAt;
 const rows = () =>
   ['ana', 'bob'].flatMap((id) =>
     env.LEARNERS.sql(id)
@@ -97,13 +99,11 @@ describe('progress sync on the server', () => {
       stored: [{ id: 'phone-a-1'.padEnd(16, '0'), seq: 1 }],
       pull: [],
       cursor: 1,
-      cursorId: 'phone-a-1'.padEnd(16, '0'),
+      cursorId: place('phone-a-1'),
       more: false
     });
     const other = await sync('ana', { accountId: 'ana', cursor: 0, cursorId: null, push: [] });
-    expect(other.body.pull).toEqual([
-      { id: 'phone-a-1'.padEnd(16, '0'), seq: 1, v: 1, changes: [review('c1', NOW - 1000)] }
-    ]);
+    expect(other.body.pull).toEqual([{ id: place('phone-a-1'), seq: 1, v: 1, changes: [review('c1', NOW - 1000)] }]);
     expect(other.body.cursor).toBe(1);
     // Another account sees nothing of it, and numbers its own batches from 1
     const bob = await sync('bob', {
@@ -134,9 +134,9 @@ describe('progress sync on the server', () => {
       push: [batch('b1', [review('c2', NOW - 2000)]), batch('b2', [review('c3', NOW - 1000)])]
     });
     expect(b.body.stored.map((s) => s.seq)).toEqual([2, 3]);
-    expect(b.body.pull.map((p) => p.id)).toEqual(['a1'.padEnd(16, '0')]);
+    expect(b.body.pull.map((p) => p.id)).toEqual([place('a1')]);
     expect(b.body.cursor).toBe(3);
-    expect(b.body.cursorId).toBe('b2'.padEnd(16, '0'));
+    expect(b.body.cursorId).toBe(place('b2'));
   });
 
   it('answers in pages, oldest first, and says when more batches wait', async () => {
@@ -247,6 +247,41 @@ describe('progress sync on the server', () => {
     expect(past.body.reset).toBe(true);
   });
 
+  it('starts a phone over when its batch was sent again after a restore and got the number it had (0574)', async () => {
+    const sent = (id, card) => [batch(id, [review(card, NOW - 3000)])];
+    await sync('ana', { accountId: 'ana', cursor: 0, cursorId: null, push: sent('a1', 'c1') });
+    const read = await sync('ana', { accountId: 'ana', cursor: 0, cursorId: null, push: sent('b1', 'c2') });
+    expect(read.body).toMatchObject({ cursor: 2, cursorId: place('b1') });
+    env.LEARNERS.sql('ana').exec('DELETE FROM progress_batches'); // the database went back to before both
+    // Another batch is number 1 now, and b1 is number 2 again
+    const now = NOW + 1000;
+    await sync('ana', { accountId: 'ana', cursor: 0, cursorId: null, push: sent('a2', 'c3') }, { now });
+    await sync('ana', { accountId: 'ana', cursor: 0, cursorId: null, push: sent('b1', 'c2') }, { now });
+    expect(rows().map((r) => r.id)).toEqual(['a2'.padEnd(16, '0'), 'b1'.padEnd(16, '0')]);
+    const ask = { accountId: 'ana', cursor: 2, cursorId: read.body.cursorId, push: sent('a3', 'c4') };
+    expect((await sync('ana', ask, { now })).body).toEqual({
+      stored: [],
+      pull: [],
+      cursor: 0,
+      cursorId: null,
+      more: false,
+      reset: true
+    });
+    expect(rows()).toHaveLength(2);
+  });
+
+  it('takes the batch id alone from a phone that kept it before 0574, and answers with its whole place', async () => {
+    await sync('ana', { accountId: 'ana', cursor: 0, cursorId: null, push: [batch('a1', [review('c1', NOW - 3000)])] });
+    const kept = { accountId: 'ana', cursor: 1, push: [] };
+    // Nothing new to read: the phone still learns the place it is at
+    const answer = await sync('ana', { ...kept, cursorId: 'a1'.padEnd(16, '0') });
+    expect(answer.body).toEqual({ stored: [], pull: [], cursor: 1, cursorId: place('a1'), more: false });
+    expect((await sync('ana', { ...kept, cursorId: answer.body.cursorId })).body).toEqual(answer.body);
+    // Only the whole id counts, never the start of one, and a cursor with no id is no place
+    for (const cursorId of ['a1', '', null, place('a1', NOW + 1)])
+      expect((await sync('ana', { ...kept, cursorId })).body.reset).toBe(true);
+  });
+
   it('limits how many uploads an account makes in a day', async () => {
     db.prepare('INSERT INTO rate_limits (bucket, window_start, count) VALUES (?, ?, ?)').run(
       'progress:ana',
@@ -339,6 +374,13 @@ it('requires exact coverage, survives a crash, racing phones, a late proposal an
   const replies = await Promise.all([sync('ana', body), sync('ana', body)]);
   expect(replies.map((r) => r.status)).toEqual([200, 200]);
   expect(rows().map((r) => r.seq)).toEqual([41]);
+  // The checkpoint and the numbers folded into it keep each batch's place, so a cursor behind them is checked as well
+  const old = (i, savedAt = NOW - 50 * DAY + i) => place('old-' + String(i).padStart(16, '0'), savedAt);
+  expect(store.prepare('SELECT seq,id FROM checkpoint').all()).toEqual([{ seq: 40, id: old(40) }]);
+  expect((await sync('ana', { ...ask, cursorId: old(40) })).body.cursor).toBe(41);
+  expect((await sync('ana', { ...ask, cursor: 2, cursorId: old(2) })).body.folded).toBe(true);
+  for (const cursor of [2, 40])
+    expect((await sync('ana', { ...ask, cursor, cursorId: old(cursor, NOW) })).body.reset).toBe(true);
   const stale = await sync('ana', { ...ask, cursor: 2, cursorId: 'old-' + String(2).padStart(16, '0') });
   expect(stale.body).toMatchObject({ cursor: 40, folded: true, more: true });
   // Behind the checkpoint too, a cursor that names another batch than the one folded under its number starts over
@@ -355,6 +397,26 @@ it('requires exact coverage, survives a crash, racing phones, a late proposal an
   expect(store.prepare('SELECT seq FROM checkpoint').all()).toEqual([{ seq: 41 }]);
   expect(rows()).toHaveLength(0);
   expect((await sync('ana', { ...next, push: [batch('later', [review('e', now)])] }, { now })).body.cursor).toBe(42);
+});
+
+it('reads a checkpoint from its start when the page a phone holds is of another one with the same number (0574)', async () => {
+  // Two cards with a history too long for one page
+  const long = (card) =>
+    Array.from({ length: 2500 }, (_, i) => ({ ...review(card, NOW - (60 - i / 100) * DAY), ms: i }));
+  const store = env.LEARNERS.sql('ana');
+  await sync('ana', { accountId: 'ana', cursor: 0 });
+  store.exec(`INSERT INTO checkpoint VALUES(1,40,'${place('last')}',0)`);
+  for (const card of ['a', 'b'])
+    store.prepare('INSERT INTO checkpoint_parts VALUES(?,?)').run('card:' + card, JSON.stringify(long(card)));
+  const ask = { accountId: 'ana', cursor: 0, cursorId: null, format: 2, push: [] };
+  const cardsOf = (answer) => [...new Set(answer.body.pull[0].changes.map((c) => c.card))];
+  const first = await sync('ana', ask);
+  expect(cardsOf(first)).toEqual(['a']);
+  expect(first.body.page).toEqual({ upTo: 40, id: place('last'), after: 'card:a' });
+  expect(cardsOf(await sync('ana', { ...ask, page: first.body.page }))).toEqual(['b']);
+  // The store went back and folded another history up to the same number, or the page is from before 0574
+  for (const id of [place('last', NOW + 1), undefined])
+    expect(cardsOf(await sync('ana', { ...ask, page: { ...first.body.page, id } }))).toEqual(['a']);
 });
 
 it('refuses a checkpoint built by the rule before R513, folds nothing and keeps saving (0518)', async () => {
