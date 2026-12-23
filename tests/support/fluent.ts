@@ -490,18 +490,8 @@ export async function toSignIn(page: Page): Promise<void> {
   await page.waitForURL('**/sign-in');
 }
 
-/**
- * After signing in, waits for the first card. The first sign-in on a phone asks Your way first (decision 0079): the
- * helper skips it, so the defaults stay, as they were before that screen.
- */
+/** After signing in, waits for the first card: it opens at once, with nothing asked first (decision 0538) */
 export async function toFirstCard(page: Page): Promise<void> {
-  await page.locator('article.card, .your-way').first().waitFor({ timeout: 20_000 });
-  if (new URL(page.url()).pathname === '/your-way') {
-    await page.getByRole('button', { name: 'Skip', exact: true }).click();
-    await page.waitForSelector('article.card', { timeout: 20_000 });
-    // Study slides in over Your way: the card is where a finger finds it once the slide is over
-    await screenSettled(page);
-  }
   await page.waitForSelector('article.card', { timeout: 20_000 });
 }
 

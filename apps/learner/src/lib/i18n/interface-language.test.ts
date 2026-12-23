@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  assistanceHintDue,
   assistedChoices,
   assistedLanguageFor,
   browserTranslation,
@@ -107,6 +108,32 @@ describe('Translation assistance in English (decision 0118)', () => {
     expect(assistedChoices(null)).toEqual(['pt-BR', 'es']);
     expect(assistedChoices('es')).toEqual(['pt-BR', 'es']);
     expect(assistedChoices('fr')).toEqual(['pt-BR', 'es', 'fr']);
+  });
+});
+
+describe('the pointer to Translation assistance (decision 0538)', () => {
+  const choice = (translateTo: 'pt-BR' | 'es' | 'fr' | 'off') => ({
+    translateTo,
+    translateToChosen: false,
+    interface: 'auto'
+  });
+
+  it('is for an English interface with assistance off, on a phone that lists Portuguese or Spanish', () => {
+    expect(assistanceHintDue(choice('off'), ['en-US', 'pt-BR'])).toBe(true);
+    expect(assistanceHintDue(choice('off'), ['en-GB', 'de-DE', 'es-MX'])).toBe(true);
+    expect(assistanceHintDue({ ...choice('off'), interface: 'en' }, ['pt-BR'])).toBe(true);
+  });
+
+  it('is not for a phone that lists none of the languages assistance offers', () => {
+    expect(assistanceHintDue(choice('off'), ['en-US'])).toBe(false);
+    expect(assistanceHintDue(choice('off'), ['en-US', 'de-DE'])).toBe(false);
+    expect(assistanceHintDue(choice('off'), ['en-US', 'fr-FR'])).toBe(false);
+  });
+
+  it('is not for a learner who turned assistance on, or for an interface with Translate on every card already', () => {
+    expect(assistanceHintDue({ ...choice('pt-BR'), translateToChosen: true }, ['en-US', 'pt-BR'])).toBe(false);
+    expect(assistanceHintDue(choice('off'), ['pt-BR', 'en-US'])).toBe(false);
+    expect(assistanceHintDue({ ...choice('off'), interface: 'es' }, ['en-US', 'es-ES'])).toBe(false);
   });
 });
 

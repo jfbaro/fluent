@@ -71,6 +71,18 @@ export function translateLanguageFor(choice: TranslateChoice, languages: readonl
 export const ASSISTED_LANGUAGES: readonly LocaleCode[] = ['pt-BR', 'es'];
 
 /**
+ * Whether an English interface points to Translation assistance (decision 0538): it is off, and the phone lists a
+ * language it offers. The other interfaces show Translate on the back of every card already.
+ */
+export function assistanceHintDue(choice: TranslateChoice, languages: readonly string[]): boolean {
+  if (choice.translateToChosen || interfaceOf(choice.interface, languages) !== 'en') return false;
+  return languages.some((lang) => {
+    const own = translationFor(lang);
+    return own !== null && ASSISTED_LANGUAGES.includes(own);
+  });
+}
+
+/**
  * The language Translation assistance starts with when it is switched on (decision 0118): the one picked last, then the
  * first of the browser's languages that it offers, and else Portuguese
  */

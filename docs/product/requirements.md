@@ -42,11 +42,11 @@ This document says what Fluent does today and the bar it must meet. Choices made
   send reminders and keeps its progress apart from the Home Screen app, with Add to Home Screen and Continue anyway
   ([0101](../decisions/0101-continue-in-safari-warns-first.md)). A learner who signed out opens on Sign in, not on
   the welcome.
-- **Study plan** ([0332](../decisions/0332-first-study-plan.md)). After the first sign-in on this phone, before the first card: 5, 10 or 20 new cards a day (10 at
-  first). Meanings stay in English; with the learner's own language (the browser's Portuguese, Spanish or French, 0093)
-  one line says Translate shows it ([0370](../decisions/0370-round-summary.md)). Skip keeps the defaults; both stay in
-  Settings. Shown once per phone,
-  never to a learner who has studied on it.
+- **No questions before the first card** ([0538](../decisions/0538-study-starts-right-after-sign-in.md)). The first
+  sign-in on this phone opens the first card at once, with 10 new cards a day; Settings › Study changes it later.
+  Meanings stay in English. In an English interface, on a phone that lists Portuguese or Spanish, the end of the first
+  round says once, with a link to Settings, where Translation assistance is (0118); the other interfaces show
+  Translate on every card's back.
 - **Gesture demonstration** ([0290](../decisions/0290-a-hand-shows-the-gestures-on-the-first-card.md)). Instead of
   a tour or tips, on the phone's first card a hand drawn like the app's icons taps the card so it turns, pulls it
   toward each swipe so the card names what it does (Knew it, Missed it, Mastered, Hide card, in the learner's swipe

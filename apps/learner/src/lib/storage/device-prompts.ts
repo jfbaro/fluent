@@ -26,6 +26,8 @@ export interface PromptState {
   shareInvited: boolean;
   /** The gesture demonstration has played, or was stopped, on this phone; Show the gestures plays it again (0290) */
   gestureDemoShown: boolean;
+  /** The line on where Translation assistance is was shown on a round summary; it never shows again here (0538) */
+  assistanceNoted: boolean;
 }
 
 const KEY = 'fluent.prompts';
@@ -36,7 +38,8 @@ const EMPTY: PromptState = {
   openedInstalled: false,
   reminders: 'off',
   shareInvited: false,
-  gestureDemoShown: false
+  gestureDemoShown: false,
+  assistanceNoted: false
 };
 
 export function readPrompts(): PromptState {

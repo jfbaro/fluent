@@ -350,7 +350,7 @@ The job runs separately from the repository scans and has no deployment permissi
 
 | Browser test file | Covers |
 | --- | --- |
-| `first-open.spec.ts` | Welcome, first sign-in, study plan and the guided study card |
+| `first-open.spec.ts` | Welcome, first sign-in straight to the first card, and the line on Translation assistance after round one |
 | `navigation.spec.ts` | Tab and screen navigation, history and return behaviour |
 | `phone-matrix.spec.ts` | The five tabs offline across languages, appearances and phone widths |
 | `sign-in.spec.ts` | Open sign-up, codes (wrong, expired, used, resent), the human check, new account pacing, two addresses per browser, sign-up modes, blocking, signing out |
@@ -412,8 +412,7 @@ flowchart LR
   Resend --> Code[Code field in Fluent]
   Mail -->|Relay| Code
   Code -->|Verify| Account[Same account]
-  Account -->|First study on the phone| Plan[Study plan]
-  Plan -->|Skip or start| Study[First card]
+  Account -->|First sign-in on the phone, nothing asked| Study[First card]
 ```
 
 #### Verification email (0147)

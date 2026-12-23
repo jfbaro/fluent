@@ -165,13 +165,6 @@ export const en = {
   getStarted: 'Get started',
   welcomeFreeNote: 'Free. No ads.',
   welcomeSaveNote: 'Sign in on another phone to restore your saved progress.',
-  yourWayTitle: 'Study plan',
-  yourWayLead: 'You can change your plan in Settings.',
-  meaningsEnglishNote: 'Tap Translate to see the meaning in your language.',
-  meaningsEnglishAssistNote: 'To see translations, turn on Translation assistance in Settings.',
-  newPerDayNote: '{n} new cards in addition to your reviews. You can keep going after that.',
-  newPerDayManyNote: '20 new cards in addition to your reviews. Expect more reviews in the days ahead.',
-  startStudying: 'Start studying',
   skip: 'Skip',
   skipGestureDemo: 'Skip the gesture demonstration',
   googleFinishing: 'Finishing sign-in with Google…',
@@ -434,6 +427,7 @@ export const en = {
   translateTo: 'Translate to',
   dontTranslate: 'Don’t translate',
   translationAssistance: 'Translation assistance',
+  translationHint: 'See each meaning in your language.',
   translationAssistanceNote:
     'On catalog cards, tap Translate to switch languages, and tap it again to return to English.',
 

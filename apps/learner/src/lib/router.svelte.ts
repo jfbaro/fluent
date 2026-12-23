@@ -6,7 +6,6 @@
 export type RouteName =
   | 'study'
   | 'welcome'
-  | 'your-way'
   | 'sign-in'
   | 'sign-in-email'
   | 'sign-in-code'
@@ -45,7 +44,6 @@ export interface Route {
 const TABLE: [RegExp, RouteName][] = [
   [/^\/$/, 'study'],
   [/^\/welcome$/, 'welcome'],
-  [/^\/your-way$/, 'your-way'],
   [/^\/sign-in$/, 'sign-in'],
   [/^\/sign-in\/email$/, 'sign-in-email'],
   [/^\/sign-in\/code$/, 'sign-in-code'],
@@ -80,7 +78,7 @@ export const TABS = ['/', '/listen', '/library', '/progress', '/settings'] as co
 export type Tab = (typeof TABS)[number];
 
 /**
- * The tab a screen belongs to; null for the screens with no tab bar: signing in, Your way, Add expression and its
+ * The tab a screen belongs to; null for the screens with no tab bar: signing in, Add expression and its
  * editing, and Report an issue
  */
 export function tabOf(route: Route): Tab | null {

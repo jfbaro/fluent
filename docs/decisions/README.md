@@ -90,7 +90,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0076](0076-sign-in-says-where-the-code-comes-from.md) | Sign in leads with Continue with Google; the code way in has its own screen and, where codes are relayed, asks for an invitation code from the person who invited you | Accepted |
 | [0077](0077-staging-runs-like-production.md) | Match site configuration with explicit per-site exceptions | Amended by 0081, 0212, 0237 and 0240 to 0243 |
 | [0078](0078-the-admin-lines-up-and-says-failures-in-words.md) | The admin starts on one edge, fits its tables in their panels, names things instead of showing codes, and says every failure in a sentence | Accepted. See 0229 to 0232 |
-| [0079](0079-a-welcome-your-way-and-a-guided-first-card.md) | Someone new opens on a welcome with a card to try, Add to Home Screen first on an iPhone; Your way after the first sign-in; three tips on the first card | Accepted, amended by 0092, 0093, 0100, 0127 and 0101; tips replaced by 0290. See 0213 |
+| [0079](0079-a-welcome-your-way-and-a-guided-first-card.md) | Someone new opens on a welcome with a card to try, Add to Home Screen first on an iPhone; Your way after the first sign-in; three tips on the first card | Accepted, amended by 0092, 0093, 0100, 0127 and 0101; tips replaced by 0290; Your way ended by 0538. See 0213 |
 | [0080](0080-pix-in-support-fluent.md) | Pix in Support Fluent: the key, Copy key and a static Pix QR code drawn once in the repository, no library in the app | Accepted |
 | [0081](0081-publish-to-production-from-staging.md) | Start the production workflow from staging after the release checks | Amended by 0207, 0222 and 0261 |
 | [0082](0082-new-cards-at-the-learners-level.md) | Place learners by first answers and choose new cards by level and topic | Topic fallback amended by 0148; General always on since 0451. Basic floor superseded by 0189 |
@@ -127,7 +127,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0115](0115-one-rule-for-progress-conflicts.md) | One rule for progress conflicts: an answer is kept once and never changed, everything else the most recent change wins | Accepted, amended by 0233 |
 | [0116](0116-faults-reach-admin-health.md) | Faults from phones (the error's one-word name, its place in Fluent's own code, the release, the browser and system; never its message) ride in the usage statistics to a new Admin › Health, with crashes and failed launches seen at the next launch, a remote switch, and Worker errors left in Workers Logs | Accepted. See 0150, 0236, 0242, 0400, 0481 and 0484 |
 | [0117](0117-keep-private-starts-off.md) | Keep private starts off on Add expression; the line under it says the editor may add it to the official list, and once a release does, the expression's page points to the official card | Accepted. See 0114 and 0189 |
-| [0118](0118-translation-assistance-in-english.md) | In English, Translate waits for a Translation assistance switch (off by default; Portuguese or Spanish) and shows the meaning and example in place of the English, without moving anything; every card starts in English | Accepted, see proposal 0501 |
+| [0118](0118-translation-assistance-in-english.md) | In English, Translate waits for a Translation assistance switch (off by default; Portuguese or Spanish) and shows the meaning and example in place of the English, without moving anything; every card starts in English | Accepted, see proposal 0501; where it is said amended by 0538 |
 | [0119](0119-harden-add-to-home-screen.md) | Add to Home Screen, hardened: Safari 27's Page Menu, a prompt that fails or is closed, nothing on a computer or once installed, no arrow on wide screens; the Web Install API checked and not adopted | Accepted |
 | [0120](0120-who-fluent-is-for.md) | Who Fluent is for: advanced, non-native English speakers, usually executives with little time; every feature and line of copy is judged by whether they would want it | Accepted |
 | [0121](0121-sign-in-emails-for-mail-apps-that-find-codes.md) | Make one six-digit verification code easy to find in mail | Preview and header rules superseded by 0147 |
@@ -308,7 +308,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0329](0329-settings-identity.md) | Read the account address and saving status together in Settings | Accepted |
 | [0330](0330-tab-names.md) | Keep all five tab names easy to read | Accepted |
 | [0331](0331-sign-in-choices.md) | Show both ways to sign in and explain saving beside them | Accepted |
-| [0332](0332-first-study-plan.md) | Keep the next choice in place on the first study plan | Accepted, amended by 0370 |
+| [0332](0332-first-study-plan.md) | Keep the next choice in place on the first study plan | Superseded by 0538 (the screen is gone) |
 | [0333](0333-after-the-last-card.md) | Show what is done and when the next review is due | Accepted, amended by 0370 |
 | [0334](0334-library-expression.md) | Read a meaning the same way in Library and Study | Accepted |
 | [0335](0335-saving-controls.md) | Know which copy you are saving | Accepted |
@@ -324,7 +324,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0351](0351-library-packs.md) | Download the library in packs, keep each recording on its own | Accepted |
 | [0360](0360-android-steps-say-where.md) | Android install steps say where the menu is and name one item | Accepted |
 | [0361](0361-drawn-install-steps.md) | A drawing of the learner's own browser shows the install steps | Accepted |
-| [0370](0370-round-summary.md) | End a round with a summary; missed cards come back when the learner asks | Accepted |
+| [0370](0370-round-summary.md) | End a round with a summary; missed cards come back when the learner asks | Accepted; its first study plan ended by 0538 |
 | [0380](0380-property-tests.md) | Check the rules with generated cases, quickly in every run and for days on a Mac | Accepted |
 | [0381](0381-cursor-behind-the-checkpoint.md) | Check a phone's cursor behind the checkpoint too | Accepted |
 | [0400](0400-health-from-day-totals.md) | Admin › Health reads one group a day, and the usage export comes in pages | Accepted |
@@ -395,4 +395,5 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0533](0533-listen-opens-on-the-player.md) | Listen opens on its player, silent, where it stopped; Play when opened is a choice in Settings | Proposed, amends 0144, 0325 and 0521 |
 | [0534](0534-passkeys-for-learners.md) | A learner can sign in with a passkey: made and removed in Account & data after a recent sign-in, asked for only on a tap, never opening Admin | Accepted, extends 0022 and 0029 |
 | [0535](0535-passkeys-for-the-admin.md) | An administrator can sign in with a passkey made for the admin: the first straight after Google, never in the emergency window, ended with the role | Accepted, extends 0022 and 0029 |
+| [0538](0538-study-starts-right-after-sign-in.md) | Studying starts right after the first sign-in: the study plan screen is gone, 10 new cards a day until Settings says otherwise, one quiet line after round one says where Translation assistance is | Accepted, supersedes 0332 and the plan screen of 0079 and 0370, amends 0118 |
 | [0550](0550-hide-question-follows-the-account.md) | The answer to Hide card's question follows the account to every phone; a release that cannot read it waits for its update there | Accepted, amends 0114 and 0115 |
