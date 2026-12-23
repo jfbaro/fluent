@@ -50,7 +50,7 @@ the [platform register](../quality/platform-optimisations.md). A module's first 
 | Worker `worker/src/` | Holds |
 | --- | --- |
 | top level | `index.ts` (routing and the scheduled jobs), `env.ts`, HTTP helpers and security headers, crypto, the privacy and support pages, submissions |
-| `admin/` | The admin router and its lists in pages (`admin-lists.ts`, `admin-pages.ts`, [0401](../decisions/0401-admin-lists-in-pages.md)) |
+| `admin/` | The admin router (`admin.ts`), people (`people.ts`), sign-up and its settings (`settings.ts`), and the lists in pages (`admin-lists.ts`, `admin-pages.ts`, [0401](../decisions/0401-admin-lists-in-pages.md)) |
 | `release/` | Immutable objects, publication, the learner page at the edge, the recording pass, Publish to production and GitHub |
 | `sign-in/` | Email codes, Google, passkeys, sessions, abuse protection, invitations, the request's language |
 | `mail/` | The mail queue, its sealed envelopes, Resend and the email templates |

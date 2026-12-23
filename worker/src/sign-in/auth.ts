@@ -338,9 +338,9 @@ export async function invitationSummary(env: Env, user: User, now: number) {
 }
 
 /**
- * The answer to a sign-in that worked, by code, by Google or with a passkey: the account, its new session's cookie, and whether the
- * account has progress saved on the server. A phone with no history waits for that progress before its first card
- * only when there is some (decisions 0114 and 0188).
+ * The answer to a sign-in that worked, by code, by Google or with a passkey: the account, its new session's cookie, and
+ * whether the account has progress saved on the server. A phone with no history waits for that progress before its
+ * first card only when there is some (decisions 0114 and 0188).
  */
 export async function signedIn(
   env: Env,
