@@ -7,6 +7,8 @@ and a separate update rehearsal for each listed production generation.
 Only a run report establishes which cases actually passed. A pull request runs
 the smoke cases and every case of the areas it touches, from the map in
 [`areas.json`](../../tools/quality/areas.json) ([0511](../decisions/0511-journeys-of-the-area.md)).
+A change to the frame of the app or to a style every screen shares runs them all
+([0586](../decisions/0586-the-frame-runs-every-journey.md)).
 
 The [contract](../product/contract.md) says which of them prove each promise to a learner or an administrator
 ([0514](../decisions/0514-the-contract.md)). Full fails when a promise did not pass in both browsers.
