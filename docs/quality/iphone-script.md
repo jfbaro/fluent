@@ -17,10 +17,12 @@ release: say which step, and film the screen if you can.
 | 9 | Change the phone between light and dark with Fluent open. In dark, open Sign in with email and let the browser fill the address, in Safari and in Chrome. | Every screen changes with it. A filled address keeps the dark field and light text, with no pale box. |
 | 10 | In Settings, About Fluent, check for updates. | It names the release staging serves. |
 
-When the release changes signing in, take one minute more: in Settings, Account & data, Passkeys, create a passkey, sign
-out, sign in with it, then remove it and try it again, from the Home Screen icon. It is right when the phone's own dialog
-opens only on a tap, the same account opens with nothing typed, and the removed key is refused while Google and the email
-code still work ([0534](../decisions/0534-passkeys-for-learners.md)). In the admin, under Your passkeys, do the same once
+When the release changes signing in, take one minute more. On a phone that never used a passkey here, look at Sign in: it
+says nothing about one. Sign in with Google or a code: the first card shows, then the question about Face ID. Turn it on,
+sign out and sign in with it, from the Home Screen icon too. Then remove it in Settings, Account & data, Passkeys and sign
+out again. It is right when the phone's own dialog opens only on a tap, the same account opens with nothing typed, and
+the button is gone once the key is removed while Google and the email code still work
+([0534](../decisions/0534-passkeys-for-learners.md), [0537](../decisions/0537-face-id-asked-once-after-signing-in.md)). In the admin, under Your passkeys, do the same once
 more after Google ([0535](../decisions/0535-passkeys-for-the-admin.md)).
 
 Say in the pull request or the release note that this was done, on which iPhone and which iOS. An Android phone follows

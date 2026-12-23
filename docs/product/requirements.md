@@ -83,9 +83,11 @@ An existing member signs in without taking one. The invitation includes no learn
   two can work and one success closes both (0240).
 - A passkey is an extra way in ([0534](../decisions/0534-passkeys-for-learners.md)). A signed-in learner makes one in
   Settings, Account & data, Passkeys, sees where each is kept and removes any after a question. Making or removing one
-  needs a sign-in from the last ten minutes, and Fluent comes back to the screen after it. On a phone that has used a
-  passkey here it leads Sign in. On another that can keep one it is a quiet line. Elsewhere nothing shows. The phone's
-  dialog opens only on a tap, and closing it leaves the other ways as they were. Removing a key ends the other
+  needs a sign-in from the last ten minutes, and Fluent comes back to the screen after it. After signing in with Google
+  or a code, with the first card already on screen, Fluent asks once per phone whether to turn one on: Face ID or Touch ID
+  by name on an iPhone ([0537](../decisions/0537-face-id-asked-once-after-signing-in.md)). On a phone where one was
+  turned on or used it leads Sign in. Elsewhere Sign in says nothing about it. The phone's dialog opens only on a tap,
+  and closing it leaves the other ways as they were. Removing a key ends the other
   sessions it opened. It never opens Admin, which has passkeys of its own (Admin console).
 - Sessions expire after 180 days without use. The server renews on hourly use and the app
   checks daily after launch. Blocking closes sessions and prevents sign-in. An expired session

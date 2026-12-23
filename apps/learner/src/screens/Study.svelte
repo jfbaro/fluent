@@ -374,7 +374,9 @@
     const wanted =
       (demoReplay.cardId && demoReplay.cardId === shownId) ||
       demoDue(readPrompts().gestureDemoShown, study.states.size);
-    if (!wanted || demoOn || shownFace !== 'question' || !active() || router.route.name !== 'study') return;
+    // The question after a sign-in comes first (0537)
+    if (!wanted || app.passkeyOffer || demoOn || shownFace !== 'question' || !active() || router.route.name !== 'study')
+      return;
     // A rating can start during the hold. Keep any extra wait for the turn
     // inside this effect so it cannot launch on another card (R368).
     let timer = window.setTimeout(startDemo, DEMO_HOLD_MS);

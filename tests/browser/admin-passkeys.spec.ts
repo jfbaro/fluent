@@ -5,14 +5,13 @@
  */
 import type { Page } from '@playwright/test';
 import { apiCaller, googleSignInByApi, screenSettled, signIn, uniqueEmail, type Call } from '../support/fluent.ts';
-import { NAMED, passkeyPhone } from '../support/passkey.ts';
+import { NAMED, passkeyPhone, withPasskey } from '../support/passkey.ts';
 import { PHONES, checkAdminSection } from '../support/phones.ts';
 import { expect, test } from './fixtures.ts';
 
 test.use({ baseURL: NAMED });
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-const withPasskey = (page: Page) => button(page, 'Sign in with a passkey');
 const keys = (page: Page) => page.locator('.rows li');
 const inside = (page: Page) => page.getByRole('navigation', { name: 'Sections' });
 

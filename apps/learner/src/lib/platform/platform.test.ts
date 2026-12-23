@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { appleUnlock } from './apple-unlock.ts';
 import { androidMenuBrowser, homeScreenPath, safariTab, type HomeScreenPath } from './platform.ts';
 
 const SAFARI_26 =
@@ -77,6 +78,27 @@ describe('how an Android phone adds Fluent to the Home Screen without a prompt (
   it('needs a browser first when an app opened the page inside itself', () => {
     for (const ua of [INSTAGRAM_ANDROID, FACEBOOK_ANDROID, WEBVIEW_ANDROID])
       expect(homeScreenPath(ua), ua).toBe('android-in-app');
+  });
+});
+
+describe('what an iPhone calls the check a passkey asks for (decision 0537)', () => {
+  const size = (width: number, height: number) => ({ width, height }) as Screen;
+
+  it('is Face ID on an iPhone at least twice as tall as wide, in any browser and with Display Zoom', () => {
+    const tall = [size(375, 812), size(402, 874), size(440, 956), size(320, 693)];
+    for (const ua of [SAFARI_27, CHROME_IPHONE, EDGE_IPHONE, FIREFOX_IPHONE])
+      for (const screen of tall) expect(appleUnlock(ua, screen), `${ua} ${screen.height}`).toBe('Face ID');
+  });
+
+  it('is Touch ID on an iPhone SE and on an iPhone Duo, folded or open', () => {
+    for (const screen of [size(375, 667), size(320, 568), size(466, 678), size(626, 890)])
+      expect(appleUnlock(SAFARI_27, screen), String(screen.height)).toBe('Touch ID');
+  });
+
+  it('is not said on any other device, not even an iPad, which may have either', () => {
+    expect(appleUnlock(IPAD, size(820, 1180))).toBeNull();
+    expect(appleUnlock(ANDROID, size(412, 915))).toBeNull();
+    expect(appleUnlock(SAMSUNG_ANDROID, size(360, 780))).toBeNull();
   });
 });
 

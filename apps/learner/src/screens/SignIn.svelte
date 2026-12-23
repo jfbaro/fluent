@@ -1,11 +1,12 @@
 <script lang="ts">
   /**
    * Sign in with Google, a code or a passkey. Explain where the code comes from before requesting one (0076, R72). The
-   * passkey comes first on a phone that has used one, and is a quiet line elsewhere (0534).
+   * passkey comes first on a phone that has used one. On any other nothing speaks of it: a page cannot ask whether the
+   * phone holds one, and without one the phone's own dialog is a dead end (0537, R516).
    */
   import { onMount } from 'svelte';
   import { fitText } from '@fluent/shared/fit-text';
-  import { passkeyDismissed, passkeysWork, passkeyUsedHere, signInWithPasskey } from '@fluent/shared/passkey';
+  import { passkeyDismissed, passkeyUsedHere, signInWithPasskey } from '@fluent/shared/passkey';
   import { invitationDigits, type InvitationStatus } from '@fluent/shared/invitations';
   import { api, ApiFailure } from '../lib/api.ts';
   import googleMark from '../assets/google-g.png';
@@ -16,6 +17,7 @@
   import { app } from '../lib/app.svelte.ts';
   import { t } from '../lib/i18n/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
+  import { passkeyName } from '../lib/sign-in/make-passkey.ts';
   import { googleCancelled } from '../lib/sign-in/sign-in-outcome.ts';
   import { signInError } from '../lib/sign-in/sign-in.ts';
 
@@ -83,10 +85,8 @@
   /** What the last way tried has to say, shown under its own button */
   let tried = $state<'google' | 'passkey'>('google');
   let passkeyNote = $state('');
-  const returning = passkeyUsedHere('learner');
-  let able = $state(false);
-  void passkeysWork().then((work) => (able = work));
-  const passkeys = $derived(returning ? options?.passkeys !== false : able && !!options?.passkeys);
+  const usedHere = passkeyUsedHere('learner');
+  const passkeys = $derived(usedHere && options?.passkeys !== false);
   let refusedTitle: HTMLHeadingElement | undefined = $state();
   let googleButton: HTMLButtonElement | undefined = $state();
 
@@ -270,9 +270,9 @@
           </p>{/if}
         {#if options?.google?.signUp === 'paused'}<p class="note">{t('signUpPausedNote')}</p>{/if}
         {#if options?.highLoad && options.google}<p class="note">{t('quickGoogle')}</p>{/if}
-        {#if passkeys && returning}
+        {#if passkeys}
           <button class="btn-primary first" type="button" disabled={busy} onclick={passkey}>
-            <ButtonLabel text={t('signInWithPasskey')} />
+            <ButtonLabel text={t('signInWithPasskey', { way: passkeyName() })} />
           </button>
           {@render outcome('passkey', passkeyNote)}
         {/if}
@@ -294,10 +294,6 @@
           {#if !relayed}<Icon name="mail" size={20} />{/if}
           <ButtonLabel text={relayed ? t('haveInvitationCode') : t('signInWithEmail')} />
         </button>
-        {#if passkeys && !returning && !app.invitation}
-          <button class="btn-text" type="button" disabled={busy} onclick={passkey}>{t('signInWithPasskey')}</button>
-          {@render outcome('passkey', passkeyNote)}
-        {/if}
         {#if inviteOnly && !app.invitation}<button class="btn-text" type="button" onclick={() => reset(true)}>
             {t('enterInvitation')}
           </button>{/if}

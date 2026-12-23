@@ -94,6 +94,8 @@ class AppState {
   sessionEnded = $state(false);
   /** The person signs in again to change their passkeys, which they then return to (decision 0534) */
   confirming = $state(readLocal(CONFIRMING_KEY) === true);
+  /** Someone has just signed in: whether to ask about a passkey is still to be decided, or the question is up (0537) */
+  passkeyOffer = $state(false);
   /** A new phone right after sign-in: the splash says its progress is on the way (decision 0114) */
   restoring = $state(false);
   /** That wait has passed RESTORE_SLOW_MS: the splash says Fluent opens anyway (decision 0188) */
@@ -397,6 +399,7 @@ class AppState {
     this.needsInvitation = false;
     const { confirming } = this;
     this.confirm(false);
+    this.passkeyOffer = !confirming;
     const previous = await readLocalAccount();
     const account: LocalAccount = { ...res.user, signedInAt: Date.now(), locked: false };
     if (this.boot === 'ready' && this.account?.id === account.id) {

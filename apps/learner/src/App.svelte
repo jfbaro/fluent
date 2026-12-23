@@ -362,6 +362,8 @@
 <Toast />
 <!-- One sheet of steps where the browser has no one-step prompt, from the welcome, All done, Settings and Reminders (0074, 0088) -->
 {#if homeScreen.offered}<InstallSteps />{/if}
+<!-- After a sign-in, over the first card and never before it (0537) -->
+{#if signedOut && app.passkeyOffer}<signedOut.PasskeyOffer />{/if}
 {#if onDesktop}<DesktopNote oncontinue={continueHere} />{/if}
 
 <style>
