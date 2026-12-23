@@ -28,3 +28,10 @@ sheet title only ever need less room, so no language or text size can overflow w
 **Cost.** The mockups of Settings, Pronunciation, Offline downloads, Account, Progress and the sheets (07, 11 to 15, 25)
 show the larger labels. Where they differ, this decision wins, as 0327 and 0337 did for their screens. New renders are
 made on the owner's Mac (0421).
+
+**Amended on 23 December 2026, after the second review.** This decision said notes are 17 pt, but two screens and
+two sheets still had them at 20 pt: Account and Passkeys (`.prose`), and the Today's plan and profile picture sheets
+(`.sheet-body`), next to Downloads, Appearance, Hide card, Sign out and Support at 17 pt. A note is now 17 pt
+everywhere, as a `.caption` on a screen and a `.sheet-body` in a sheet (they share one rule). `.prose` is gone, and
+the Support sheet no longer sets its own size. Rows and the reading text of a card stay at 20 pt. The shared-type
+guard now protects `.sheet-body` as it does `.caption`, and R591 measures a note on two screens and three sheets.

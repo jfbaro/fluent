@@ -102,7 +102,7 @@ export async function textIssues(page: Page): Promise<string[]> {
       'screen-title': 'screen',
       'screen-lead': 'reading',
       caption: 'subhead',
-      prose: 'row',
+      'sheet-body': 'subhead',
       'field-label': 'subhead'
     };
     function textRole(el: HTMLElement) {

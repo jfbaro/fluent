@@ -78,7 +78,7 @@
   </TopBar>
   <div class="surface">
     <div class="scroll" aria-busy={busy}>
-      <p class="prose lead">{t('passkeysBody')}</p>
+      <p class="caption lead">{t('passkeysBody')}</p>
       {#if list}
         <ul class="rows">
           {#each list.passkeys as key (key.id)}

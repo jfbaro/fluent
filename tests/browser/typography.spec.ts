@@ -1,6 +1,6 @@
 /// <reference types="svelte" />
 /** Check the type people actually read, including every translated route the router can open (0317). */
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import type { RouteName } from '../../apps/learner/src/lib/router.svelte.ts';
 import { en } from '../../apps/learner/src/lib/i18n/strings.ts';
 import fr from '../../apps/learner/src/lib/i18n/strings-fr.ts';
@@ -133,3 +133,27 @@ for (const [name, code] of LANGUAGES) {
     });
   });
 }
+
+// A note is 17 pt wherever it stands (0542): Account was 20 pt over the 17 pt of Downloads and Appearance, and the
+// Today's plan and profile picture sheets were 20 pt over the 17 pt of Hide card and Sign out.
+test('a note has one size, on a screen and in a sheet (R591)', async ({ learner: { page } }) => {
+  // toHaveCSS looks the note up again on each try: a screen that replaces its text as it loads is not read half-way
+  const is17 = (name: string, note: Locator) => expect(note, name).toHaveCSS('font-size', '17px');
+
+  await page.goto('/settings/downloads');
+  await is17('Downloads', page.locator('.screen p.caption').first());
+  await page.goto('/settings/account');
+  await is17('Account, progress', page.locator('.screen p.body').first());
+  await is17('Account, backup', page.locator('.screen p.body').nth(1));
+  await page.goto('/settings');
+  await page.getByRole('button', { name: 'Edit profile picture' }).click();
+  await is17('Profile picture sheet', page.locator('dialog[open] .sheet-body').first());
+  await page.goto('/');
+  await cardAtRest(page);
+  await page.locator('button.count').click();
+  await is17('Today’s plan sheet', page.locator('dialog[open] .sheet-body').first());
+  await page.goto('/');
+  await cardAtRest(page);
+  await page.getByRole('button', { name: 'Hide card' }).click();
+  await is17('Hide card sheet', page.locator('dialog[open] .caption').first());
+});
