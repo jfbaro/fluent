@@ -125,7 +125,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0113](0113-releases-need-no-session.md) | Releases need no session: release manifests and catalog text are public like the code, so a phone whose session ended still updates; the first setup waits for the signed-in app | Accepted |
 | [0114](0114-progress-is-kept-in-the-learners-account.md) | Keep a switchable private account copy for recovery on another phone | Amended by 0162, 0188, 0233, 0234, 0241 and 0381 |
 | [0115](0115-one-rule-for-progress-conflicts.md) | One rule for progress conflicts: an answer is kept once and never changed, everything else the most recent change wins | Accepted, amended by 0233 |
-| [0116](0116-faults-reach-admin-health.md) | Faults from phones (the error's one-word name, its place in Fluent's own code, the release, the browser and system; never its message) ride in the usage statistics to a new Admin › Health, with crashes and failed launches seen at the next launch, a remote switch, and Worker errors left in Workers Logs | Accepted. See 0150, 0236, 0242, 0400, 0481 and 0484 |
+| [0116](0116-faults-reach-admin-health.md) | Faults from phones (the error's one-word name, its place in Fluent's own code, the release, the browser and system; never its message) ride in the usage statistics to a new Admin › Health, with crashes and failed launches seen at the next launch, a remote switch, and Worker errors left in Workers Logs | Accepted, amended by 0571. See 0150, 0236, 0242, 0400, 0481 and 0484 |
 | [0117](0117-keep-private-starts-off.md) | Keep private starts off on Add expression; the line under it says the editor may add it to the official list, and once a release does, the expression's page points to the official card | Accepted. See 0114 and 0189 |
 | [0118](0118-translation-assistance-in-english.md) | In English, Translate waits for a Translation assistance switch (off by default; Portuguese or Spanish) and shows the meaning and example in place of the English, without moving anything; every card starts in English | Accepted, see proposal 0501 |
 | [0119](0119-harden-add-to-home-screen.md) | Add to Home Screen, hardened: Safari 27's Page Menu, a prompt that fails or is closed, nothing on a computer or once installed, no arrow on wide screens; the Web Install API checked and not adopted | Accepted |
@@ -210,7 +210,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0209](0209-listen-values-only.md) | Only values in the Listen menus | Accepted |
 | [0210](0210-sign-in-keyboard.md) | Keep sign-in fields above the keyboard | Accepted |
 | [0211](0211-share-fluent.md) | Show who Fluent is for in the browser’s language when sharing a link | Accepted |
-| [0212](0212-invitation-rules.md) | Count days on one member row and apply the current rules to future grants | Accepted |
+| [0212](0212-invitation-rules.md) | Count days on one member row and apply the current rules to future grants | Accepted, amended by 0571 |
 | [0213](0213-joining-by-invitation.md) | Join before installing on the Home Screen | Accepted |
 | [0214](0214-member-invitations.md) | Keep waiting invitations on the member’s phone | Accepted |
 | [0215](0215-phone-admin-invitations.md) | Open Admin on Invitations on a phone | Accepted. See 0231 |
@@ -233,7 +233,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0232](0232-admin-tables.md) | Keep actions with records and make every column reachable on a phone | Accepted |
 | [0233](0233-phone-checkpoints.md) | A phone builds a checkpoint in parts | Accepted, amended by 0381 |
 | [0234](0234-learner-store.md) | Verify the move to a per-account SQLite store | Accepted, amended by 0381. See 0235 |
-| [0235](0235-session-routing.md) | Validate and revoke sessions in the learner store | Clip exception in 0239 |
+| [0235](0235-session-routing.md) | Validate and revoke sessions in the learner store | Amended by 0571. Clip exception in 0239 |
 | [0236](0236-daily-cleanup.md) | Close each usage day once | Accepted, amended by 0237, 0481, 0570 (a day is no longer closed) and 0573 |
 | [0237](0237-admin-analytics.md) | Read exact Admin totals from Workers Analytics Engine | Accepted, amended by 0400, 0401 and 0570 |
 | [0238](0238-immutable-edge.md) | Share only immutable release files at the edge | Amended by 0306 |
