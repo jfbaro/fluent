@@ -281,10 +281,15 @@ export async function expandProgress(page: Page): Promise<void> {
   await page.locator('.suggestion').waitFor();
   const scroll = page.locator('.screen .scroll');
   await page.evaluate(() => document.fonts.ready);
-  const size = page.viewportSize()!;
-  const more = await scroll.evaluate((el) => el.scrollHeight - el.clientHeight);
-  await page.setViewportSize({ width: size.width, height: size.height + more });
-  await settled(page);
+  // The tab bar rises a little more on a taller screen (`--tabbar-lift`, up to 8 px, decision 0544), so one step can leave
+  // the list a few pixels short on Safari's shorter phone: grow again by what is still hidden, until nothing is
+  for (let step = 0; step < 4; step++) {
+    const more = await scroll.evaluate((el) => el.scrollHeight - el.clientHeight);
+    if (more <= 1) break;
+    const size = page.viewportSize()!;
+    await page.setViewportSize({ width: size.width, height: size.height + more });
+    await settled(page);
+  }
   // The extra height can put this picture outside phone proportions (0164).
   const notice = page.locator('.desktop-note');
   if (await notice.isVisible()) await notice.getByRole('button').click();
