@@ -143,7 +143,7 @@
   .tab.on::before {
     content: '';
     position: absolute;
-    inset: clamp(1px, calc((var(--tabbar) - 30px - 1.1 * var(--fs-tab)) / 2 - 2px), 4px) 0;
+    inset: clamp(1px, (var(--tabbar) - 30px - 1.1 * var(--fs-tab)) / 2 - 2px, 4px) 0;
     z-index: -1;
     border-radius: var(--radius-pill);
     background: var(--accent-soft);

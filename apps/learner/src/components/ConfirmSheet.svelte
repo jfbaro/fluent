@@ -57,7 +57,7 @@
       : [
           { ...confirm, look: 'btn-primary' },
           ...(alternative ? [{ ...alternative, look: 'btn-secondary' }] : []),
-          { ...notNow, look: 'btn-plain not-now' }
+          { ...notNow, look: 'btn-plain sheet-cancel' }
         ];
   });
 </script>
@@ -93,14 +93,5 @@
   }
   .destroy {
     color: var(--danger);
-  }
-  .btn-plain.not-now {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    width: 100%;
-    min-height: 56px;
-    font-size: var(--fs-button);
-    font-weight: 400;
   }
 </style>
