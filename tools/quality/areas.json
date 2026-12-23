@@ -88,6 +88,7 @@
     "apps/learner/src/assets/": ["look", "sign-in"],
     "apps/learner/src/styles/": ["frame", "look"],
     "apps/learner/src/components/": ["look", "shell"],
+    "apps/learner/src/components/AnswerRows.svelte": ["study", "look"],
     "apps/learner/src/components/AudioRow.svelte": ["study", "library", "look"],
     "apps/learner/src/components/Avatar.svelte": ["settings", "look"],
     "apps/learner/src/components/BarChart.svelte": ["progress", "look"],
@@ -104,6 +105,7 @@
     "apps/learner/src/components/Offer.svelte": ["study", "sign-in", "look"],
     "apps/learner/src/components/ProgressBar.svelte": ["study", "settings", "look"],
     "apps/learner/src/components/ProgressRing.svelte": ["study", "look"],
+    "apps/learner/src/components/RoundSummary.svelte": ["study", "sign-in", "look"],
     "apps/learner/src/components/Sheet.svelte": ["frame", "look", "shell"],
     "apps/learner/src/components/SwipeResult.svelte": ["study", "look"],
     "apps/learner/src/components/TabBar.svelte": ["frame", "look", "shell"],
@@ -131,6 +133,7 @@
     "apps/learner/src/lib/sign-in/": ["sign-in"],
     "apps/learner/src/lib/storage/": ["study", "sync", "updates"],
     "apps/learner/src/lib/study/": ["study", "sync"],
+    "apps/learner/src/lib/study/round-end.svelte.ts": ["study", "sync", "sign-in", "usage"],
     "apps/learner/src/lib/usage/": ["usage"],
 
     "apps/learner/src/screens/": ["shell", "look"],

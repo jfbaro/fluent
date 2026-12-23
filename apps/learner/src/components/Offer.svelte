@@ -1,32 +1,13 @@
 <script lang="ts">
   /**
-   * One offer on the All done card after a finished session: Add to Home Screen (decision 0075), the reminder offer
-   * (decision 0024), a backup (decision 0089) or the invitation to share Fluent (decision 0044). The study screen
-   * shows at most one in a moment. Its button is the quiet kind: the next lesson, not an offer, is the loudest thing on
-   * All done (decision 0540).
+   * One offer at the end of a round, of those `RoundEnd` chooses from. Its button is the quiet kind: the next lesson, not
+   * an offer, is the loudest thing there (decision 0540).
    */
-  import Icon, { type IconName } from './Icon.svelte';
+  import Icon from './Icon.svelte';
   import { t } from '../lib/i18n/i18n.svelte.ts';
+  import type { RoundOffer } from '../lib/study/round-end.svelte.ts';
 
-  let {
-    icon,
-    title,
-    body,
-    action,
-    busy = false,
-    onaction,
-    onnotnow
-  }: {
-    icon: IconName;
-    title: string;
-    body: string;
-    /** Label of the offer's button */
-    action: string;
-    /** The primary button's work is running */
-    busy?: boolean;
-    onaction: () => void;
-    onnotnow: () => void;
-  } = $props();
+  let { icon, title, body, action, busy = false, onaction, onnotnow }: RoundOffer = $props();
 </script>
 
 <div class="offer">

@@ -9,8 +9,8 @@
 <script lang="ts">
   import { pause } from '@fluent/shared/time';
   import { untrack } from 'svelte';
-  import ButtonLabel from '../components/ButtonLabel.svelte';
-  import Offer from '../components/Offer.svelte';
+  import AnswerRows from '../components/AnswerRows.svelte';
+  import RoundSummary from '../components/RoundSummary.svelte';
   import ConfirmSheet from '../components/ConfirmSheet.svelte';
   import DontAskAgain from '../components/DontAskAgain.svelte';
   import Icon from '../components/Icon.svelte';
@@ -26,9 +26,10 @@
   import { app } from '../lib/app.svelte.ts';
   import { player } from '../lib/audio.svelte.ts';
   import { card as cardById, exampleParts } from '../lib/study/content.ts';
-  import { LANGUAGE_NAMES, t, uiLanguage, when } from '../lib/i18n/i18n.svelte.ts';
+  import { LANGUAGE_NAMES, t, uiLanguage } from '../lib/i18n/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
-  import { assistanceHintDue, settings, translateLanguage } from '../lib/settings.svelte.ts';
+  import { settings, translateLanguage } from '../lib/settings.svelte.ts';
+  import { RoundEnd } from '../lib/study/round-end.svelte.ts';
   import { study, type Answers, type Face } from '../lib/study/study.svelte.ts';
   import { swipe, type MotionResult, type SwipeNode } from '../lib/study/swipe.ts';
   import { meaningOf, translations } from '../lib/i18n/translations.svelte.ts';
@@ -49,21 +50,14 @@
     type Exit
   } from '../lib/study/gestures.ts';
   import { usage } from '../lib/usage/usage.ts';
-  import { homeScreen } from '../lib/platform/home-screen.svelte.ts';
   import { prefersReducedMotion } from '../lib/platform/platform.ts';
   import { readPrompts, writePrompts } from '../lib/storage/device-prompts.ts';
   import { DEMO_HOLD_MS, demoDue } from '../lib/study/gesture-demo.ts';
   import { demoReplay, replayGestures } from '../lib/study/gesture-demo-replay.svelte.ts';
   import type GestureDemo from '../components/GestureDemo.svelte';
   import { reminders } from '../lib/reminders.svelte.ts';
-  import { shareFluent } from '../lib/share.ts';
-  import { declineInvitation, invitationDue, markInvited } from '../lib/share-invitation.ts';
-  import { backupOfferDue, markBackupOffered } from '../lib/progress/backup-offer.ts';
-  import { saveBackup } from '../lib/progress/backup.ts';
-  import { sameLocalDay } from '../lib/local-day.ts';
   import { DUR_BUMP_MS, DUR_TURN_MS, EASE_OUT } from '../lib/motion.ts';
   import { fitText, wholeWords } from '@fluent/shared/fit-text';
-  import { openLibraryAt } from '../lib/library/library-memo.ts';
   import { isEcho, lockAt, type PointerAt, type TapLock } from '../lib/study/tap-lock.ts';
 
   /** The action each direction carries (Settings › Swipe guide) */
@@ -134,10 +128,7 @@
   );
   /** The back offers Translate: a catalog card, a language to show and, in place, its translation ready to swap in */
   const translatable = $derived(!!translateTo && !!current && !current.personal && (!inPlace || !!translation));
-  // The plan counts distinct cards. Its detail and the round summary count every answer.
-  const TALLY_WAYS: readonly Exit[] = ['left', 'up', 'right', 'down'];
-  const kindOf = (way: Exit): keyof Answers => actionOf(layout, way);
-  const tallyName = (kind: keyof Answers) => (kind === 'hide' ? t('hiddenToday') : t(RATING_LABELS[kind]));
+  // The plan counts distinct cards. Its detail and the round summary count every answer (AnswerRows).
   let tallyEl: HTMLSpanElement | undefined = $state();
   // Hold the visible plan still until the oldest dot lands, even if a second card is already saved (0149).
   type Pending = { kind: keyof Answers; before: number; goal: number };
@@ -584,12 +575,6 @@
     void turn.comeBack(card, leaving, flight);
   }
 
-  /** Library at its Hidden filter, from a study day with nothing to study */
-  function showHidden(): void {
-    openLibraryAt('hidden');
-    router.toTab('/library');
-  }
-
   /** Show the gestures, in the menu: the demonstration plays again over the card on screen (decision 0290) */
   function showGestures(): void {
     menuOpen = false;
@@ -641,125 +626,7 @@
     if (outcome) rate('key', outcome);
   }
 
-  // After a finished session, the All done card makes at most one offer in a visit: first Sign in again, when the Worker
-  // said this phone's session has ended, so new releases and recordings come again (decision 0106, R108); in a browser
-  // tab, adding Fluent to the Home Screen, which never sits under the card (decision 0075, R73); then, after two weeks
-  // of study without one, a backup (decision 0089); otherwise, once per phone and right after a strong day, an
-  // invitation to share Fluent (decision 0044). Reminders are never offered: they are on only when the learner turns
-  // them on in Settings (decision 0112).
-  const inviting = $derived(app.invitationInfo?.mode === 'invitations');
-  const canShare = $derived(inviting ? !!app.invitationInfo?.available : app.invitationInfo?.mode !== 'paused');
-  let earnedNote = $state(false);
-  $effect(() => {
-    const earned = app.invitationInfo?.earned;
-    const db = app.db;
-    if (!db || !inviting || !earned || study.status !== 'done' || !sameLocalDay(earned, Date.now())) {
-      earnedNote = false;
-      return;
-    }
-    let live = true;
-    void db
-      .meta<number>('invitationShown')
-      .then((shown) => {
-        if (!live || shown === earned) return;
-        earnedNote = true;
-        return db.setMeta('invitationShown', earned);
-      })
-      .catch(() => undefined);
-    return () => {
-      live = false;
-    };
-  });
-  // The first round's end also says, once per phone, where an English interface finds Translation assistance: help is a
-  // choice there (decision 0118), and nothing else would tell a learner who reads Portuguese or Spanish (decision 0538).
-  // It waits for a summary with no offer on it, and stays while the learner is on that summary.
-  let assistNote = $state(false);
-  $effect(() => {
-    if (study.status === 'card') assistNote = false;
-    if (study.status !== 'done' || study.progress.total === 0 || assistNote) return;
-    if (app.sessionEnded || homeScreen.offerDue || readPrompts().assistanceNoted || !assistanceHintDue()) return;
-    assistNote = true;
-    writePrompts({ assistanceNoted: true });
-  });
-  let offer = $state<'sign-in' | 'install' | 'backup' | 'share' | null>(null);
-  let offerAnswered = $state(false);
-  let savingBackup = $state(false);
-  /** A card was on screen during this visit, so All done means the learner has just finished */
-  let finishedHere = false;
-  /** The backup and the invitation were considered for this All done; again only after another card */
-  let laterOffersChecked = false;
-  $effect(() => {
-    if (study.status !== 'card') return;
-    finishedHere = true;
-    laterOffersChecked = false;
-  });
-  $effect(() => {
-    if (study.status !== 'done' || study.progress.total === 0 || offer) return;
-    if (app.sessionEnded) {
-      offer = 'sign-in';
-      return;
-    }
-    if (homeScreen.offerDue) {
-      offer = 'install';
-      usage.count('install.shown');
-      return;
-    }
-    const db = app.db;
-    if (!db || laterOffersChecked) return;
-    laterOffersChecked = true;
-    void (async () => {
-      if (finishedHere && (await backupOfferDue(db))) {
-        if (study.status !== 'done' || offer) return;
-        offer = 'backup';
-        return void markBackupOffered(db);
-      }
-      if (!canShare) return;
-      if (!(await invitationDue(db, { finishedHere, otherOffer: homeScreen.offerDue }))) return;
-      if (study.status !== 'done' || offer) return;
-      offer = 'share';
-      markInvited();
-    })();
-  });
-
-  /** One tap: the browser's own prompt on Android, the steps on iPhone. The steps stay open over All done. */
-  function addToHomeScreen(): void {
-    if (homeScreen.way === 'prompt') offerAnswered = true;
-    void homeScreen.add();
-  }
-
-  function notInstallingNow(): void {
-    homeScreen.notNow();
-    offerAnswered = true;
-  }
-
-  async function saveBackupNow(): Promise<void> {
-    const db = app.db;
-    const account = app.account;
-    if (!db || !account || savingBackup) return;
-    savingBackup = true;
-    const result = await saveBackup(db, account.id);
-    savingBackup = false;
-    if (result === 'failed') return toast(t('backupFailed'));
-    if (result === 'cancelled') return;
-    offerAnswered = true;
-    toast(t('backupSaved'));
-  }
-
-  function noBackup(): void {
-    usage.count('backup.notNow');
-    offerAnswered = true;
-  }
-
-  function shareFromInvitation(): void {
-    offerAnswered = true;
-    if (inviting) return router.go('/settings/invitations');
-    void shareFluent('invitation', toast);
-  }
-
-  function noShare(): void {
-    declineInvitation();
-    offerAnswered = true;
-  }
+  const roundEnd = new RoundEnd(toast);
 
   const swipeOptions = {
     active,
@@ -991,109 +858,7 @@
           </div>
         </div>
       {:else if study.status === 'done' || study.status === 'empty'}
-        <!-- The end of a round: today's answers, and the missed cards come back only when asked (0370) -->
-        {@const { done, total } = study.progress}
-        {@const finished = total > 0 && done === total}
-        <div class="state">
-          {#if finished}
-            <div class="completion">
-              <span class="state-mark" aria-hidden="true"><Icon name="check" size={22} stroke={2.6} /></span>
-              <span>{done} {t(total === 1 ? 'ofOneCard' : 'ofCards', { n: total })}</span>
-            </div>
-          {/if}
-          <h2 class="state-title">
-            {study.missed
-              ? t('roundDoneTitle')
-              : t(finished ? 'allDoneTitle' : study.canKeepGoing ? 'todaysPlan' : 'nothingTitle')}
-          </h2>
-          <p class="state-body">
-            {study.missed
-              ? t('roundDoneBody')
-              : study.nextDueAt
-                ? t('allDoneNext', { when: when(study.nextDueAt) })
-                : t(study.canKeepGoing ? 'nextRound' : 'nothingBody')}
-          </p>
-          {#if done > 0}
-            {@render answerRows(TALLY_WAYS.filter((way) => kindOf(way) !== 'hide' || study.answers.hide > 0))}
-          {/if}
-          {#if study.missed}
-            <button class="btn-primary" data-usage="review-missed" onclick={() => study.reviewMissed()}>
-              <ButtonLabel text={study.missed === 1 ? t('reviewMissedOne') : t('reviewMissed', { n: study.missed })} />
-            </button>
-          {/if}
-          {#if study.canKeepGoing}
-            <!-- The daily limit is a goal (0057). Another round stays available while new cards remain (0148). It is the
-                 screen's one filled button unless missed cards wait, whose review takes that place (0540). -->
-            <button
-              class={study.missed ? 'btn-secondary' : 'btn-primary'}
-              data-usage="keep-going"
-              onclick={() => void study.keepGoing()}
-            >
-              <Icon name="plus" size={20} /><ButtonLabel text={t('keepGoing')} />
-            </button>
-          {:else}
-            {#if finished && !study.missed}<p class="state-body">{t('nothingTitle')}</p>{/if}
-            {#if study.hiddenCount > 0}
-              <button class="btn-secondary" data-usage="see-hidden" onclick={showHidden}>
-                <ButtonLabel text={t('seeHiddenCards')} />
-              </button>
-            {/if}
-          {/if}
-          {#if done > 0}
-            <button class="btn-text state-link" data-usage="see-progress" onclick={() => router.toTab('/progress')}>
-              <ButtonLabel text={t('seeProgress')} />
-            </button>
-          {/if}
-          {#if assistNote}
-            <p class="state-body">{t('translationHint')}</p>
-            <button
-              class="btn-text state-link start"
-              data-usage="open-assistance"
-              onclick={() => router.go('/settings/explanations')}
-            >
-              <ButtonLabel text={t('translationAssistance')} />
-            </button>
-          {/if}
-          {#if earnedNote}<p class="state-body">{t('inviteEarned')}</p>{/if}
-          {#if offer === 'sign-in' && !offerAnswered}
-            <Offer
-              icon="person"
-              title={t('signInAgainTitle')}
-              body={t('signInAgainBody')}
-              action={t('signIn')}
-              onaction={() => app.signInAgain()}
-              onnotnow={() => (offerAnswered = true)}
-            />
-          {:else if offer === 'install' && !offerAnswered}
-            <Offer
-              icon="phone"
-              title={t('installTitle')}
-              body={t('welcomeInstallNote')}
-              action={homeScreen.way === 'prompt' ? t('install') : t('showMe')}
-              onaction={addToHomeScreen}
-              onnotnow={notInstallingNow}
-            />
-          {:else if offer === 'backup' && !offerAnswered}
-            <Offer
-              icon="download"
-              title={t('backupOfferTitle')}
-              body={t('backupOfferBody')}
-              action={t('saveBackup')}
-              busy={savingBackup}
-              onaction={saveBackupNow}
-              onnotnow={noBackup}
-            />
-          {:else if offer === 'share' && canShare && !offerAnswered}
-            <Offer
-              icon="share"
-              title={t('shareOfferTitle')}
-              body={t(inviting ? 'inviteTerms' : 'shareOfferBody')}
-              action={t(inviting ? 'invite' : 'shareFluent')}
-              onaction={shareFromInvitation}
-              onnotnow={noShare}
-            />
-          {/if}
-        </div>
+        <RoundSummary end={roundEnd} />
       {/if}
     </article>
     <SwipeResult bind:this={resultLayer} />
@@ -1112,20 +877,6 @@
   {/if}
 </div>
 
-<!-- Today's answers, each with its swipe's arrow and count: in Today's plan, and as the summary at the end of a round -->
-{#snippet answerRows(ways: readonly Exit[])}
-  <ul class="rows answers" aria-label={t('todaysAnswers')}>
-    {#each ways as way (way)}
-      {@const kind = kindOf(way)}
-      <li class="row" data-kind={kind}>
-        <Icon name={SWIPE_ICONS[way]} size={22} stroke={2.4} />
-        <span class="answer-name whole-words">{tallyName(kind)}</span>
-        <span class="answer-count">{study.answers[kind]}</span>
-      </li>
-    {/each}
-  </ul>
-{/snippet}
-
 {#if usageOpen !== undefined && usageCard}
   <Sheet open={usageOpen} onclose={() => (usageOpen = false)} label={t('usage')} close textOnly>
     <h2 class="sheet-title" lang="en">{usageCard.t}</h2>
@@ -1136,7 +887,7 @@
 <Sheet open={planOpen} onclose={() => (planOpen = false)} label={t('todaysPlan')} close>
   <h2 class="sheet-title">{t('todaysPlan')}</h2>
   <p class="sheet-body">{planLabel}.</p>
-  {@render answerRows(TALLY_WAYS)}
+  <AnswerRows />
   <p class="sheet-body">{t('todaysPlanNote')}</p>
 </Sheet>
 
@@ -1302,8 +1053,7 @@
   }
   /* Leave room for Undo above both faces and the round total. Keep the last line above the fade (0324). */
   .head,
-  .body,
-  .state {
+  .body {
     flex: none;
     margin-block: auto;
     padding: var(--topbar) var(--pad) var(--section-gap);
@@ -1601,79 +1351,6 @@
   }
 
   /* All done with an offer can be taller than a small phone's card: it scrolls, by finger too, rather than cut off */
-  .state {
-    max-height: 100%;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    touch-action: pan-y;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-    justify-items: start;
-  }
-  .completion {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    color: var(--accent-text);
-    font-size: var(--fs-row);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-  .completion .state-mark {
-    width: 36px;
-    height: 36px;
-    flex: none;
-  }
-  .state-body {
-    margin: 0;
-    font-size: var(--fs-row);
-    line-height: 1.45;
-    color: var(--ink-2);
-  }
-  /* Today's plan: each answer with its swipe's arrow, in its colour, and its count at the end */
-  .answers {
-    margin: 4px 0 14px;
-  }
-  /* The summary at the end of a round spans the state's width, as the buttons under it do */
-  .state .answers {
-    justify-self: stretch;
-    margin: 0;
-  }
-  /* A flex box gives the label a width, so a long translation at large text gets smaller, then wraps (ButtonLabel) */
-  .state-link {
-    justify-self: center;
-    display: flex;
-    justify-content: center;
-    max-width: 100%;
-  }
-  /* A link that belongs to the line above it stands at the same edge */
-  .state-link.start {
-    justify-self: start;
-    justify-content: start;
-  }
-  .answers .row {
-    gap: 14px;
-    font-size: var(--fs-row);
-    color: var(--act-knew);
-  }
-  .answers .row[data-kind='missed'] {
-    color: var(--act-missed);
-  }
-  .answers .row[data-kind='hide'] {
-    color: var(--act-hide);
-  }
-  /* A long name at large text gets smaller before it breaks ("Retrouvé", fit-text.ts) */
-  .answer-name {
-    flex: 1;
-    min-width: 0;
-    color: var(--ink);
-  }
-  .answer-count {
-    color: var(--ink);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
   .menu .row:disabled {
     color: var(--ink-3);
   }
@@ -1693,14 +1370,6 @@
     }
     .rating {
       min-height: 52px;
-    }
-    .state {
-      gap: var(--grid);
-    }
-    /* The answer counts are static. Keep full touch targets when the title and date both wrap. */
-    .state .row {
-      min-height: 0;
-      padding-block: var(--grid);
     }
   }
 </style>
