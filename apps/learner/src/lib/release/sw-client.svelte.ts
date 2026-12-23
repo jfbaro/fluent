@@ -1,4 +1,5 @@
 /** Page side of the service-worker protocol. Never awaited before the first card renders. */
+import { connection } from '../platform/connection.ts';
 import { storageProtected } from '../platform/platform.ts';
 import { SW_PROTOCOL, type PageMessage, type SwStatus, type WantItem, type WorkerMessage } from './sw-protocol.ts';
 
@@ -33,7 +34,13 @@ class ServiceWorkerClient {
         () =>
           void navigator.serviceWorker
             .getRegistration()
-            .then((r) => r?.update())
+            .then(async (r) => {
+              if (!r) return;
+              const heard = connection.asking();
+              // It ends only with the server's answer, so each launch finds out whether there is a connection
+              await r.update();
+              heard(true);
+            })
             .catch(() => undefined),
         5000
       );

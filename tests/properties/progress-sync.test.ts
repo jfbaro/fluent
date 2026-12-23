@@ -7,16 +7,12 @@
  * every rating that was given and not undone. A failing story shrinks to the fewest steps that still break it.
  */
 import * as fc from 'fast-check';
-import { describe, expect, it } from 'vitest';
-import { openSession } from '../../worker/src/sign-in/auth.ts';
-import { syncProgress } from '../../worker/src/progress/progress.ts';
+import { describe, it } from 'vitest';
 import { seal } from '../../apps/learner/src/lib/progress/progress-merge.ts';
-import { d1, migratedDatabase } from '../../tools/quality/support/d1-sqlite.mjs';
-import { learnerStores } from '../../tools/quality/support/learner-store.mjs';
-import { CARDS, DAY, Failure, MINUTE, Phone, World, expectConverged } from '../../tools/quality/support/phones.mjs';
+import { CARDS, DAY, Failure, MINUTE, Phone, expectConverged } from '../../tools/quality/support/phones.mjs';
+import { progressAccount } from './progress-account.ts';
 import { runs, timeLimit } from './property-runs.ts';
 
-const START = Date.UTC(2026, 11, 1, 9);
 const PERSONAL = ['u-a', 'u-b'];
 const FAULTS = ['none', 'none', 'none', 'request lost', 'answer lost', 'sent twice', 'refused'] as const;
 /** A restore from an older backup takes back every table of the store, whatever it holds; sign-in is another matter */
@@ -74,62 +70,8 @@ const story = (...extra: (typeof clock | (typeof restore)[number])[]) =>
 
 type Step = typeof step extends fc.Arbitrary<infer S> ? S : never;
 
-/** One account on a fresh Worker and store, its phones, and what they did */
-async function account(skews: readonly number[]) {
-  const shared = migratedDatabase(['ana']);
-  const env: Record<string, unknown> = { SESSION_PEPPER: 'fixture'.repeat(6), OTP_DELIVERY: 'dev-log', DB: d1(shared) };
-  const stores = learnerStores(env);
-  env.LEARNERS = stores;
-  const world = new World({
-    account: 'ana',
-    start: START,
-    // The store's clock is the world's: weeks pass for it too
-    post: async (request: unknown) => {
-      const send = async () => {
-        const res = await syncProgress(
-          new Request('http://fluent.test/api/v1/progress/sync', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Cookie: cookie },
-            body: JSON.stringify(request)
-          }),
-          env as never,
-          world.time
-        ).catch((err: { status?: number }) => {
-          if (typeof err?.status === 'number') throw new Failure(err.status);
-          throw err;
-        });
-        if (!res.ok) throw new Failure(res.status);
-        return res.json();
-      };
-      try {
-        return await send();
-      } catch (err) {
-        if (!(err instanceof Failure) || err.status !== 401) throw err;
-        // Away for longer than a session lasts: the learner signs in again, and the same request goes
-        cookie = await signIn();
-        return send();
-      }
-    },
-    check: (actual: unknown, wanted: unknown, label: string) => expect(actual, label).toEqual(wanted)
-  });
-  const signIn = async () => (await openSession(env as never, 'ana', world.time, 'code')).split(';')[0]!;
-  let cookie = await signIn();
-  const phones = [] as Phone[];
-  for (const [i, skew] of skews.entries()) phones.push(await Phone.open(world, 'abc'[i]!, skew));
-  const server = stores.sql('ana');
-  return {
-    world,
-    phones,
-    server,
-    close() {
-      stores.close();
-      shared.close();
-    }
-  };
-}
-
 async function play(steps: readonly Step[], skews: readonly number[]) {
-  const { world, phones, server, close } = await account(skews);
+  const { world, phones, server, close } = await progressAccount(skews);
   const opened: Phone[] = [...phones];
   let backup: Record<string, unknown[]> | null = null;
   /** The times each phone's clock showed when it did something: a phone never does two things in one millisecond */

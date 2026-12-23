@@ -4,6 +4,7 @@
   import TopBar from '../components/TopBar.svelte';
   import { storageProtected } from '../lib/platform/platform.ts';
   import ButtonLabel from '../components/ButtonLabel.svelte';
+  import { connected } from '../lib/api.ts';
   import { app } from '../lib/app.svelte.ts';
   import { releaseName } from '../lib/study/content.ts';
   import { t } from '../lib/i18n/i18n.svelte.ts';
@@ -24,19 +25,18 @@
     if (checkState === 'updateOffline' && app.online) checkState = undefined;
   });
 
+  /** On the next frame, once its words have the size that fits: before that it is taller and would end elsewhere (R605) */
   function reveal(node: HTMLElement) {
-    node.scrollIntoView({ block: 'nearest' });
+    requestAnimationFrame(() => node.scrollIntoView({ block: 'nearest' }));
   }
 
   async function check() {
-    if (!app.online) {
-      checkState = 'updateOffline';
-      return;
-    }
     checkState = 'checking';
-    checkState = (await sw.request({ type: 'check-update' }, 60_000).catch(() => null))
-      ? 'checked'
-      : 'updateCheckFailed';
+    if (!(await connected())) checkState = 'updateOffline';
+    else
+      checkState = (await sw.request({ type: 'check-update' }, 60_000).catch(() => null))
+        ? 'checked'
+        : 'updateCheckFailed';
   }
 </script>
 

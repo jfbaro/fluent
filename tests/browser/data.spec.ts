@@ -173,14 +173,13 @@ test.describe('offline', () => {
     }
   );
 
-  test('signing in needs a connection and says so', async ({ page, context, consoleErrors }) => {
+  test('signing in needs a connection and says so', async ({ page, context }) => {
     await page.goto('/sign-in');
     await toCodeSignIn(page);
     await context.setOffline(true);
     await page.fill('#email', uniqueEmail('offline'));
     await page.click('button[type=submit]');
     await expect(page.getByRole('alert')).toHaveText('Connect to the internet to sign in.');
-    refusedOnPurpose(consoleErrors, page);
     await context.setOffline(false);
   });
 
@@ -211,6 +210,34 @@ test.describe('offline', () => {
     refusedOnPurpose(consoleErrors, page);
     await context.setOffline(false);
   });
+
+  test(
+    'without a connection, Resend code says so at once, not half a minute later (R604)',
+    { tag: '@regression' },
+    async ({ page, context }) => {
+      // The human check answers for the first code, and has nothing ready for the next one
+      await page.addInitScript(() => {
+        const { turnstile } = window as unknown as { turnstile: { render: (...asked: unknown[]) => string } };
+        const answers = turnstile.render;
+        turnstile.render = (...asked) => {
+          turnstile.render = () => 'silent';
+          return answers(...asked);
+        };
+      });
+      await page.clock.install();
+      await page.goto('/sign-in');
+      await toCodeSignIn(page);
+      await page.fill('#email', uniqueEmail('resend-offline'));
+      await page.click('button[type=submit]');
+      await page.waitForURL('**/sign-in/code');
+      await page.clock.fastForward(61_000);
+      await context.setOffline(true);
+      await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(false);
+      await page.getByRole('button', { name: 'Resend code' }).click();
+      await expect(page.locator('.toast')).toHaveText('Connect to the internet to sign in.', { timeout: 3000 });
+      await context.setOffline(false);
+    }
+  );
 });
 
 /** The account last had this phone's progress `days` days ago (decision 0114) */

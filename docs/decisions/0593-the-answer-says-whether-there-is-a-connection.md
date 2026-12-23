@@ -22,7 +22,4 @@ gets no answer says there is no connection:
 
 Without a connection a request fails at once, so the message is as quick as before.
 
-**What still believes the browser.** Work nobody asked for (automatic saving, statistics, the library, reminders) waits
-until the browser says the connection is back. Asking anyway would spend battery and data on requests that fail, and the
-browser corrects itself. Save now also waits: with no connection it must send nothing (R182). If a real phone ever keeps
-saying offline, these are the next place to look.
+**The rest of the app** follows the same rule since [0594](0594-something-asked-for-always-tries.md).

@@ -23,6 +23,7 @@ import {
   settingsSaved,
   showMeaning,
   signIn,
+  signOutInApp,
   toFirstCard,
   uniqueEmail,
   wait
@@ -279,6 +280,35 @@ test.describe('progress in your account', () => {
       await signIn(other, email);
       expect(await answersOn(other)).toEqual(await answersOn(page));
       await phone.close();
+    }
+  );
+
+  test(
+    'a browser that wrongly says it is offline still saves, by itself, on Save now and on Sign out, and looks for updates (R603)',
+    { tag: ['@regression', '@C-SYNC-01'] },
+    async ({ learner: { page } }) => {
+      const saved = async () => (await changesOnServer(page)).filter((c) => c.k === 'review').length;
+      await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false }));
+      await page.goto('/');
+      await knewIt(page, 1);
+      await expect.poll(saved, { message: 'saved by itself', timeout: 20_000 }).toBe(1);
+
+      // Each opening starts from the browser's word again
+      await page.goto('/');
+      await knewIt(page, 1);
+      await saveNow(page);
+      expect(await saved()).toBe(2);
+
+      await offlineReady(page);
+      await page.goto('/settings/about');
+      await page.getByRole('button', { name: 'Check for updates' }).click();
+      await expect(page.locator('.screen [role=status]')).toContainText(/Fluent is up to date\.|An update is ready/);
+
+      await page.goto('/');
+      await knewIt(page, 1);
+      const last = page.waitForResponse((r) => r.url().endsWith(SYNC));
+      await signOutInApp(page);
+      expect((await last).status()).toBe(200);
     }
   );
 

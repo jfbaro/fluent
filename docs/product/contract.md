@@ -94,7 +94,7 @@ Library, Progress and Settings have journeys but no promises here yet, except wh
 | --- | --- | --- |
 | C-SYNC-01 | A new phone signed in to the account opens with the answers, hidden cards, expressions and notes of the old one. | journey |
 | C-SYNC-02 | Whatever happens on the way, all phones of an account end with the same progress. | journey, rule |
-| C-SYNC-03 | Fluent says the progress is in the account only when all of it is. | journey |
+| C-SYNC-03 | Fluent says the progress is in the account only when all of it is. | journey, rule |
 | C-SYNC-04 | With automatic saving off, nothing leaves the phone until Save now. | journey |
 | C-SYNC-05 | When the session has ended, studying goes on and Fluent asks to sign in again. | journey |
 | C-SYNC-06 | A new phone waits at most 15 seconds for the account, then lets the learner study. | journey |

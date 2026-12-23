@@ -4,5 +4,5 @@
   "compilerOptions": {
     "types": ["node", "@cloudflare/workers-types"]
   },
-  "include": ["progress-sync.test.ts", "invitations.test.ts", "usage-totals.test.ts"]
+  "include": ["progress-connection.test.ts", "progress-sync.test.ts", "invitations.test.ts", "usage-totals.test.ts"]
 }

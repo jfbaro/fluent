@@ -25,11 +25,12 @@ const EXPECTED =
 
 /**
  * Requests the app sends on its own fail while a test is offline: the browser's check for a new /sw.js, 5 s after the
- * app opens, and the usage upload, which tries again later. Chrome reports that as net::ERR_INTERNET_DISCONNECTED
- * (above), Safari as an internal error.
+ * app opens, the usage upload, which tries again later, and the question whether the server answers when the browser says
+ * offline (0594). Chrome reports that as net::ERR_INTERNET_DISCONNECTED (above), Safari as an internal error.
  */
 const offlineBackground = (m: ConsoleMessage) =>
-  m.text().includes('WebKit encountered an internal error') && /\/(sw\.js|api\/v1\/usage)$/.test(m.location().url);
+  m.text().includes('WebKit encountered an internal error') &&
+  /\/(sw\.js|api\/v1\/(usage|auth\/options))$/.test(m.location().url);
 
 /** Every console error of the page that no test expects, as it happens */
 function pageErrors(page: Page): string[] {
