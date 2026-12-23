@@ -126,7 +126,7 @@ commit, and put `(Rn)` at the end of the test name. `npm run test:regressions` r
 | R218 | The Google error test expected a plain hyphen in the displayed “sign‑in”. | this PR | `tests/browser/google-sign-in.spec.ts` › a Google sign-in that fails |
 | R219 | The paused sign-up test missed the English fallback heading with a nonbreaking hyphen. | this PR | `tests/browser/google-sign-in.spec.ts` › paused sign-ups use the browser language |
 | R220 | The custom swipe test sometimes picked a long answer. Dragging down then scrolled the text instead of rating it. | this PR | `tests/browser/gestures.spec.ts` › study follows a layout of the learner’s own (R220) |
-| R221 | With the extra Safari help closed, the bottom of the installation arrow fell below the screen. | this PR | `tests/browser/layout.spec.ts` › the Safari steps, whole words, Got it and the arrow fit in every language (R221) |
+| R221 | With the extra Safari help closed, the bottom of the installation arrow fell below the screen. | this PR | `tests/browser/layout.spec.ts` › the Safari steps, whole words and the arrow fit in every language (R221) |
 | R222 | The screen renderer waited for a generic question after Hide started naming the card. | this PR | `tests/browser/study.spec.ts` › Hide card asks first on either face (R222) |
 | R223 | The screen renderer could match both Pause and Pause and go back. | this PR | `tests/browser/listen.spec.ts` › Previous, Next, the list sheet and Pause move between expressions (R223) |
 | R224 | The workflow scan rejected calls without the self-repository prefix. | this PR | `tools/quality/full-command.test.mjs` › calls each local workflow with the self-repository prefix (R224) |

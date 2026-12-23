@@ -96,8 +96,8 @@ export async function textIssues(page: Page): Promise<string[]> {
     probe.remove();
     if (!sizes.length) throw Error('Missing shared text roles');
     const roles: Record<string, string> = {
-      'group-title': 'list-title',
-      'sheet-title': 'title',
+      'group-title': 'subhead',
+      'sheet-title': 'heading',
       'state-title': 'title',
       'screen-title': 'screen',
       'screen-lead': 'reading',

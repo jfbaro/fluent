@@ -1128,12 +1128,11 @@
   </Sheet>
 {/if}
 
-<Sheet open={planOpen} onclose={() => (planOpen = false)} label={t('todaysPlan')}>
+<Sheet open={planOpen} onclose={() => (planOpen = false)} label={t('todaysPlan')} close>
   <h2 class="sheet-title">{t('todaysPlan')}</h2>
   <p class="sheet-body">{planLabel}.</p>
   {@render answerRows(TALLY_WAYS)}
   <p class="sheet-body">{t('todaysPlanNote')}</p>
-  <button class="btn-primary sheet-cta" onclick={() => (planOpen = false)}>{t('gotIt')}</button>
 </Sheet>
 
 <!-- The question names the card, which may be turned to its back or under the sheet (design audit E07) -->

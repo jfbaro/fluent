@@ -201,7 +201,7 @@ test.describe('iPhone in a browser tab', () => {
     const arrow = await arrowAt(page);
     expect(Math.abs(arrow.x - arrow.width / 2), 'the arrow points at the middle').toBeLessThan(4);
     expect(arrow.gap, 'the arrow sits at the bottom edge, next to Safari’s toolbar').toBeLessThan(24);
-    await sheet.getByRole('button', { name: 'Got it' }).click();
+    await sheet.getByRole('button', { name: 'Close' }).click();
 
     await offer(page).getByRole('button', { name: 'Not now' }).click();
     await expect(offer(page)).toHaveCount(0);
@@ -213,12 +213,12 @@ test.describe('iPhone in a browser tab', () => {
     // Settings keeps a quiet way back to the steps, and says reminders need the Home Screen app.
     await stepsFromSettings(page);
     await expect(page.locator('dialog[open]').getByText('Install Fluent')).toBeVisible();
-    await page.locator('dialog[open]').getByRole('button', { name: 'Got it' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Close' }).click();
     await page.goto('/settings/reminders');
     await expect(page.getByText('Add Fluent to your Home Screen to get reminders.')).toBeVisible();
     await page.getByRole('button', { name: 'Show me' }).click();
     await expect(page.locator('dialog[open]').getByText('Install Fluent')).toBeVisible();
-    await page.locator('dialog[open]').getByRole('button', { name: 'Got it' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Close' }).click();
     // Nothing to choose until then, so the screen also leads back to Study (decision 0191)
     await page.getByRole('button', { name: 'Go to Study' }).click();
     await expect(page).toHaveURL(/\/$/);
@@ -457,7 +457,7 @@ test.describe('Android welcome in Samsung Internet', () => {
       await context.setOffline(true);
       await add.click();
       await expect(steps(page)).toHaveText(['Tap ☰ in the bar at the bottom.', 'Add page to → Home screen']);
-      await expect(page.getByRole('button', { name: 'Got it' })).toBeEnabled();
+      await expect(page.locator('dialog[open]').getByRole('button', { name: 'Close' })).toBeEnabled();
     }
   );
 
@@ -800,7 +800,7 @@ test.describe('Android', () => {
       await offer(page).getByRole('button', { name: 'Install' }).click();
       await expect(steps(page)).toHaveText(CHROME_STEPS);
       await expect.poll(() => localCount(page, 'install.failed')).toBe(1);
-      await page.locator('dialog[open]').getByRole('button', { name: 'Got it' }).click();
+      await page.locator('dialog[open]').getByRole('button', { name: 'Close' }).click();
       await openTab(page, 'Settings');
       await page.getByRole('button', { name: 'Add to Home Screen' }).click();
       await expect(steps(page)).toHaveCount(CHROME_STEPS.length);
@@ -1167,7 +1167,7 @@ for (const [browser, userAgent, action, step] of [
             return new Set([...text.getClientRects()].map((r) => Math.round(r.top))).size;
           })
         ).toBe(2);
-        await guide.locator('.sheet-cta').click();
+        await page.locator('dialog[open] .close').click();
         await expect(guide).toHaveCount(0);
       }
     );

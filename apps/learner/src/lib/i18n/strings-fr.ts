@@ -195,7 +195,6 @@ const dictionary: Dictionary = {
   showGestures: 'Montrer les gestes',
   recallTip: 'Vous l’avez retrouvé avec vos propres mots\u00a0? Ça compte aussi.',
   recognitionTip: 'Vous l’avez seulement reconnu en le lisant\u00a0? Choisissez Oublié.',
-  gotIt: 'Compris',
   hideTitle: 'Masquer «\u00a0{term}\u00a0»\u00a0?',
   hideBody: 'Cette carte disparaîtra de vos séances. Retrouvez-la dans Bibliothèque › Masquées.',
   dontAskAgain: 'Ne plus demander',

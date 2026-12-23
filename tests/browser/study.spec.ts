@@ -1165,7 +1165,7 @@ test.describe('rating', () => {
       /Knew it\s*1/,
       /Hidden\s*0/
     ]);
-    await sheet.getByRole('button', { name: 'Got it' }).click();
+    await sheet.getByRole('button', { name: 'Close' }).click();
     await expect(sheet).toHaveCount(0);
   });
 
@@ -1822,7 +1822,7 @@ test.describe('the daily plan at the top (0426)', () => {
         'hide'
       ]);
       await expect(rows.locator('.answer-count')).toHaveText(counts);
-      await sheet.getByRole('button', { name: 'Got it' }).click();
+      await sheet.getByRole('button', { name: 'Close' }).click();
       await expect(sheet).toHaveCount(0);
     };
     await cardAtRest(page);

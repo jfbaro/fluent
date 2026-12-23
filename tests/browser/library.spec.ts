@@ -215,7 +215,7 @@ test(
     await count.click();
     const sheet = page.getByRole('dialog', { name: 'Today’s plan' });
     await expect(sheet.locator('[data-kind=hide] .answer-count')).toHaveText('0');
-    await sheet.getByRole('button', { name: 'Got it' }).click();
+    await sheet.getByRole('button', { name: 'Close' }).click();
     await expect(sheet).toHaveCount(0);
     await expectNoUndo(page);
     expect(await accountRecords(page, 'reviews')).toEqual([]);

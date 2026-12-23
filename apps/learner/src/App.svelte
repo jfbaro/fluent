@@ -389,7 +389,7 @@
     --below: env(safe-area-inset-bottom);
   }
   .layer.tabbed {
-    --below: calc(var(--tabbar) + env(safe-area-inset-bottom));
+    --below: calc(var(--tabbar) + var(--tabbar-lift));
   }
   /* The shade along the left edge of a moving screen: painted once, faded by opacity, never a moving box-shadow */
   .layer::before {

@@ -140,7 +140,7 @@
   --radius-pill: 999px;
   --radius-field: 16px;
   --topbar: 72px;
-  --tabbar: 52px; /* the learner's tabs, above the home indicator (0084) */
+  --tabbar: 52px; /* the learner's tab bar, a pill floating above the home indicator (0084, 0544) */
   --tap: 44px;
   /* The edge of a raised piece on a surface of the same colour: menus, the welcome card, the admin sidebar */
   --hairline: 1px;

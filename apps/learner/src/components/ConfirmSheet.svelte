@@ -64,7 +64,7 @@
 
 <Sheet {open} {onclose} label={title}>
   <div class="confirm">
-    <h2 class="group-title title">{title}</h2>
+    <h2 class="sheet-title">{title}</h2>
     {#if body}<p class="caption body">{body}</p>{/if}
     {#if children}<div class="extra">{@render children()}</div>{/if}
     <div class="answers">

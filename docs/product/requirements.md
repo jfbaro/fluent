@@ -100,11 +100,16 @@ An existing member signs in without taking one. The invitation includes no learn
 
 - Five tabs at the bottom, each an icon with its name: Study, Listen (once the release has Listen recordings),
   Library, Progress and Settings. They show on each tab's first screen and the screens under it, and not while
-  signed out, on the first study plan or on Add expression. The tab on show is in the accent colour.
+  signed out, on the first study plan or on Add expression. The bar is a pill floating above the home indicator
+  ([0544](../decisions/0544-the-tab-bar-floats.md)); the tab on show is in the accent colour, with a filled icon, in a
+  soft pill.
 - Study is always at the foot of the history: another tab opens just above it, in place of the tab that was there,
   so Back (Android's too) leads home in one step. The tab on show returns to its first screen; tapped there, it
   scrolls to the top. A tab's first screen has no Back button and no edge swipe back.
 - Study's ⋯ menu keeps only what acts on the card: Show the gestures and Undo.
+- A sheet that informs closes with the ✕ in its corner, one that asks has its answers and a plain Cancel, and the
+  label over a group of rows is quiet ([0542](../decisions/0542-one-quiet-label-and-one-sheet-title.md),
+  [0543](../decisions/0543-one-way-to-close-a-sheet.md)).
 
 ## Study
 

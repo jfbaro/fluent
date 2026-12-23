@@ -189,7 +189,6 @@ export const en = {
   showGestures: 'Show the gestures',
   recallTip: 'Remembered it in your own words? That counts.',
   recognitionTip: 'Only recognized it after checking? Choose Missed it.',
-  gotIt: 'Got it',
   hideTitle: 'Hide “{term}”?',
   hideBody: 'You won’t see it in Study. You can restore it in Library › Hidden.',
   dontAskAgain: 'Don’t ask me again',
