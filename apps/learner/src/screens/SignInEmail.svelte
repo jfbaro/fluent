@@ -75,7 +75,7 @@
       <h1 class="screen-title">{relayed ? t('invitationTitle') : t('emailSignInTitle')}</h1>
       <p class="screen-lead">{relayed ? t('invitationLead') : t('signInLead')}</p>
       <!-- A new address gets no code while sign-up is paused (decision 0045) -->
-      {#if options?.signUp === 'paused'}<p class="note">{t('signUpPausedNote')}</p>{/if}
+      {#if options?.signUp === 'paused'}<p class="notice">{t('signUpPausedNote')}</p>{/if}
       <label class="field-label" for="email">{t('emailLabel')}</label>
       <label for="email" class="field" class:invalid={!!fieldError}>
         <Icon name="mail" size={22} />
@@ -108,16 +108,6 @@
 </div>
 
 <style>
-  .note {
-    margin: -24px 0 32px;
-    padding: 14px 16px;
-    border-radius: var(--radius-field);
-    background: var(--field);
-    font-size: var(--fs-subhead);
-    letter-spacing: var(--track-small);
-    line-height: 1.45;
-    color: var(--ink-2);
-  }
   .field {
     display: flex;
     align-items: center;
@@ -145,12 +135,6 @@
   }
   .field:focus-within {
     border-color: var(--accent);
-  }
-  .error {
-    margin: 12px 0 0;
-    color: var(--danger);
-    font-size: var(--fs-subhead);
-    letter-spacing: var(--track-small);
   }
   .submit {
     flex: none;
