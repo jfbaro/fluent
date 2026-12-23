@@ -103,35 +103,24 @@
   <form class="scroll screen-intro" onsubmit={submit}>
     <h1 class="screen-title whole-words" use:fitText={{ min: 0.4 }}>{t('invitationCode')}</h1>
     <p class="screen-lead">{t('invitationHint')}</p>
-    <label class="field">
-      <input
-        aria-label={t('invitationCode')}
-        autocomplete="off"
-        inputmode="numeric"
-        bind:value={digits}
-        onpaste={paste}
-      />
-    </label>
-    {#if error}<p class="error" role="alert">{error}</p>{/if}
-    <button class="btn-primary" disabled={busy}>{busy ? t('checking') : t('continue')}</button>
+    <input
+      class="entry-field"
+      aria-label={t('invitationCode')}
+      autocomplete="off"
+      inputmode="numeric"
+      bind:value={digits}
+      onpaste={paste}
+    />
+    {#if error}<p class="error failure" role="alert">{error}</p>{/if}
+    <button class="btn-primary submit" disabled={busy}>{busy ? t('checking') : t('continue')}</button>
     <button type="button" class="btn-text" disabled={busy} onclick={() => leave(false)}>{t('signIn')}</button>
   </form>
 {/if}
 
 <style>
-  .field {
-    margin-bottom: 20px;
-  }
   input {
-    min-width: 0;
-    width: 100%;
-    min-height: 62px;
-    padding: 12px 16px;
+    min-height: 60px;
     font-size: var(--fs-row);
     font-variant-numeric: tabular-nums;
-    background: var(--field);
-    border-radius: var(--radius-field);
-    color: var(--ink);
-    border: 0;
   }
 </style>

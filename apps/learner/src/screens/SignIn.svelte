@@ -179,7 +179,7 @@
         </button>
       </div>
     {:else}
-      <div class="scroll screen-intro ways">
+      <div class="scroll screen-intro">
         <h1 class="screen-title whole-words" use:fitText={{ min: 0.4 }}>
           {app.invitation ? t('invitedTitle') : t('signInTitle')}
         </h1>
@@ -227,10 +227,6 @@
 </div>
 
 <style>
-  .ways {
-    display: flex;
-    flex-direction: column;
-  }
   .existing {
     margin: 0 0 16px;
     font-size: var(--fs-subhead);
@@ -246,7 +242,6 @@
     src: url('../../../../packages/shared/src/fonts/google-sans-sign-in.woff2') format('woff2');
   }
   .btn-primary.google {
-    flex: none;
     padding-inline: var(--google-padding);
     border: var(--hairline) solid var(--google-line);
     background: var(--google-fill);

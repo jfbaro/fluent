@@ -136,11 +136,4 @@
   .field:focus-within {
     border-color: var(--accent);
   }
-  .submit {
-    flex: none;
-  }
-  /* A failed request is said right above the button that tries again */
-  .failure + .submit {
-    margin-top: 12px;
-  }
 </style>

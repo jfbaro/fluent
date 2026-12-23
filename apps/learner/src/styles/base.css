@@ -109,7 +109,7 @@ body {
 
 /* ---------- Type roles (docs/design/README.md, Typography): one class per role, so a role looks the same everywhere ---------- */
 
-/* Add expression and Report an issue use the same field and keyboard focus. */
+/* Add expression, Report an issue and the invitation code use the same field and keyboard focus. */
 .entry-field {
   width: 100%;
   border: 0;
@@ -174,13 +174,23 @@ textarea.entry-field {
   text-wrap: balance;
 }
 
-/* All the sign-in steps share the same starting edge. The keyboard still gets priority (0331). */
+/* All the sign-in steps are one column with the same starting edge. The keyboard still gets priority (0331). */
 .screen-intro {
+  display: flex;
+  flex-direction: column;
   padding-top: min(64px, 10vh);
+}
+/* The column scrolls, so nothing in it shrinks */
+.screen-intro > * {
+  flex: none;
 }
 
 .screen-intro .screen-title {
   margin-bottom: 12px;
+}
+/* With nothing between them, the button keeps the distance it has from a lead */
+.screen-intro .screen-title + .btn-primary {
+  margin-top: 20px;
 }
 
 /* Focused only so that a screen reader starts there when a refusal replaces the screen */
@@ -212,6 +222,10 @@ textarea.entry-field {
 form.typing .btn-primary {
   margin-top: var(--pad);
 }
+/* A failed request is said right above the button that tries again */
+.failure + .submit {
+  margin-top: 12px;
+}
 
 .screen-intro .privacy {
   margin: 24px 0 0;
@@ -222,10 +236,6 @@ form.typing .btn-primary {
   text-wrap: pretty;
 }
 
-form.screen-intro {
-  display: flex;
-  flex-direction: column;
-}
 :root[data-large-text] .screen-intro,
 form.typing {
   padding-top: var(--pad);

@@ -351,7 +351,7 @@ test('at 390 points both sign-in options and the saving notice read together in 
       await expect(email).toBeInViewport({ ratio: 1 });
       await page.evaluate(() => document.fonts.ready.then(() => {}));
       await screenSettled(page);
-      const issues = await page.locator('.ways').evaluate((el) => {
+      const issues = await page.locator('.screen-intro').evaluate((el) => {
         const box = (sel: string) => el.querySelector(sel)!.getBoundingClientRect();
         const title = box('h1');
         const google = box('.google');
