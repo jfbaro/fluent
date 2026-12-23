@@ -920,7 +920,8 @@ status, administrative roles, sign-in challenges and hourly activity.
 - Wait for durable storage before marking the copy verified. The rollback
   window starts at verification. Keep the D1 source at least 30 days. Delete
   only rows at or below that verified boundary in groups of at most 500.
-- Keep the account store and the compatible session reader in any rollback.
+- The Worker cannot go back past this change ([Rollback](deploy.md#rollback)).
+  Keep the account store and its session reader in every later version.
   The D1 copy lacks later saves. Recover and reconcile the object before
   reopening a damaged account. Never replace newer progress with that copy.
   The ordinary cursor reset remains a recovery mechanism for a genuine
