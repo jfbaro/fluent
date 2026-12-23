@@ -939,24 +939,30 @@ test(
   }
 );
 
+/** Check for updates without a connection, on a small phone with its text three times larger; returns the answer */
+async function offlineUpdateNotice(page: Page) {
+  await offlineReady(page);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await useInterface(page, 'Español', 'es');
+  await page.goto('/settings/about');
+  const check = page.getByRole('button', { name: 'Buscar actualizaciones', exact: true });
+  await check.waitFor();
+  await page.evaluate(() => (document.documentElement.style.fontSize = '300%'));
+  await settled(page);
+  await page.context().setOffline(true);
+  await check.click();
+  const notice = page.locator('.screen [role="status"]');
+  await expect(notice).toContainText('sin conexión');
+  await settled(page);
+  return notice;
+}
+
 test(
   'the offline update notice fits with the full Spanish word for updates (R337)',
   { tag: '@regression' },
   async ({ learner: { page }, context }) => {
-    await offlineReady(page);
-    await page.setViewportSize({ width: 320, height: 568 });
-    await useInterface(page, 'Español', 'es');
-    await page.goto('/settings/about');
-    const check = page.getByRole('button', { name: 'Buscar actualizaciones', exact: true });
-    await check.waitFor();
-    await page.evaluate(() => (document.documentElement.style.fontSize = '300%'));
-    await settled(page);
-    await context.setOffline(true);
     try {
-      await check.click();
-      const notice = page.locator('.screen [role="status"]');
-      await expect(notice).toContainText('sin conexión');
-      await settled(page);
+      const notice = await offlineUpdateNotice(page);
       const box = await notice.evaluate((el) => {
         const node = el.querySelector('span')!.firstChild!;
         const at = node.textContent!.indexOf('actualizaciones');
@@ -968,6 +974,26 @@ test(
           .map((r) => r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight);
       });
       expect(box).toEqual([true]);
+    } finally {
+      await context.setOffline(false);
+    }
+  }
+);
+
+test(
+  'with large text the whole answer of Check for updates stops above the tab bar (R605)',
+  { tag: '@regression' },
+  async ({ learner: { page }, context }) => {
+    try {
+      const notice = await offlineUpdateNotice(page);
+      const [answer, area] = await notice.evaluate((el) =>
+        [el.querySelector('span')!, el.closest('.scroll')!].map((node) => {
+          const { top, bottom } = node.getBoundingClientRect();
+          return { top: Math.round(top), bottom: Math.round(bottom) };
+        })
+      );
+      expect(answer!.top).toBeGreaterThanOrEqual(area!.top);
+      expect(answer!.bottom).toBeLessThanOrEqual(area!.bottom);
     } finally {
       await context.setOffline(false);
     }
