@@ -175,7 +175,8 @@ function measure(node: HTMLElement, options: FitTextOptions): void {
   if (single !== null) return set(single, false);
   const wrapped = largestFit(options.wrapMin ?? options.min, options.min, fitsAt(true));
   set(wrapped ?? options.wrapMin ?? options.min, true);
-  if (node.classList.contains('whole-words')) fitWords([node]);
+  // A word can still be wider than its line. The page's own watch may have fitted it already, before this (R606)
+  if (node.matches(PROSE)) fitWords([node]);
 }
 
 /** Every fitted element on screen, measured again together when the window, text size or fonts change */

@@ -21,6 +21,7 @@ import {
   wait,
   type Graded
 } from '../support/fluent.ts';
+import { splitWords } from '../support/typography.ts';
 import { expect, test } from './fixtures.ts';
 
 test(
@@ -994,6 +995,21 @@ test(
       );
       expect(answer!.top).toBeGreaterThanOrEqual(area!.top);
       expect(answer!.bottom).toBeLessThanOrEqual(area!.bottom);
+    } finally {
+      await context.setOffline(false);
+    }
+  }
+);
+
+test(
+  'with large text a button keeps its words whole after they change and come back (R606)',
+  { tag: '@regression' },
+  async ({ learner: { page }, context }) => {
+    try {
+      // The button said "Comprobando…" while it looked
+      await offlineUpdateNotice(page);
+      await expect(page.getByRole('button', { name: 'Buscar actualizaciones', exact: true })).toBeEnabled();
+      expect(await splitWords(page, '.btn-label')).toEqual([]);
     } finally {
       await context.setOffline(false);
     }
