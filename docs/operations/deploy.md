@@ -11,7 +11,8 @@ Before either command check the intended account, site, exact commit, latest
 history. Compare the complete pending list with [the migration files](../../worker/migrations).
 Confirm the owner knows about the invitation migration and that each pending change
 is approved. Rehearse on staging first. A checkout cannot establish which migrations
-have run on either site.
+have run on either site. After 0012 or 0022 a site's Worker cannot go back:
+read [Rollback](#rollback) before you publish either.
 
 | Migration after 0009 | What to verify |
 | --- | --- |
@@ -454,6 +455,43 @@ ten-minute schedule for maintenance.
 
 ## Rollback
 
+**The learner's page can go back. The Worker goes forward.**
+
+| What misbehaves | What to do |
+| --- | --- |
+| The learner app: a screen, study, Listen | Admin › Releases › [Republish](#republish-an-earlier-release) the generation before. Phones take it as they take any release |
+| The Worker: sign-in, saving to the account, reminders, Admin, `/sw.js` | [Publish a fixed version](#when-the-worker-misbehaves) |
+| The deploy stopped after the migrations, before the new Worker | The Worker before goes on serving. Find why it stopped, then run the same deploy again. Do not undo a migration or restore D1 |
+
+### When the Worker misbehaves
+
+An installed app does not wait for you. It opens, studies and plays what it has downloaded without the Worker. Ratings
+stay on the phone until they are saved, and statistics for 30 days. New visitors, sign-in, reminders and Admin do wait.
+
+1. Keep the first evidence: Admin › [Health](health.md), Workers Logs, the generation and the commit.
+2. If new accounts make it worse, pause sign-ups in Admin › Overview. People who have an account still sign in.
+3. Find the change that did it. On a branch from `main`, take that change back or fix it, with a test that fails without
+   the fix. Never take back a migration, a class, a binding or the code that reads what already moved.
+4. Follow the [routine release](#routine-release): Full, staging, `verify:staging`, then production. A hurried fix that
+   skips one of them has no way back either.
+
+Cloudflare refuses to put back a Worker from before a change of Durable Object classes
+([its limits](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/#limits)). Fluent has made
+two: `learner-v1`, with migration 0012, and `usage-v1`, with 0022. A site that has run one of them cannot return to a
+Worker from before it, with `wrangler rollback` or in the dashboard. Deploying an older commit does not get around it:
+Wrangler stops, because the site's file names a class that commit does not have. That is right: a Worker from before
+cannot read what moved, sessions and progress with the first class, daily statistics with the second. Never delete a
+class or its binding to get past the refusal. Deleting `LearnerStore` deletes every account's store for good.
+
+Between two Workers with the same classes Cloudflare does allow `wrangler rollback`. It returns the Worker, `/sw.js`
+and Admin, and leaves D1, the stores and the learner's page as they are. Nobody has rehearsed it on a real site, so
+publish a fix instead.
+
+So before production takes a release that adds a class, see on staging one daily cleanup (after 06:00 UTC), one
+reminder, and Admin › Usage and Health with the numbers you noted before.
+
+### Republish an earlier release
+
 After the first release with [0220](../decisions/0220-upgrade-personal-expressions.md), use a learner
 build that can open both account database versions. A page that requests version 1 cannot read a
 converted `mine` library. If no compatible generation is available to republish, carry the reader
@@ -623,7 +661,8 @@ for faults, issue attempts and the last cleanup.
 It builds the first counts from existing rows. Check the current database
 size and rehearse that migration on staging before moving traffic. For
 large imports see [section 15.4](scale.md#154-admin-totals-step-b).
-Keep the original usage, return and account tables for rollback.
+Migration 0022 later moves the daily reports ([0570](#daily-statistics-0570)). Keep the original usage and return
+tables until the [backlog](../backlog.md) says to drop them.
 
 Setup and deploy bind `ADMIN_ANALYTICS` and set `ADMIN_DATASET` together.
 Staging writes to `fluent_staging_admin` and production to `fluent_admin`.
@@ -672,8 +711,7 @@ the transfer. Count unfinished moves with `SELECT count(*) FROM progress_moves W
 verified_at IS NULL`. A long copy may take another attempt. The source stays for 30
 days after verification. Do not clear a move to resolve an error.
 
-For rollback republish compatible learner assets and retain the Worker with its learner
-store. Do not roll back across the binding change. D1 only holds the pre-move copy.
+The Worker cannot go back past this change ([Rollback](#rollback)). D1 only holds the pre-move copy.
 If recovery is needed, first stop writes for that account, preserve its current store
 and reconcile later batches before reopening it. Never restore D1 over newer saves.
 Blocking is reversible and preserves the account. Permanent account removal
@@ -683,11 +721,11 @@ and retries pending removals. Never delete an account as a recovery step.
 Keep the same `SESSION_PEPPER` on each site across the change. Existing token-only
 cookies find their account in D1 and switch at the next hourly renewal (0235).
 Revoke through the running Worker. Changing D1 sessions alone leaves routed
-sessions active. Keep the binding and session reader in any rollback.
+sessions active. Keep the binding and session reader in every later version.
 
 Apply 0013 before switching traffic to the Worker that reads daily totals.
 Keep the existing ten-minute trigger on both sites. After 06:00 UTC check
-[Health](health.md) for completion. A rollback must still read the totals.
+[Health](health.md) for completion.
 
 ### Daily statistics (0570)
 
@@ -701,8 +739,9 @@ whatever phones sent meanwhile. `SELECT through FROM usage_settled` grows as pho
 phones upload, look for `usage totals slice failed` in Workers Logs; nothing is lost meanwhile, because the changes
 wait in the tally and in the stores.
 
-Do not roll the Worker back past this change. The older one would still answer, but the statistics of every account
-that moved would be refused until the newer Worker is back. Phones keep them for 30 days.
+The Worker cannot go back past this change: Cloudflare refuses it. If the new one misbehaves, publish a fixed version
+([Rollback](#rollback)). If the deploy stops after the migration, the Worker before works on the new tables for as long
+as it takes, and no account has moved yet.
 
 ## Immutable files (0238)
 

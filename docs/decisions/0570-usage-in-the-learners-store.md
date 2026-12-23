@@ -51,6 +51,19 @@ Two numbers change on purpose. A phone that two accounts share counts once for e
 whoever reported last. And when an account is deleted, the anonymous totals of its days stay, as they already did for
 closed days.
 
+## No way back
+
+A site that has run this cannot return to the Worker before it. Cloudflare
+[refuses a rollback](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/#limits) past a new
+Durable Object class, and `usage-v1` is one. Wrangler also refuses to deploy an older commit, because the site's file
+names a class that commit does not have. A problem is fixed with a new version ([what to do](../operations/deploy.md#rollback)).
+
+This is not new. `learner-v1` ([0234](0234-learner-store.md)) already closed the way back, and production, whose
+Worker is from before both, passes the two at its next publish.
+
+The tables themselves are not the obstacle. The Worker before works on them until the new one takes over, or for as
+long as a stopped deploy takes. Only after an account has moved would it be refused that account's statistics.
+
 ## Why not the queue of 0480
 
 Cloudflare Queues' free plan allows 10,000 operations a day, about 3,300 uploads, so Fluent would need the paid plan
@@ -69,7 +82,8 @@ upload writes fewer rows than before, and a normal day has one upload.
 One tally is enough: 670,000 uploads a day are about 60 a second in the busiest minute, and one object answers about
 1,000 simple requests a second. When it is late or away, only Admin's numbers wait.
 
-The Worker's file grows from 405 to 416 KB, so its budget goes from 415 to 417 KB ([0536](0536-the-worker-leaves-certificates-out.md)).
+The Worker's file grows from 405 to 416 KB, so its budget goes from 415 to 417 KB, and to 418 KB with the
+settings that came into `main` meanwhile ([0536](0536-the-worker-leaves-certificates-out.md)).
 Opening Admin › Security or Health reads 14 rows instead of 10, because they read the owner's choices together
 ([0571](0571-a-day-asks-d1-three-times.md)); a first sign-in reads 201 rows instead of 355 and Usage 119 instead of 137.
 
@@ -82,4 +96,6 @@ Opening Admin › Security or Health reads 14 rows instead of 10, because they r
   request, the limit of 48 uploads, a deleted account, D1 restored to an earlier moment.
 - The crowd test ([0263](0263-crowd-test.md)) recounts every day and every person after restarting stores, the tally and the Worker in
   Cloudflare's own runtime.
+- The 232 server tests of the Worker before (`main` at c29a7b98) ran on a database with migration 0022: 231 pass. The other
+  one deletes an account and expects its days to leave the totals, which changes here on purpose.
 - Not checked: Cloudflare's network at this load. A test there costs money and waits for the owner.
