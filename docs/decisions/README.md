@@ -395,4 +395,5 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0533](0533-listen-opens-on-the-player.md) | Listen opens on its player, silent, where it stopped; Play when opened is a choice in Settings | Proposed, amends 0144, 0325 and 0521 |
 | [0534](0534-passkeys-for-learners.md) | A learner can sign in with a passkey: made and removed in Account & data after a recent sign-in, asked for only on a tap, never opening Admin | Accepted, extends 0022 and 0029 |
 | [0535](0535-passkeys-for-the-admin.md) | An administrator can sign in with a passkey made for the admin: the first straight after Google, never in the emergency window, ended with the role | Accepted, extends 0022 and 0029 |
+| [0536](0536-the-worker-leaves-certificates-out.md) | The Worker leaves out the certificate code it never used and starts the passkey library only for a passkey request; its size has a budget | Accepted, refines 0531 and 0534 |
 | [0550](0550-hide-question-follows-the-account.md) | The answer to Hide card's question follows the account to every phone; a release that cannot read it waits for its update there | Accepted, amends 0114 and 0115 |

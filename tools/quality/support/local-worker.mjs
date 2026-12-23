@@ -4,6 +4,7 @@
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { build } from 'esbuild';
+import { CERTIFICATES_LEFT_OUT } from '../../release/sites.mjs';
 
 const require = createRequire(import.meta.url);
 const workerRequire = createRequire(new URL('../../../worker/package.json', import.meta.url));
@@ -12,9 +13,15 @@ const { Miniflare, convertV4MiniflareOptions } = createRequire(workerRequire.res
 /** The sites' compatibility date, so the test runs the runtime the sites run (0262) */
 export const COMPATIBILITY_DATE = require('./cost-worker.json').compatibility_date;
 
-/** One ES module with the Worker and its test entry point */
+/** One ES module with the Worker and its test entry point, without the certificate code the sites leave out (0536) */
 export async function bundleWorker(entry) {
-  const result = await build({ entryPoints: [entry], bundle: true, format: 'esm', write: false });
+  const result = await build({
+    entryPoints: [entry],
+    bundle: true,
+    format: 'esm',
+    write: false,
+    alias: CERTIFICATES_LEFT_OUT
+  });
   return result.outputFiles[0].text;
 }
 

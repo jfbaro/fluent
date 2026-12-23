@@ -11,6 +11,16 @@
   // The deployed Worker is minified (decision 0531): about a third smaller, so it loads and starts sooner. Wrangler uploads
   // the source map, so stack traces in Workers Logs still name the original files. Local development runs the same bundle.
   "minify": true,
+  // The half of SimpleWebAuthn that reads certificates, which Fluent never asks for, stays out of the bundle (decision
+  // 0536). The same list as CERTIFICATES_LEFT_OUT in tools/release/sites.mjs, which writes it to each site's file.
+  "alias": {
+    "@peculiar/asn1-android": "@fluent/worker/src/sign-in/no-certificates.ts",
+    "@peculiar/asn1-rsa": "@fluent/worker/src/sign-in/no-certificates.ts",
+    "@peculiar/asn1-x509": "@fluent/worker/src/sign-in/no-certificates.ts",
+    "@peculiar/asn1-x509-post-quantum": "@fluent/worker/src/sign-in/no-certificates.ts",
+    "@peculiar/x509": "@fluent/worker/src/sign-in/no-certificates.ts",
+    "reflect-metadata": "@fluent/worker/src/sign-in/no-certificates.ts"
+  },
   "assets": {
     "directory": "../build/worker-assets",
     "binding": "ASSETS",

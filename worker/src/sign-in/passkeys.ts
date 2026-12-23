@@ -5,14 +5,7 @@
  * signature, the use count and that the device verified the person. What is ours is around it: each question is asked
  * once, for five minutes, and the answer must come from the account and the app it was asked for.
  */
-import {
-  generateAuthenticationOptions,
-  generateRegistrationOptions,
-  verifyAuthenticationResponse,
-  verifyRegistrationResponse,
-  type AuthenticationResponseJSON,
-  type RegistrationResponseJSON
-} from '@simplewebauthn/server';
+import type { AuthenticationResponseJSON, RegistrationResponseJSON } from '@simplewebauthn/server';
 import type { Passkey, PasskeyList } from '@fluent/shared/api';
 import { fromBase64Url, toBase64Url } from '@fluent/shared/bytes';
 import { HOUR_MS, MINUTE_MS } from '@fluent/shared/time';
@@ -24,6 +17,9 @@ import { recordEvent } from '../operations/audit.ts';
 import { publicOrigin } from '../release/learner-page.ts';
 import { signedIn } from './auth.ts';
 import { countEvent, exceededLimit, limitsApply, signInNetwork } from './protection.ts';
+
+/** The library that checks the answers, started by the first passkey request and never by another one (decision 0536) */
+const webauthn = () => import('./webauthn.ts');
 
 /** The app a key opens: one made for the learner app never opens Admin */
 type Profile = 'learner' | 'admin';
@@ -133,6 +129,7 @@ export async function passkeyQuestion(request: Request, env: Env, url: URL, prof
     const exceeded = await exceededLimit(env, [{ bucket, max: PASSKEYS_PER_NETWORK_HOUR, windowMs: HOUR_MS }], now);
     if (exceeded) throw new HttpError(429, 'RATE_LIMITED', 'Too many attempts. Try again later.', exceeded.retryAfter);
   }
+  const { generateAuthenticationOptions } = await webauthn();
   const options = await generateAuthenticationOptions({
     rpID: site,
     userVerification: 'required',
@@ -178,6 +175,7 @@ export async function passkeySignIn(
     if (key.profile !== profile)
       throw new HttpError(403, 'PASSKEY_OTHER_APP', 'This passkey opens the learner app. Choose the one marked Admin.');
     if (answer.response?.userHandle !== toBase64Url(await handleOf(key.user_id, profile))) throw refused();
+    const { verifyAuthenticationResponse } = await webauthn();
     const result = await checked(
       verifyAuthenticationResponse({
         response: answer as AuthenticationResponseJSON,
@@ -259,6 +257,7 @@ async function listKeys(env: Env, user: User, profile: Profile): Promise<Respons
 async function newKeyOptions(env: Env, site: string, user: User, profile: Profile, now: number): Promise<Response> {
   const keys = await keysOf(env, user, profile);
   if (keys.length >= MOST_KEYS) throw new HttpError(409, 'PASSKEY_LIMIT', 'Remove a passkey before adding another.');
+  const { generateRegistrationOptions } = await webauthn();
   const options = await generateRegistrationOptions({
     rpName: 'Fluent',
     rpID: site,
@@ -291,6 +290,7 @@ async function saveKey(
 ): Promise<string> {
   const { answer } = await readJson<{ answer?: Partial<RegistrationResponseJSON> }>(request);
   const challenge = await takeChallenge(env, answer?.response?.clientDataJSON, profile, user.id, now);
+  const { verifyRegistrationResponse } = await webauthn();
   const result = await checked(
     verifyRegistrationResponse({
       response: answer as RegistrationResponseJSON,

@@ -3,6 +3,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { build } from 'esbuild';
+import { CERTIFICATES_LEFT_OUT } from '../release/sites.mjs';
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
 
 const workerRequire = createRequire(new URL('../../worker/package.json', import.meta.url));
@@ -36,14 +37,17 @@ export default {
   }
 };`;
 
-let local, db, target, sent, respond;
+let local, db, parts, target, sent, respond;
 beforeAll(async () => {
   const bundle = await build({
     stdin: { contents: entry, resolveDir: root.pathname, loader: 'ts' },
     bundle: true,
     format: 'esm',
-    write: false
+    write: false,
+    metafile: true,
+    alias: CERTIFICATES_LEFT_OUT
   });
+  parts = bundle.metafile.inputs;
   const { compatibility_date, compatibility_flags } = wrangler.unstable_readConfig({
     config: new URL('worker/wrangler.jsonc', root).pathname
   });
@@ -181,4 +185,14 @@ it('keeps at most 20 reports of one fault a day on D1, and marks one sent again 
       .map((r) => r.user_id)
       .sort()
   ).toEqual(['fault-0', 'fault-21']);
+});
+
+it('starts the passkey library for a passkey request only, so no other one waits for it (0536)', () => {
+  const importers = (wanted) =>
+    Object.entries(parts).flatMap(([path, { imports }]) =>
+      imports.filter((i) => i.path.includes(wanted)).map((i) => [path, i.kind])
+    );
+  const [door, ...others] = importers('@simplewebauthn/server/').filter(([path]) => !path.includes('node_modules'));
+  expect([door, others]).toEqual([['worker/src/sign-in/webauthn.ts', 'import-statement'], []]);
+  expect(importers(door[0])).toEqual([['worker/src/sign-in/passkeys.ts', 'dynamic-import']]);
 });
