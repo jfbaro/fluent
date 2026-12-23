@@ -80,7 +80,7 @@ Library, Progress and Settings have journeys but no promises here yet, except wh
 | C-SIGNIN-09 | A blocked learner is signed out everywhere and gets no code until unblocked. | journey |
 | C-SIGNIN-10 | Codes cannot be used to flood an inbox or the site: a human check, a wait and limits per address, browser and network. | journey |
 | C-SIGNIN-11 | After signing out, nothing of the last learner is on screen or within Back’s reach. | journey |
-| C-SIGNIN-12 | Someone new goes from the welcome to a first card, and the study plan is asked once. | journey |
+| C-SIGNIN-12 | Someone new goes from the welcome to a first card, with nothing asked between signing in and the card. | journey |
 | C-SIGNIN-13 | The steps to add Fluent to the Home Screen are the ones of the browser in hand, and are never offered once installed. | journey |
 | C-SIGNIN-14 | Fluent never offers reminders. The learner turns them on and off in Settings. | journey |
 | C-SIGNIN-15 | A passkey opens the account it was made in, with no address typed, until the learner removes it. | journey |

@@ -769,7 +769,9 @@ async function seedQueue(db: UserDb): Promise<void> {
     const value = stored[key];
     if (value === undefined) continue;
     const at = settingAt(key, value, stored.syncAt);
-    if (at !== -Infinity) changes.push(settingChange(key, value as never, at));
+    // Only a value this release offers: one the Worker refuses would hold back every change behind it
+    const change = at === -Infinity ? null : parseChange(settingChange(key, value as never, at));
+    if (change) changes.push(change);
   }
 
   const write = db.tx(['meta'], 'readwrite');

@@ -58,7 +58,7 @@ async function setSignUp(
 }
 
 test.describe('open sign-up', () => {
-  test('a new address becomes an account by confirming its code, and Your way comes before the first card @smoke @C-SIGNIN-01', async ({
+  test('a new address becomes an account by confirming its code, and the first card opens at once @smoke @C-SIGNIN-01', async ({
     page
   }) => {
     const email = uniqueEmail('new-learner');
@@ -69,7 +69,6 @@ test.describe('open sign-up', () => {
     await page.waitForURL('**/sign-in/code');
     await expect(page.getByText(email)).toBeVisible();
     await page.locator('.hidden-input').fill(await nextCode(email, seen));
-    await page.waitForURL('**/your-way');
     await toFirstCard(page);
     const [row] = d1(`SELECT role, status FROM users WHERE email = '${email}'`) as { role: string; status: string }[];
     expect(row).toEqual({ role: 'learner', status: 'active' });
@@ -233,7 +232,7 @@ test.describe('pasting a code', () => {
           input.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
         }, copied);
       }
-      await page.waitForURL('**/your-way');
+      await toFirstCard(page);
     }
   );
 
@@ -245,7 +244,7 @@ test.describe('pasting a code', () => {
     // keyboard: either inserts the whole text in one go, as it was copied
     await page.locator('.hidden-input').focus();
     await page.keyboard.insertText(` ${code.slice(0, 3)}-${code.slice(3)} `);
-    await page.waitForURL('**/your-way');
+    await toFirstCard(page);
   });
 });
 
@@ -1190,7 +1189,7 @@ test('Overview can pace new accounts and a verified newcomer can retry the same 
     await expect(page.locator('.hidden-input')).toHaveValue(code);
     await admin.call('PATCH', '/api/v1/admin/settings', { signUpPace: 0 });
     await page.getByRole('button', { name: 'Try again' }).click();
-    await page.waitForURL('**/your-way');
+    await toFirstCard(page);
     expect(codeCount(email)).toBe(1);
   } finally {
     await existing.close();

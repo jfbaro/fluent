@@ -1,6 +1,6 @@
 # 0370 End a round with a summary; missed cards come back when the learner asks
 
-Accepted on 20 December 2026. Amends [0070](0070-a-round-then-the-missed-cards.md) (missed cards no longer
+Accepted on 20 December 2026; its first study plan ended on 23 December by [0538](0538-study-starts-right-after-sign-in.md). Amends [0070](0070-a-round-then-the-missed-cards.md) (missed cards no longer
 come back on their own), [0057](0057-studying-never-stops-to-wait.md) (what All done shows) and the first study plan
 in [0079](0079-a-welcome-your-way-and-a-guided-first-card.md), [0093](0093-translate-follows-the-browsers-language.md)
 and [0332](0332-first-study-plan.md) (no meaning language question). Keeps 0110, 0111, 0118 and 0148.

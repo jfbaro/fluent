@@ -38,20 +38,13 @@
   const tab = $derived(app.boot === 'ready' ? tabOf(route) : null);
 
   // The screens of someone signed out load only for them, so a signed-in learner's first card never waits for them
-  // (decision 0075). Account, where a learner signs out, fetches them ahead, so Sign in slides in at once. Your way,
-  // right after the first sign-in, comes with them (decision 0079). So does a session that ended, for Sign in
-  // again (decision 0106).
+  // (decision 0075). Account, where a learner signs out, fetches them ahead, so Sign in slides in at once. So does a
+  // session that ended, for Sign in again (decision 0106).
   let signedOut = $state.raw<typeof import('./screens/signed-out-screens.ts') | null>(null);
   let signedOutFailed = $state(false);
   $effect(() => {
     if (signedOut || signedOutFailed) return;
-    if (
-      app.boot !== 'signed-out' &&
-      route.name !== 'account' &&
-      route.name !== 'your-way' &&
-      !app.sessionEnded &&
-      !route.name.startsWith('sign-in')
-    )
+    if (app.boot !== 'signed-out' && route.name !== 'account' && !app.sessionEnded && !route.name.startsWith('sign-in'))
       return;
     import('./screens/signed-out-screens.ts').then(
       (screens) => (signedOut = screens),
@@ -271,7 +264,6 @@
 {#snippet screen(r: Route)}
   {#if r.name === 'study'}<Study />
   {:else if r.name === 'welcome' && signedOut}<signedOut.Welcome />
-  {:else if r.name === 'your-way' && signedOut}<signedOut.YourWay />
   {:else if r.name === 'sign-in' && signedOut}<signedOut.SignIn />
   {:else if r.name === 'sign-in-email' && signedOut}<signedOut.SignInEmail />
   {:else if r.name === 'sign-in-code' && signedOut}<signedOut.SignInCode />

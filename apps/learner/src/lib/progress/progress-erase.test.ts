@@ -39,7 +39,6 @@ async function used(): Promise<{ db: UserDb; account: string }> {
   await db.put('personal', { id: 'u-1', term: 'move the needle', meaning: 'make a real difference' });
   await db.put('snapshots', { day: '2026-12-20', estimate: 120, studied: 3, at: AT });
   await db.setMeta('settings', {
-    choicesMade: true,
     listenIntroHeard: true,
     retention: 0.85,
     syncAt: { retention: AT }
@@ -51,13 +50,14 @@ async function used(): Promise<{ db: UserDb; account: string }> {
   await db.setMeta(OUT_KEY, { batches: [] });
   await db.setMeta(SEEDED_KEY, true);
   await addDelta(account, emptyDay('2026-12-20'));
-  localStorage.setItem(pendingPrefsKey(db), JSON.stringify({ choicesMade: true }));
+  localStorage.setItem(pendingPrefsKey(db), JSON.stringify({ listenIntroHeard: true }));
   localStorage.setItem(APPEARANCE_KEY, 'night');
   localStorage.setItem(
     'fluent.prompts',
     JSON.stringify({
       gestureDemoShown: true,
       shareInvited: true,
+      assistanceNoted: true,
       installSnoozes: 3,
       installed: true,
       reminders: 'daily'
@@ -85,10 +85,11 @@ describe('a phone whose account starts as new (decision 0402)', () => {
     expect(await records(account)).toEqual([]);
     expect(localStorage.getItem(pendingPrefsKey(db))).toBeNull();
     expect(localStorage.getItem(APPEARANCE_KEY)).toBeNull();
-    // The hand, the note and the invitation show again; that Fluent is installed and reminds is still true
+    // The hand, the notes and the invitation show again; that Fluent is installed and reminds is still true
     expect(JSON.parse(localStorage.getItem('fluent.prompts')!)).toMatchObject({
       gestureDemoShown: false,
       shareInvited: false,
+      assistanceNoted: false,
       installSnoozes: 0,
       installed: true,
       reminders: 'daily'
@@ -109,7 +110,7 @@ describe('a phone whose account starts as new (decision 0402)', () => {
     const { db, account } = await used();
     await expect(eraseCopy(db, account, 'request-1', 'fluent.barolab.dev')).rejects.toThrow('staging only');
     expect(await db.all('reviews')).toHaveLength(1);
-    expect(await db.meta('settings')).toMatchObject({ choicesMade: true });
+    expect(await db.meta('settings')).toMatchObject({ retention: 0.85 });
     expect(localStorage.getItem(APPEARANCE_KEY)).toBe('night');
   });
 });
