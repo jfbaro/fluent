@@ -10,7 +10,7 @@
  * thresholds (LCP 2.5 s, CLS 0.1) and TBT 500 ms standing in for interaction delay, which a lab run cannot measure. Each page runs three
  * times (LIGHTHOUSE_RUNS) and the run with the median performance score is the one judged and kept.
  * "default" applies to every page; a page's own entry overrides it. The admin sign-in checks who is signed in
- * (a 401 in the console, best practices 96) and has no meta description (SEO 88): both by design.
+ * (a 401 in the console, best practices 96): by design (0025, 0560).
  *
  * Signed-out screens load cold, with an empty cache. Signed-in screens load the way a learner opens the app: with
  * the service worker and its cache in place. Reports go to build/quality/lighthouse/.

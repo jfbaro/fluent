@@ -366,6 +366,8 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     overflow-anchor: none;
+    /* Its own layer, as every scroll area (0560): the long list moves without repainting the surface */
+    will-change: transform;
   }
   .surface:global([data-tab-scroll]) .list {
     flex: none;

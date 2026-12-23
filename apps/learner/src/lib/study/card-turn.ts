@@ -238,6 +238,8 @@ export class CardTurn {
     copy.className = card.className;
     copy.classList.add('card-copy');
     copy.setAttribute('aria-hidden', 'true');
+    // The face is already fitted: the word fitter has nothing to measure here (0560)
+    copy.dataset.still = '';
     copy.inert = true;
     for (const child of card.children) copy.append(child.cloneNode(true));
     for (const el of copy.querySelectorAll('[class]')) el.classList.remove('show');
