@@ -47,35 +47,35 @@ const { maxShowsPerDay, dailyCap } = SCHEDULER_DEFAULTS;
 const past = fc.array(fc.record({ hours: fc.integer({ min: 0, max: 24 * 40 }), grade }), { maxLength: 6 });
 
 /** Plays a card's past ratings so that the last one ends `before` the given time */
-async function replay(
+function replay(
   id: string,
   ratings: readonly { hours: number; grade: Grade }[],
   before: number,
   settings: { retention: number; maxInterval: number }
-): Promise<MemoryState | null> {
+): MemoryState | null {
   let at = before - ratings.reduce((sum, r) => sum + r.hours * HOUR_MS + MINUTE_MS, 0);
   let memory: MemoryState | null = null;
   for (const r of ratings) {
     at += r.hours * HOUR_MS + MINUTE_MS;
-    memory = await review(memory, id, r.grade, at, settings.retention, settings.maxInterval);
+    memory = review(memory, id, r.grade, at, settings.retention, settings.maxInterval);
   }
   return memory;
 }
 
 describe('one rating', () => {
-  it('moves the card on: one more repetition, due after now and within the longest interval, sane memory', async () => {
-    await fc.assert(
-      fc.asyncProperty(
+  it('moves the card on: one more repetition, due after now and within the longest interval, sane memory', () => {
+    fc.assert(
+      fc.property(
         past,
         grade,
         fc.integer({ min: 0, max: 400 * 24 }),
         retention,
         maxInterval,
-        async (ratings, g, hoursLater, r, max) => {
+        (ratings, g, hoursLater, r, max) => {
           const start = Date.UTC(2026, 0, 1);
-          const before = await replay('c', ratings, start, { retention: r, maxInterval: max });
+          const before = replay('c', ratings, start, { retention: r, maxInterval: max });
           const now = start + hoursLater * HOUR_MS;
-          const after = await review(before, 'c', g, now, r, max);
+          const after = review(before, 'c', g, now, r, max);
           expect(after.reps).toBe((before?.reps ?? 0) + 1);
           expect(after.lastReviewAt?.getTime()).toBe(now);
           expect(after.dueAt.getTime()).toBeGreaterThan(now);
@@ -98,54 +98,48 @@ describe('one rating', () => {
     );
   });
 
-  it('gives the same schedule every time, so every phone that replays a rating agrees (C-STUDY-11)', async () => {
-    await fc.assert(
-      fc.asyncProperty(past, grade, retention, maxInterval, async (ratings, g, r, max) => {
+  it('gives the same schedule every time, so every phone that replays a rating agrees (C-STUDY-11)', () => {
+    fc.assert(
+      fc.property(past, grade, retention, maxInterval, (ratings, g, r, max) => {
         const start = Date.UTC(2026, 3, 1);
-        const before = await replay('same', ratings, start, { retention: r, maxInterval: max });
-        const one = await review(before, 'same', g, start + HOUR_MS, r, max);
-        const two = await review(before && { ...before }, 'same', g, start + HOUR_MS, r, max);
+        const before = replay('same', ratings, start, { retention: r, maxInterval: max });
+        const one = review(before, 'same', g, start + HOUR_MS, r, max);
+        const two = review(before && { ...before }, 'same', g, start + HOUR_MS, r, max);
         expect(two).toEqual(one);
       }),
       runs(100)
     );
   });
 
-  it('never brings Mastered back sooner than Knew it, nor Knew it sooner than Missed it (C-STUDY-11)', async () => {
-    await fc.assert(
-      fc.asyncProperty(
-        past,
-        fc.integer({ min: 0, max: 200 * 24 }),
-        retention,
-        maxInterval,
-        async (ratings, h, r, max) => {
-          const start = Date.UTC(2026, 5, 1);
-          const before = await replay('order', ratings, start, { retention: r, maxInterval: max });
-          const now = start + h * HOUR_MS;
-          const due = async (g: Grade) => (await review(before, 'order', g, now, r, max)).dueAt.getTime();
-          const [missed, knew, mastered] = [await due(1), await due(3), await due(4)];
-          expect(missed).toBeLessThanOrEqual(knew);
-          expect(knew).toBeLessThanOrEqual(mastered);
-        }
-      ),
+  it('never brings Mastered back sooner than Knew it, nor Knew it sooner than Missed it (C-STUDY-11)', () => {
+    fc.assert(
+      fc.property(past, fc.integer({ min: 0, max: 200 * 24 }), retention, maxInterval, (ratings, h, r, max) => {
+        const start = Date.UTC(2026, 5, 1);
+        const before = replay('order', ratings, start, { retention: r, maxInterval: max });
+        const now = start + h * HOUR_MS;
+        const due = (g: Grade) => review(before, 'order', g, now, r, max).dueAt.getTime();
+        const [missed, knew, mastered] = [due(1), due(3), due(4)];
+        expect(missed).toBeLessThanOrEqual(knew);
+        expect(knew).toBeLessThanOrEqual(mastered);
+      }),
       runs(150)
     );
   });
 
-  it('the chance of recall stays between 0 and 1 and only falls as time passes', async () => {
-    await fc.assert(
-      fc.asyncProperty(
+  it('the chance of recall stays between 0 and 1 and only falls as time passes', () => {
+    fc.assert(
+      fc.property(
         past,
         fc.integer({ min: 0, max: 100 * 24 }),
         fc.integer({ min: 0, max: 100 * 24 }),
         retention,
         maxInterval,
-        async (ratings, a, b, r, max) => {
+        (ratings, a, b, r, max) => {
           const start = Date.UTC(2026, 7, 1);
-          const memory = await replay('recall', ratings, start, { retention: r, maxInterval: max });
+          const memory = replay('recall', ratings, start, { retention: r, maxInterval: max });
           const [early, late] = [start + Math.min(a, b) * HOUR_MS, start + Math.max(a, b) * HOUR_MS];
-          const p = await retrievability(memory, early, r, max);
-          const q = await retrievability(memory, late, r, max);
+          const p = retrievability(memory, early, r, max);
+          const q = retrievability(memory, late, r, max);
           for (const x of [p, q]) expect(x >= 0 && x <= 1).toBe(true);
           expect(q).toBeLessThanOrEqual(p);
         }
@@ -193,11 +187,11 @@ const day = fc.record({
 type Day = typeof day extends fc.Arbitrary<infer T> ? T : never;
 
 /** The learner's cards as the day begins, every past rating before today's midnight */
-async function statesAt(cards: Day['cards'], now: number, d: Day) {
+function statesAt(cards: Day['cards'], now: number, d: Day) {
   const states = new Map<string, CardState>();
   const midnight = startOfDay(now) - HOUR_MS;
   for (const c of cards) {
-    const memory = c.past.length ? await replay(c.id, c.past, midnight, d) : null;
+    const memory = c.past.length ? replay(c.id, c.past, midnight, d) : null;
     states.set(c.id, { id: c.id, memory, hidden: c.hidden, updatedAt: midnight });
   }
   return states;
@@ -224,7 +218,7 @@ describe('the day', () => {
       fc.asyncProperty(day, (d) =>
         inZone(d.zone, async () => {
           const now = localTime(d.start);
-          const states = await statesAt(d.cards, now, d);
+          const states = statesAt(d.cards, now, d);
           const plan = planFor(states, now, d);
           expect(new Set(plan).size).toBe(plan.length);
           const isNew = (id: string) => !states.get(id)?.memory;
@@ -254,7 +248,7 @@ describe('the day', () => {
       fc.asyncProperty(day, (d) =>
         inZone(d.zone, async () => {
           let now = localTime(d.start);
-          const states = await statesAt(d.cards, now, d);
+          const states = statesAt(d.cards, now, d);
           const plan = planFor(states, now, d);
           const rated: string[] = [];
           const shows = new Map<string, number>();
@@ -280,7 +274,7 @@ describe('the day', () => {
             expect(shown).toBeLessThanOrEqual(maxShowsPerDay);
             shows.set(id, shown);
             const m = d.moments[step % d.moments.length]!;
-            const memory = await review(s.memory, id, m.grade, now, d.retention, d.maxInterval);
+            const memory = review(s.memory, id, m.grade, now, d.retention, d.maxInterval);
             states.set(id, { ...s, memory, updatedAt: now });
             rated.push(id);
             last = id;
@@ -329,7 +323,7 @@ describe('the day', () => {
         (d, r1, r2, c1, c2) =>
           inZone(d.zone, async () => {
             const now = localTime(d.start);
-            const states = await statesAt(d.cards, now, d);
+            const states = statesAt(d.cards, now, d);
             const [small, big] = [Math.min(r1, r2), Math.max(r1, r2)];
             const [low, high] = [Math.min(c1, c2), Math.max(c1, c2)];
             if (roomForMore(states, now, big, low)) {
