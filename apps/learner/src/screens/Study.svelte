@@ -1035,7 +1035,7 @@
           {#if assistNote}
             <p class="state-body">{t('translationHint')}</p>
             <button
-              class="btn-text state-link"
+              class="btn-text state-link start"
               data-usage="open-assistance"
               onclick={() => router.go('/settings/explanations')}
             >
@@ -1630,6 +1630,11 @@
     display: flex;
     justify-content: center;
     max-width: 100%;
+  }
+  /* A link that belongs to the line above it stands at the same edge */
+  .state-link.start {
+    justify-self: start;
+    justify-content: start;
   }
   .answers .row {
     gap: 14px;
