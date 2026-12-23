@@ -1,16 +1,16 @@
-// Admin › Health and the usage export at any size (decision 0400): Health reads the day groups of migration 0016 and
-// gives the figures the old page built from every phone report, with each phone counted once; the export comes in
-// pages that join into the old file.
-import { readFileSync } from 'node:fs';
+// Admin › Health and the usage export at any size (decisions 0400 and 0570): Health reads one group of totals a day and
+// gives the figures the old page built from every phone report, with each phone counted once; the export asks the
+// people's own stores, a few at a time, and its pages join into every report.
+import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { d1, migratedDatabase } from './support/d1-sqlite.mjs';
 import { originalHealth } from './support/health-reference.ts';
+import { learnerStores } from './support/learner-store.mjs';
 import { DAY_MS, utcDay } from '../../packages/shared/src/time.ts';
 import { FRAME_KINDS, addCount, addFault, addTiming, emptyDay } from '../../packages/shared/src/usage.ts';
 import { healthReport } from '../../worker/src/usage/health.ts';
 import { EXPORT_PAGE, usageExport } from '../../worker/src/usage/usage.ts';
-import { parse, rowsSince } from './support/usage-rows.ts';
-import { closeDay } from '../../worker/src/usage/usage-totals.ts';
+import { parse, putReport, rowsSince } from './support/usage-rows.ts';
 
 const NOW = Date.parse('2026-12-20T12:00:00Z');
 const ago = (n) => utcDay(NOW - DAY_MS * n);
@@ -22,6 +22,7 @@ beforeEach(() => {
   vi.spyOn(Date, 'now').mockReturnValue(NOW);
   db = migratedDatabase(['ana', 'ben', 'cy', 'dee']);
   env = { DB: d1(db) };
+  env.LEARNERS = learnerStores(env);
   queries = [];
   const prepare = env.DB.prepare;
   env.DB.prepare = (sql) => {
@@ -30,21 +31,20 @@ beforeEach(() => {
   };
 });
 afterEach(() => {
+  env.LEARNERS.close();
   db.close();
   vi.restoreAllMocks();
 });
 
-/** A stored report, as receiveUsage keeps it: a higher revision replaces the day, a lower one is ignored */
+/** A report as a phone's upload leaves it: a higher revision replaces the day, a lower one is ignored */
 function put(user, install, n, context, build = () => {}, revision = 1) {
   const data = emptyDay(ago(n));
   data.context = { ...context };
   build(data);
-  db.prepare(
-    `INSERT INTO usage_days(user_id,install_id,day,revision,received_at,data) VALUES(?,?,?,?,?,?)
-      ON CONFLICT(user_id,install_id,day) DO UPDATE SET data=excluded.data,revision=excluded.revision
-      WHERE excluded.revision>revision`
-  ).run(user, install, ago(n), revision, NOW - n * DAY_MS, JSON.stringify(data));
+  return keep(user, install, data, revision, NOW - n * DAY_MS);
 }
+/** Where `put` keeps a report: in the person's store, unless a test looks at the reports from before 0570 */
+let keep = (...report) => putReport(env, ...report);
 const health = async (days = 30) => (await healthReport(env, new URL('https://fixture.invalid/?days=' + days))).json();
 
 /** Everything but how phones are counted, in an order that does not depend on it */
@@ -76,7 +76,7 @@ const CONTEXTS = [
 ];
 
 /** A month of varied reports: revisions, older releases' faults, counters beyond faults, frames and launch times */
-function month(seed = 7) {
+async function month(seed = 7) {
   let s = seed;
   const random = (n) => (s = (s * 1103515245 + 12345) % 2147483648) % n;
   for (let n = 0; n < 34; n++)
@@ -89,7 +89,7 @@ function month(seed = 7) {
     ]) {
       if (random(4) === 0) continue;
       for (let revision = 1; revision <= 1 + random(2); revision++)
-        put(
+        await put(
           user,
           install,
           n,
@@ -112,14 +112,12 @@ function month(seed = 7) {
 }
 
 describe('Admin › Health from day groups (decision 0400)', () => {
-  it('gives the old figures for 7 and 30 days, through revisions, deletions and closed days', async () => {
-    month();
-    // A phone's late correction, an older revision that must not win, a deleted account and two closed days
-    put('ben', 'b1', 2, CONTEXTS[2], (d) => addFault(d, { ...FAULTS[0], generation: 13 }, 9), 5);
-    put('ben', 'b1', 2, CONTEXTS[0], () => {}, 4);
-    db.exec("DELETE FROM usage_days WHERE user_id='cy' AND day>='" + ago(5) + "'");
-    for (const n of [33, 32]) await env.DB.batch(closeDay(env.DB, ago(n)));
-    db.exec(`DELETE FROM usage_days WHERE day IN (SELECT day FROM usage_totals)`);
+  it('gives the old figures for 7 and 30 days, through revisions and an account deleted', async () => {
+    await month();
+    // A phone's late correction, an older revision that must not win, and an account deleted: its days stay counted
+    await put('ben', 'b1', 2, CONTEXTS[2], (d) => addFault(d, { ...FAULTS[0], generation: 13 }, 9), 5);
+    await put('ben', 'b1', 2, CONTEXTS[0], () => {}, 4);
+    db.exec("DELETE FROM users WHERE id='cy'");
     for (const days of [7, 30]) {
       const url = new URL('https://fixture.invalid/?days=' + days);
       const after = await health(days);
@@ -130,10 +128,17 @@ describe('Admin › Health from day groups (decision 0400)', () => {
 
   it('counts each phone once, by the release and browser of its latest day; a fault’s phones are phone-days', async () => {
     const fault = { kind: 'save', name: 'QuotaExceededError', where: 'rate', generation: 12 };
-    put('ana', 'a', 3, { ...SAFARI, release: '12·aaaaaaaa' }, (d) => addFault(d, fault, 3));
-    put('ana', 'a', 2, { ...SAFARI, release: '13·bbbbbbbb' }, (d) => addFault(d, { ...fault, generation: 13 }));
-    put('ben', 'b', 2, { ...CHROME, release: '13·bbbbbbbb' }, (d) => addFault(d, { ...fault, generation: 13 }));
-    put('ben', 'b', 2, { ...CHROME, release: '13·bbbbbbbb' }, (d) => addFault(d, { ...fault, generation: 13 }, 2), 2);
+    await put('ana', 'a', 3, { ...SAFARI, release: '12·aaaaaaaa' }, (d) => addFault(d, fault, 3));
+    await put('ana', 'a', 2, { ...SAFARI, release: '13·bbbbbbbb' }, (d) => addFault(d, { ...fault, generation: 13 }));
+    await put('ben', 'b', 2, { ...CHROME, release: '13·bbbbbbbb' }, (d) => addFault(d, { ...fault, generation: 13 }));
+    await put(
+      'ben',
+      'b',
+      2,
+      { ...CHROME, release: '13·bbbbbbbb' },
+      (d) => addFault(d, { ...fault, generation: 13 }, 2),
+      2
+    );
     const report = await health(7);
     expect(report.releases.map((r) => [r.key, r.phones])).toEqual([
       ['13', 2],
@@ -157,7 +162,7 @@ describe('Admin › Health from day groups (decision 0400)', () => {
   });
 
   it('counts a crash or a launch that never finished for the release it happened on', async () => {
-    put('ana', 'phone-1', 0, { ...SAFARI, release: '12·aaaaaaaa' }, (d) => {
+    await put('ana', 'phone-1', 0, { ...SAFARI, release: '12·aaaaaaaa' }, (d) => {
       addCount(d, 'launch.count', 3);
       addFault(d, { kind: 'launch', name: '', where: '', generation: 13 }, 2);
       addFault(d, { kind: 'rollback', name: '', where: '', generation: 13 });
@@ -173,11 +178,11 @@ describe('Admin › Health from day groups (decision 0400)', () => {
   });
 
   it('takes the larger of a counter and its faults, so phones from before faults still count', async () => {
-    put('ana', 'old', 1, { platform: 'android', release: '11·bbbbbbbb' }, (d) => {
+    await put('ana', 'old', 1, { platform: 'android', release: '11·bbbbbbbb' }, (d) => {
       addCount(d, 'error.js', 4);
       addCount(d, 'error.save', 1);
     });
-    put('ben', 'new', 0, { ...CHROME, release: '12·cccccccc' }, (d) => {
+    await put('ben', 'new', 0, { ...CHROME, release: '12·cccccccc' }, (d) => {
       addCount(d, 'error.js', 3);
       addFault(d, { kind: 'script', name: 'TypeError', where: 'index-a.js:1:2', generation: 12 }, 2);
       addFault(d, { kind: 'audio', name: 'MediaDecode', where: 'listen', generation: 12 });
@@ -191,13 +196,13 @@ describe('Admin › Health from day groups (decision 0400)', () => {
   });
 
   it('sums launch times and late frames, and reads storage from each phone’s latest day', async () => {
-    put('ana', 'a', 1, { ...CONTEXTS[0], release: '12·aaaaaaaa' }, (d) => {
+    await put('ana', 'a', 1, { ...CONTEXTS[0], release: '12·aaaaaaaa' }, (d) => {
       addCount(d, 'launch.count');
       addTiming(d, 'launchMs', 300);
       addCount(d, 'frames.swipe.total', 100);
       addCount(d, 'frames.swipe.slow', 3);
     });
-    put(
+    await put(
       'ana',
       'a',
       0,
@@ -218,7 +223,7 @@ describe('Admin › Health from day groups (decision 0400)', () => {
         addCount(d, 'frames.nav.slow', 1);
       }
     );
-    put('ben', 'b', 0, {
+    await put('ben', 'b', 0, {
       ...SAFARI,
       release: '12·aaaaaaaa',
       quotaMb: 100,
@@ -256,96 +261,96 @@ describe('Admin › Health from day groups (decision 0400)', () => {
     });
   });
 
-  it('opens without reading a phone report, and keeps a closed day’s totals for 90 days', async () => {
-    month();
+  it('opens without asking one store, and keeps a day’s totals after its reports are gone', async () => {
+    await month();
+    const before = await health(90);
     queries.length = 0;
-    await health(90);
+    const ask = vi.spyOn(env.LEARNERS, 'get').mockImplementation(() => {
+      throw Error('Health asked a store');
+    });
+    expect(await health(90)).toEqual(before);
+    ask.mockRestore();
     expect(queries.some((q) => /usage_days/.test(q))).toBe(false);
     // One group a day for 90 days at most, plus each phone's latest labels for the last 30
     const groups = db.prepare("SELECT count(*) AS n FROM admin_counts WHERE kind IN ('health','phone')").get().n;
     expect(groups).toBeLessThanOrEqual(90 + 30 + 4);
-    const before = await health(90);
-    for (const n of [33, 32]) await env.DB.batch(closeDay(env.DB, ago(n)));
-    db.exec(`DELETE FROM usage_days WHERE day IN (SELECT day FROM usage_totals)`);
-    const after = await health(90);
-    const launches = (r) => r.releases.reduce((sum, x) => sum + x.launches, 0);
-    expect(launches(after)).toBe(launches(before));
-    expect(after.faults.map((f) => f.count)).toEqual(before.faults.map((f) => f.count));
+    // A month later every store has forgotten its reports, on its own
+    for (const id of ['ana', 'ben', 'cy', 'dee']) {
+      const store = env.LEARNERS.get(id);
+      while (store.storage.alarm) {
+        vi.mocked(Date.now).mockReturnValue(store.storage.alarm);
+        await store.ring(store.storage.alarm);
+      }
+      expect(store.db.prepare('SELECT count(*) AS n FROM usage_days').get().n).toBe(0);
+    }
+    vi.mocked(Date.now).mockReturnValue(NOW);
+    expect(await health(90)).toEqual(before);
   });
 
-  it('starts from the reports already kept when the migration runs, and keeps days closed before it', async () => {
-    // The same month in both databases; the old one closes a day and gets 0016 afterwards
+  it('gives the same from reports kept and counted in D1 before the stores had them', async () => {
+    await month();
+    const expected = await health(90);
+    // The same month in a database from before 0016, which counts it, and then every migration after it
     const old = migratedDatabase(['ana', 'ben', 'cy', 'dee'], 15);
-    month();
-    const fresh = db;
-    db = old;
-    month();
-    db = fresh;
+    const stores = keep;
+    keep = async (user, install, data, revision, at) =>
+      old
+        .prepare(
+          `INSERT INTO usage_days VALUES(?,?,?,?,?,?) ON CONFLICT(user_id,install_id,day)
+           DO UPDATE SET data=excluded.data,revision=excluded.revision WHERE excluded.revision>revision`
+        )
+        .run(user, install, data.day, revision, at, JSON.stringify(data));
+    await month();
+    keep = stores;
+    const migrations = new URL('../../worker/migrations/', import.meta.url);
+    for (const name of readdirSync(migrations).sort())
+      if (Number(name.slice(0, 4)) > 15) old.exec(readFileSync(new URL(name, migrations), 'utf8'));
     const oldEnv = { DB: d1(old) };
-    await oldEnv.DB.batch(closeDay(oldEnv.DB, ago(33)));
-    await env.DB.batch(closeDay(env.DB, ago(33)));
-    old.exec(readFileSync(new URL('../../worker/migrations/0016_health_counts.sql', import.meta.url), 'utf8'));
-    // The migrations after it, which Health reads too (issue reports, 0491), change no count
-    for (const later of ['0017_admin_list_pages', '0018_fault_reports', '0019_issue_reports', '0020_report_pictures'])
-      old.exec(readFileSync(new URL(`../../worker/migrations/${later}.sql`, import.meta.url), 'utf8'));
-    const report = async (e) => (await healthReport(e, new URL('https://fixture.invalid/?days=90'))).json();
-    expect(await report(oldEnv)).toEqual(await report(env));
+    oldEnv.LEARNERS = learnerStores(oldEnv);
+    expect(await (await healthReport(oldEnv, new URL('https://fixture.invalid/?days=90'))).json()).toEqual(expected);
+    oldEnv.LEARNERS.close();
     old.close();
   });
 });
 
 describe('usage export in pages (decision 0400)', () => {
-  it('joins into the old file, a page of at most EXPORT_PAGE rows at a time', async () => {
-    const insert = db.prepare(
-      'INSERT INTO usage_days(user_id,install_id,day,revision,received_at,data) VALUES(?,?,?,1,?,?)'
+  it('joins into every report, from the stores of at most EXPORT_PAGE people at a time', async () => {
+    const people = Array.from({ length: EXPORT_PAGE * 2 + 7 }, (_, i) => 'p' + String(i).padStart(3, '0'));
+    const add = db.prepare(
+      "INSERT INTO users(id,email,role,status,created_at,updated_at) VALUES(?,?,'learner','active',0,0)"
     );
-    db.exec('BEGIN');
-    for (let i = 0; i < EXPORT_PAGE * 2 + 7; i++) {
-      const day = ago(i % 7);
-      const data = emptyDay(day);
-      data.context = { ...SAFARI, release: '12·aaaaaaaa' };
-      addCount(data, 'session.count', 1 + (i % 3));
-      insert.run(['ana', 'ben', 'cy'][i % 3], 'phone-' + i, day, NOW, JSON.stringify(data));
+    for (const [i, id] of people.entries()) {
+      add.run(id, id + '@example.com');
+      for (const n of [i % 7, 8])
+        await put(id, 'phone-' + i, n, SAFARI, (d) => addCount(d, 'session.count', 1 + (i % 3)));
     }
-    db.exec('COMMIT');
     const pages = [];
     for (let after = ''; after !== null;) {
       const url = new URL('https://fixture.invalid/?days=7' + (after ? '&after=' + encodeURIComponent(after) : ''));
-      queries.length = 0;
       const page = await (await usageExport(env, url)).json();
-      expect(page.rows.length).toBeLessThanOrEqual(EXPORT_PAGE);
       pages.push(page);
       after = page.next;
     }
     expect(pages.map((p) => p.rows.length)).toEqual([EXPORT_PAGE, EXPORT_PAGE, 7]);
-    const joined = pages.flatMap((p) => p.rows);
-    const { rows } = await rowsSince(env, ago(6));
-    const old = rows.map((r) => ({
+    expect(pages[0].from).toBe(ago(6));
+    const all = (await rowsSince(env, ago(6))).map((r) => ({
       email: r.email,
       installId: r.install_id,
       day: r.day,
       receivedAt: r.received_at,
       data: parse(r)
     }));
-    const key = (r) => r.installId + r.day;
-    expect(joined.map(key).sort()).toEqual(old.map(key).sort());
-    expect(new Set(joined.map(key)).size).toBe(joined.length);
-    expect(joined.sort((a, b) => key(a).localeCompare(key(b)))).toEqual(
-      old.sort((a, b) => key(a).localeCompare(key(b)))
-    );
-    expect(pages[0].from).toBe(ago(6));
+    const order = (a, b) => a.email.localeCompare(b.email);
+    expect(pages.flatMap((p) => p.rows).sort(order)).toEqual(all.sort(order));
   });
 
-  it('ignores a cursor that is not its own', async () => {
-    put('ana', 'a', 0, SAFARI);
-    for (const after of ['2026-12-20.1) OR 1=1 --', 'x', '9999-99-99.99999999999999999'])
-      expect(
-        (
-          await (
-            await usageExport(env, new URL('https://fixture.invalid/?days=7&after=' + encodeURIComponent(after)))
-          ).json()
-        ).rows.length
-      ).toBeLessThanOrEqual(1);
+  it('starts nowhere else for a cursor that is not its own, and fails rather than leave a person out', async () => {
+    await put('ana', 'a', 0, SAFARI);
+    const url = (after) => new URL('https://fixture.invalid/?days=7&after=' + encodeURIComponent(after));
+    for (const after of ["ana') OR 1=1 --", 'x'])
+      expect((await (await usageExport(env, url(after))).json()).rows).toHaveLength(0);
+    vi.spyOn(env.LEARNERS.get('ana'), 'fetch').mockResolvedValue(new Response(null, { status: 503 }));
+    await expect(usageExport(env, url(''))).rejects.toMatchObject({ status: 503, code: 'USAGE_UNAVAILABLE' });
   });
 });
 

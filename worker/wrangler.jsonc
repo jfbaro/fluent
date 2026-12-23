@@ -26,8 +26,16 @@
     "binding": "ASSETS",
     "run_worker_first": true
   },
-  "durable_objects": { "bindings": [{ "name": "LEARNERS", "class_name": "LearnerStore" }] },
-  "migrations": [{ "tag": "learner-v1", "new_sqlite_classes": ["LearnerStore"] }],
+  "durable_objects": {
+    "bindings": [
+      { "name": "LEARNERS", "class_name": "LearnerStore" },
+      { "name": "USAGE_TALLY", "class_name": "UsageTally" }
+    ]
+  },
+  "migrations": [
+    { "tag": "learner-v1", "new_sqlite_classes": ["LearnerStore"] },
+    { "tag": "usage-v1", "new_sqlite_classes": ["UsageTally"] }
+  ],
   "analytics_engine_datasets": [{ "binding": "ADMIN_ANALYTICS", "dataset": "fluent_local_admin" }],
   "d1_databases": [
     {
@@ -53,7 +61,7 @@
     { "name": "AUTH_LIMITER", "namespace_id": "1401", "simple": { "limit": 20, "period": 60 } },
     { "name": "REQUEST_LIMITER", "namespace_id": "1402", "simple": { "limit": 600, "period": 60 } }
   ],
-  // Study reminders that are due go out every 10 minutes (decision 0024).
+  // Mail and reminders every minute, upkeep every ten (src/operations/maintenance.ts). Both sites get the same times.
   "triggers": { "crons": ["*/10 * * * *", "* * * * *"] },
   "observability": { "enabled": true, "head_sampling_rate": 0.1 }
 }

@@ -2,7 +2,8 @@
 
 Accepted on 20 December 2026. Amends [0014](0014-open-sign-up-and-abuse-protection.md) (how People finds an
 account) and [0237](0237-admin-analytics.md) (the Usage learners list). Keeps 0184: Submissions never show who sent
-them. Goes with [0400](0400-health-from-day-totals.md).
+them. Goes with [0400](0400-health-from-day-totals.md). Amended by [0573](0573-long-lists-in-slices.md): a search
+reads accounts in slices, the addresses that begin with the text first.
 
 **Context.** The owner asked whether the admin still works with a million active learners. The lists did not:
 

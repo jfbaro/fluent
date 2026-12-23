@@ -159,19 +159,26 @@ describe('staging is as close to production as it can be (decision 0077)', () =>
   });
 });
 
-it('binds a separate local SQLite namespace per site on first setup and repeat deployments', async () => {
-  const { bindLearnerStore } = await import('./learner-config.mjs');
+it('gives each site its own Durable Objects on first setup, on repeat deployments and beside the ones it has', async () => {
+  const { bindDurableObjects } = await import('./durable-objects.mjs');
   const first = config(production);
   const second = structuredClone(first);
-  bindLearnerStore(first);
-  bindLearnerStore(first);
-  bindLearnerStore(second);
+  bindDurableObjects(first);
+  bindDurableObjects(first);
+  bindDurableObjects(second);
   const local = JSON.parse(readFileSync('worker/wrangler.jsonc', 'utf8').replace(/^\s*\/\/.*$/gm, ''));
   expect(first.durable_objects).toEqual(local.durable_objects);
   expect(first.migrations).toEqual(local.migrations);
   expect(configGaps(first, second)).toEqual([]);
+  // A site from before the tally (0570) keeps its stores and their migration, and gets the tally after them
+  const older = config(production);
+  older.durable_objects = { bindings: [{ name: 'LEARNERS', class_name: 'LearnerStore' }] };
+  older.migrations = [{ tag: 'learner-v1', new_sqlite_classes: ['LearnerStore'] }];
+  bindDurableObjects(older);
+  expect(older.durable_objects).toEqual(local.durable_objects);
+  expect(older.migrations).toEqual(local.migrations);
   expect(() =>
-    bindLearnerStore({
+    bindDurableObjects({
       durable_objects: { bindings: [{ name: 'LEARNERS', class_name: 'LearnerStore', script_name: 'other' }] }
     })
   ).toThrow();

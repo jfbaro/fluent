@@ -1,55 +1,83 @@
 // This entry point is bundled only for the local test. It has no site bindings.
-import worker, { LearnerStore } from '../../../worker/src/index.ts';
+import worker, { LearnerStore, UsageTally } from '../../../worker/src/index.ts';
 import { openSession } from '../../../worker/src/sign-in/sessions.ts';
 import { sendToStore } from '../../../worker/src/learner-store/store-client.ts';
+import { settleNow } from '../../../worker/src/usage/usage-tally.ts';
 import { DAY_MS } from '@fluent/shared/time';
 import { notModified } from '../../../worker/src/http.ts';
 import { HOUR_INTERVAL } from './profile.mjs';
 import { meter } from '../support/action-meter.mjs';
 
+const COSTS = ['rowsRead', 'rowsWritten', 'storeReads', 'storeWrites'];
+
+/** An object's own state and bindings, and `spent`: the rows it used in D1 and in its SQLite since the last ask */
+function metered(ctx, env) {
+  const cursors = [];
+  let alarms = 0;
+  const { DB, counters } = meter(env);
+  const over = (target, own) =>
+    new Proxy(target, {
+      get: (_, name) => own[name] ?? (typeof target[name] === 'function' ? target[name].bind(target) : target[name])
+    });
+  const storage = over(ctx.storage, {
+    sql: {
+      exec(...args) {
+        const cursor = ctx.storage.sql.exec(...args);
+        cursors.push(cursor);
+        return cursor;
+      }
+    },
+    // Cloudflare counts an alarm that is set as one row written
+    setAlarm(at) {
+      alarms++;
+      return ctx.storage.setAlarm(at);
+    }
+  });
+  return {
+    state: over(ctx, { storage }),
+    env: { ...env, DB },
+    spent() {
+      const spent = {
+        rowsRead: counters.rowsRead,
+        rowsWritten: counters.rowsWritten,
+        storeReads: cursors.reduce((n, c) => n + c.rowsRead, 0),
+        storeWrites: cursors.reduce((n, c) => n + c.rowsWritten, alarms)
+      };
+      cursors.length = alarms = counters.rowsRead = counters.rowsWritten = 0;
+      return spent;
+    }
+  };
+}
+
 export class MeasuredStore extends LearnerStore {
   constructor(ctx, env) {
-    const sql = ctx.storage.sql;
-    const queries = [];
-    const { DB, counters } = meter(env);
-    super(
-      {
-        blockConcurrencyWhile: ctx.blockConcurrencyWhile.bind(ctx),
-        storage: {
-          transactionSync: ctx.storage.transactionSync.bind(ctx.storage),
-          sync: ctx.storage.sync.bind(ctx.storage),
-          setAlarm: ctx.storage.setAlarm.bind(ctx.storage),
-          sql: {
-            exec(...args) {
-              const cursor = sql.exec(...args);
-              queries.push(cursor);
-              return cursor;
-            }
-          }
-        }
-      },
-      { ...env, DB }
-    );
-    this.queries = queries;
-    this.counters = counters;
+    const own = metered(ctx, env);
+    super(own.state, own.env);
+    this.spent = own.spent;
   }
 
   async fetch(request) {
     // One phone per account. Read each cursor after the Worker has consumed it.
     const result = await super.fetch(request);
-    const counts = {
-      rowsRead: this.counters.rowsRead,
-      rowsWritten: this.counters.rowsWritten,
-      storeReads: 0,
-      storeWrites: 0
-    };
-    for (const cursor of this.queries) {
-      counts.storeReads += cursor.rowsRead;
-      counts.storeWrites += cursor.rowsWritten;
-    }
-    this.queries.length = this.counters.rowsRead = this.counters.rowsWritten = 0;
-    result.headers.set('X-Store-Cost', JSON.stringify(counts));
+    result.headers.set('X-Store-Cost', JSON.stringify(this.spent()));
     return result;
+  }
+}
+
+/** The tally works for every phone at once, so it adds up its own cost until the test asks for it */
+export class MeasuredTally extends UsageTally {
+  constructor(ctx, env) {
+    const own = metered(ctx, env);
+    super(own.state, own.env);
+    this.spent = own.spent;
+    this.requests = 0;
+  }
+
+  async fetch(request) {
+    if (new URL(request.url).pathname === '/cost')
+      return Response.json({ ...this.spent(), storeRequests: this.requests });
+    this.requests++;
+    return super.fetch(request);
   }
 }
 
@@ -66,7 +94,7 @@ function measured(env) {
         const result = await env.LEARNERS.get(id).fetch(...args);
         counters.storeMs += Date.now() - start;
         const counts = JSON.parse(result.headers.get('X-Store-Cost'));
-        for (const key of ['rowsRead', 'rowsWritten', 'storeReads', 'storeWrites']) counters[key] += counts[key];
+        for (const key of COSTS) counters[key] += counts[key];
         return result;
       }
     })
@@ -84,11 +112,27 @@ function measured(env) {
             : new Response(env.SW, { headers: { 'Content-Type': 'text/javascript' } })
       }
     },
-    counters
+    counters,
+    uploads: 0
   };
 }
 
 let sets;
+
+/** Both groups' costs. What the tally spent is shared out by how many uploads each group sent. */
+async function countsNow(env) {
+  await settleNow(env);
+  const tally = env.USAGE_TALLY.get(env.USAGE_TALLY.idFromName('tally'));
+  const spent = await (await tally.fetch('https://tally/cost')).json();
+  const { sample, hour } = sets;
+  for (const key of [...COSTS, 'storeRequests']) {
+    const share = Math.round((spent[key] * hour.uploads) / (sample.uploads + hour.uploads));
+    hour.counters[key] += share;
+    sample.counters[key] += spent[key] - share;
+  }
+  return { sample: sample.counters, hour: hour.counters };
+}
+
 export default {
   async fetch(req, env, ctx) {
     if (req.headers.get('X-Run') !== env.RUN) return new Response(null, { status: 403 });
@@ -108,10 +152,12 @@ export default {
     }
     if (path === '/' && !req.headers.has('X-Phone')) return worker.fetch(req, env, ctx);
     sets ??= { sample: measured(env), hour: measured(env) };
-    if (path === '/counts') return Response.json({ sample: sets.sample.counters, hour: sets.hour.counters });
+    if (path === '/counts') return Response.json(await countsNow(env));
     const n = Number(req.headers.get('X-Phone'));
-    const { bindings, counters } = n % HOUR_INTERVAL === 0 ? sets.hour : sets.sample;
+    const group = n % HOUR_INTERVAL === 0 ? sets.hour : sets.sample;
+    const { bindings, counters } = group;
     counters.requests++;
+    if (path === '/api/v1/usage') group.uploads++;
     const request = new Request(req);
     request.headers.set('CF-Connecting-IP', '10.' + [n >> 16, (n >> 8) & 255, n & 255].join('.'));
     const response = await worker.fetch(request, bindings, ctx);

@@ -56,12 +56,12 @@ have distinct [cache rules](cache-offline-release-spec.md).
 | GET | `/api/v1/admin/source-maps/:script` | Admin | The private source map of one learner script from R2 `maps/`, one read, kept by the browser (0484). No learner route serves `maps/`. |
 | POST | `/api/v1/progress/sync` | Session, own account only | Batches and format 2 checkpoint pages. The 280,000 byte limit also covers a checkpoint proposal. `erased` names the latest request to start as new that the phone applied. After another one the answer is `erased` and nothing is kept (0402). |
 | POST | `/api/v1/publish/reset-check-account` | Staging host and publish token | Clear only the designated staging test learner’s progress (0234). |
-| POST | `/api/v1/usage` | Session, 48 per day | Up to 14 daily summaries per request, up to 30 UTC days back. Returns accepted revisions and the diagnostics switch. |
+| POST | `/api/v1/usage` | Session, 48 per day | Up to 14 daily summaries per request, up to 30 UTC days back, kept in the account's own store (0570). Returns accepted revisions and the diagnostics switch. |
 | POST | `/api/v1/webhooks/ko-fi` | Ko-fi verification token | Record a Ko-fi payment once per `message_id` (decision 0013) |
 | GET | `/api/v1/admin/overview` | Admin | Verified account and submission counts, publication and delivery mode (0237) |
 | GET | `/api/v1/admin/security` | Admin | Sign-up mode, invitation rules, waiting invitations, daily cap, account pace, High load mode, today's use and 14 days of sign-in events |
 | PATCH | `/api/v1/admin/settings` | Admin | Update `signUp` (open, paused or invitations), `dailyCap`, `invitationRules`, `signUpPace`, `highLoad` or `diagnostics` |
-| GET, POST, PATCH | `/api/v1/admin/users[/:id]` | Admin | People, invitations, roles, `status: 'blocked' \| 'active'`. GET takes `filter=all\|new\|blocked`, `q` (part of an address) and `before`, and answers 50 accounts newest first with `next` and `total` (0401) |
+| GET, POST, PATCH | `/api/v1/admin/users[/:id]` | Admin | People, invitations, roles, `status: 'blocked' \| 'active'`. GET takes `filter=all\|new\|blocked`, `q` (part of an address) and `before`, and answers up to 50 accounts, newest first, with `next` and `total` (0401). A search answers addresses that begin with `q` first, and a page can be short or empty while `next` says where to go on (0573) |
 | GET | `/api/v1/admin/users/:id/activity` | Admin | One person's last 7 days: each phone's day as counts and their fault reports, newest first, at most 60 (0482) |
 | POST | `/api/v1/admin/users/:id/start-as-new` | Admin, staging and local only | Erase the account's saved progress and record a request that each of its phones applies once. 404 in production (0402). |
 | GET | `/api/v1/admin/sign-in-codes` | Admin | Live codes in admin-relay mode only. Other modes return an empty list. |
@@ -69,7 +69,7 @@ have distinct [cache rules](cache-offline-release-spec.md).
 | GET, POST | `/api/v1/admin/publications[/:gen/republish]` | Admin | History and rollback |
 | GET | `/api/v1/admin/usage?days=7\|30\|90` | Admin | Verified totals, Coming back, stopped list and learner details for lists up to 100 (0237) |
 | GET | `/api/v1/admin/usage/learners?days=30&before=` | Admin | 100 learners, the most recent report first, with `next`; same periods as Usage, at most 30 days of named activity (0401) |
-| GET | `/api/v1/admin/usage/export?days=7\|30\|90[&after=]` | Admin | Raw daily summaries, capped at 30 days, in pages of 1,000 oldest day first; pass `next` as `after` until it is null. The admin joins the pages into one file (0400) |
+| GET | `/api/v1/admin/usage/export?days=7\|30\|90[&after=]` | Admin | Raw daily summaries, capped at 30 days, in pages of 50 people, each with all their days (0570); pass `next` as `after` until it is null. The admin joins the pages into one file (0400) |
 | GET | `/api/v1/admin/support` | Admin | Ko-fi totals and latest supporters |
 | GET | `/api/v1/admin/audit?before=` | Admin | 100 administrative events at a time, newest first, with `next` (0401) |
 | GET | `/api/v1/admin/fault-reports?kind=&name=&where=` | Admin | The newest 20 reports of one fault over the last 7 days, with the account (0481) |

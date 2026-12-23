@@ -26,10 +26,11 @@ export async function bundleWorker(entry) {
 }
 
 /**
- * `store` names the learner store class the entry point exports. `outbound` answers every request the Worker makes
- * to another host. The same `dir` and `port` start the same Worker again with everything it saved (a restart).
+ * `store` and `tally` name the classes the entry point exports for the learner stores and the usage tally. `outbound`
+ * answers every request the Worker makes to another host. The same `dir` and `port` start the same Worker again with
+ * everything it saved (a restart).
  */
-export function startLocalWorker({ dir, script, bindings, store, outbound, port = 0 }) {
+export function startLocalWorker({ dir, script, bindings, store, tally, outbound, port = 0 }) {
   return new Miniflare(
     convertV4MiniflareOptions({
       host: '127.0.0.1',
@@ -43,7 +44,10 @@ export function startLocalWorker({ dir, script, bindings, store, outbound, port 
       bindings,
       d1Databases: ['DB'],
       r2Buckets: ['OBJECTS'],
-      durableObjects: { LEARNERS: { className: store, useSQLite: true } },
+      durableObjects: {
+        LEARNERS: { className: store, useSQLite: true },
+        USAGE_TALLY: { className: tally, useSQLite: true }
+      },
       outboundService: outbound
     })
   );

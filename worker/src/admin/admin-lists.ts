@@ -7,6 +7,7 @@ import type { SubmissionView, UserView } from '@fluent/shared/api';
 import { DAY_MS } from '@fluent/shared/time';
 import type { Env } from '../env.ts';
 import { ADMIN_PAGE, cursorOf, pageOf } from './admin-pages.ts';
+import { searchPeople } from './people-search.ts';
 
 const PEOPLE_FILTERS = ['all', 'new', 'blocked'] as const;
 export type PeopleFilter = (typeof PEOPLE_FILTERS)[number];
@@ -19,37 +20,26 @@ async function accountCounts(env: Env): Promise<Record<string, number>> {
   return row ? (JSON.parse(row.counts) as Record<string, number>) : {};
 }
 
-/**
- * GET /api/v1/admin/users?filter=all|new|blocked&q=&before= : 50 accounts, newest first. A search reads addresses in
- * that order until it has a page, so a rare one reads the whole list once (about a million rows at a million accounts).
- */
+/** GET /api/v1/admin/users?filter=all|new|blocked&q=&before= : 50 accounts, newest first (a search: people-search.ts) */
 export async function listPeople(env: Env, params: URLSearchParams, now = Date.now()) {
   const asked = params.get('filter') as PeopleFilter;
   const filter = PEOPLE_FILTERS.includes(asked) ? asked : 'all';
   const query = (params.get('q') ?? '').trim().slice(0, 254).toLowerCase();
-  const [time, id] = cursorOf(params.get('before'), [Number.MAX_SAFE_INTEGER, '']);
-  const where = ['(created_at,id)<(?,?)'];
-  const values: (string | number)[] = [time, id];
-  if (filter === 'new') {
-    where.push('created_at>=?');
-    values.push(now - 7 * DAY_MS);
-  }
-  // A literal, so the partial index of blocked accounts answers it
-  if (filter === 'blocked') where.push(`status='blocked'`);
-  // Part of an address, in any case, with every character read as itself. Not LIKE: D1 refuses a LIKE pattern over
-  // 50 bytes, and an address may be 254
-  if (query) {
-    where.push('instr(lower(email),?)>0');
-    values.push(query);
-  }
+  const first: [number, string] = [Number.MAX_SAFE_INTEGER, ''];
+  const before = cursorOf(params.get('before'), first);
+  // Blocked is a literal, so the partial index of blocked accounts answers it
+  const where = { all: 'true', new: 'created_at>=?', blocked: `status='blocked'` }[filter];
+  const values = filter === 'new' ? [now - 7 * DAY_MS] : [];
+  if (query)
+    return { ...(await searchPeople(env, query, { where, values }, before === first ? null : before)), total: null };
   const [{ results }, counts] = await Promise.all([
     env.DB.prepare(
       `SELECT id,email,role,status,country,created_at AS createdAt,last_seen_at AS lastSeenAt FROM users
-      WHERE ${where.join(' AND ')} ORDER BY created_at DESC,id DESC LIMIT ?`
+      WHERE (created_at,id)<(?,?) AND ${where} ORDER BY created_at DESC,id DESC LIMIT ?`
     )
-      .bind(...values, ADMIN_PAGE + 1)
+      .bind(...before, ...values, ADMIN_PAGE + 1)
       .all<UserView>(),
-    !query && filter !== 'new' ? accountCounts(env) : undefined
+    filter === 'new' ? undefined : accountCounts(env)
   ]);
   const { items, next } = pageOf(results, ADMIN_PAGE, (u) => [u.createdAt, u.id]);
   const total = !counts

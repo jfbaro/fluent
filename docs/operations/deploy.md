@@ -22,14 +22,15 @@ have run on either site.
 | 0014 | [Admin totals](#admin-totals-on-both-sites) initialise from existing data. Check size and time. |
 | 0015 | [Mail](#mail-admission-0240) needs its queue, permits, stable site secret and minute trigger. |
 | 0019 | Sent issue reports move from `issue_attempts` to `issue_reports` ([0491](../decisions/0491-issue-reports-in-pages.md)). Count `report:` rows before and reports after. |
+| 0022 | Daily statistics move to each learner's store ([below](#daily-statistics-0570)). Deletes nothing. Note Admin › Usage and Health before and compare after. |
 | 0020 | Reports gain `details` and `has_picture`, and `issue_report_pictures` keeps screenshots 60 days ([0523](../decisions/0523-report-form-screenshot.md)). Adds only; nothing moves. A Worker from before it ignores both. |
 
 ## Requirements
 
 - macOS with Node 22 or newer (`node -v`), npm, Python 3.9+ and `ffmpeg` (audio only).
 - A signed-in GitHub CLI that prints the run URL on manual dispatch, or access to Actions in the browser.
-- Cloudflare Workers, private R2, D1, a SQLite Durable Object per active account
-  and the Admin Analytics Engine binding. See the checks for each below.
+- Cloudflare Workers, private R2, D1, a SQLite Durable Object per active account, one
+  for the statistics, and the Admin Analytics Engine binding. See the checks for each below.
 - A verified sender for emailed codes, a Google client for normal Admin access,
   and the recording collection for a staging publish. Check provider limits
   and billing in the actual accounts before scheduling work.
@@ -448,8 +449,8 @@ Production copies the clips it lacks from staging's bucket.
 Setup creates the Web Push keys. A Mac deploy can add them to an older site
 that lacks them. Promotion on GitHub requires them in advance. Preserve
 `VAPID_PRIVATE_KEY` and its public key so existing subscriptions keep working.
-Keep the ten-minute schedule for reminders and maintenance and the separate
-one-minute rescue schedule for mail.
+Keep the one-minute schedule, which sends reminders and rescues mail, and the separate
+ten-minute schedule for maintenance.
 
 ## Rollback
 
@@ -687,6 +688,21 @@ sessions active. Keep the binding and session reader in any rollback.
 Apply 0013 before switching traffic to the Worker that reads daily totals.
 Keep the existing ten-minute trigger on both sites. After 06:00 UTC check
 [Health](health.md) for completion. A rollback must still read the totals.
+
+### Daily statistics (0570)
+
+Setup and deploy add the `USAGE_TALLY` binding and the `usage-v1` class migration. Never delete the class: it holds
+changes on their way to Admin's totals. Migration 0022 runs before the new Worker takes over, and both write
+correctly in between. Each account's reports move the first time its phone reports afterwards. Follow the move with
+`SELECT count(*) FROM usage_moves`.
+
+After the deploy, open Admin › Usage and Health and compare with the numbers noted before: they are the same, plus
+whatever phones sent meanwhile. `SELECT through FROM usage_settled` grows as phones report. If it stands still while
+phones upload, look for `usage totals slice failed` in Workers Logs; nothing is lost meanwhile, because the changes
+wait in the tally and in the stores.
+
+Do not roll the Worker back past this change. The older one would still answer, but the statistics of every account
+that moved would be refused until the newer Worker is back. Phones keep them for 30 days.
 
 ## Immutable files (0238)
 

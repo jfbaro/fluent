@@ -2,7 +2,8 @@
 
 Accepted on 21 December 2026. Amends [0011](0011-usage-statistics.md) (when a day is uploaded). Keeps
 [0116](0116-faults-reach-admin-health.md) (a fault still goes an hour after the last upload), R123 and the High load
-mode of [0154](0154-a-spike-never-slows-a-normal-day.md).
+mode of [0154](0154-a-spike-never-slows-a-normal-day.md). The step it leaves for later is built, without a queue, by
+[0570](0570-usage-in-the-learners-store.md).
 
 **Context.** The owner asked what happens when a million learners send their statistics at the same moment, for
 example all opening Fluent in the evening. A phone sent its day 24 hours after its last upload, at the next chance it

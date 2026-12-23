@@ -43,6 +43,7 @@ export class Learner {
   legacy = new Set();
   added = [];
   phones = [];
+  /** The last accepted report of each phone and day */
   usage = new Map();
   lock = Promise.resolve();
 
@@ -73,6 +74,7 @@ export class Learner {
     phone.install = randomUUID();
     phone.ratings = 0;
     phone.revision = 0;
+    phone.unsent = new Map();
     this.phones.push(phone);
     return phone;
   }
@@ -162,27 +164,38 @@ export class Learner {
       await new Promise((done) => setImmediate(done));
     }
     if (online) await this.settle(phone);
-    if (online && this.r.next() < 0.3) await this.uploadUsage(phone);
+    if (online && (this.r.next() < 0.3 || phone.unsent.size)) await this.uploadUsage(phone);
   }
 
   /**
-   * The day's usage statistics, as the app sends them: a higher revision of the same day replaces the last. An upload
-   * without an answer may or may not have landed, so the phone sends that day again later, as the app does.
+   * The day's usage statistics, as the app sends them: a higher revision of the same day replaces the last, and every
+   * day without an answer, which may or may not have landed, goes again with the next upload. The store sees days pass
+   * as the phone does, so a report can also outlive its month there.
    */
-  async uploadUsage(phone, day = utcDay()) {
+  async uploadUsage(phone) {
+    const day = utcDay(this.world.time);
     const data = emptyDay(day);
     phone.revision++;
     data.context = { ...data.context, platform: this.n % 2 ? 'ios' : 'android', viewport: 390 };
     data.counters = { 'launch.count': phone.revision, 'session.count': phone.revision, 'rate.knew': phone.ratings };
-    const revision = phone.revision;
+    phone.unsent.set(day, { day, revision: phone.revision, data });
+    return this.sendUsage(phone);
+  }
+
+  /** Sends every day that has no answer yet. False while one is still without. */
+  async sendUsage(phone) {
+    const days = [...phone.unsent.values()];
     const res = await this.client.request('usage', '/api/v1/usage', {
       phone,
-      body: { accountId: this.world.account, installId: phone.install, days: [{ day, revision, data }] }
+      body: { accountId: this.world.account, installId: phone.install, days }
     });
-    const accepted = res.status === 200 && res.body.accepted?.some((a) => a.day === day && a.revision === revision);
-    if (accepted) this.usage.set(phone.install, { day, revision, counters: data.counters });
-    phone.usageUnsent = accepted ? undefined : day;
-    return accepted;
+    const accepted = res.status === 200 ? (res.body.accepted ?? []) : [];
+    for (const report of days) {
+      if (!accepted.some((a) => a.day === report.day && a.revision === report.revision)) continue;
+      this.usage.set(phone.install + report.day, report);
+      phone.unsent.delete(report.day);
+    }
+    return phone.unsent.size === 0;
   }
 
   /** The days of the run: a day's gap, then the phones that study that day study at once */

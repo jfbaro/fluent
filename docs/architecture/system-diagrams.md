@@ -1,7 +1,7 @@
 # System diagrams
 
-Checked against the Worker, migrations 0001 to 0019 and the phone on
-21 December 2026. AS-IS describes the code on main. Release status is
+Checked against the Worker, migrations 0001 to 0022 and the phone on
+23 December 2026. AS-IS describes the code on main. Release status is
 separate. Dashed lines in TARGET show work still to build. See
 [0156](../decisions/0156-architecture-diagrams-stay-current.md).
 
@@ -24,9 +24,11 @@ flowchart TB
   Site -->|Pages, APIs and recordings| Worker[One Cloudflare Worker]
   Worker -->|Admin and service workers| Assets[Static Assets]
   Worker -->|HTML and immutable objects| R2[(Private R2)]
-  Worker -->|Accounts, membership, usage and publication| D1[(Site D1)]
-  Worker -->|Sessions and private progress| Store[(SQLite object per account)]
+  Worker -->|Accounts, membership, Admin totals and publication| D1[(Site D1)]
+  Worker -->|Sessions, private progress and daily statistics| Store[(SQLite object per account)]
   Store -->|Role, visits and legacy migration| D1
+  Store -->|What a day's statistics change, numbered| Tally[(One tally object)]
+  Tally -->|Hundreds of changes in one transaction| D1
   Worker -->|Anonymous report groups| AE[Analytics Engine]
   Worker -->|Optional checks| Auth[Google and Turnstile]
   Worker --> Mail[Resend]
@@ -37,7 +39,8 @@ flowchart TB
 
 The [route table](worker-routes.md) names each caller. The [storage map](README.md#storage)
 shows which data can reach each store. Admin uses account and aggregate data.
-There is no Admin route into the learner's private progress.
+There is no Admin route into the learner's private progress. For one person's
+statistics Admin asks that person's store, which answers with daily counts only.
 
 ### First visit on Android ([0292](../decisions/0292-android-welcome-install.md))
 
@@ -116,20 +119,19 @@ and keeps no copy of the pack ([0351](../decisions/0351-library-packs.md)).
 ```mermaid
 flowchart TB
   Minute[Every minute] --> Drain[Rescue pending mail in D1]
-  Tick[Every ten minutes] --> Remind[Send due reminders first]
-  Remind --> Stores[Retry removed stores and migrate old accounts]
+  Drain --> Remind[Move each due reminder a day on, then send it]
+  Tick[Every ten minutes] --> Stores[Retry removed stores and migrate old accounts]
   Stores --> Hash[Clear expired invitation network hashes]
   Hash --> Clean[Lease daily cleanup from 06:00 UTC]
-  Clean --> Close[Close usage days and preserve return dates]
-  Close --> Totals[(Anonymous totals for 13 months)]
+  Clean -->|Expire after 13 months| Groups[(D1 totals, one group a day)]
   Clean --> Runs[(Cleanup runs for 90 days)]
   Clean --> Publish[Publish anonymous Admin groups]
   Publish --> Check[Check owner alerts]
   Runs --> Health[Admin Health]
-  Totals --> Health
-  Upload[Each usage report] -->|Signed change| Groups[(One Health group a day)]
   Groups --> Health
-  Alarm[Per-account alarm] --> End[Expire old sessions in LearnerStore]
+  Alarm[Per-account alarm] --> End[Expire old sessions and reports in LearnerStore]
+  Alarm -->|What the tally has not confirmed| Adds[UsageTally]
+  Adds -->|After ten minutes, 500 changes or Usage or Health opened| Groups
   Phone[Report an issue] --> Form[Private editor]
   Form -->|Send report with account, optional screenshot and device| Messages[(D1 issue_reports, issue_report_pictures)]
   Messages -->|50 a page along the time index| Health
@@ -147,6 +149,7 @@ flowchart TB
 ```
 
 The maintenance order is in [maintenance.ts](../../worker/src/operations/maintenance.ts).
+The minute's run sends every reminder that is due, each at most once ([0572](../decisions/0572-reminders-every-minute.md)).
 Snapshots and alerts also run outside the daily cleanup window. Health warns
 after 48 hours without completion. An [issue attempt](../decisions/0150-issue-attempts.md)
 measures opening the form. The [private message](../decisions/0462-private-issue-reports.md) requires a separate tap on Send report and is kept in its own table, read in pages ([0491](../decisions/0491-issue-reports-in-pages.md)).
@@ -295,9 +298,42 @@ phone sends the id of that request the store keeps nothing it sends ([0402](../d
 the newer saves and the session reader. See [scale](../operations/scale.md)
 sections 9.7a, 12 and 15.
 
+### Daily statistics (0570)
+
+```mermaid
+sequenceDiagram
+  participant P as Phone
+  participant W as Worker
+  participant S as LearnerStore
+  participant T as UsageTally
+  participant D as D1
+  P->>W: The day's counts, about once a day
+  W->>S: Checked against the session, with the owner's fault switch
+  opt First report since 0570
+    S->>D: Close this account's reports to the older Worker, then read them in pages
+    S->>S: Keep them. D1 has already counted them
+  end
+  S->>S: Keep the highest revision and what it changes, in one transaction
+  S->>T: Every change not confirmed yet, by number
+  alt Answered
+    T->>T: Skip the numbers it has, keep the others
+    T-->>S: Confirmed
+  else Away or its answer lost
+    Note over S: The alarm offers them again within the hour
+  end
+  S-->>P: Accepted, whatever the tally said
+  T->>D: One slice, only if the last one ended where it starts
+  opt No answer, or not the right place
+    T->>D: Ask how far D1 is and go on from there
+  end
+```
+
+A person's own line in Admin › Usage and People, and the export, come from that person's
+store, for one page of people at a time.
+
 ### Admin totals
 
-[0237](../decisions/0237-admin-analytics.md) keeps all account and phone identifiers in D1.
+[0237](../decisions/0237-admin-analytics.md) keeps every account and phone identifier out of Analytics Engine.
 The digest identifies one complete snapshot. A missing part, an old response or sampling
 takes the same fallback path. A corrected day replaces its previous contribution.
 
@@ -313,6 +349,7 @@ sequenceDiagram
   C->>D: Save digest only if this capture is still current
   A->>W: Request Overview or Usage
   W->>W: Check session and administrator role
+  W->>D: On Usage and Health, have the tally bring what waits first
   W->>E: Read latest parts for this report
   W->>D: Read digest and changed groups together
   alt Complete and verified
@@ -425,9 +462,10 @@ flowchart LR
   Profile --> K6
   Hour[PR 140 hour] --> K6
   K6 -->|Concurrent learner days| App[Fluent Worker in workerd]
-  App -->|Updates, code relay and usage| D1[(Local D1)]
-  App -->|Signed session and saves| Store[(SQLite Durable Object per learner)]
+  App -->|Updates and code relay| D1[(Local D1)]
+  App -->|Signed session, saves and usage| Store[(SQLite Durable Object per learner)]
   Store -->|Visit and account status| D1
+  Store -->|Changes to totals| Tally[(Tally object)] --> D1
   App -->|Authorised clip| Cache[Local clip cache] -->|Miss| R2[(Test recordings in local R2)]
   App --> Meter[Binding counts and process CPU]
   K6 -->|Latency and errors| Report[Aggregate results]
@@ -447,10 +485,11 @@ flowchart LR
   Command[Crowd test] --> Phones[Phones running the app's progress code]
   Phones -->|Saves, usage and sign-in| App[Fluent Worker in workerd]
   App --> Store[(SQLite Durable Object per learner)]
-  App --> D1[(Local D1)]
+  Store --> Tally[(Tally object)] --> D1[(Local D1)]
+  App --> D1
   App -->|Codes| Resend[Stand-in Resend on the machine]
   Resend -->|Code| Phones
-  Chaos[Jobs every 5 s and every minute, store and Worker restarts] --> App
+  Chaos[Jobs every 5 s and every minute, store, tally and Worker restarts] --> App
   Phones --> Expect[What each learner did]
   Store --> Check[Every phone, a fresh phone and every store compared]
   D1 --> Check
@@ -532,11 +571,8 @@ flowchart LR
   Worker -.-> Rollout[Stable and candidate channels]
   Rollout -.-> Installs[Selected installations]
   Rehearsal[Launch rehearsal] -.-> Staging[Live staging capacity and email delivery]
-  Worker -.->|Usage upload, answered at once| UsageQueue[Usage queue]
-  UsageQueue -.->|Batches of 100, counts added first| D1Totals[(D1 Admin totals)]
-  UsageQueue -.->|Raw days, 30 days| Stores[(Each learner's store)]
   classDef planned stroke-dasharray: 6 4
-  class Retry,Reports,Rollout,Staging,UsageQueue planned
+  class Retry,Reports,Rollout,Staging planned
 ```
 
 | Planned change | Source and status |
@@ -544,7 +580,6 @@ flowchart LR
 | Staged rollout | [0018](../decisions/0018-staged-rollout.md) defers a second channel until weekly active installs pass 1,000. Separate from deployment to staging. |
 | Shared retry policy | [Scale, section 10](../operations/scale.md#103-recommended-rules) proposes a common pause after repeated failures. Each uploader has its own policy today. |
 | More detailed issue reports | [Scale, section 11](../operations/scale.md#111-report-an-issue) proposed an action history. Only the tap (0150) and an explicit message (0462) are recorded here. |
-| Usage through a queue | [0480](../decisions/0480-spread-usage-uploads.md): past about 50,000 daily learners, or half of D1's time or space, uploads go through a Cloudflare Queue written in batches, and each person's raw days move to their own learner store. Today phones spread their uploads in the session and a busy site answers 503 with Retry-After. |
 | Launch rehearsal on staging | Section 14.7 of [Scale](../operations/scale.md). The local test measures the Worker and its stores. Live edge, provider and quota behaviour remain unverified. |
 | Retire a recording already on phones | [0280](../decisions/0280-retire-a-recording-on-phones.md), Proposed: retirements listed in Git, carried in the audio index, removed sooner by the phone's cleanup. Nothing is built. |
 

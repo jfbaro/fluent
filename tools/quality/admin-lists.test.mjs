@@ -1,10 +1,14 @@
 // People, Submissions, the audit log and the Usage learners list in pages (decision 0401), on the real schema:
 // every page walks an index in the list's own order, the pages join into the whole list, and a search is literal.
-import { beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { d1, migratedDatabase } from './support/d1-sqlite.mjs';
+import { learnerStores } from './support/learner-store.mjs';
+import { putReport } from './support/usage-rows.ts';
+import { emptyDay } from '../../packages/shared/src/usage.ts';
 import { DAY_MS, utcDay } from '../../packages/shared/src/time.ts';
 import { listAudit, listPeople, listSubmissions } from '../../worker/src/admin/admin-lists.ts';
 import { learnerPage } from '../../worker/src/usage/usage-counts.ts';
+import { settleNow } from '../../worker/src/usage/usage-tally.ts';
 import { healthReport } from '../../worker/src/usage/health.ts';
 import { reportsPage } from '../../worker/src/usage/issue-reports.ts';
 import { monthsBefore } from '../../packages/shared/src/time.ts';
@@ -15,6 +19,7 @@ let db, env, plans;
 beforeEach(() => {
   db = migratedDatabase();
   env = { DB: d1(db) };
+  env.LEARNERS = learnerStores(env);
   plans = [];
   const prepare = env.DB.prepare;
   // Keep each query's plan, with the values it was asked with
@@ -30,6 +35,8 @@ beforeEach(() => {
     };
   };
 });
+
+afterEach(() => env.LEARNERS.close());
 
 const user = (id, email, createdAt, status = 'active') =>
   db
@@ -90,6 +97,50 @@ it('People finds part of an address in any case, reads % and _ as themselves, an
   expect((await listPeople(env, new URLSearchParams('filter=blocked'), NOW)).total).toBe(1);
   // An unknown filter is Everyone
   expect((await listPeople(env, new URLSearchParams('filter=admins'), NOW)).users).toHaveLength(4);
+});
+
+describe('a search among 210,000 people (0573)', () => {
+  const OLDEST = 210_000;
+  const find = async (params) => (await all(listPeople, 'users', params)).rows.map((u) => u.id);
+  beforeEach(() => {
+    for (const { name } of db.prepare("SELECT name FROM sqlite_master WHERE type='trigger' AND tbl_name='users'").all())
+      db.exec('DROP TRIGGER ' + name);
+    db.exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<${OLDEST})
+      INSERT INTO users(id,email,role,status,created_at,updated_at)
+      SELECT 'u'||i,'person'||i||'@example.com','learner','active',${NOW}-i*1000,0 FROM n`);
+    db.exec(`UPDATE users SET email='Zoe.Lima@example.com' WHERE id='u${OLDEST}'`);
+    db.exec("UPDATE users SET email='ana.lima@example.com',status='blocked' WHERE id='u150000'");
+    db.exec("UPDATE users SET email='lima@example.com' WHERE id='u209000'");
+    db.exec("UPDATE users SET email='lima.bruno@example.com' WHERE id='u4'");
+  });
+
+  it('answers at once for the start of an address, however long ago the person joined', async () => {
+    const page = await listPeople(env, new URLSearchParams('q=ZOE.'), NOW);
+    expect(page.users.map((u) => u.id)).toEqual(['u' + OLDEST]);
+    expect(page.users[0]).not.toHaveProperty('wanted');
+    expect(plans[0].plan).toContain('sqlite_autoindex_users');
+  });
+
+  it('looks through a part of the list each time, says where to go on, and joins into everyone who matches', async () => {
+    const first = await listPeople(env, new URLSearchParams('q=.lima'), NOW);
+    expect(first.users.map((u) => u.id)).toEqual(['u150000']);
+    expect(first.next).toBe(`${NOW - 200_000_000}.u200000`);
+    expect(await find({ q: '.lima' })).toEqual(['u150000', 'u' + OLDEST]);
+    // Addresses that begin with the text first, newest first, and nobody twice
+    expect(await find({ q: 'lima' })).toEqual(['u4', 'u209000', 'u150000', 'u' + OLDEST]);
+    expect(await find({ q: 'lima', filter: 'blocked' })).toEqual(['u150000']);
+    expect(await find({ q: 'nobody' })).toEqual([]);
+    expect(plans.filter(({ plan }) => plan.includes('TEMP B-TREE'))).toEqual([]);
+  });
+
+  it('gives a common text full pages, newest first', async () => {
+    const page = await listPeople(env, new URLSearchParams('q=person'), NOW);
+    expect(page.users.map((u) => u.id)).toEqual(
+      Array.from({ length: 51 }, (_, i) => 'u' + (i + 1)).filter((id) => id !== 'u4')
+    );
+    const next = await listPeople(env, new URLSearchParams({ q: 'person', before: page.next }), NOW);
+    expect(next.users.map((u) => u.id)).toEqual(Array.from({ length: 50 }, (_, i) => 'u' + (i + 52)));
+  });
 });
 
 it('Blocked reads only the index of blocked accounts', async () => {
@@ -194,21 +245,21 @@ it('the audit log comes 100 events at a time, newest first', async () => {
   expect(pages.flat()).toEqual([...Array(250).keys()].reverse());
 });
 
-it('the Usage learners list reads one page of learners through its index and sums only their reports', async () => {
+it('the Usage learners list chooses one page of learners through its index and asks only their stores', async () => {
+  const id = (i) => 'u' + String(i).padStart(3, '0');
   for (let i = 0; i < 130; i++) {
-    user('u' + String(i).padStart(3, '0'), `l${i}@example.com`, 0);
-    const day = utcDay(NOW - (i % 5) * DAY_MS);
-    db.prepare(`INSERT INTO usage_days VALUES(?,?,?,1,?,?)`).run(
-      'u' + String(i).padStart(3, '0'),
-      'phone',
-      day,
-      NOW,
-      JSON.stringify({ day, counters: { 'session.count': 1, 'rate.knew': i } })
-    );
+    user(id(i), `l${i}@example.com`, 0);
+    const data = emptyDay(utcDay(NOW - (i % 5) * DAY_MS));
+    data.counters = { 'session.count': 1, 'rate.knew': i };
+    await putReport(env, id(i), 'phone', data, 1, NOW);
   }
+  await settleNow(env);
   const from = utcDay(NOW - 6 * DAY_MS);
-  const first = await learnerPage(env.DB, from, null);
-  const second = await learnerPage(env.DB, from, first.next);
+  const asked = vi.spyOn(env.LEARNERS, 'get');
+  plans = [];
+  const first = await learnerPage(env, from, null);
+  expect(asked).toHaveBeenCalledTimes(100);
+  const second = await learnerPage(env, from, first.next);
   expect(first.learners).toHaveLength(100);
   expect(second.learners).toHaveLength(30);
   expect(second.next).toBeNull();
@@ -220,11 +271,11 @@ it('the Usage learners list reads one page of learners through its index and sum
   expect(first.learners.find((l) => l.email === 'l7@example.com')?.reviews).toBe(7);
   // 26 learners a day: the hundredth reported three days ago
   expect(first.next?.startsWith(utcDay(NOW - 3 * DAY_MS) + '.')).toBe(true);
-  for (const { plan } of plans) {
-    expect(plan).toContain('usage_members_by_upload');
-    expect(plan).toContain('usage_days_by_user_day');
-    expect(plan).not.toMatch(/SCAN d\b|SCAN usage_days\b/);
-  }
+  expect(plans).toHaveLength(2);
+  expectIndexedPlans('usage_members_by_upload');
+  // A store that does not answer is an error Admin shows, never a learner left out of the page
+  vi.spyOn(env.LEARNERS.get(id(0)), 'fetch').mockResolvedValue(new Response(null, { status: 503 }));
+  await expect(learnerPage(env, from, null)).rejects.toMatchObject({ code: 'USAGE_UNAVAILABLE' });
 });
 
 it('issue reports come 50 at a time along the time index, all of them, for 100 reports or 50,000 (0491)', async () => {

@@ -7,6 +7,7 @@
  */
 import { signal } from '../operations/alerts.ts';
 import { currentLoad } from '../operations/high-load.ts';
+import { recentSettings } from '../operations/settings.ts';
 import { openSession, getUser } from './sessions.ts';
 export { openSession, getUser, signOut, renewedSessionCookie } from './sessions.ts';
 import { sendToStore } from '../learner-store/store-client.ts';
@@ -330,21 +331,17 @@ export async function verifyCode(request: Request, env: Env, ctx?: ExecutionCont
   return response;
 }
 
+/** What the app shows about invitations: whether they are how people join, and how many this member has */
+export async function invitationSummary(env: Env, user: User, now: number) {
+  const { signUp: mode } = await recentSettings(env);
+  return { mode, ...(mode === 'invitations' ? await balance(env, user.id, now) : { available: 0, earned: null }) };
+}
+
 /**
  * The answer to a sign-in that worked, by code, by Google or with a passkey: the account, its new session's cookie, and whether the
  * account has progress saved on the server. A phone with no history waits for that progress before its first card
  * only when there is some (decisions 0114 and 0188).
  */
-export async function invitationSummary(env: Env, user: User, now: number) {
-  const choice = await env.DB.prepare("SELECT value FROM app_settings WHERE key='signUp'").first<{ value: string }>();
-  const mode =
-    choice?.value === 'invitations'
-      ? ('invitations' as const)
-      : choice?.value === 'open'
-        ? ('open' as const)
-        : ('paused' as const);
-  return { mode, ...(mode === 'invitations' ? await balance(env, user.id, now) : { available: 0, earned: null }) };
-}
 export async function signedIn(
   env: Env,
   user: User,

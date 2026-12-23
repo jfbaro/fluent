@@ -6,6 +6,7 @@ import { faultExamples, receiveFaultReports, sourceMap } from '../../worker/src/
 import { isObjectPath } from '../../worker/src/release/objects.ts';
 import { OBJECT_KEY } from '../../worker/src/release/publication.ts';
 import { openSession } from '../../worker/src/sign-in/sessions.ts';
+import { putReport } from './support/usage-rows.ts';
 import { personActivity } from '../../worker/src/usage/person-activity.ts';
 
 // Decision 0481: what one fault looked like, kept seven days, at most 20 of one fault a day.
@@ -118,22 +119,20 @@ it('shows one person’s last 7 days as counts and their reports, and nobody els
   const f = fixture();
   await f.send('p0', [fault()]);
   await f.send('p1', [fault()]);
-  const day = (n, counters, more = {}) =>
-    JSON.stringify({
-      schema: 1,
-      day: n,
-      counters,
-      timings: {},
-      context: { release: '12·a1b2c3d4', browser: 'safari 18', os: 'ios 18' },
-      errors: [],
-      ...more
-    });
-  const insert = f.db.prepare('INSERT INTO usage_days VALUES (?,?,?,1,0,?)');
+  const day = (n, counters, more = {}) => ({
+    schema: 1,
+    day: n,
+    counters,
+    timings: {},
+    context: { release: '12·a1b2c3d4', browser: 'safari 18', os: 'ios 18' },
+    errors: [],
+    ...more
+  });
   const today = '2026-12-21';
-  insert.run(
+  await putReport(
+    f.env,
     'p0',
     'install-a',
-    today,
     day(
       today,
       { 'session.count': 2, 'session.activeMs': 600_000, 'screen.study': 9, 'screen.library': 3 },
@@ -142,8 +141,8 @@ it('shows one person’s last 7 days as counts and their reports, and nobody els
       }
     )
   );
-  insert.run('p0', 'install-a', '2026-12-10', day('2026-12-10', { 'session.count': 1 }));
-  insert.run('p1', 'install-b', today, day(today, { 'session.count': 7 }));
+  await putReport(f.env, 'p0', 'install-a', day('2026-12-10', { 'session.count': 1 }));
+  await putReport(f.env, 'p1', 'install-b', day(today, { 'session.count': 7 }));
   const activity = await (await personActivity(f.env, 'p0')).json();
   expect(activity.days).toEqual([
     {

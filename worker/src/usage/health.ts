@@ -23,10 +23,11 @@ import type { Env, User } from '../env.ts';
 import { json } from '../http.ts';
 import { cleanupStatus } from '../operations/cleanup.ts';
 import type { CountGroup } from './admin-analytics.ts';
-import type { PastFault } from './usage-totals.ts';
 import { recentAttempts } from './issue-attempts.ts';
 import { reportsPage } from './issue-reports.ts';
-import { diagnosticsOn, periodOf } from './usage.ts';
+import { periodOf } from './usage.ts';
+import { currentSettings } from '../operations/settings.ts';
+import { settleNow } from './usage-tally.ts';
 import { USAGE_KEEP_UNSENT_DAYS } from '@fluent/shared/usage';
 
 /** The problem each kind of fault adds to */
@@ -88,11 +89,10 @@ type Fault = Omit<HealthFault, 'generations' | 'platforms'> & {
 /**
  * The Health page's figures from the day groups of migration 0016. Phones are counted once each, by their latest
  * report in the period, for releases, browsers and storage. A fault's phones are phone-days: a phone counts once for
- * each day it met the fault. Days closed before 0016 add only their fault counts by release, as before.
+ * each day it met the fault.
  */
 export function healthFromCounts(
-  groups: CountGroup[],
-  older: PastFault[] = []
+  groups: CountGroup[]
 ): Omit<HealthReport, 'days' | 'from' | 'diagnostics' | 'attempts' | 'reports'> {
   const releases = new Map<number, Tally>();
   const platforms = new Map<string, Tally>();
@@ -155,10 +155,6 @@ export function healthFromCounts(
     }
   }
 
-  // Older days keep only fault counts per release. Never invent device ids.
-  for (const fault of older)
-    if (fault.kind in PROBLEM_OF) of(releases, fault.generation).problems[PROBLEM_OF[fault.kind]] += fault.count;
-
   return {
     releases: [...releases]
       .sort(([a], [b]) => b - a)
@@ -180,34 +176,22 @@ export function healthFromCounts(
   };
 }
 
-/** One snapshot of the period's day groups, each phone's latest labels, and fault counts of days closed before 0016 */
-async function healthCounts(env: Env, from: string) {
-  const db = env.DB;
-  // Phones' latest reports exist only while their reports are kept, as before 0400.
+/** The period's day groups, and each phone's latest labels while its reports are kept */
+async function healthCounts(env: Env, from: string): Promise<CountGroup[]> {
   const recent = utcDay(Date.now() - (USAGE_KEEP_UNSENT_DAYS - 1) * DAY_MS);
-  const [groups, archive] = await db.batch([
-    db
-      .prepare(
-        `SELECT kind,day,counts FROM admin_counts WHERE (kind='health' AND day>=?1) OR (kind='phone' AND day>=max(?1,?2))`
-      )
-      .bind(from, recent),
-    db
-      .prepare(
-        `SELECT faults FROM usage_totals t WHERE day>=? AND NOT EXISTS(SELECT 1 FROM admin_counts c WHERE c.kind='health' AND c.day=t.day)`
-      )
-      .bind(from)
-  ]);
-  return {
-    groups: groups!.results as CountGroup[],
-    older: (archive!.results as { faults: string }[]).flatMap((r) => JSON.parse(r.faults) as PastFault[])
-  };
+  const groups = await env.DB.prepare(
+    `SELECT kind,day,counts FROM admin_counts WHERE (kind='health' AND day>=?1) OR (kind='phone' AND day>=max(?1,?2))`
+  )
+    .bind(from, recent)
+    .all<CountGroup>();
+  return groups.results;
 }
 
 export async function healthReport(env: Env, url: URL, admin?: User): Promise<Response> {
   const { days, from } = periodOf(url);
-  const [{ groups, older }, diagnostics, attempts, reports, cleanup, alerts] = await Promise.all([
-    healthCounts(env, from),
-    diagnosticsOn(env),
+  const [groups, { diagnostics }, attempts, reports, cleanup, alerts] = await Promise.all([
+    settleNow(env).then(() => healthCounts(env, from)),
+    currentSettings(env),
     recentAttempts(env, from),
     reportsPage(env, null),
     cleanupStatus(env),
@@ -221,6 +205,6 @@ export async function healthReport(env: Env, url: URL, admin?: User): Promise<Re
     reports,
     cleanup,
     alerts,
-    ...healthFromCounts(groups, older)
+    ...healthFromCounts(groups)
   } satisfies HealthReport);
 }

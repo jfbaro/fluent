@@ -10,6 +10,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import worker from '../../../worker/src/index.ts';
+import { settleNow } from '../../../worker/src/usage/usage-tally.ts';
 import { releaseClips } from '../../release/clips.mjs';
 import { fixtureEnv } from '../../audio/audio-folders.mjs';
 import { meter } from './action-meter.mjs';
@@ -90,12 +91,15 @@ export async function withWorker(run) {
           : new Response(null, { status: 404 })
     }
   };
-  env.LEARNERS = learnerStores({
+  // The stores and the usage tally charge the action that is being measured
+  const objects = {
     ...env,
     get DB() {
       return active?.DB ?? DB;
     }
-  });
+  };
+  env.LEARNERS = learnerStores(objects);
+  env.USAGE_TALLY = objects.USAGE_TALLY;
   async function handle(req, res) {
     if ('http://' + req.headers.host !== origin || !active) {
       res.writeHead(400).end();
@@ -148,6 +152,8 @@ export async function withWorker(run) {
       results[name] = active.counters;
       await step();
       while (pending.size) await Promise.all(pending);
+      // Usage waits in the tally for up to ten minutes (0570). Its share of the action belongs to the action.
+      await settleNow(env);
       // The Admin session created between journeys is fixture setup. A store also
       // looks up its D1 binding here, so never charge it to the previous action.
       active = undefined;

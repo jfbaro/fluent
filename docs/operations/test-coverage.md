@@ -77,7 +77,7 @@ without sharing a private note. Weekly security uses the run number as seed.
 `200`, `1k` and `3k`). Run it before a change to progress, sign-in or the
 scheduled jobs. Learners on one to three phones run the app's own progress
 code against a local Worker while the cleanup and copy jobs run, learner
-stores and the whole Worker restart, new people sign up in a burst through a
+stores, the object that adds up statistics and the whole Worker restart, new people sign up in a burst through a
 stand-in Resend and everyone comes back online at once. Every phone, a fresh
 phone per account, each account's store, the usage totals and the old D1
 rows are then checked exactly. Reports are in
@@ -119,6 +119,13 @@ keeps the count for the whole period (0237). `tools/quality/admin-analytics.test
 compares the old and new reports at 7, 30 and 90 days. It covers a partial
 cleanup at upgrade, duplicate and corrected uploads, missing or sampled
 parts, an update during publication, role changes and a UTC day boundary.
+
+`tools/quality/usage-in-stores.test.mjs` moves daily statistics from D1 to each learner's store (0570): a day the old
+cleanup had closed, an account with more reports than one request copies, a phone two accounts share, the limit of 48
+uploads, a deleted account and D1 brought back to an earlier moment. The property test `usage-totals.test.ts` writes the
+stories in between, with the older Worker still running, and compares every total with counting each report one by one.
+`daily-queries.test.mjs` plays a learner's day and counts how often each step waits for D1 (0571).
+`reminders.test.mjs` covers hundreds due at once, two runs together and one cut short (0572).
 
 Which address a site answers at, and the parity rule for it, are in `tools/release/domain.test.mjs`
 and `parity.test.mjs` (0500).

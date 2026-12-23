@@ -8,7 +8,7 @@ import { browserAndSystem } from '@fluent/shared/user-agent';
 import { requireUser } from '../sign-in/auth.ts';
 import type { Env } from '../env.ts';
 import { HttpError, json, readJson } from '../http.ts';
-import { diagnosticsOn } from './usage.ts';
+import { recentSettings } from '../operations/settings.ts';
 
 /** Only bare UUIDs are taps. Keys for deliberate messages have their own prefix (0462). */
 export function issueKey(id: unknown): string {
@@ -53,7 +53,9 @@ export async function receiveAttempt(request: Request, env: Env): Promise<Respon
       throw new HttpError(400, 'INVALID_ATTEMPT');
     userId = user.id;
     time = at;
-    data = JSON.stringify(issueDetails(details, request.headers.get('User-Agent') ?? '', await diagnosticsOn(env)));
+    data = JSON.stringify(
+      issueDetails(details, request.headers.get('User-Agent') ?? '', (await recentSettings(env)).diagnostics)
+    );
   }
   await env.DB.prepare(
     'INSERT INTO issue_attempts (id,attempted_at,user_id,details) VALUES (?,?,?,?) ON CONFLICT(id) DO NOTHING'

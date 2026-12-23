@@ -1,16 +1,16 @@
 {
   "first sign-in and offline install": {
     "observed": {
-      "rowsRead": 386,
-      "rowsWritten": 57,
+      "rowsRead": 201,
+      "rowsWritten": 52,
       "r2Reads": 62,
       "r2Writes": 0,
       "requests": 70,
       "cpuMs": 671
     },
     "limit": {
-      "rowsRead": 390,
-      "rowsWritten": 57,
+      "rowsRead": 236,
+      "rowsWritten": 52,
       "r2Reads": 62,
       "r2Writes": 0,
       "requests": 71,
@@ -289,7 +289,7 @@
   },
   "admin security": {
     "observed": {
-      "rowsRead": 10,
+      "rowsRead": 14,
       "rowsWritten": 0,
       "r2Reads": 0,
       "r2Writes": 0,
@@ -297,7 +297,7 @@
       "cpuMs": 40
     },
     "limit": {
-      "rowsRead": 10,
+      "rowsRead": 14,
       "rowsWritten": 0,
       "r2Reads": 0,
       "r2Writes": 0,
@@ -325,7 +325,7 @@
   },
   "admin usage": {
     "observed": {
-      "rowsRead": 147,
+      "rowsRead": 119,
       "rowsWritten": 0,
       "r2Reads": 0,
       "r2Writes": 0,
@@ -333,7 +333,7 @@
       "cpuMs": 40
     },
     "limit": {
-      "rowsRead": 150,
+      "rowsRead": 132,
       "rowsWritten": 0,
       "r2Reads": 0,
       "r2Writes": 0,
@@ -343,7 +343,7 @@
   },
   "admin health": {
     "observed": {
-      "rowsRead": 10,
+      "rowsRead": 14,
       "rowsWritten": 0,
       "r2Reads": 0,
       "r2Writes": 0,
@@ -351,7 +351,7 @@
       "cpuMs": 61
     },
     "limit": {
-      "rowsRead": 10,
+      "rowsRead": 14,
       "rowsWritten": 0,
       "r2Reads": 0,
       "r2Writes": 0,

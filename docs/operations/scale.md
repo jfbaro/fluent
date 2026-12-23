@@ -14,6 +14,7 @@ a safe peak on either live site.
 | Where do progress, sessions and Admin counts live? | [Current design](#15-account-storage-and-admin-totals), [Admin measurements](#154-admin-totals-step-b) and [diagrams](../architecture/system-diagrams.md) |
 | What survives a failed save or cleanup? | Sections 10.1, 12 and 15.2 |
 | What limits sign-in, bulk downloads and mail? | Sections 14.2 to 14.6 and the [operating guide](deploy.md) |
+| Does it hold a million learners a month? | [Section 16](#16-a-million-learners-a-month-23-december-2026): every shared limit at that load, and what changed for it |
 | What remains untested on a live service? | [Local test boundaries](load-test.md) and the proposed rehearsal in section 14.7 |
 
 ## Earlier forecasts
@@ -178,6 +179,7 @@ Two things in today's design do not scale even when paid for:
 
 - **Usage statistics.** One row per learner per day passes D1's 10 GB maximum per database in about 50 days at
   100,000 learners. They need short retention and daily summaries, or sampling, before then.
+  (Solved on 23 December 2026: section 16.)
 - **Recorded audio through the Worker.** At 30 clips a day it adds about US$ 95 a month at 100,000 learners and
   about US$ 930 at 1,000,000, almost all requests and R2 reads. Served as static assets it adds nothing.
 
@@ -488,7 +490,7 @@ written are on the Cloudflare dashboard; Admin › Usage shows daily learners.
 | D1 at 3 GB, or about 3,000 daily learners | Steps 1 and 2 of 9.7 (the checkpoint of 9.7a, with a decision record amending 0114) | about US$ 5 to 10 |
 | D1 at 5 GB after steps 1 and 2, or about 15,000 daily learners | Start step 3 of 9.7; it has to be live before 10 GB | about US$ 10 to 30 |
 | About 300 learners with reminders on | The reminder changes of section 6 | US$ 0 |
-| D1 at about 300 queries a second at the busiest hour, or about 50,000 daily learners | Step 4 of 9.7 | lower |
+| D1 at about 300 queries a second at the busiest hour, or about 50,000 daily learners | Step 4 of 9.7 (done, 0235 and 0239). The day's own queries went from 10 to 3 on 23 December 2026, section 16 | lower |
 
 ### 9.9 How these numbers were made, and what was not checked
 
@@ -617,7 +619,8 @@ owner needs them at once. Admin › Usage itself needs Workers Paid or sums in S
 ## 12. Retention and daily cleanup
 
 Implemented 18 December 2026. See [0140](../decisions/0140-data-kept-for-a-set-time-and-cleaned-every-night.md)
-and [0236](../decisions/0236-daily-cleanup.md).
+and [0236](../decisions/0236-daily-cleanup.md). Since 23 December usage reports live in each learner's store
+([0570](../decisions/0570-usage-in-the-learners-store.md)), so a day no longer has to be closed.
 
 ### 12.1 What stays
 
@@ -625,9 +628,9 @@ and [0236](../decisions/0236-daily-cleanup.md).
 | --- | --- |
 | Saved progress | One checkpoint plus 35 days and any remaining batches until a verified checkpoint covers them. See 9.7a. |
 | Old D1 batches | At least 30 days from verified transfer, indefinitely while unverified. See 15. |
-| Usage statistics and faults | Accept uploads up to 30 UTC days old. One extra day protects late uploads. Close and delete days older than 31 days. The phone keeps local profile summaries for 90 days. |
+| Usage statistics and faults | Accept uploads up to 30 UTC days old. One extra day protects late uploads. Each learner's store deletes days older than 31 days with its own alarm. The phone keeps local profile summaries for 90 days. |
 | Anonymous daily totals | 13 calendar months, without install ids, accounts, messages or fault locations. |
-| Coming back | The first return date after one, seven and 30 days, the last reported study day and the count of study days stay with the account. |
+| Coming back | The last study day, the latest reported day and the count of study days stay with the account. Who came back after one, seven and 30 days is counted by sign-up day, without names. |
 | Issue attempts and reports | Three calendar months in Fluent, with the cutoff clamped to the last day of the month. Deleting an account also removes its messages. |
 | Ended sessions | 30 days after revocation or expiry. An alarm works even if the account never returns. |
 | Other records | Rate limits three days, expired challenges one day, sign-in counts, unused invitations and cleanup history 90 days. Clear the invitation network fingerprint after an hour. |
@@ -639,28 +642,25 @@ unfolded batches can grow. The size estimates assume a typical active learner.
 ### 12.2 The reports
 
 A daily total preserves counts, timing buckets by platform, daily learner
-counts, plan reach and faults by release. Usage reads the counts in section
-15.4. Health reads raw rows and closed days together. A closed day contributes once even
-if some raw rows are still waiting for deletion. The 90-day report keeps its
+counts, plan reach and faults by release. Usage and Health read those totals
+(section 15.4), which do not change when a report is deleted. The 90-day report keeps its
 daily series. Account and device breakdowns and JSON exports cover up to 30
-days. The 26 sign-up weeks use retained return dates plus open days. The
+days, from each person's own store. The 26 sign-up weeks add up the counts of their sign-up days. The
 stopped list includes the last visit and count of study days.
 
 ### 12.3 The ten-minute cron
 
-Reminders go first. The same trigger works through account removals, dormant
+Reminders have their own run every minute ([0572](../decisions/0572-reminders-every-minute.md)). This trigger works through account removals, dormant
 moves and retirement of verified D1 copies. It also clears expired network
 fingerprints. From 06:00 UTC the Worker tries a slice of daily cleanup until
 the run finishes. No new trigger or external service is needed.
 
-One slice claims a one-minute lease for the UTC day. It selects up to four
-eligible days. If five seconds have elapsed it stops before submitting the
-transaction. Once submitted, the transaction finishes as a unit. The daily
-slice uses at most 40 statements. A delete handles at most 500 rows per table.
+One slice claims a one-minute lease for the UTC day and is one transaction. A
+delete handles at most 500 rows of a table, or 5,000 of the three with the small
+rows every sign-in leaves ([0573](../decisions/0573-long-lists-in-slices.md)).
 The next tick catches up by age, even after several missed days.
 
-Compute totals in D1 with `json_each` before deletion. Write the first return
-dates, total, deletes and row counts in one batch. Record `changes()` after
+Write the deletes and row counts in one batch. Record `changes()` after
 each delete. A full page or a full delete leaves the run open for another
 slice. Health shows when the last run finished and a breakdown of removals.
 After 48 hours it warns the owner. Check `cleanup_runs` and the log entry for
@@ -668,9 +668,10 @@ the day. A failure reveals no learner data. See [Health](health.md).
 
 ### 12.4 Why retrying is safe
 
-1. A raw usage row can be removed only for a closed day older than 31 days.
-2. A unique total freezes that day. Rebuilding from a partially deleted source
-   would lose data. A repeat skips both the total and its return dates.
+1. A usage report older than 31 days can be removed at any moment, because
+   deleting one changes no total.
+2. A learner's store numbers what each report changes. The tally and D1 take a
+   number once, so a repeat after a lost answer adds nothing (0570).
 3. Each account has one checkpoint head. Only a higher verified cursor advances it.
 4. Only older covered batches go. The SQLite transaction includes the new parts
    and head. The cron never reads an answer.
@@ -683,10 +684,10 @@ the day. A failure reveals no learner data. See [Health](health.md).
 
 **Local checks.** `tools/quality/cleanup.test.mjs` seeds 100 days through the
 real migrations, including a day with over 500 rows. It checks the cutoffs,
-reference sums, anonymity, account cascade, foreign keys and reports. It
+anonymity, account cascade, foreign keys and reports. It
 compares hashes of every table after a complete run, overlapping runs, a
 repeat and interruptions at every statement of a full batch. It also checks
-expired and stolen leases and that reminders precede a failed cleanup.
+expired and stolen leases and that the alert checks still run after a failed cleanup.
 `tools/quality/progress-sync-server.test.mjs` covers simultaneous proposals,
 invalid selections, stale pages, interrupted imports and the 30-day copy.
 `tests/browser/account-progress.spec.ts` restores a save without the original phone.
@@ -995,6 +996,58 @@ before switching traffic if it would exceed that limit. The test covers reads
 on a populated database. It excludes remote latency, real ingestion, concurrent
 uploads and the storage and write limits of one D1 database. It establishes
 no service capacity or new free tier allowance.
+
+## 16. A million learners a month (23 December 2026)
+
+The owner's goal: a million people a month, most of them doing about 20 lessons. On 8 to 20 days of study each, that is
+**270,000 to 670,000 learners on a day**. Nothing here was measured on Cloudflare. Rows, bytes and trips were counted in
+the local tests named below; limits and prices were read from Cloudflare's pages on 23 December 2026. The busiest hour
+is taken as 15% of a day and its busiest minute as 1.5 times the hour's average, as in
+[0480](../decisions/0480-spread-usage-uploads.md).
+
+### 16.1 Every shared limit at that load
+
+"Shared" is what does not grow by itself with the number of learners. What each learner has alone (their store, the
+files at the edge) grows with them.
+
+| Shared | At 670,000 a day, before | Now | Limit | Holds? |
+| --- | --- | --- | --- | --- |
+| Space in D1: daily statistics | 50 GB | 0, in each learner's store ([0570](../decisions/0570-usage-in-the-learners-store.md)) | 10 GB, cannot be raised | Yes. It was the first wall, at about 130,000 a day |
+| Space in D1: accounts, limits, push addresses, totals | about 1 KB an account | the same: about 3 GB at 3 million accounts | 10 GB | Yes. Look again at 5 GB |
+| Requests to D1 in the busiest minute | about 420 a second | about 130 a second ([0571](../decisions/0571-a-day-asks-d1-three-times.md)) | about 1,000 a second at 1 ms each | Yes |
+| Rows written to D1 for statistics | 520 million a month | about 60 million | price only | Yes |
+| The tally object | none | about 60 changes a second in the busiest minute | about 1,000 requests a second | Yes. When it is late, only Admin waits |
+| Reminders | 240 an hour | every one due in its minute ([0572](../decisions/0572-reminders-every-minute.md)) | Free: 50 sends a run. Paid: 10,000 | Yes, on Paid. Free sends about 2,400 to 3,000 an hour |
+| Sessions | in each learner's store since 0235 | the same | none shared | Yes |
+| Sign-in by code | paced queue ([0240](../decisions/0240-paced-mail.md)) | the same | Resend: 10 requests a second, up to 100 emails each, and the plan's quota | Yes with the plan raised. A setting, not code |
+| New accounts | daily cap, 200 by default | the same | the owner's choice in Overview | Raise it when the time comes |
+| Daily cleanup | 500 rows of a table every ten minutes, 54,000 a day | 5,000 of the small rows, 540,000 a day ([0573](../decisions/0573-long-lists-in-slices.md)) | D1's 30 s a query | Yes. Sign-ins leave far fewer |
+| People search in Admin | one query over every account, near 30 s with millions | slices of 20,000 accounts | D1's 30 s a query | Yes |
+| Overview, Usage, Health | one group a day | the same, at most 3,000 counts a group | 2 MB a row | Yes |
+| Publishing a release | phones fetch the changed files from the edge | the same | none found | Yes |
+| Requests to the Worker | 100,000 a day free | the same | Free: 100,000 a day. Paid: no limit | **No on Free**: about 7,500 learners a day (section 4) |
+
+### 16.2 What it needs from the plan
+
+The code works on today's free plan with the same or lower use. The free plan itself stops at 100,000 requests a day.
+Long before a million learners a month, Fluent needs Workers Paid (from US$ 5 a month, usage on top) and a larger
+Resend plan. Both are the owner's decision when the numbers in [the Cloudflare guide](cloudflare.md) come close.
+
+### 16.3 What the statistics cost at the goal
+
+Counted alone, for 670,000 uploads a day: about 60 million D1 rows a month, against 520 million before, and about 160 million rows in the
+stores and the tally. On Workers Paid that is about **US$ 10 plus US$ 110 a month**, where D1 alone would have asked for
+about US$ 470 and refused the data. At 270,000 a day: under US$ 20.
+
+### 16.4 How it was checked, and what was not
+
+- `npm run test:crowd` runs the whole of it in Cloudflare's own runtime on one machine: phones, stores, the tally, D1,
+  with restarts on purpose, and compares every total with what the phones did.
+- `tools/quality/daily-queries.test.mjs`, `usage-in-stores.test.mjs`, `reminders.test.mjs`, `admin-lists.test.mjs` and
+  `tests/properties/usage-totals.test.ts` hold the numbers above in every pull request.
+- **Not checked**: Cloudflare's own network at this load, D1's real time a query under it, and the real quotas. The local
+  replay of a million learners (`npm run load-test -- 1m`) compares builds, not limits. A test on staging costs money and
+  is proposed to the owner with its price before anyone runs it.
 
 ## Sources
 

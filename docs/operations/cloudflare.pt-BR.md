@@ -25,9 +25,9 @@ precisa estar.
 | Zona (Free) | `barolab.dev` | Os dois endereços, as configurações de TLS e cache, as duas regras de segurança, o DNS, o Email Routing |
 | Endereços | `fluent.barolab.dev`, `staging.fluent.barolab.dev` | Um Worker cada, ligado como domínio personalizado de Workers |
 | Workers | `fluent` (produção), `fluent-staging` | O app do aluno, o `/admin` e o `/api/v1` ([0001](../decisions/0001-one-worker-at-one-address.md)) |
-| D1 | `fluent-core`, `fluent-staging-core` | Contas, sessões, versões, ajustes, lotes de progresso |
+| D1 | `fluent-core`, `fluent-staging-core` | Contas, sessões, versões, ajustes, totais do Admin |
 | R2 (privado) | `fluent-objects`, `fluent-staging-objects` | Arquivos publicados e áudio gravado, endereçados pelo conteúdo |
-| Durable Objects | classe `LearnerStore`, um namespace por Worker | Um armazenamento privado por aluno ([0234](../decisions/0234-learner-store.md)) |
+| Durable Objects | classes `LearnerStore` e `UsageTally`, um namespace de cada por Worker | Um armazenamento privado por aluno ([0234](../decisions/0234-learner-store.md)) e um objeto que soma as estatísticas diárias deles para o Admin ([0570](../decisions/0570-usage-in-the-learners-store.md)) |
 | Analytics Engine | `fluent_admin`, `fluent_staging_admin` | Contagens anônimas do Admin ([0237](../decisions/0237-admin-analytics.md)) |
 | Registrar (registro do domínio) | `barolab.dev` | O próprio domínio |
 
@@ -130,12 +130,12 @@ cabeçalhos no Worker.
 | Data de compatibilidade | 2026-12-10 | 2026-12-10 | Fixa qual comportamento dos Workers o código espera. Uma data nova pode mudar o comportamento, então ela anda junto com uma versão. |
 | Domínio | `fluent.barolab.dev` | `staging.fluent.barolab.dev` | Um endereço por site ([0500](../decisions/0500-each-site-has-one-address.md)) |
 | Endereço `workers.dev` | Ligado até o próximo deploy desligar | Desligado | A produção abre mão dele na próxima publicação |
-| Gatilhos agendados | a cada 10 minutos | a cada 10 minutos e a cada minuto | Lembretes de estudo e manutenção; o toque de cada minuto resgata e-mail travado ([0240](../decisions/0240-paced-mail.md)). A produção recebe com a versão. |
+| Gatilhos agendados | a cada 10 minutos | a cada 10 minutos e a cada minuto | O toque de cada minuto envia os lembretes de estudo ([0572](../decisions/0572-reminders-every-minute.md)) e resgata e-mail travado ([0240](../decisions/0240-paced-mail.md)); o outro faz a manutenção. Cada deploy escreve os dois, e a produção recebe o de cada minuto com a versão. |
 | Logs | Workers Logs ligado, 10% das requisições guardadas | igual | O bastante para achar uma falha, pequeno o bastante para a cota grátis de logs |
 | Minificar | Ligado (`minify: true`) | Ligado | O script enviado fica um terço menor, então a Cloudflare lê e inicia mais cedo, sem custo. O `setup:cloudflare` e cada deploy escrevem isso, e um arquivo de site que não tinha recebe no próximo deploy ([0531](../decisions/0531-the-worker-is-minified.md)). O Wrangler envia um mapa de código junto; ainda não se viu um erro nos Workers Logs com os nomes originais, porque nenhum erro de script foi registrado desde então. |
 | Código de certificados | Fora (`alias`) a partir do próximo deploy | igual | Seis pacotes da biblioteca de chaves de acesso leem certificados que o Fluent nunca pede. Sem eles, uma cópia nova começa mais cedo ([0536](../decisions/0536-the-worker-leaves-certificates-out.md)). Os mesmos comandos do Minify escrevem essa lista. |
 | Smart Placement | Desligado | Desligado | Toda requisição passaria pelo Worker reposicionado (a [0306](../decisions/0306-learner-page-at-the-edge.md) mantém a página na borda em vez disso) |
-| Bindings | `ASSETS`, `DB`, `OBJECTS`, `AUTH_LIMITER`, `REQUEST_LIMITER` | os mesmos, mais `LEARNERS`, `ADMIN_ANALYTICS` | A produção recebe os dois últimos com a versão |
+| Bindings | `ASSETS`, `DB`, `OBJECTS`, `AUTH_LIMITER`, `REQUEST_LIMITER` | os mesmos, mais `LEARNERS`, `ADMIN_ANALYTICS`; os dois sites recebem `USAGE_TALLY` no próximo deploy | A produção recebe os três últimos com a versão |
 | Variáveis simples | `OTP_DELIVERY`, `OWNER_EMAIL`, `SENDER_EMAIL`, `PUBLIC_ORIGIN`, `VAPID_PUBLIC_KEY`, `GOOGLE_CLIENT_ID` | as mesmas, mais `ADMIN_DATASET`, `MAIL_SLOTS` | Nenhuma é secreta |
 | Segredos (só os nomes) | `OTP_PEPPER`, `SESSION_PEPPER`, `PUBLISH_TOKEN`, `VAPID_PRIVATE_KEY`, `RESEND_API_KEY`, `GOOGLE_CLIENT_SECRET` | os mesmos | O setup gera os quatro primeiros e pergunta os outros |
 
@@ -154,7 +154,7 @@ iguais.
 | --- | --- | --- |
 | D1 `fluent-core`, `fluent-staging-core` | Região ENAM (leste da América do Norte), réplica de leitura desligada | Não existe região na América do Sul. Cada consulta a partir de São Paulo custa cerca de 124 ms. |
 | R2 `fluent-objects`, `fluent-staging-objects` | Localização automática, **sem endereço público, sem domínio personalizado, sem URL `r2.dev`** | Todo objeto é lido pelo Worker, no máximo duas vezes por requisição, e só a publicação escreve ([0019](../decisions/0019-cost-ceiling.md)). Um bucket público quebraria o teto de custo. |
-| Durable Objects | Classe `LearnerStore`, etiqueta de migração `learner-v1`, no staging | Nunca apague a classe: ela guarda os armazenamentos privados dos alunos ([deploy.md](deploy.md#learner-stores-0234)). A produção recebe com a versão. |
+| Durable Objects | Classe `LearnerStore`, etiqueta de migração `learner-v1`, no staging; classe `UsageTally`, etiqueta `usage-v1`, a partir do próximo deploy | Nunca apague nenhuma das duas: uma guarda os armazenamentos privados dos alunos ([deploy.md](deploy.md#learner-stores-0234)), a outra as estatísticas a caminho do Admin. A produção recebe as duas com a versão. |
 | Analytics Engine | Um conjunto de dados por site | Precisa dos segredos `ANALYTICS_*` para ser lido de volta |
 
 ## E-mail
@@ -181,7 +181,7 @@ quando acontecer uma destas coisas (os números e o custo de cada mudança estã
 - **Antes de um lançamento público** (imprensa, uma publicação que pode se espalhar): deixe o Workers Paid pronto para ligar, e
   defina o teto diário de cadastros em Admin > Overview como freio.
 - **Cerca de 4.000 alunos por dia**, metade das 100.000 requisições diárias grátis, ou qualquer dia que termine em erro 1027.
-- **D1 com 250 MB**, ou cerca de 1.000 alunos por dia estudando uma hora.
+- **D1 com 250 MB**, cerca de 250.000 contas, agora que o progresso e as estatísticas diárias ficam no armazenamento de cada aluno.
 - **Abuso que uma regra de limite de taxa e cinco regras personalizadas não cobrem**, ou a necessidade de um limite maior que 20
   por 10 segundos.
 - **Cobrança.** O alerta de orçamento é o único aviso. O R2 é o único produto que cobra além da cota grátis (10 GB-mês, 1 milhão de

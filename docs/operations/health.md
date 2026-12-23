@@ -147,7 +147,7 @@ Attempts expire after three calendar months. Health shows the latest 100 rows in
 
 Health shows the last finished run in UTC. Open the line to see how many
 usage rows, issue attempts, expired sessions, fault reports (after 7 days) and other records it removed.
-**Clean up now** runs the same work at once, up to five slices of 500 rows, at any hour and again after the day's run
+**Clean up now** runs the same work at once, up to five slices of 500 rows (5,000 of the small rows sign-ins leave, [0573](../decisions/0573-long-lists-in-slices.md)), at any hour and again after the day's run
 finished ([0481](../decisions/0481-fault-reports.md)). It says when part is left for the daily run, and asks you to
 wait a minute when the daily run is busy. Each press goes to the audit log as `cleanup.run`.
 If no run has finished or the last one is over 48 hours old, check the ten-minute
@@ -156,6 +156,6 @@ cron, Workers Logs for `cleanup`, D1 availability and migration 0013. Look at
 from the remaining dates. Leave the source rows and totals in place.
 
 Usage, phone counts and exports with account details cover at most 30 days.
-The 90-day view also includes anonymous totals. Older release rows include
-fault counts without phone identities. An old release can therefore show a
-fault with zero recent phones. Return dates stay with the account (0236).
+The 90-day view reads the same anonymous totals of each day, which stay 13 months.
+Each learner's store forgets reports after 31 days on its own (0570). The cleanup removes
+only what was left in D1 by people who have not come back since the move.

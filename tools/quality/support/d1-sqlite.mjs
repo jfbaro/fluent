@@ -4,13 +4,16 @@
 import { DatabaseSync } from 'node:sqlite';
 import { readdirSync, readFileSync } from 'node:fs';
 
-/** D1's interface over a node:sqlite database; `counts.queries` counts the statements run */
 /** A SELECT, or a WITH whose statement after its tables is a SELECT */
 const reads = (sql) =>
   /^\s*select\b/i.test(sql) || (/^\s*with\b/i.test(sql) && !/\)\s*(insert|update|delete|replace)\b/i.test(sql));
 
+/**
+ * D1's interface over a node:sqlite database. `counts.queries` counts the statements run, `counts.trips` how often the
+ * Worker had to wait for the database: a batch is one.
+ */
 export function d1(db) {
-  const counts = { queries: 0 };
+  const counts = { queries: 0, trips: 0 };
   const run = (sql, args) => {
     counts.queries++;
     const statement = db.prepare(sql);
@@ -18,17 +21,22 @@ export function d1(db) {
     const info = statement.run(...args);
     return { results: [], meta: { changes: Number(info.changes) } };
   };
+  const alone = (sql, args) => {
+    counts.trips++;
+    return run(sql, args);
+  };
   const bound = (sql, args = []) => ({
     bind: (...values) => bound(sql, values),
-    first: async () => run(sql, args).results[0] ?? null,
-    all: async () => run(sql, args),
-    run: async () => run(sql, args),
+    first: async () => alone(sql, args).results[0] ?? null,
+    all: async () => alone(sql, args),
+    run: async () => alone(sql, args),
     now: () => run(sql, args)
   });
   return {
     counts,
     prepare: (sql) => bound(sql),
     batch: async (statements) => {
+      counts.trips++;
       db.exec('BEGIN');
       try {
         const results = statements.map((s) => s.now());

@@ -4,6 +4,7 @@
 service still sees no ratings. Account saving uses the separate route in [0114](0114-progress-is-kept-in-the-learners-account.md).
 
 **Status.** Reminders amended by [0112](0112-reminders-only-when-asked.md): off until turned on in Settings, never offered on All done.
+[0572](0572-reminders-every-minute.md) sends each one in its minute, at most once.
 
 The install flow is amended by [0119](0119-harden-add-to-home-screen.md): a refused or closed prompt, nothing on a computer or once installed, and three more counters.
 

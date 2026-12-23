@@ -1,9 +1,11 @@
 // This entry point is bundled only for the crowd test (decision 0263). It wraps the real Worker and adds a few routes
 // that only the test can call, with the run's random secret: create accounts, copy a history into the old D1 table,
-// restart one learner store, and list what a store holds. None of them ships in the Worker.
-import worker, { LearnerStore } from '../../../worker/src/index.ts';
+// restart one learner store or the usage tally, list what a store holds and bring every usage change to D1. None of
+// them ships in the Worker.
+import worker, { LearnerStore, UsageTally } from '../../../worker/src/index.ts';
 import { openSession, SESSION_TTL_MS } from '../../../worker/src/sign-in/sessions.ts';
 import { hmac, randomToken } from '../../../worker/src/crypto.ts';
+import { settleNow } from '../../../worker/src/usage/usage-tally.ts';
 
 /** The real store, plus a restart and a listing that only the test can ask for */
 export class CrowdStore extends LearnerStore {
@@ -27,10 +29,30 @@ export class CrowdStore extends LearnerStore {
         checkpoint: rows('SELECT seq,id FROM checkpoint')[0] ?? null,
         parts: rows('SELECT count(*) AS n FROM checkpoint_parts')[0].n,
         imported: rows('SELECT count(*) AS n FROM imported')[0].n,
-        sessions: rows('SELECT count(*) AS n FROM sessions WHERE revoked_at IS NULL')[0].n
+        sessions: rows('SELECT count(*) AS n FROM sessions WHERE revoked_at IS NULL')[0].n,
+        usage: rows('SELECT install_id,day,revision,data FROM usage_days')
       });
     }
+    if (path === '/crowd/wake') {
+      // As if its hour had passed: usage changes the tally missed are offered again
+      await this.alarm();
+      return new Response(null, { status: 204 });
+    }
     return super.fetch(request);
+  }
+}
+
+/** The real tally, plus a restart that only the test can ask for */
+export class CrowdTally extends UsageTally {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.state = ctx;
+  }
+
+  async fetch(request) {
+    if (new URL(request.url).pathname !== '/crowd/restart') return super.fetch(request);
+    this.state.abort('crowd restart');
+    return new Response(null, { status: 204 });
   }
 }
 
@@ -100,6 +122,16 @@ async function testRoute(path, request, env) {
     );
     return Response.json({ saved: body.batches.length });
   }
+  if (path === '/crowd/restart-tally') {
+    await env.USAGE_TALLY.get(env.USAGE_TALLY.idFromName('tally'))
+      .fetch('https://tally/crowd/restart')
+      .catch(() => undefined);
+    return new Response(null, { status: 204 });
+  }
+  if (path === '/crowd/settle') {
+    await settleNow(env);
+    return new Response(null, { status: 204 });
+  }
   const id = new URL(request.url).searchParams.get('id');
   if (path === '/crowd/session') {
     // A phone signing in after the run, to restore what the account holds
@@ -112,7 +144,7 @@ async function testRoute(path, request, env) {
       .catch(() => undefined);
     return new Response(null, { status: 204 });
   }
-  if (path === '/crowd/inspect') return store(env, id).fetch('https://learner/crowd/inspect');
+  if (path === '/crowd/inspect' || path === '/crowd/wake') return store(env, id).fetch('https://learner' + path);
   return new Response(null, { status: 404 });
 }
 
