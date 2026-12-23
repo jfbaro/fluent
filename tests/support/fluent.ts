@@ -490,9 +490,40 @@ export async function toSignIn(page: Page): Promise<void> {
   await page.waitForURL('**/sign-in');
 }
 
-/** After signing in, waits for the first card: it opens at once, with nothing asked first (decision 0538) */
+/**
+ * After signing in, waits for the first card: it opens at once, with nothing asked first (decision 0538). The card is
+ * where a finger finds it once the screen that signing in replaced has gone and the work the app does in the
+ * background after the first card (it rebuilds the learner's profile once the phone is idle) has landed. That work used
+ * to finish behind the Study plan screen. Without the wait, a test that holds or counts the phone's reads, or swipes
+ * at once, races it in Safari, where the app starts it 200 ms after the card.
+ */
 export async function toFirstCard(page: Page): Promise<void> {
   await page.waitForSelector('article.card', { timeout: 20_000 });
+  await screenSettled(page);
+  await expect
+    .poll(
+      () =>
+        page.evaluate(async () => {
+          const name = (await indexedDB.databases()).find((d) => d.name?.startsWith('fluent-user-'))?.name;
+          if (!name) return false;
+          const db = await new Promise<IDBDatabase>((resolve, reject) => {
+            const request = indexedDB.open(name);
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+          });
+          try {
+            return await new Promise<boolean>((resolve, reject) => {
+              const get = db.transaction('meta').objectStore('meta').get('profile');
+              get.onsuccess = () => resolve(get.result !== undefined);
+              get.onerror = () => reject(get.error);
+            });
+          } finally {
+            db.close();
+          }
+        }),
+      { message: 'the app rebuilds the learner’s profile in the background after the first card', timeout: 20_000 }
+    )
+    .toBe(true);
 }
 
 /**
