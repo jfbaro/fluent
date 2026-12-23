@@ -8,6 +8,7 @@
  * The last two first check the two staging accounts in their Chrome profiles on the trusted Mac (0488).
  */
 import { execFileSync } from 'node:child_process';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { repository } from '../release/release-gate.mjs';
 import { REPOSITORY } from '../../packages/shared/src/repository.ts';
@@ -19,7 +20,11 @@ const RUNS = {
   weekly: { label: 'Weekly security', file: 'weekly-security.yml', accounts: true }
 };
 
-export async function start(kind, command, preflight = prepare) {
+/** How often to ask for a run GitHub has just started: for some seconds it answers that there is none */
+const LOOKS = 6;
+const LOOK_EVERY_MS = 2000;
+
+export async function start(kind, command, preflight = prepare, wait = sleep) {
   const { label, file, accounts, generation } = RUNS[kind];
   const git = (...args) => command('git', args);
   function cleanMain() {
@@ -47,7 +52,15 @@ export async function start(kind, command, preflight = prepare) {
   const url = gh('workflow', 'run', file, '--ref', 'main', ...inputs);
   const id = url.match(/\/actions\/runs\/(\d+)\/?$/)?.[1];
   if (!id) throw Error('The dispatch did not return a run URL. Check Actions before dispatching again.');
-  const info = JSON.parse(gh('run', 'view', id, '--json', 'headSha,headBranch,event'));
+  let info;
+  for (let look = 1; !info; look++) {
+    try {
+      info = JSON.parse(gh('run', 'view', id, '--json', 'headSha,headBranch,event'));
+    } catch (error) {
+      if (look === LOOKS) throw error;
+      await wait(LOOK_EVERY_MS);
+    }
+  }
   if (info.headSha !== sha || info.headBranch !== 'main' || info.event !== 'workflow_dispatch')
     throw Error('The dispatched run does not match this main commit. See ' + url);
   console.log(label, sha, url);
