@@ -163,6 +163,18 @@ describe('Download library', () => {
     await download;
   });
 
+  it('starts beside an update that has the background places, instead of waiting for it (0303)', async () => {
+    await installed({ cards: 60 });
+    site.publish({ mark: 'b', assets: 12, cards: 60 });
+    site.holds = (path) => isAsset(path) || isAudio(path);
+    const update = phone.send({ type: 'check-update' });
+    expect(await out(4, isAsset)).toHaveLength(4);
+    const download = phone.send({ type: 'bulk', action: 'start', allowCellular: false });
+    expect(await out(4, isAudio)).toHaveLength(4);
+    site.answerAll();
+    await Promise.all([update, download]);
+  });
+
   it('tells the page how far it is a few times a second, not once a file', async () => {
     await installed({ cards: 60 });
     phone.page.messages.length = 0;
@@ -171,5 +183,53 @@ describe('Download library', () => {
     expect((await phone.status()).bulk).toBe('complete');
     // 180 recordings: one message when it starts, one when it ends, and one each 700 ms between
     expect(phone.page.messages.length).toBeLessThanOrEqual(3 + (Date.now() - started) / 700);
+  });
+});
+
+describe('the cleanup after a new release starts', () => {
+  /** A day later, a new release opens in a page with this id and proves itself, which leaves the cleanup for later */
+  async function start(mark, id) {
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 25 * 3_600_000 });
+    const release = site.publish({ mark });
+    await phone.send({ type: 'check-update' });
+    expect(await phone.launch(id)).toBe(release.generation);
+    await phone.send({ type: 'booted' });
+    return release;
+  }
+
+  it('keeps a release found while it runs, which then opens without a connection (R581)', async () => {
+    await installed();
+    await start('b', 'page-2');
+    const next = site.publish({ mark: 'c' });
+    let listed;
+    phone.files.busy = new Promise((resolve) => (listed = resolve));
+    phone.elapse(10_000);
+    await settle();
+    const look = phone.send({ type: 'check-update' });
+    await settle();
+    listed();
+    await look;
+    await settle();
+    const files = await phone.cached();
+    expect(next.assets.filter(({ url }) => !files.includes(url))).toEqual([]);
+    site.files.clear();
+    expect(await phone.launch('page-3')).toBe(next.generation);
+  });
+
+  it('forgets the pages closed over a day ago, and keeps the release of one still open', async () => {
+    const first = await installed();
+    for (const id of ['closed-1', 'closed-2']) await phone.launch(id);
+    const second = await start('b', 'left-open');
+    phone.pages.push({ id: 'left-open', postMessage: () => undefined });
+    phone.elapse(10_000);
+    await settle();
+    await start('c', 'closed-3');
+    await start('d', 'today');
+    phone.elapse(10_000);
+    const kept = async (release) => (await phone.cached()).filter((path) => release.assets.some((a) => a.url === path));
+    await until(async () => (await kept(first)).length === 0, 'the files of the first release to go');
+    expect((await kept(second)).length).toBe(second.assets.length);
+    await until(async () => (await phone.rows('pins')).length === 2, 'the pages closed long ago to go');
+    expect(await phone.rows('pins')).toEqual(['left-open', 'today']);
   });
 });

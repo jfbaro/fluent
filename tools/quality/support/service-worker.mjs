@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { IDBFactory } from 'fake-indexeddb';
 import { vi } from 'vitest';
 import { SW_PROTOCOL } from '../../../apps/learner/src/lib/release/sw-protocol.ts';
+import { requestResult } from '../../../apps/learner/src/lib/storage/idb.ts';
 import { ROOT } from '../../local-files.mjs';
 
 /** The learner page as it is before a release fills it */
@@ -37,10 +38,15 @@ function cacheStorage() {
       match: async (key) => kept.get(path(key))?.clone(),
       put: async (key, answer) => void kept.set(path(key), answer),
       delete: async (key) => kept.delete(path(key)),
-      keys: async () => [...kept.keys()].map((key) => ({ url: ORIGIN + key }))
+      keys: async () => {
+        await storage.busy;
+        return [...kept.keys()].map((key) => ({ url: ORIGIN + key }));
+      }
     };
   };
-  return { open };
+  /** `busy` is a promise while a list of files takes long, as over the thousands of recordings of a whole library */
+  const storage = { open, busy: null };
+  return storage;
 }
 
 /**
@@ -157,14 +163,16 @@ export async function openPhone(site) {
   };
   vi.stubGlobal('self', self);
   vi.stubGlobal('navigator', navigator);
-  vi.stubGlobal('caches', cacheStorage());
+  const files = cacheStorage();
+  vi.stubGlobal('caches', files);
   vi.stubGlobal('indexedDB', new IDBFactory());
   vi.stubGlobal('fetch', site.fetch);
   // The worker's own timers, to stop them with the phone
   const timers = [];
-  vi.stubGlobal('setTimeout', (...args) => {
-    timers.push(startTimer(...args));
-    return timers.at(-1);
+  vi.stubGlobal('setTimeout', (run, wait, ...args) => {
+    const timer = startTimer(run, wait, ...args);
+    timers.push({ timer, run, wait });
+    return timer;
   });
   vi.resetModules();
   await import('../../../apps/learner/src/sw/service-worker.ts');
@@ -194,8 +202,30 @@ export async function openPhone(site) {
     page,
     pages,
     navigator,
+    files,
     send,
     status: async () => (await send({ type: 'status' })).status,
+    /** Runs now what the worker left for `wait` milliseconds later */
+    elapse: (wait) => {
+      const [due] = timers.splice(
+        timers.findIndex((one) => one.wait === wait),
+        1
+      );
+      clearTimeout(due.timer);
+      due.run();
+    },
+    /** Every file on the phone */
+    cached: async () => {
+      const kept = await (await files.open('fluent-assets-v1')).keys();
+      return kept.map(({ url }) => new URL(url).pathname);
+    },
+    /** The rows of one of the worker's tables */
+    rows: async (table) => {
+      const db = await requestResult(indexedDB.open('fluent-release'));
+      const keys = await requestResult(db.transaction(table).objectStore(table).getAllKeys());
+      db.close();
+      return keys;
+    },
     /** Opens Fluent in a page, as at every launch, and gives the page the worker served */
     launch: async (id = page.id) => {
       page.id = id;
@@ -207,7 +237,7 @@ export async function openPhone(site) {
     close: async () => {
       site.answerAll();
       await tick(20);
-      timers.forEach((timer) => clearTimeout(timer));
+      timers.forEach(({ timer }) => clearTimeout(timer));
       await tick(20);
       vi.unstubAllGlobals();
     }

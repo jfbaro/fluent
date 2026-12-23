@@ -308,11 +308,14 @@ They do not reserve storage at the operating system level.
 ### 10.2 Reachability
 
 Ten seconds after a newly promoted release is acknowledged, cleanup can run
-if discovery and another collection are idle. Protect active, previous,
+if discovery and another collection are idle. Discovery that begins during a
+cleanup waits for its end before it keeps anything: the files of a release that
+arrived halfway would belong to none the cleanup knows (R581). Protect active, previous,
 candidate and live-pinned snapshots. Keep their manifests, assets, Study
 clips and references from locally held Listen indexes. If an inventory is
 missing, stop. Skip in-flight files, remove unreferenced cache entries and
-their verification records, and remove unprotected HTML responses.
+their verification records, and remove unprotected HTML responses. A page
+closed over a day ago protects nothing, and its row in `pins` goes too.
 This sweep never deletes the learner's databases or server objects.
 
 ## 11. Recovery, privacy and account data
