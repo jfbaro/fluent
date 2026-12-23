@@ -45,10 +45,11 @@ describe('the two copies of Fluent on Cloudflare', () => {
     expect(older.triggers).toEqual(triggers);
   });
 
-  it('develops and tests on the bundle that ships: minified, without certificate code (decisions 0531, 0536)', () => {
+  it('develops and tests on the bundle that ships: minified, without certificate code, behind the edge cache (decisions 0238, 0531, 0536)', () => {
     const config = wrangler.unstable_readConfig({
       config: new URL('../../worker/wrangler.jsonc', import.meta.url).pathname
     });
+    expect(config.cache).toMatchObject({ enabled: true });
     expect(config.minify).toBe(true);
     expect(config.alias).toEqual(CERTIFICATES_LEFT_OUT);
   });

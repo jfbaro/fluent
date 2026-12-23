@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import worker from '../../worker/src/index.ts';
 import { usageReport } from '../../worker/src/usage/usage.ts';
-import { settleNow } from '../../worker/src/usage/usage-tally.ts';
+import { sendChanges, settleNow } from '../../worker/src/usage/usage-tally.ts';
 import { openSession } from '../../worker/src/sign-in/sessions.ts';
 import { DAY_MS, HOUR_MS, utcDay } from '@fluent/shared/time';
 import { d1, migratedDatabase } from './support/d1-sqlite.mjs';
@@ -224,6 +224,16 @@ it('with the tally away the phone is still answered, and its store brings the nu
   await ring(storage.alarm);
   await settleNow(env);
   expect(group('day', utcDay(NOW))).toMatchObject({ learners: 1, 'ios:rate.knew': 10 });
+});
+
+it('brings the reports of 1,200 phones to D1 in three trips', async () => {
+  const change = [1, [['day', ago(0), { learners: 1, 'ios:rate.knew': 10 }]], [1, ago(0), ago(0)]];
+  for (let i = 0; i < 1200; i++) await sendChanges(env, { account: `phone-${i}`, changes: JSON.stringify([change]) });
+  const { counts } = env.DB;
+  const before = counts.trips;
+  await settleNow(env);
+  expect(counts.trips - before).toBe(3);
+  expect(group('day', ago(0))).toEqual({ learners: 1200, 'ios:rate.knew': 12_000 });
 });
 
 it('goes on counting after D1 is brought back to an earlier moment', async () => {

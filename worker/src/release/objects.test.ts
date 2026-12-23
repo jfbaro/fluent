@@ -63,6 +63,15 @@ describe('R2 operations per request (decisions 0019 and 0073)', () => {
     await serveLearnerHtml(request('/'), env);
     expect(calls).toEqual(['get']);
   });
+
+  // Every launch asks whether the page changed, so this is the Worker's most frequent answer (0306).
+  it('the learner page a phone already has: 304 with no read at all', async () => {
+    const { env, calls } = r2();
+    const etag = (await serveLearnerHtml(request('/'), env)).headers.get('ETag')!;
+    calls.length = 0;
+    expect((await serveLearnerHtml(request('/', { headers: { 'If-None-Match': etag } }), env)).status).toBe(304);
+    expect(calls).toEqual([]);
+  });
 });
 
 // Cloudflare compresses text on its way to the phone and turns a strong ETag into a weak one (W/"..."). The browser

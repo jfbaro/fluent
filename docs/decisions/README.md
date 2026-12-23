@@ -403,3 +403,5 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0571](0571-a-day-asks-d1-three-times.md) | A normal day asks the shared database three times instead of ten; the owner's switches are kept for a minute; a test keeps it there | Accepted, amends 0116, 0212 and 0235 |
 | [0572](0572-reminders-every-minute.md) | Every reminder that is due leaves in its minute, and none is sent twice | Accepted, amends 0024 |
 | [0573](0573-long-lists-in-slices.md) | People search, the cleanup and a day's counts keep a fixed size however long the table is | Accepted, amends 0236 and 0401 |
+| [0580](0580-each-optimisation-names-its-check.md) | Every improvement in speed, size or cost names the test or budget that fails when it is lost; the service worker's downloads are tested in Node | Accepted, extends 0203, 0510 and 0514 |
+| [0581](0581-unit-tests-run-no-journeys.md) | A change to a unit test alone runs no journeys and no update rehearsal: no phone receives it, and every pull request runs all unit tests | Accepted, amends 0511 |
