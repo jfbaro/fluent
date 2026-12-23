@@ -18,9 +18,10 @@ function testFiles(dir) {
   return out;
 }
 
-const register = new Set(
-  [...readFileSync(join(ROOT, 'docs/quality/regressions.md'), 'utf8').matchAll(/^\|\s*(R\d+)\s*\|/gm)].map((m) => m[1])
+const rows = [...readFileSync(join(ROOT, 'docs/quality/regressions.md'), 'utf8').matchAll(/^\|\s*(R\d+)\s*\|/gm)].map(
+  (m) => m[1]
 );
+const register = new Set(rows);
 const inTests = new Map();
 for (const file of testFiles(ROOT)) {
   for (const m of readFileSync(file, 'utf8').matchAll(/\((R\d+)\)['`]/g)) {
@@ -31,6 +32,9 @@ for (const file of testFiles(ROOT)) {
 describe('regression register', () => {
   it('lists at least one regression', () => {
     expect(register.size).toBeGreaterThan(0);
+  });
+  it('has one row for each ID, also after a merge that kept both sides', () => {
+    expect(rows.filter((id, i) => rows.indexOf(id) !== i)).toEqual([]);
   });
   it('has a test for every ID', () => {
     expect([...register].filter((id) => !inTests.has(id))).toEqual([]);
