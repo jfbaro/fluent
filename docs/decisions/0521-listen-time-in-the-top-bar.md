@@ -1,6 +1,6 @@
 # 0521 Show Listen's time in the top bar, as Study shows its plan
 
-Accepted on 22 December 2026 and built in #408. Amends [0099](0099-listen-plays-missed-expressions-then-the-whole-catalog.md) and
+Proposed on 22 December 2026. Amends [0099](0099-listen-plays-missed-expressions-then-the-whole-catalog.md) and
 [0187](0187-listen-feedback.md) on what the player shows of the place in the pass. Follows
 [0050](0050-listen-on-the-phone.md) and [0071](0071-listen-plays-one-long-playlist.md).
 
