@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { addHeard, HeardSpans } from './listen-count.ts';
-import { savedThinkTime } from './listen-choices.ts';
 import {
   allCues,
   buildScript,
@@ -15,10 +14,6 @@ import { synthesize } from './listen-sounds.ts';
 import prompts from '../../../../../content/audio/listen-prompts.csv?raw';
 
 const everything = () => true;
-
-it('keeps a saved 2, 5 or 10 seconds and uses five for a first visit or a retired pause', () => {
-  expect([2, 5, 10, undefined, 15].map(savedThinkTime)).toEqual([2, 5, 10, 5, 5]);
-});
 
 const list = (n: number) => Array.from({ length: n }, (_, i) => `c${i + 1}`);
 

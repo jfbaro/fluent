@@ -223,7 +223,7 @@
   }
   .btn-text {
     text-align: start;
-    padding: 4px 0;
+    padding-block: 4px;
     font-size: var(--fs-subhead);
     letter-spacing: var(--track-small);
   }
