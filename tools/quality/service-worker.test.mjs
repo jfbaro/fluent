@@ -1,0 +1,176 @@
+// How the service worker spends the connection (0073, 0303, 0306, 0350, 0351): what goes out at once, what waits, what
+// is never asked twice. The browser tests prove that a phone installs, updates and opens offline.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { libraryPacks } from '../../packages/shared/src/library-packs.ts';
+import { openPhone, Site, tick, until } from './support/service-worker.mjs';
+
+let site;
+let phone;
+beforeEach(() => (site = new Site()));
+afterEach(async () => {
+  vi.useRealTimers();
+  await phone.close();
+});
+
+const isAsset = (path) => path.startsWith('/assets/');
+const isAudio = (path) => path.startsWith('/audio/');
+/** Lets the worker's own steps run while every answer is held */
+const settle = () => tick(30);
+
+async function installed(options) {
+  const release = site.publish(options);
+  phone = await openPhone(site);
+  await phone.send({ type: 'setup' });
+  expect((await phone.status()).offlineReady).toBe(true);
+  return release;
+}
+
+describe('one queue for every download (0073)', () => {
+  it('takes a release four files at a time and keeps two places for the card on screen', async () => {
+    const release = await installed({ cards: 6 });
+    site.publish({ assets: 12, cards: 6, mark: 'b' });
+    site.holds = (path) => isAsset(path) || isAudio(path);
+    const update = phone.send({ type: 'check-update' });
+    await until(() => site.waiting.length >= 4, 'the update to start');
+    await settle();
+    expect(site.out().filter(isAsset)).toHaveLength(4);
+
+    // Three recordings of the card on screen: two go at once beside the update, the third waits for a place.
+    const [first, second, third] = release.clips;
+    await phone.send({ type: 'want', priority: 0, items: [first, second, third] });
+    await settle();
+    expect(site.out().filter(isAudio)).toEqual([first.url, second.url]);
+    // The place an update file leaves goes to the card before the update's next file.
+    site.answer(site.out().find(isAsset));
+    await settle();
+    expect(site.out().filter(isAudio)).toEqual([first.url, second.url, third.url]);
+    expect(site.out().filter(isAsset)).toHaveLength(3);
+    site.answerAll();
+    await update;
+    expect((await phone.status()).updateReady).toBe(true);
+  });
+
+  it('sends the card on screen first and the update last (RFC 9218)', async () => {
+    const release = await installed();
+    const hint = (path) => site.asked.find((request) => request.path === path).priority;
+    expect(site.asked.filter(({ path }) => isAsset(path)).map(({ priority }) => priority)).toEqual([
+      'low',
+      'low',
+      'low'
+    ]);
+    const [now, next] = release.clips;
+    await phone.send({ type: 'want', priority: 0, items: [now] });
+    await phone.send({ type: 'want', priority: 1, items: [next] });
+    await until(() => site.timesAsked(next.url), 'the next card');
+    expect([hint(now.url), hint(next.url)]).toEqual(['high', 'auto']);
+  });
+
+  it('asks for a file once, however many ask for it, and never again once it is on the phone', async () => {
+    const release = await installed();
+    const [clip] = release.clips;
+    site.holds = isAudio;
+    await phone.send({ type: 'want', priority: 1, items: [clip] });
+    await phone.send({ type: 'want', priority: 0, items: [clip] });
+    await until(() => site.waiting.length, 'the recording');
+    site.answerAll();
+    await until(async () => (await phone.status()).verifiedBytes >= clip.bytes);
+    await settle();
+    await phone.send({ type: 'want', priority: 0, items: [clip] });
+    await settle();
+    expect(site.timesAsked(clip.url)).toBe(1);
+  });
+
+  it('gives a background place back when the card on screen asks for a file already on its way', async () => {
+    await installed({ cards: 6 });
+    const next = site.publish({ assets: 12, cards: 6, mark: 'b' });
+    site.holds = isAsset;
+    const update = phone.send({ type: 'check-update' });
+    await until(() => site.waiting.length === 4, 'the update to start');
+    const early = site.out();
+    for (const path of early)
+      await phone.send({ type: 'want', priority: 0, items: [next.assets.find(({ url }) => url === path)] });
+    for (const path of early) site.answer(path);
+    await settle();
+    expect(site.out()).toHaveLength(4);
+    site.answerAll();
+    await update;
+  });
+});
+
+describe('what the browser already holds is not asked again (0306)', () => {
+  it('uses a held copy of an app file, and keeps no second copy of a recording', async () => {
+    const release = await installed();
+    await phone.send({ type: 'want', priority: 0, items: release.clips.slice(0, 1) });
+    await until(() => site.timesAsked(release.clips[0].url), 'the recording');
+    const modes = (wanted) => new Set(site.asked.filter(({ path }) => wanted(path)).map(({ cache }) => cache));
+    expect(modes(isAsset)).toEqual(new Set(['default']));
+    expect(modes(isAudio)).toEqual(new Set(['no-store']));
+  });
+});
+
+describe('a look for a new release (0106)', () => {
+  it('asks the site at most once a minute, however often the app comes back', async () => {
+    await installed();
+    const looks = () => site.timesAsked('/');
+    const before = looks();
+    for (let i = 0; i < 3; i++) await phone.send({ type: 'discover' });
+    expect(looks()).toBe(before);
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 61_000 });
+    for (let i = 0; i < 3; i++) await phone.send({ type: 'discover' });
+    expect(looks()).toBe(before + 1);
+  });
+});
+
+describe('Download library', () => {
+  it('asks for sixteen packs at once and leaves the study places free (0303, 0351)', async () => {
+    const release = await installed({ cards: 60, packs: true });
+    const packs = await libraryPacks(release.clips);
+    expect(packs.length).toBeGreaterThan(20);
+    for (const pack of packs)
+      site.files.set(pack.url, Buffer.concat(pack.clips.map((clip) => site.files.get(`/audio/${clip.sha256}.mp3`))));
+    site.holds = isAudio;
+    const download = phone.send({ type: 'bulk', action: 'start', allowCellular: false });
+    await until(() => site.waiting.length, 'the first packs');
+    // The window opens as answers come: four, then eight, then sixteen, and no wider.
+    let widest = 0;
+    for (let answers = 0; answers < 60; answers++) {
+      site.answer(site.out()[0]);
+      await tick(2);
+      widest = Math.max(widest, site.waiting.length);
+    }
+    expect(widest).toBe(16);
+    // Recordings of packs still to come, asked for by the card on screen: all six shared places are free for them.
+    const later = packs.filter(({ url }) => !site.timesAsked(url)).flatMap(({ clips }) => clips);
+    const wanted = release.clips.filter(({ sha256 }) => later.some((clip) => clip.sha256 === sha256)).slice(0, 7);
+    await phone.send({ type: 'want', priority: 0, items: wanted });
+    await settle();
+    expect(site.out().filter((path) => path.endsWith('.mp3'))).toHaveLength(6);
+    site.answerAll();
+    await download;
+    expect((await phone.status()).bulk).toBe('complete');
+  });
+
+  it('leaves the study places free when recordings come one by one, as from a release without packs (0303)', async () => {
+    const release = await installed({ cards: 60 });
+    site.holds = isAudio;
+    const download = phone.send({ type: 'bulk', action: 'start', allowCellular: false });
+    await until(() => site.waiting.length, 'the first recordings');
+    await settle();
+    const library = site.out().length;
+    await phone.send({ type: 'want', priority: 0, items: release.clips.slice(-7) });
+    await settle();
+    expect(site.out()).toHaveLength(library + 6);
+    site.answerAll();
+    await download;
+  });
+
+  it('tells the page how far it is a few times a second, not once a file', async () => {
+    await installed({ cards: 60 });
+    phone.page.messages.length = 0;
+    const started = Date.now();
+    await phone.send({ type: 'bulk', action: 'start', allowCellular: false });
+    expect((await phone.status()).bulk).toBe('complete');
+    // 180 recordings: one message when it starts, one when it ends, and one each 700 ms between
+    expect(phone.page.messages.length).toBeLessThanOrEqual(3 + (Date.now() - started) / 700);
+  });
+});
