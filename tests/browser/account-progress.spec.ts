@@ -265,6 +265,23 @@ test.describe('progress in your account', () => {
     await phone.close();
   });
 
+  test(
+    'a browser that wrongly says it is offline still signs in, and a new phone opens with its progress (R602)',
+    { tag: ['@regression', '@C-SIGNIN-01', '@C-SYNC-01'] },
+    async ({ learner: { page, email }, browser }) => {
+      await knewIt(page, 2);
+      await saveNow(page);
+      const { phone, page: other } = await newPhone(browser);
+      await other.addInitScript(() => Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false }));
+      await other.goto('/sign-in');
+      await other.getByRole('button', { name: 'Continue with Google' }).click();
+      await other.waitForURL('**/api/v1/auth/google/dev-account**');
+      await signIn(other, email);
+      expect(await answersOn(other)).toEqual(await answersOn(page));
+      await phone.close();
+    }
+  );
+
   test('the answer to Hide card’s question follows the account, also one given before it did (0550)', async ({
     learner: { page, email },
     browser

@@ -12,6 +12,7 @@ import {
   idbAll,
   offlineReady,
   quietPrompts,
+  screenSettled,
   settingsSaved,
   showMeaning,
   signIn,
@@ -50,6 +51,12 @@ async function saveBackup(page: Page): Promise<string> {
   await download.saveAs(path);
   await expect(page.locator('.last .value')).not.toHaveText('Never');
   return path;
+}
+
+/** Forgets what Safari says of the sign-in requests a test refuses by going offline: it calls each an internal error */
+function refusedOnPurpose(consoleErrors: string[], page: Page): void {
+  const refused = `WebKit encountered an internal error (${new URL('/api/v1/auth/', page.url())}`;
+  consoleErrors.splice(0, consoleErrors.length, ...consoleErrors.filter((e) => !e.includes(refused)));
 }
 
 test.describe('offline', () => {
@@ -166,13 +173,42 @@ test.describe('offline', () => {
     }
   );
 
-  test('signing in needs a connection and says so', async ({ page, context }) => {
+  test('signing in needs a connection and says so', async ({ page, context, consoleErrors }) => {
     await page.goto('/sign-in');
     await toCodeSignIn(page);
     await context.setOffline(true);
     await page.fill('#email', uniqueEmail('offline'));
     await page.click('button[type=submit]');
     await expect(page.getByRole('alert')).toHaveText('Connect to the internet to sign in.');
+    refusedOnPurpose(consoleErrors, page);
+    await context.setOffline(false);
+  });
+
+  test('without a connection, every way in says so at once, also while the human check has no answer', async ({
+    page,
+    context,
+    consoleErrors
+  }) => {
+    await page.addInitScript(() => {
+      const turnstile = { render: () => 'silent', reset: () => undefined, remove: () => undefined };
+      Object.assign(window, { turnstile });
+    });
+    const message = page.getByRole('alert');
+    await page.goto('/sign-in');
+    const google = page.getByRole('button', { name: 'Continue with Google' });
+    await expect(google).toBeVisible();
+    await context.setOffline(true);
+    await google.click();
+    await expect(message).toHaveText('Connect to the internet to sign in.');
+    // The next screen draws its icon before the connection goes again
+    await context.setOffline(false);
+    await toCodeSignIn(page);
+    await screenSettled(page);
+    await context.setOffline(true);
+    await page.fill('#email', uniqueEmail('offline'));
+    await page.click('button[type=submit]');
+    await expect(message).toHaveText('Connect to the internet to sign in.', { timeout: 3000 });
+    refusedOnPurpose(consoleErrors, page);
     await context.setOffline(false);
   });
 });
