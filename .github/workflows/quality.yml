@@ -45,6 +45,11 @@ jobs:
         run: npm run test:lighthouse
       - name: PWA check, pinned (decision 0091)
         run: npm run check:pwa
+      - name: A later launch downloads nothing, behind a stand-in for Cloudflare's edge (0583)
+        run: npm run test:network
+        env:
+          BULK: '0'
+          RUNS: '1'
       - name: Frame pacing in Chromium at 4x slowdown and WebKit at normal speed (report only)
         continue-on-error: true
         run: npm run test:perf

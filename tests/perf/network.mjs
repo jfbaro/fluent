@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /**
  * What the learner app asks the network for, and how long it waits, behind a stand-in for Cloudflare's edge
- * (decision 0073): a first install (sign in until offline ready), a later launch, and Download library.
+ * (decision 0073): a first install (sign in until offline ready), a later launch, and Download library. A launch that
+ * asks for more than tools/quality/budgets.json allows fails the run (decision 0583); recordings do not count, because
+ * how many are missing depends on what the Worker was started with.
  *
  * The stand-in runs in this script in front of the local Worker. Like Cloudflare it speaks HTTP/2 over TLS, so every
  * request shares one multiplexed connection as it does over HTTP/3, compresses text responses on the fly and turns a
@@ -248,3 +250,16 @@ const result = {
 mkdirSync(join(ROOT, 'build/quality'), { recursive: true });
 writeFileSync(join(ROOT, 'build/quality/network.json'), JSON.stringify(result, null, 2));
 console.log(JSON.stringify(result, null, 2));
+
+const limits = JSON.parse(readFileSync(join(ROOT, 'tools/quality/budgets.json'), 'utf8'))['launch behind the edge'];
+for (const { launch } of runs) {
+  const asked = Object.entries(launch.by).filter(([what]) => !what.startsWith('audio '));
+  for (const [unit, limit] of Object.entries(limits)) {
+    const used = asked.reduce((sum, [, count]) => sum + count[unit], 0);
+    if (used <= limit) continue;
+    console.error(
+      `A later launch used ${used} ${unit}; the limit is ${limit}: ${JSON.stringify(Object.fromEntries(asked))}`
+    );
+    process.exitCode = 1;
+  }
+}
