@@ -5,7 +5,7 @@
 import type { AudioIndexShard, CardRecord, CatalogShard } from '@fluent/shared/catalog';
 import { plainQuotes } from '@fluent/shared/typeset';
 import type { ReleaseManifest } from '@fluent/shared/release';
-import { ApiFailure } from './api.ts';
+import { ApiFailure, readFile } from './api.ts';
 
 export interface PublishedCatalog {
   cards: CardRecord[];
@@ -17,14 +17,18 @@ export interface PublishedCatalog {
 export const PAGE_SIZE = 50;
 
 export async function loadCatalog(): Promise<PublishedCatalog> {
-  const read = (url: string) => fetch(url, { credentials: 'same-origin' });
-  const html = await (await fetch('/', { credentials: 'same-origin', headers: { Accept: 'text/html' } })).text();
-  const url = /name="fluent-release-manifest" content="([^"]+)"/.exec(html)?.[1];
+  const read = async <T>(url: string) => JSON.parse(await readFile(url)) as T;
+  // The learner page answers 503 until a release is published.
+  const page = await readFile('/').catch((err: ApiFailure) => {
+    if (err.status !== 503) throw err;
+    return '';
+  });
+  const url = /name="fluent-release-manifest" content="([^"]+)"/.exec(page)?.[1];
   if (!url) throw new ApiFailure(404, 'NO_RELEASE', 'No release is published yet.');
-  const manifest = (await (await read(url)).json()) as ReleaseManifest;
+  const { content } = await read<ReleaseManifest>(url);
   const [catalog, audio] = await Promise.all([
-    read(manifest.content.catalog).then((r) => r.json() as Promise<CatalogShard>),
-    read(manifest.content.audioIndex).then((r) => r.json() as Promise<AudioIndexShard>)
+    read<CatalogShard>(content.catalog),
+    read<AudioIndexShard>(content.audioIndex)
   ]);
   return { cards: catalog.cards, categories: catalog.categories, audio: audio.clips };
 }

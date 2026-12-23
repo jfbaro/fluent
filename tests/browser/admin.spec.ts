@@ -586,6 +586,32 @@ test(
 );
 
 test(
+  'Catalog gives up on a published file that never arrives, says so and can load it again (R589)',
+  { tag: ['@regression', '@C-ADMIN-09'] },
+  async ({ admin: { page } }) => {
+    await page.clock.install();
+    await page.goto('/admin/#users');
+    await page.reload();
+    const loading = page.locator('.panel').getByRole('status').filter({ hasText: 'Loading…' });
+    const files = '**/content/catalog.*.json';
+    await page.route(files, () => {});
+    await Promise.all([
+      page.waitForRequest(files),
+      page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Catalog', exact: true }).click()
+    ]);
+    await expect(loading).toBeVisible();
+    await page.clock.fastForward(16_000);
+    const alert = page.getByRole('alert');
+    await expect(alert).toHaveText('The server did not answer. Check the connection and try again.');
+    await expect(loading).toHaveCount(0);
+    await page.unroute(files);
+    await page.getByRole('button', { name: 'Reload' }).click();
+    await expect(alert).toHaveCount(0);
+    await expect(page.getByLabel('Search catalog')).toBeVisible();
+  }
+);
+
+test(
   'a panel’s title sits at the same height with a note under it or without one (R585)',
   { tag: '@regression' },
   async ({ admin: { page } }) => {
