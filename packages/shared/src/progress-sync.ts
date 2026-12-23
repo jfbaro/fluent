@@ -383,6 +383,7 @@ export function parseChange(v: unknown): ProgressChange | null {
     case 'setting': {
       const { key, at } = v;
       if (!time(at) || !isSetting(key)) return null;
+      // nosemgrep: javascript.lang.security.audit.unsafe-dynamic-method -- key is one of SYNCED_SETTINGS, checked above
       const value = SETTING_VALUES[key](v.value);
       return value === undefined ? null : ({ k: 'setting', key, at, value } as SettingChange);
     }
