@@ -64,13 +64,13 @@
     } catch {
       /* Storage may be unavailable. */
     }
-    void update();
-    const refresh = () => {
+    void refresh();
+    const comeBack = () => {
       now = Date.now();
-      if (!dialog.open) void update();
+      if (!dialog.open) void refresh();
     };
-    window.addEventListener('focus', refresh);
-    return () => window.removeEventListener('focus', refresh);
+    window.addEventListener('focus', comeBack);
+    return () => window.removeEventListener('focus', comeBack);
   });
   function announceFull(items: Invitation[]) {
     const filled = items.filter((i) => i.seats > 1 && i.seats === i.taken);
@@ -87,10 +87,61 @@
     }
     if (names.length) flash([text.full, ...names].join(' · '));
   }
-  async function extend(current: Invitation) {
-    if (!confirm(text.addAsk)) return;
+  /** One request at a time. A failure closes the sheet and says why, with Reload. */
+  async function during(work: () => Promise<void>) {
+    if (busy) return;
     busy = true;
+    clearError();
     try {
+      await work();
+    } catch (err) {
+      dialog.close();
+      fail(err, refresh);
+    } finally {
+      busy = false;
+    }
+  }
+  /** The server answers every change with the list as it is now */
+  function show(answer: Invitations) {
+    now = Date.now();
+    list = answer;
+  }
+  const refresh = () =>
+    during(async () => {
+      const answer = await api<Invitations>(path);
+      announceFull(answer.items);
+      show(answer);
+    });
+  const more = (shown: Invitations) =>
+    during(async () => {
+      const last = shown.items.at(-1)!;
+      const answer = await api<Invitations>(`${path}?time=${last.created}&before=${last.id}`);
+      announceFull(answer.items);
+      show({ ...answer, items: [...shown.items, ...answer.items] });
+    });
+  const create = () =>
+    during(async () => {
+      const body = { language, note: note.trim(), seats: group ? seats : 1, days: group ? days : 30 };
+      const answer = await api<Invitations & { created: string }>(path, { body });
+      show(answer);
+      try {
+        localStorage.setItem(langKey, language);
+      } catch {
+        /* Optional preference. */
+      }
+      filter = 'waiting';
+      await open(answer.items.find((i) => i.id === answer.created));
+    });
+  const end = (current: Invitation) =>
+    confirm(text.endAsk) &&
+    during(async () => {
+      show(await api<Invitations>(path + '/' + current.id, { method: 'DELETE' }));
+      dialog.close();
+      filter = 'ended';
+    });
+  const extend = (current: Invitation) =>
+    confirm(text.addAsk) &&
+    during(async () => {
       const change = await api<Pick<Invitation, 'seats' | 'code'>>(path + '/' + current.id, {
         method: 'PATCH',
         body: { seats: current.seats + 1 }
@@ -99,57 +150,14 @@
       if (list) list = { ...list, items: list.items.map((i) => (i.id === current.id ? updated : i)) };
       item = updated;
       filter = 'waiting';
-    } catch (err) {
-      dialog.close();
-      fail(err, () => update());
-    } finally {
-      busy = false;
-    }
-  }
-  async function update(action: 'refresh' | 'more' | 'end' | 'create' = 'refresh') {
-    if (busy) return;
-    busy = true;
-    clearError();
-    const last = list?.items.at(-1);
-    const suffix =
-      action === 'more' && last
-        ? '?time=' + last.created + '&before=' + last.id
-        : action === 'end'
-          ? '/' + item?.id
-          : '';
-    try {
-      const data = await api<Invitations & { created?: string }>(
-        path + suffix,
-        action === 'create'
-          ? { body: { language, note: note.trim(), seats: group ? seats : 1, days: group ? days : 30 } }
-          : action === 'end'
-            ? { method: 'DELETE' }
-            : {}
-      );
-      if (action === 'refresh' || action === 'more') announceFull(data.items);
-      if (action === 'more') data.items = [...(list?.items ?? []), ...data.items];
-      now = Date.now();
-      list = data;
-      if (action === 'end') {
-        dialog.close();
-        filter = 'ended';
-      }
-      if (action === 'create') {
-        try {
-          localStorage.setItem(langKey, language);
-        } catch {
-          /* Optional preference. */
-        }
-        filter = 'waiting';
-        await open(data.items.find((i) => i.id === data.created));
-      }
-    } catch (err) {
-      dialog.close();
-      fail(err, () => update());
-    } finally {
-      busy = false;
-    }
-  }
+    });
+  const revoke = (person: Invitation['people'][number]) =>
+    confirm(person.email + '\n\n' + text.revokeAsk) &&
+    during(async () => {
+      await api('/api/v1/admin/users/' + person.id, { method: 'PATCH', body: { status: 'blocked' } });
+      person.blocked = true;
+      flash(text.blocked);
+    });
   async function open(chosen?: Invitation) {
     item = chosen;
     now = Date.now();
@@ -167,20 +175,6 @@
   async function copy() {
     if (await copyText(url)) copied = true;
     else copyFailed = true;
-  }
-  async function revoke(person: Invitation['people'][number]) {
-    if (!confirm(person.email + '\n\n' + text.revokeAsk)) return;
-    busy = true;
-    try {
-      await api('/api/v1/admin/users/' + person.id, { method: 'PATCH', body: { status: 'blocked' } });
-      person.blocked = true;
-      flash(text.blocked);
-    } catch (err) {
-      dialog.close();
-      fail(err, () => update());
-    } finally {
-      busy = false;
-    }
   }
 </script>
 
@@ -211,7 +205,7 @@
     {:else}
       <p class="empty" role="status">{text.empty}</p>
     {/each}
-    {#if list.more}<button class="button" disabled={busy} onclick={() => update('more')}>{text.more}</button>{/if}
+    {#if list.more}<button class="button" disabled={busy} onclick={() => list && more(list)}>{text.more}</button>{/if}
   {/if}
 </div>
 <dialog class="panel" bind:this={dialog} aria-labelledby="invite-title" onclose={() => (display = undefined)}>
@@ -268,13 +262,7 @@
       <button class="button quiet" disabled={busy} onclick={() => item && extend(item)}>{text.addSeat}</button>
     {/if}
     {#if active}
-      <button
-        class="button quiet danger"
-        disabled={busy}
-        onclick={() => {
-          if (confirm(text.endAsk)) void update('end');
-        }}
-      >
+      <button class="button quiet danger" disabled={busy} onclick={() => item && end(item)}>
         {item.seats > 1 ? text.end : text.cancel}
       </button>
     {/if}
@@ -282,7 +270,7 @@
     <form
       onsubmit={(event) => {
         event.preventDefault();
-        void update('create');
+        void create();
       }}
     >
       <div class="choices">
