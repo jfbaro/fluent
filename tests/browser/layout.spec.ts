@@ -1479,6 +1479,31 @@ test(
 );
 
 test(
+  'a text button starts where the text above it does (R587)',
+  { tag: '@regression' },
+  async ({ learner: { page }, consoleErrors }) => {
+    /** Where the first words of an element start, whatever room its box keeps around them */
+    const start = (el: Element) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return range.getBoundingClientRect().left;
+    };
+    await page.route('**/api/v1/passkeys', (route) => route.fulfill({ status: 500, json: {} }));
+    for (const [path, name, above] of [
+      ['/settings/account', 'Sign out', page.getByText('Share usage statistics')],
+      ['/settings/passkeys', 'Try again', page.getByRole('alert')]
+    ] as const) {
+      await page.goto(path);
+      const button = page.getByRole('button', { name, exact: true });
+      await expect(button).toBeVisible();
+      expect(await button.evaluate(start), name).toBeCloseTo(await above.evaluate(start), 0);
+    }
+    // The browser reports the answer this test refused, and nothing else
+    for (const error of consoleErrors.splice(0)) expect(error).toContain('500');
+  }
+);
+
+test(
   'a switch lines up with its label and the explanation has the full column (R281)',
   { tag: '@regression' },
   async ({ learner: { page } }) => {

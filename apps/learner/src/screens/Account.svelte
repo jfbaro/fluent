@@ -267,7 +267,6 @@
   }
   .sign-in {
     display: block;
-    margin-left: -4px;
     font-size: var(--fs-row);
     font-weight: 600;
   }
