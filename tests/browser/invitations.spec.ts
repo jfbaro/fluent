@@ -92,6 +92,35 @@ test('a cancelled code offers a new invitation and ordinary sign-in', async ({ p
   await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
 });
 
+test(
+  'a refused or mistyped invitation keeps its buttons in line and clear of the text above them (R582)',
+  { tag: '@regression' },
+  async ({ page, admin }) => {
+    /** Space above the main button, and how far the words of Sign in are from the middle of the screen */
+    const layout = (above: string) =>
+      page.evaluate((selector) => {
+        const button = document.querySelector('.screen-intro .btn-primary')!.getBoundingClientRect();
+        const words = document.createRange();
+        words.selectNodeContents(document.querySelector('.screen-intro .btn-text')!);
+        const { left, width } = words.getBoundingClientRect();
+        return {
+          space: Math.round(button.top - document.querySelector(selector)!.getBoundingClientRect().bottom),
+          offCentre: Math.round(Math.abs(left + width / 2 - innerWidth / 2))
+        };
+      }, above);
+    const item = await make(admin.call);
+    await admin.call('DELETE', '/api/v1/admin/invitations/' + item.id);
+    await page.goto('/invite#' + item.code);
+    await expect(page.getByText('This invitation was cancelled.')).toBeVisible();
+    expect(await layout('h1')).toEqual({ space: 32, offCentre: 0 });
+    await page.getByRole('button', { name: 'I have another invitation' }).click();
+    await page.getByLabel('Invitation code').fill('1234');
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await expect(page.getByRole('alert')).toBeVisible();
+    expect(await layout('[role="alert"]')).toEqual({ space: 12, offCentre: 0 });
+  }
+);
+
 test('a member shares once, reopens digits and QR offline, then cancels and recovers the place @smoke', async ({
   page,
   admin,

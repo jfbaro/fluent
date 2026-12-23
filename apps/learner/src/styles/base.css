@@ -109,7 +109,7 @@ body {
 
 /* ---------- Type roles (docs/design/README.md, Typography): one class per role, so a role looks the same everywhere ---------- */
 
-/* Add expression and Report an issue use the same field and keyboard focus. */
+/* Add expression, Report an issue and the invitation code use the same field and keyboard focus. */
 .entry-field {
   width: 100%;
   border: 0;
@@ -156,7 +156,10 @@ textarea.entry-field {
 /* A screen's own large title, such as "Sign in to Fluent" */
 .screen-title {
   margin: 0 0 16px;
-  font-size: var(--fs-screen);
+  font-size: max(
+    var(--fs-subhead),
+    calc(var(--fs-screen) * var(--fit, 1))
+  ); /* --fit from fitText, where a title has it */
   font-weight: 700;
   letter-spacing: var(--track-display);
   line-height: 1.06;
@@ -171,18 +174,57 @@ textarea.entry-field {
   text-wrap: balance;
 }
 
-/* All the sign-in steps share the same starting edge. The keyboard still gets priority (0331). */
+/* All the sign-in steps are one column with the same starting edge. The keyboard still gets priority (0331). */
 .screen-intro {
+  display: flex;
+  flex-direction: column;
   padding-top: min(64px, 10vh);
+}
+/* The column scrolls, so nothing in it shrinks */
+.screen-intro > * {
+  flex: none;
 }
 
 .screen-intro .screen-title {
   margin-bottom: 12px;
 }
+/* With nothing between them, the button keeps the distance it has from a lead */
+.screen-intro .screen-title + .btn-primary {
+  margin-top: 20px;
+}
+
+/* Focused only so that a screen reader starts there when a refusal replaces the screen */
+.screen-title:focus {
+  outline: none;
+}
+
+/* What went wrong with a sign-in, under the field or button it is about */
+:where(.screen-intro) .error {
+  margin: 12px 0 0;
+  color: var(--danger);
+  font-size: var(--fs-subhead);
+  letter-spacing: var(--track-small);
+}
+
+/* What to know before signing in, such as sign-up being paused */
+.screen-intro .notice {
+  margin: -24px 0 32px;
+  padding: 14px 16px;
+  border-radius: var(--radius-field);
+  background: var(--field);
+  color: var(--ink-2);
+  font-size: var(--fs-subhead);
+  letter-spacing: var(--track-small);
+  line-height: 1.45;
+}
 
 .submit,
 form.typing .btn-primary {
   margin-top: var(--pad);
+}
+/* A failed request is said right above the button that tries again */
+.failure + .submit {
+  margin-top: 12px;
 }
 
 .screen-intro .privacy {
@@ -194,10 +236,6 @@ form.typing .btn-primary {
   text-wrap: pretty;
 }
 
-form.screen-intro {
-  display: flex;
-  flex-direction: column;
-}
 :root[data-large-text] .screen-intro,
 form.typing {
   padding-top: var(--pad);

@@ -275,12 +275,6 @@
   .boxes:focus-within .filled + .box:not(.filled) {
     border-color: var(--accent);
   }
-  .error {
-    margin: 12px 0 0;
-    color: var(--danger);
-    font-size: var(--fs-subhead);
-    letter-spacing: var(--track-small);
-  }
   .link {
     flex: none;
     max-width: 100%;
