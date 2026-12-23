@@ -117,8 +117,8 @@
     padding-inline: 4px;
     line-height: 1.1;
     min-width: 0;
-    margin-block: 4px;
-    border-radius: var(--radius-pill);
+    isolation: isolate;
+    position: relative;
     --under: var(--surface);
     /* ink-2, not ink-3: the names are small, and must still read at 4.5:1 */
     color: var(--ink-2);
@@ -134,11 +134,19 @@
     max-width: 100%;
     font-size: calc(1em * var(--fit, 1));
   }
-  /* The current tab sits in a soft pill, as well as in the accent colour */
+  /* The current tab sits in a soft pill, as well as in the accent colour. The pill keeps 4 pt from the bar's edge and
+     only as little as 1 pt when larger text fills the bar. */
   .tab.on {
     color: var(--accent-text);
-    background: var(--accent-soft);
     --under: var(--accent-soft);
+  }
+  .tab.on::before {
+    content: '';
+    position: absolute;
+    inset: clamp(1px, calc((var(--tabbar) - 30px - 1.1 * var(--fs-tab)) / 2 - 2px), 4px) 0;
+    z-index: -1;
+    border-radius: var(--radius-pill);
+    background: var(--accent-soft);
   }
   svg {
     fill: none;

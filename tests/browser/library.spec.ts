@@ -699,7 +699,7 @@ test(
     await expect(page.locator('dialog[open]')).toBeVisible();
     await page.setViewportSize({ width: 320, height: 568 });
     await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
-    const question = page.locator('dialog[open] .confirm .title');
+    const question = page.locator('dialog[open] .confirm .sheet-title');
     await expect(question).toBeVisible();
     expect(
       await question.evaluate((el) => {
