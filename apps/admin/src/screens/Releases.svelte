@@ -15,8 +15,9 @@
   import { flash } from '../lib/feedback.svelte.ts';
   import { wrappingDate } from '../lib/format.ts';
   import { PROMOTION_POLL_MS, confirmQuestion, runSentence, shortCommit } from '../lib/promotion.ts';
-  import { fail } from '../lib/session.svelte.ts';
+  import { sectionFail } from '../lib/session.svelte.ts';
 
+  const fail = sectionFail();
   let publications = $state<PublicationView[]>();
   let promotion = $state<PromotionView | null>(null);
   let starting = $state(false);

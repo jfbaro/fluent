@@ -1,8 +1,7 @@
-/** A section change and leaving the admin have different effects on a reply (0460). */
+/** What a late reply means once the person signed out, and what no reply means (0460). */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { REQUEST_TIMEOUT_MS } from '@fluent/shared/api';
 import { api, discardPendingReplies, PreviousWorkspace, readFile } from './api.ts';
-import { openScreen } from './screen.ts';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -16,11 +15,9 @@ it.each([200, 401, 503])('leaves a late %i reply with its original workspace', a
   await expect(pending).rejects.toBeInstanceOf(PreviousWorkspace);
 });
 
-it('still reports a change made in another section of the same workspace', async () => {
+it('gives a change its answer while the same person stays signed in', async () => {
   vi.stubGlobal('fetch', async () => Response.json({ saved: true }));
-  const pending = api('/api/v1/admin/settings', { method: 'PATCH' });
-  openScreen();
-  await expect(pending).resolves.toEqual({ saved: true });
+  await expect(api('/api/v1/admin/settings', { method: 'PATCH' })).resolves.toEqual({ saved: true });
 });
 
 it.each([

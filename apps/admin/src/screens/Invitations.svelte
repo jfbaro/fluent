@@ -8,7 +8,7 @@
   import { groupedCode, invitationStatus, type Invitation, type Invitations } from '@fluent/shared/invitations';
   import InvitationCode from '@fluent/shared/components/InvitationCode.svelte';
   import { api } from '../lib/api.ts';
-  import { fail } from '../lib/session.svelte.ts';
+  import { sectionFail } from '../lib/session.svelte.ts';
   import { flash, clearError } from '../lib/feedback.svelte.ts';
   import { wrappingDate, formatDay } from '../lib/format.ts';
   import { invitations as text, languages, messages } from '../lib/invitation-copy.ts';
@@ -16,6 +16,7 @@
   import LoadingRows from '../components/LoadingRows.svelte';
   import PageHeader from '../components/PageHeader.svelte';
 
+  const fail = sectionFail();
   const path = '/api/v1/admin/invitations';
   const langKey = 'invitation-language';
   const filters = ['waiting', 'used', 'ended'] as const;

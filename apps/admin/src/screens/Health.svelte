@@ -31,9 +31,10 @@
   import { issues } from '../lib/strings.ts';
   import { formatCount, formatShare, formatDateInUtc, wrappingDate } from '../lib/format.ts';
   import { PagedList } from '../lib/paged-list.svelte.ts';
-  import { fail } from '../lib/session.svelte.ts';
+  import { sectionFail } from '../lib/session.svelte.ts';
   import { timingCell } from '../lib/usage/usage-view.ts';
 
+  const fail = sectionFail();
   const PERIODS = [7, 30, 90] as const;
   const PROBLEM_NAMES: Record<HealthProblem, string> = {
     crashes: 'Crashes',
@@ -70,7 +71,7 @@
   const messages = new PagedList<IssueReport>(async (before) => {
     const page = await api<IssueReportsPage>(`/api/v1/admin/issue-reports?before=${encodeURIComponent(before!)}`);
     return { rows: page.reports, next: page.next, total: null };
-  });
+  }, fail);
 
   async function load(period: number) {
     loading = true;
