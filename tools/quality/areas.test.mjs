@@ -70,6 +70,7 @@ describe('what a pull request runs', () => {
     const tests = [
       'worker/src/release/objects.test.ts',
       'tools/release/sites.test.mjs',
+      'tools/audio/test_audio_tools.py',
       'tests/properties/study.test.ts'
     ];
     expect(planFor(tests)).toMatchObject({ areas: ['tools'], journeys: [], rehearse: false });

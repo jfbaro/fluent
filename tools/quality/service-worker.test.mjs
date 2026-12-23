@@ -16,6 +16,13 @@ const isAsset = (path) => path.startsWith('/assets/');
 const isAudio = (path) => path.startsWith('/audio/');
 /** Lets the worker's own steps run while every answer is held */
 const settle = () => tick(30);
+/** What is out once at least `count` requests are, and after a moment in which one too many would have left as well */
+async function out(count, which = () => true) {
+  const now = () => site.out().filter(which);
+  await until(() => now().length >= count, `${count} requests`);
+  await settle();
+  return now();
+}
 
 async function installed(options) {
   const release = site.publish(options);
@@ -31,20 +38,16 @@ describe('one queue for every download (0073)', () => {
     site.publish({ assets: 12, cards: 6, mark: 'b' });
     site.holds = (path) => isAsset(path) || isAudio(path);
     const update = phone.send({ type: 'check-update' });
-    await until(() => site.waiting.length >= 4, 'the update to start');
-    await settle();
-    expect(site.out().filter(isAsset)).toHaveLength(4);
+    expect(await out(4, isAsset)).toHaveLength(4);
 
     // Three recordings of the card on screen: two go at once beside the update, the third waits for a place.
     const [first, second, third] = release.clips;
     await phone.send({ type: 'want', priority: 0, items: [first, second, third] });
-    await settle();
-    expect(site.out().filter(isAudio)).toEqual([first.url, second.url]);
+    expect(await out(2, isAudio)).toEqual([first.url, second.url]);
     // The place an update file leaves goes to the card before the update's next file.
     site.answer(site.out().find(isAsset));
-    await settle();
-    expect(site.out().filter(isAudio)).toEqual([first.url, second.url, third.url]);
-    expect(site.out().filter(isAsset)).toHaveLength(3);
+    expect(await out(3, isAudio)).toEqual([first.url, second.url, third.url]);
+    expect(await out(3, isAsset)).toHaveLength(3);
     site.answerAll();
     await update;
     expect((await phone.status()).updateReady).toBe(true);
@@ -85,13 +88,11 @@ describe('one queue for every download (0073)', () => {
     const next = site.publish({ assets: 12, cards: 6, mark: 'b' });
     site.holds = isAsset;
     const update = phone.send({ type: 'check-update' });
-    await until(() => site.waiting.length === 4, 'the update to start');
-    const early = site.out();
+    const early = await out(4);
     for (const path of early)
       await phone.send({ type: 'want', priority: 0, items: [next.assets.find(({ url }) => url === path)] });
     for (const path of early) site.answer(path);
-    await settle();
-    expect(site.out()).toHaveLength(4);
+    expect(await out(4)).toHaveLength(4);
     site.answerAll();
     await update;
   });
@@ -134,7 +135,9 @@ describe('Download library', () => {
     // The window opens as answers come: four, then eight, then sixteen, and no wider.
     let widest = 0;
     for (let answers = 0; answers < 60; answers++) {
+      const asked = site.asked.length;
       site.answer(site.out()[0]);
+      await until(() => site.asked.length > asked, 'the next pack');
       await tick(2);
       widest = Math.max(widest, site.waiting.length);
     }
@@ -143,8 +146,7 @@ describe('Download library', () => {
     const later = packs.filter(({ url }) => !site.timesAsked(url)).flatMap(({ clips }) => clips);
     const wanted = release.clips.filter(({ sha256 }) => later.some((clip) => clip.sha256 === sha256)).slice(0, 7);
     await phone.send({ type: 'want', priority: 0, items: wanted });
-    await settle();
-    expect(site.out().filter((path) => path.endsWith('.mp3'))).toHaveLength(6);
+    expect(await out(6, (path) => path.endsWith('.mp3'))).toHaveLength(6);
     site.answerAll();
     await download;
     expect((await phone.status()).bulk).toBe('complete');
@@ -154,12 +156,9 @@ describe('Download library', () => {
     const release = await installed({ cards: 60 });
     site.holds = isAudio;
     const download = phone.send({ type: 'bulk', action: 'start', allowCellular: false });
-    await until(() => site.waiting.length, 'the first recordings');
-    await settle();
-    const library = site.out().length;
+    const library = (await out(4)).length;
     await phone.send({ type: 'want', priority: 0, items: release.clips.slice(-7) });
-    await settle();
-    expect(site.out()).toHaveLength(library + 6);
+    expect(await out(library + 6)).toHaveLength(library + 6);
     site.answerAll();
     await download;
   });

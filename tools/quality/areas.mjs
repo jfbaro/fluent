@@ -25,7 +25,7 @@ const MOST_PARTS = 6;
 const everyJourney = Object.keys(MAP.journeys);
 const SPEC = /^tests\/browser\/(.+)\.spec\.ts$/;
 /** A unit test: nobody's phone receives it, and `npm test` runs every one on every pull request (0581) */
-const UNIT_TEST = /\.test\.(ts|mjs)$/;
+const UNIT_TEST = /\.test\.(ts|mjs)$|\/test_\w+\.py$/;
 
 /** The areas of one file, by its longest entry in the map */
 export function areasOf(path) {
