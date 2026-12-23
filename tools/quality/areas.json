@@ -126,6 +126,7 @@
     "apps/learner/src/lib/library/": ["library"],
     "apps/learner/src/lib/listen/": ["listen"],
     "apps/learner/src/lib/platform/": ["shell", "sign-in"],
+    "apps/learner/src/lib/platform/connection": ["sign-in", "sync", "shell"],
     "apps/learner/src/lib/platform/haptics.ts": ["study"],
     "apps/learner/src/lib/platform/home-screen.svelte.ts": ["sign-in", "settings"],
     "apps/learner/src/lib/progress/": ["progress", "sync"],

@@ -42,15 +42,7 @@
     }
     busy = true;
     try {
-      // The browser can say offline with the connection up (R602), so the Worker is asked: before the human check,
-      // which without a connection would wait half a minute for its token
-      const opts = navigator.onLine && options ? options : await app.loadSignInOptions(!navigator.onLine);
-      const token = opts?.humanCheck ? await check?.token() : undefined;
-      if (token === null) {
-        failure = t('errHumanCheck');
-        return;
-      }
-      await requestCode(value, token ?? null);
+      await requestCode(value, check);
       router.go('/sign-in/code');
     } catch (err) {
       if (addressRefused(err)) fieldError = signInError(err);

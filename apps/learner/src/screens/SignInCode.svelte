@@ -109,12 +109,7 @@
     if (wait > 0 || resending || busy) return;
     resending = true;
     try {
-      const token = app.signInOptions?.humanCheck ? await check?.token() : undefined;
-      if (token === null) {
-        toast(t('errHumanCheck'));
-        return;
-      }
-      await requestCode(app.pendingEmail, token ?? null);
+      await requestCode(app.pendingEmail, check);
       now = Date.now();
       take('');
       toast(t(app.codeWait ? 'codeWaiting' : 'codeResent'));

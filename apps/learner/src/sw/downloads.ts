@@ -256,6 +256,9 @@ async function runPack(pack: LibraryPack, urlOf: Map<string, string>): Promise<b
   return (await Promise.all(left.map((c) => request(c, 4)))).every(Boolean);
 }
 
+/** These downloads go on behind the screens, so a slow answer gets the longer wait (0592) */
+const nobody = () => false;
+
 // The full library (spec 9.1, 9.2)
 
 let bulkRetryAt = 0;
@@ -310,7 +313,7 @@ export async function startSmart(ids: string[], mobile: boolean, clientId: strin
   const estimate = await navigator.storage.estimate().catch(() => null);
   if (!estimate) return;
   const release = (await pinOf(clientId)) ?? (await control()).active;
-  const inv = await inventory(await getRelease(release));
+  const inv = await inventory(await getRelease(release), nobody);
   if (!inv) return;
   await loadVerified();
   let used = 0;
@@ -329,13 +332,14 @@ export async function startSmart(ids: string[], mobile: boolean, clientId: strin
 let bulkRun = 0;
 let interrupted = false;
 
-export async function startBulk(): Promise<void> {
+/** `asked` when the learner tapped it: then the server is asked even if the phone says offline (0594) */
+export async function startBulk(asked = false): Promise<void> {
   if (bulkRetryAt > Date.now()) return;
   bulkRetryAt = 0;
   interrupted = false;
   const run = ++bulkRun;
   const ctl = await control();
-  const inv = await inventory(await getRelease(ctl.active));
+  const inv = await inventory(await getRelease(ctl.active), nobody);
   await loadVerified();
   if (run !== bulkRun) return;
   if (onCellular() && !allowCellular) return setBulkState('waiting-wifi');
@@ -353,7 +357,7 @@ export async function startBulk(): Promise<void> {
     )
   )
     return setBulkState('space');
-  if (!navigator.onLine) return setBulkState('offline');
+  if (!asked && !navigator.onLine) return setBulkState('offline');
   setBulkState('running');
   // Study's recordings come in packs when the release has them (0351); the rest, and any pack that fails, one by one
   const urlOf = new Map(inv.optional.map((a) => [a.sha256, a.url]));
@@ -375,7 +379,7 @@ export async function status(): Promise<SwStatus> {
   await loadVerified();
   const ctl = await control();
   const active = await getRelease(ctl.active);
-  const inv = await inventory(active);
+  const inv = await inventory(active, nobody);
   const cand = await getRelease(ctl.candidate);
   let verifiedBytes = 0;
   let totalBytes = 0;
@@ -430,7 +434,7 @@ export const libraryGoesOn = (setup: boolean) =>
 /** What the learner chose in Settings: download the full library, over mobile data or not, or pause it */
 export function chooseBulk(start: boolean, cellular: boolean): Promise<void> | undefined {
   allowCellular = cellular;
-  if (start) return startBulk();
+  if (start) return startBulk(true);
   bulkRetryAt = 0;
   scheduleBulk();
   setBulkState('paused');

@@ -292,7 +292,9 @@ for the next forecast. Pause removes queued bulk jobs. Running jobs may finish.
 Only priority 4 audio sends `X-Fluent-Download: library`. A 503 with
 `Retry-After: 3600` pauses this download for an hour and stores the deadline.
 Study can still request that clip. Status checks can restart due, offline or
-waiting downloads when conditions allow. A running download comes back paused
+waiting downloads when conditions allow. Those wait while the browser says
+offline; Download library asked for in Settings tries the site anyway, as the
+browser can be wrong (0594). A running download comes back paused
 after a worker restart. Resume reuses completed work. Closing the app cannot
 guarantee background completion.
 

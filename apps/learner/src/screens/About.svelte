@@ -4,6 +4,7 @@
   import TopBar from '../components/TopBar.svelte';
   import { storageProtected } from '../lib/platform/platform.ts';
   import ButtonLabel from '../components/ButtonLabel.svelte';
+  import { connected } from '../lib/api.ts';
   import { app } from '../lib/app.svelte.ts';
   import { releaseName } from '../lib/study/content.ts';
   import { t } from '../lib/i18n/i18n.svelte.ts';
@@ -29,14 +30,12 @@
   }
 
   async function check() {
-    if (!app.online) {
-      checkState = 'updateOffline';
-      return;
-    }
     checkState = 'checking';
-    checkState = (await sw.request({ type: 'check-update' }, 60_000).catch(() => null))
-      ? 'checked'
-      : 'updateCheckFailed';
+    if (!(await connected())) checkState = 'updateOffline';
+    else
+      checkState = (await sw.request({ type: 'check-update' }, 60_000).catch(() => null))
+        ? 'checked'
+        : 'updateCheckFailed';
   }
 </script>
 

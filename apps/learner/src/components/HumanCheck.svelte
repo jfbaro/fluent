@@ -21,7 +21,7 @@
 
   onDestroy(() => check?.dispose());
 
-  /** A token for one code request; null when the check is off */
+  /** A token for one code request; null when the check could not run, undefined when it is off */
   export async function token(): Promise<string | null | undefined> {
     if (!siteKey) return undefined;
     return check ? check.token() : null;

@@ -57,6 +57,8 @@ function cacheStorage() {
  */
 export class Site {
   files = new Map();
+  /** No request reaches the site */
+  offline = false;
   /** Every request so far: { path, priority, cache, range } */
   asked = [];
   waiting = [];
@@ -111,6 +113,7 @@ export class Site {
     const path = new URL(typeof input === 'string' ? input : input.url, ORIGIN).pathname;
     const request = { path, priority: init.priority, cache: init.cache, range: init.headers?.Range };
     this.asked.push(request);
+    if (this.offline) return Promise.reject(new TypeError('Failed to fetch'));
     if (!this.holds(path)) return Promise.resolve(this.reply(request));
     return new Promise((resolve, reject) => {
       const held = { path, go: () => resolve(this.reply(request)) };

@@ -1,6 +1,7 @@
 /** Same-origin JSON calls to the Worker. Never used on the study critical path. */
 import type { ApiError } from '@fluent/shared/api';
 import { REQUEST_TIMEOUT_MS } from '@fluent/shared/api';
+import { connection } from './platform/connection.ts';
 
 export class ApiFailure extends Error {
   constructor(
@@ -20,6 +21,7 @@ export async function api<T>(
 ): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), init.timeoutMs ?? REQUEST_TIMEOUT_MS);
+  const heard = connection.asking();
   try {
     const res = await fetch(path, {
       method: init.method ?? (init.body ? 'POST' : 'GET'),
@@ -30,6 +32,7 @@ export async function api<T>(
       keepalive: init.keepalive,
       signal: controller.signal
     });
+    heard(true);
     const data = (await res.json().catch(() => ({}))) as T & Partial<ApiError>;
     if (!res.ok)
       throw new ApiFailure(
@@ -41,8 +44,18 @@ export async function api<T>(
     return data;
   } catch (err) {
     if (err instanceof ApiFailure) throw err;
+    heard(false);
     throw new ApiFailure(0, 'NETWORK', err instanceof Error ? err.message : 'network error');
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * Whether the server can be reached, for something the learner asks for. While the browser says offline, which it can
+ * say by mistake, the server is asked (0594); with no connection that fails at once.
+ */
+export async function connected(): Promise<boolean> {
+  if (!connection.online) await api('/api/v1/auth/options', { timeoutMs: 8000 }).catch(() => undefined);
+  return connection.online;
 }

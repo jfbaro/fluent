@@ -13,7 +13,8 @@
  * goes on until nothing is left, and says it did not finish rather than that it saved.
  */
 import type { ProgressSyncRequest, ProgressSyncResponse } from '@fluent/shared/progress-sync';
-import { ApiFailure, api } from '../api.ts';
+import { ApiFailure, api, connected } from '../api.ts';
+import { connection } from '../platform/connection.ts';
 import type { UserDb } from '../storage/db.ts';
 import { onQueued } from './progress-log.ts';
 import { readSaveState, syncRound, type MergeHooks } from './progress-merge.ts';
@@ -117,9 +118,10 @@ export class SyncEngine {
 
   // A confirmation covers only changes already queued when its request began.
   private revision = 0;
+  private unfollow = (): unknown => undefined;
 
   start(): void {
-    addEventListener('online', this.onOnline);
+    this.unfollow = connection.follow((online) => online && this.soon(SYNC_TIMES.afterReturn));
     addEventListener('pagehide', this.onLeave);
     addEventListener('pointerdown', this.onUse, { capture: true, passive: true });
     addEventListener('keydown', this.onUse, { capture: true, passive: true });
@@ -136,7 +138,7 @@ export class SyncEngine {
 
   stop(): void {
     this.stopped = true;
-    removeEventListener('online', this.onOnline);
+    this.unfollow();
     removeEventListener('pagehide', this.onLeave);
     removeEventListener('pointerdown', this.onUse, { capture: true });
     removeEventListener('keydown', this.onUse, { capture: true });
@@ -158,13 +160,10 @@ export class SyncEngine {
     this.soon(SYNC_TIMES.afterReturn);
   }
 
-  /**
-   * Sync now, from Settings: runs with automatic sync off too, and waits for another tab's round. `connected` when the
-   * Worker has just answered, as right after signing in, whatever the browser says of the connection (R602).
-   */
-  now(connected?: boolean): Promise<boolean> {
+  /** Sync now, from Settings or right after signing in: with automatic sync off too, and after another tab's round */
+  now(): Promise<boolean> {
     this.blocked = false;
-    return this.run(true, connected);
+    return this.run(true);
   }
 
   private onChange = (): void => {
@@ -177,8 +176,6 @@ export class SyncEngine {
   private onUse = (): void => {
     this.usedAt = Date.now();
   };
-
-  private onOnline = (): void => this.soon(SYNC_TIMES.afterReturn);
 
   private onVisibility = (): void => {
     if (document.visibilityState === 'visible') {
@@ -198,7 +195,7 @@ export class SyncEngine {
    * small enough. A change queued while a round runs goes with one more round after it.
    */
   private flush(): void {
-    if (this.stopped || this.blocked || !this.host.auto() || !navigator.onLine) return;
+    if (this.stopped || this.blocked || !this.host.auto() || !connection.online) return;
     if (this.changedAt < this.syncedFrom || Date.now() < this.quietUntil) return;
     if (this.running) {
       this.flushAfter = true;
@@ -229,9 +226,9 @@ export class SyncEngine {
     }, wait);
   }
 
-  private run(manual: boolean, connected?: boolean): Promise<boolean> {
-    if (this.running) return manual ? this.running.then(() => this.run(true, connected)) : this.running;
-    const run = this.rounds(manual, connected).finally(() => {
+  private run(manual: boolean): Promise<boolean> {
+    if (this.running) return manual ? this.running.then(() => this.run(true)) : this.running;
+    const run = this.rounds(manual).finally(() => {
       this.running = null;
       if (this.flushAfter && document.visibilityState === 'hidden') this.flush();
       this.flushAfter = false;
@@ -240,9 +237,9 @@ export class SyncEngine {
     return run;
   }
 
-  private async rounds(manual: boolean, connected = navigator.onLine): Promise<boolean> {
+  private async rounds(manual: boolean): Promise<boolean> {
     const { db, accountId, hooks } = this.host;
-    if (!connected) {
+    if (!(manual ? await connected() : connection.online)) {
       this.host.report({ problem: 'offline' });
       return false;
     }
@@ -323,7 +320,7 @@ export class SyncEngine {
       this.host.signedOut();
       return;
     }
-    if (status === 0 && !navigator.onLine) {
+    if (status === 0 && !connection.online) {
       this.host.report({ problem: 'offline' });
       return;
     }

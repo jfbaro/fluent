@@ -16,7 +16,9 @@ const merge = vi.hoisted(() => ({
 const api = vi.hoisted(() => ({
   calls: [] as { request: ProgressSyncRequest; keepalive: boolean }[],
   delay: 0,
-  fail: [] as Error[]
+  fail: [] as Error[],
+  /** The server answers although the browser says offline (0594) */
+  reachable: false
 }));
 
 vi.mock('./progress-merge.ts', () => ({
@@ -38,6 +40,7 @@ vi.mock('./progress-merge.ts', () => ({
 }));
 vi.mock('../api.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../api.ts')>()),
+  connected: async () => nav.onLine || api.reachable,
   api: async (_path: string, init: { body: ProgressSyncRequest; keepalive?: boolean }) => {
     api.calls.push({ request: init.body, keepalive: init.keepalive === true });
     const failure = api.fail.shift();
@@ -54,6 +57,7 @@ vi.mock('../api.ts', async (importOriginal) => ({
 }));
 
 const { ApiFailure } = await import('../api.ts');
+const { connection } = await import('../platform/connection.ts');
 const { queued } = await import('./progress-log.ts');
 const { SYNC_TIMES, SyncEngine } = await import('./progress-sync.ts');
 
@@ -134,9 +138,10 @@ beforeEach(() => {
   vi.stubGlobal('navigator', nav);
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   Object.assign(merge, { lastSyncedAt: null, request: null, gate: null, again: [], needsUpdate: false });
-  Object.assign(api, { calls: [], fail: [], delay: 0 });
+  Object.assign(api, { calls: [], fail: [], delay: 0, reachable: false });
   doc.visibilityState = 'visible';
-  nav.onLine = true;
+  connection.watch();
+  online();
   delete nav.locks;
 });
 
@@ -491,13 +496,32 @@ describe('when a round fails (decision 0114)', () => {
     expect(status.problem).toBeNull();
   });
 
-  it('the round right after signing in goes out whatever the browser says of the connection', async () => {
+  it('Sync now goes out when the server answers, whatever the browser says of the connection', async () => {
     const { status, engine } = phone();
     nav.onLine = false;
     engine.start();
-    await expect(engine.now(true)).resolves.toBe(true);
+    api.reachable = true;
+    await expect(engine.now()).resolves.toBe(true);
     expect(sent()).toBe(1);
     expect(status.problem).toBeNull();
+  });
+
+  it('automatic rounds start 2 seconds after the server answers anything while the browser says offline', async () => {
+    const { status, engine } = phone();
+    nav.onLine = false;
+    engine.start();
+    queued();
+    await tick(HOUR);
+    expect(sent()).toBe(0);
+
+    connection.asking()(true);
+    await tick(SYNC_TIMES.afterReturn);
+    expect(sent()).toBe(1);
+    expect(status.problem).toBeNull();
+    queued();
+    hide();
+    await tick(0);
+    expect(sent()).toBe(2);
   });
 
   it('a request cut off as the phone goes offline waits for the connection, not for a retry', async () => {

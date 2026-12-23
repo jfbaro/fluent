@@ -30,6 +30,7 @@ import {
   unregisterPersonal,
   type Card
 } from './study/content.ts';
+import { connection } from './platform/connection.ts';
 import { whenIdle } from './platform/idle.ts';
 import { watchForReleases } from './release/release-watch.ts';
 import { googleCancelled, signUpPaused } from './sign-in/sign-in-outcome.ts';
@@ -102,7 +103,7 @@ class AppState {
   restoreSlow = $state(false);
   /** The wait ended before the progress came: the first screen says it keeps coming (decision 0188) */
   restoreContinues = $state(false);
-  online = $state(navigator.onLine);
+  online = $state(connection.online);
   db: UserDb | null = null;
 
   readonly buildMark = BUILD_MARK;
@@ -110,12 +111,15 @@ class AppState {
   async start(): Promise<void> {
     const link = location.pathname === '/invite' ? location.hash.slice(1) : null;
     if (link !== null) router.go('/sign-in', { replace: true, direction: 'none' });
-    addEventListener('online', () => {
-      this.online = true;
+    connection.watch();
+    connection.follow((online) => {
+      this.online = online;
+      if (!online) return;
       if (settings.prefs.downloadAll) void sw.request({ type: 'status' });
+      void this.checkSignIn();
       void this.flushOutbox();
+      void this.refreshSubmissions();
     });
-    addEventListener('offline', () => (this.online = false));
     void sw.register((err) => usage.fault('worker', err, 'register'));
     watchForReleases(() => router.route.name);
     // The worker was refused a new release: ask the Worker whether this phone's session has ended (decision 0106)
@@ -242,7 +246,7 @@ class AppState {
       const engine = startSync(this.syncHost(db, accountId));
       // False when the wait ran out, or the round failed or left some for later: either way it keeps coming
       const came = await Promise.race([
-        engine.then((e) => e?.now(true)).then((done) => done !== false),
+        engine.then((e) => e?.now()).then((done) => done !== false),
         new Promise<boolean>((resolve) => setTimeout(() => resolve(false), RESTORE_WAIT_MS))
       ]);
       this.restoreContinues = !came;
@@ -331,16 +335,12 @@ class AppState {
     if (account) await this.open(account);
   }
 
-  /**
-   * Sign-up mode and human check for the sign-in screens; kept from the last answer when offline. `mustAnswer` fails
-   * instead, for whoever asks to know whether there is a connection.
-   */
-  async loadSignInOptions(mustAnswer = false): Promise<SignInOptions | null> {
+  /** Sign-up mode and human check for the sign-in screens; kept from the last answer when offline */
+  async loadSignInOptions(): Promise<SignInOptions | null> {
     try {
       this.signInOptions = await api<SignInOptions>('/api/v1/auth/options', { timeoutMs: 8000 });
-    } catch (err) {
+    } catch {
       // Offline or unreachable: the screens keep what they had, and sending a code says why it failed.
-      if (mustAnswer) throw err;
     }
     return this.signInOptions;
   }
@@ -439,7 +439,7 @@ class AppState {
   private signInCheck: { at: number; running: boolean } = { at: 0, running: false };
   private async checkSignIn(force = false): Promise<void> {
     const db = this.db;
-    if (!db || !navigator.onLine || this.signInCheck.running) return;
+    if (!db || !connection.online || this.signInCheck.running) return;
     if (force ? Date.now() - this.signInCheck.at < 60_000 : !signInCheckDue(await db.meta<number>(SIGN_IN_CHECKED_KEY)))
       return;
     this.signInCheck = { at: Date.now(), running: true };
@@ -491,7 +491,7 @@ class AppState {
     // Reminders belong to the account that turned them on; the next one on this phone chooses again.
     if (reminders.choice !== 'off') await reminders.turnOff();
     // What waits for the server goes now if it can, while the session still lets it; else at the next sign-in
-    if (settings.prefs.autoSync && navigator.onLine) await Promise.race([syncNow(), pause(SIGN_OUT_SAVE_MS)]);
+    if (settings.prefs.autoSync) await Promise.race([syncNow(), pause(SIGN_OUT_SAVE_MS)]);
     stopSync();
     await api('/api/v1/auth/logout', { method: 'POST' }).catch(() => undefined);
     if (this.account) await writeLocalAccount({ ...this.account, locked: true });
@@ -605,7 +605,7 @@ class AppState {
   }
 
   async flushOutbox(): Promise<void> {
-    if (!this.db || !navigator.onLine) return;
+    if (!this.db || !connection.online) return;
     const items = await this.db.all<OutboxRecord>('outbox');
     for (const item of items) {
       if (item.nextAttemptAt > Date.now()) continue;
@@ -626,7 +626,7 @@ class AppState {
   }
 
   private async refreshSubmissions(): Promise<void> {
-    if (!this.db || !navigator.onLine || !this.personal.some((m) => m.status === 'with_editor')) return;
+    if (!this.db || !connection.online || !this.personal.some((m) => m.status === 'with_editor')) return;
     try {
       const res = await api<{ submissions: { clientId: string; status: PersonalExpression['status'] }[] }>(
         '/api/v1/submissions/mine'

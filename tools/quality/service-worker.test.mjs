@@ -300,6 +300,25 @@ describe('Download library', () => {
     await Promise.all([update, download]);
   });
 
+  it('asks the site when the learner taps it, whatever the browser says of the connection (0594)', async () => {
+    await installed({ cards: 8 });
+    phone.navigator.onLine = false;
+    await phone.send({ type: 'bulk', action: 'start', allowCellular: false });
+    expect((await phone.status()).bulk).toBe('complete');
+  });
+
+  it('says there is no connection when the site does not answer that tap, and goes on when it is back', async () => {
+    await installed({ cards: 8 });
+    phone.navigator.onLine = false;
+    site.offline = true;
+    await phone.send({ type: 'bulk', action: 'start', allowCellular: false });
+    expect((await phone.status()).bulk).toBe('offline');
+    phone.navigator.onLine = true;
+    site.offline = false;
+    await phone.send({ type: 'status' });
+    await until(async () => (await phone.status()).bulk === 'complete', 'the library');
+  });
+
   it('tells the page how far it is a few times a second, not once a file', async () => {
     await installed({ cards: 60 });
     phone.page.messages.length = 0;
