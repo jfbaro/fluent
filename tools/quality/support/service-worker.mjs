@@ -2,10 +2,15 @@
 // and a small site that publishes releases and answers when the test says so. Browser tests prove what a person sees;
 // this proves what they cannot tell apart: how many files go out at once, in which order and with which hint (0580).
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { IDBFactory } from 'fake-indexeddb';
 import { vi } from 'vitest';
 import { SW_PROTOCOL } from '../../../apps/learner/src/lib/release/sw-protocol.ts';
+import { ROOT } from '../../local-files.mjs';
 
+/** The learner page as it is before a release fills it */
+const PAGE = readFileSync(join(ROOT, 'apps/learner/index.html'), 'utf8');
 const ORIGIN = 'https://fluent.test';
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const startTimer = globalThis.setTimeout;
@@ -83,14 +88,10 @@ export class Site {
     };
     const entry = file(`/releases/${mark}.json`, JSON.stringify(manifest), 'manifest');
     this.generation++;
-    this.files.set(
-      '/',
-      Buffer.from(
-        `<meta name="fluent-publication" content="${this.generation}">` +
-          `<meta name="fluent-release-manifest" content="${entry.url}">` +
-          `<meta name="fluent-release-manifest-sha256" content="${entry.sha256}">`
-      )
-    );
+    const page = PAGE.replace('__FLUENT_PUBLICATION__', String(this.generation))
+      .replace('__FLUENT_RELEASE_MANIFEST__', entry.url)
+      .replace('__FLUENT_RELEASE_MANIFEST_SHA256__', entry.sha256);
+    this.files.set('/', Buffer.from(page));
     const wanted = Object.values(clips)
       .flatMap((slots) => Object.values(slots))
       .map(([url, digest, bytes]) => ({ url, sha256: digest, bytes }));
