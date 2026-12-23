@@ -28,7 +28,7 @@
   import { card as cardById, exampleParts } from '../lib/study/content.ts';
   import { LANGUAGE_NAMES, t, uiLanguage, when } from '../lib/i18n/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
-  import { settings, translateLanguage } from '../lib/settings.svelte.ts';
+  import { assistanceHintDue, settings, translateLanguage } from '../lib/settings.svelte.ts';
   import { study, type Answers, type Face } from '../lib/study/study.svelte.ts';
   import { swipe, type MotionResult, type SwipeNode } from '../lib/study/swipe.ts';
   import { meaningOf, translations } from '../lib/i18n/translations.svelte.ts';
@@ -665,6 +665,17 @@
       live = false;
     };
   });
+  // The first round's end also says, once per phone, where an English interface finds Translation assistance: help is a
+  // choice there (decision 0118), and nothing else would tell a learner who reads Portuguese or Spanish (decision 0538).
+  // It waits for a summary with no offer on it, and stays while the learner is on that summary.
+  let assistNote = $state(false);
+  $effect(() => {
+    if (study.status === 'card') assistNote = false;
+    if (study.status !== 'done' || study.progress.total === 0 || assistNote) return;
+    if (app.sessionEnded || homeScreen.offerDue || readPrompts().assistanceNoted || !assistanceHintDue()) return;
+    assistNote = true;
+    writePrompts({ assistanceNoted: true });
+  });
   let offer = $state<'sign-in' | 'install' | 'backup' | 'share' | null>(null);
   let offerAnswered = $state(false);
   let savingBackup = $state(false);
@@ -1019,8 +1030,18 @@
             {/if}
           {/if}
           {#if done > 0}
-            <button class="btn-text see-progress" data-usage="see-progress" onclick={() => router.toTab('/progress')}>
+            <button class="btn-text state-link" data-usage="see-progress" onclick={() => router.toTab('/progress')}>
               <ButtonLabel text={t('seeProgress')} />
+            </button>
+          {/if}
+          {#if assistNote}
+            <p class="state-body">{t('translationHint')}</p>
+            <button
+              class="btn-text state-link start"
+              data-usage="open-assistance"
+              onclick={() => router.go('/settings/explanations')}
+            >
+              <ButtonLabel text={t('translationAssistance')} />
             </button>
           {/if}
           {#if earnedNote}<p class="state-body">{t('inviteEarned')}</p>{/if}
@@ -1606,11 +1627,17 @@
     margin: 0;
   }
   /* A flex box gives the label a width, so a long translation at large text gets smaller, then wraps (ButtonLabel) */
-  .see-progress {
+  .state-link {
     justify-self: center;
     display: flex;
     justify-content: center;
     max-width: 100%;
+  }
+  /* A link that belongs to the line above it stands at the same edge */
+  .state-link.start {
+    justify-self: start;
+    justify-content: start;
+    padding-inline-start: 0;
   }
   .answers .row {
     gap: 14px;

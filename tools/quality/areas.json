@@ -152,7 +152,6 @@
     "apps/learner/src/screens/SwipeGuide.svelte": ["study", "settings", "look"],
     "apps/learner/src/screens/Topics.svelte": ["settings", "study", "look"],
     "apps/learner/src/screens/Welcome.svelte": ["sign-in", "look"],
-    "apps/learner/src/screens/YourWay.svelte": ["sign-in", "look"],
 
     "apps/admin/": ["admin"],
 

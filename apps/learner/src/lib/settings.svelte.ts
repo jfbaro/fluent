@@ -1,8 +1,15 @@
 /** Learner preferences, persisted in the account database and applied immediately. */
-import { DEFAULT_TOPIC_CHOICES, type TopicChoice } from '@fluent/shared/catalog';
-import { SCHEDULER_DEFAULTS } from '@fluent/shared/fsrs-settings';
 import type { SettingChange } from '@fluent/shared/progress-sync';
-import { SYNCED_SETTINGS, type SyncedSetting } from '@fluent/shared/synced-settings';
+import {
+  ACCENTS,
+  GUIDANCE_CHOICES,
+  SPEED_CHOICES,
+  SYNCED_DEFAULTS,
+  SYNCED_SETTINGS,
+  THINK_CHOICES,
+  type SyncedSetting,
+  type SyncedSettings
+} from '@fluent/shared/synced-settings';
 import type { LocaleCode } from '@fluent/shared/release';
 import type { UserDb } from './storage/db.ts';
 import { APPEARANCE_KEY, pendingPrefsKey } from './storage/local-prefs.ts';
@@ -16,29 +23,25 @@ import {
   winningSettings,
   type SettingTimes
 } from './progress/progress-log.ts';
-import { DEFAULT_LAYOUT, readSavedLayout, type SwipeLayout } from './study/gestures.ts';
+import { readSavedLayout } from './study/gestures.ts';
 import { keptTopics } from './study/new-card-choice.ts';
 import {
+  assistanceHintDue as assistanceHintDueFor,
   assistedLanguageFor,
-  ownLanguageFor,
   pickedBefore0093,
   translateLanguageFor
 } from './i18n/interface-language.ts';
-import {
-  SPEED_CHOICES,
-  DEFAULT_THINK,
-  savedThinkTime,
-  type Guidance,
-  type ListenSpeed,
-  type ThinkSeconds
-} from './listen/listen-choices.ts';
 import { prefersDark } from './platform/platform.ts';
 
 export type Appearance = 'auto' | 'day' | 'night';
 export type InterfaceLanguage = 'auto' | 'en' | 'pt-BR' | 'es' | 'fr';
 export type ContentLanguage = 'en' | LocaleCode;
 
-export interface Preferences {
+/**
+ * Every preference: the settings that follow the account (decision 0551), typed and checked with them, and this
+ * phone's own
+ */
+export interface Preferences extends SyncedSettings {
   appearance: Appearance;
   interface: InterfaceLanguage;
   explanations: ContentLanguage;
@@ -52,45 +55,19 @@ export interface Preferences {
    * language: none in English (decision 0118), the learner's own language in the others (decision 0093).
    */
   translateToChosen: boolean;
-  accent: 'us' | 'uk';
-  speed: 1 | 0.75 | 0.5;
-  /** Plays a card's expression once when it appears, and its meaning once when its back first shows (decision 0059) */
-  autoPlayExpression: boolean;
-  autoPlayMeaning: boolean;
-  newPerDay: number;
-  /** The topics new catalog cards come from, at least one (decision 0082) */
-  topics: TopicChoice[];
-  /** Hide card asks first until Don't ask me again; the answer follows the account to every phone (decision 0550) */
-  confirmHide: boolean;
   /** Save asks before an expression goes to the editor, until Don't ask me again (decision 0184) */
   confirmShare: boolean;
-  /** What each swipe did rises from its side and fades (docs/decisions/0020) */
-  swipeFeedback: boolean;
-  /** The rating each side carries on the study card (docs/decisions/0030, 0059) */
-  gestures: SwipeLayout;
-  /** Your way has been answered or skipped, so it never comes again on this phone (decision 0079) */
-  choicesMade: boolean;
-  retention: number;
-  maxInterval: number;
   bulkOnMobileData: boolean;
   downloadAll: boolean;
   /** Usage statistics: counts, speed and errors uploaded about once a day (docs/decisions/0011) */
   shareUsage: boolean;
-  /** Listen (decision 0050): seconds to recall each meaning, and its own playback speed */
-  listenThink: ThinkSeconds;
-  listenSpeed: ListenSpeed;
-  /** Narration; 'auto' is Guided until the first introduction has been heard or skipped, then Minimal */
-  listenGuidance: 'auto' | Guidance;
+  /** Listen's first introduction has been heard or skipped on this phone: Automatic narration is Minimal from then */
   listenIntroHeard: boolean;
   /** A Listen session has played: from then on Listen stays open even with fewer than five missed expressions */
   listenStarted: boolean;
-  /** Listen plays the missed expressions in a shuffled order instead of hardest first (decision 0099) */
-  listenShuffle: boolean;
-  /** A tap on the Listen tab opens it already playing, from where it stopped (decision 0533) */
-  listenAutoPlay: boolean;
   /** Progress goes to the account on its own (decision 0114); off, only Save now sends it. Each phone's own choice. */
   autoSync: boolean;
-  /** When each study setting that syncs was chosen, so the latest choice wins on every phone (decision 0115) */
+  /** When each setting that follows the account was chosen, so the latest choice wins on every phone (decision 0115) */
   syncAt: SettingTimes;
 }
 
@@ -103,46 +80,30 @@ function translateToPicked<T extends Partial<Preferences>>(saved: T): T {
 }
 
 /**
- * Defaults. `gestures`, `topics` and `syncAt` are copied wherever DEFAULTS is spread, so they are never shared by
- * reference.
+ * Defaults: those of the settings that follow the account, and this phone's own. `gestures`, `topics` and `syncAt`
+ * are copied wherever DEFAULTS is spread, so they are never shared by reference.
  */
 const DEFAULTS: Preferences = {
+  ...SYNCED_DEFAULTS,
   appearance: 'auto',
   interface: 'auto',
   explanations: 'en',
   translateTo: 'off',
   translateToChosen: false,
-  accent: 'us',
-  speed: 1,
-  autoPlayExpression: false,
-  autoPlayMeaning: false,
-  newPerDay: SCHEDULER_DEFAULTS.newCardsPerDay,
-  topics: [...DEFAULT_TOPIC_CHOICES],
-  confirmHide: true,
   confirmShare: true,
-  swipeFeedback: true,
-  gestures: { ...DEFAULT_LAYOUT },
-  choicesMade: false,
-  retention: SCHEDULER_DEFAULTS.desiredRetention,
-  maxInterval: SCHEDULER_DEFAULTS.maximumIntervalDays,
   bulkOnMobileData: false,
   downloadAll: false,
   shareUsage: true,
-  listenThink: DEFAULT_THINK,
-  listenSpeed: 1,
-  listenGuidance: 'auto',
   listenIntroHeard: false,
   listenStarted: false,
-  listenShuffle: false,
-  listenAutoPlay: false,
   autoSync: true,
   syncAt: {}
 };
 
 const fresh = (): Preferences => ({
   ...DEFAULTS,
-  gestures: { ...DEFAULT_LAYOUT },
-  topics: [...DEFAULT_TOPIC_CHOICES],
+  gestures: { ...SYNCED_DEFAULTS.gestures },
+  topics: [...SYNCED_DEFAULTS.topics],
   syncAt: {}
 });
 
@@ -151,13 +112,25 @@ function validTopics(p: Preferences): void {
   p.topics = keptTopics(p.topics);
 }
 
-/** Puts back the default of any Listen choice a backup or an older version saved in another form */
-function validListen(p: Preferences): void {
-  p.listenThink = savedThinkTime(p.listenThink);
-  if (!SPEED_CHOICES.includes(p.listenSpeed)) p.listenSpeed = DEFAULTS.listenSpeed;
-  if (!['auto', 'guided', 'minimal'].includes(p.listenGuidance)) p.listenGuidance = DEFAULTS.listenGuidance;
-  if (typeof p.listenShuffle !== 'boolean') p.listenShuffle = DEFAULTS.listenShuffle;
-  if (typeof p.listenAutoPlay !== 'boolean') p.listenAutoPlay = DEFAULTS.listenAutoPlay;
+/** The values Settings offers for each choice that has a list of them */
+const OFFERED = {
+  accent: ACCENTS,
+  speed: SPEED_CHOICES,
+  listenThink: THINK_CHOICES,
+  listenSpeed: SPEED_CHOICES,
+  listenGuidance: GUIDANCE_CHOICES
+} as const;
+
+/**
+ * Puts back the default of any choice a backup or an older version saved in a form Settings does not offer, so that
+ * form never goes to the account, where the Worker would refuse it (decision 0551)
+ */
+function validChoices(p: Preferences): void {
+  const prefs = p as unknown as Record<SyncedSetting, unknown>;
+  for (const [key, offered] of Object.entries(OFFERED) as [keyof typeof OFFERED, readonly unknown[]][])
+    if (!offered.includes(prefs[key])) prefs[key] = SYNCED_DEFAULTS[key];
+  for (const key of SYNCED_SETTINGS)
+    if (typeof SYNCED_DEFAULTS[key] === 'boolean' && typeof prefs[key] !== 'boolean') prefs[key] = SYNCED_DEFAULTS[key];
 }
 
 /** The page colour in each look, as in tokens.css; the browser bar and the launch screen use it */
@@ -223,25 +196,28 @@ class Settings {
     } catch {
       pending = null;
     }
-    // Coin animations was a switch until decision 0100, tipsLeft counted the first card's tips until 0290 and
-    // twoRatingsNote kept the note about 0030 until 0515: whatever an older version saved for them is left behind
+    // Coin animations was a switch until decision 0100, tipsLeft counted the first card's tips until 0290,
+    // twoRatingsNote kept the note about 0030 until 0515 and choicesMade recorded the study plan screen until 0538:
+    // whatever an older version saved for them is left behind
     const {
       swipeGuideSeen,
       coinAnimations,
       tipsLeft,
       twoRatingsNote,
+      choicesMade,
       ...stored
     }: Partial<Preferences> & {
       swipeGuideSeen?: boolean;
       coinAnimations?: boolean;
       tipsLeft?: number;
       twoRatingsNote?: string;
+      choicesMade?: boolean;
     } = translateToPicked({
       ...(saved ?? {}),
       ...(pending ?? {})
     });
     this.prefs = { ...DEFAULTS, ...stored, gestures: readSavedLayout(stored.gestures), syncAt: { ...stored.syncAt } };
-    validListen(this.prefs);
+    validChoices(this.prefs);
     validTopics(this.prefs);
     applyAppearance(this.prefs.appearance);
     // A study setting chosen just before the page went away reached only the copy in localStorage: it is queued now
@@ -306,9 +282,7 @@ class Settings {
     if (!wins.length) return [];
     const times = { ...this.prefs.syncAt };
     for (const change of wins) {
-      (this.prefs as Record<SyncedSetting, unknown>)[change.key] = Array.isArray(change.value)
-        ? [...change.value]
-        : change.value;
+      (this.prefs as Record<SyncedSetting, unknown>)[change.key] = structuredClone(change.value);
       times[change.key] = change.at;
     }
     this.prefs.syncAt = times;
@@ -356,19 +330,16 @@ class Settings {
 export const settings = new Settings();
 
 /**
- * The learner's own language, "your language" in the copy (decision 0093): the browser's Portuguese, Spanish or
- * French, or the one chosen for the interface. Null on a phone that speaks none of them.
- */
-export function ownLanguage(): LocaleCode | null {
-  return ownLanguageFor(navigator.languages ?? [], settings.prefs.interface);
-}
-
-/**
  * The language Translate shows, or null when there is no Translate: the one picked in Settings; without a pick, none
  * in an English interface (decision 0118) and the learner's own language in the others (decision 0093)
  */
 export function translateLanguage(): LocaleCode | null {
   return translateLanguageFor(settings.prefs, navigator.languages ?? []);
+}
+
+/** An English interface points to Translation assistance, on a phone that lists a language it offers (decision 0538) */
+export function assistanceHintDue(): boolean {
+  return assistanceHintDueFor(settings.prefs, navigator.languages ?? []);
 }
 
 /** The language Translation assistance shows once switched on: the one picked last, the own one, or Portuguese (0118) */

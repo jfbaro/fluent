@@ -8,7 +8,16 @@
  * an answer is kept once and never changed, and for everything else the most recent change wins.
  */
 import { TOPIC_CHOICES, type TopicChoice } from './catalog.ts';
-import type { SyncedSetting, SyncedSettings } from './synced-settings.ts';
+import { isLayout } from './swipe-layout.ts';
+import {
+  ACCENTS,
+  GUIDANCE_CHOICES,
+  SPEED_CHOICES,
+  SYNCED_SETTINGS,
+  THINK_CHOICES,
+  type SyncedSetting,
+  type SyncedSettings
+} from './synced-settings.ts';
 import { DAY_MS } from './time.ts';
 
 /** Version of the change format inside a batch. A phone stops at a batch with a newer one until it is updated. */
@@ -17,9 +26,10 @@ export const BATCH_FORMAT = 1;
 export const CHECKPOINT_FORMAT = 2;
 /**
  * What a release reads, sent with each request: 2 reads checkpoint pages (0233), 3 also the answer to Hide card's
- * question (decision 0550). Raised whenever a release reads a change an older one would refuse (0115).
+ * question (decision 0550), 4 every choice on Study, Pronunciation and Listen (decision 0551). Raised whenever a release
+ * reads a change an older one would refuse (0115).
  */
-export const PROGRESS_FORMAT = 3;
+export const PROGRESS_FORMAT = 4;
 
 export const PROGRESS_LIMITS = {
   /** Changes in one batch */
@@ -262,28 +272,61 @@ function parsePersonal(v: unknown): WirePersonal | null {
   return { term, meaning, note, private: v.private, status: status as PersonalStatus, createdAt };
 }
 
-function parseSetting(key: unknown, value: unknown): SettingChange['value'] | undefined {
-  switch (key) {
-    case 'newPerDay':
-      return int(value, 0, 500) ? value : undefined;
-    case 'maxInterval':
-      return int(value, 1, 36_500) ? value : undefined;
-    case 'retention':
-      return num(value, 0.5, 0.99) ? value : undefined;
-    case 'topics': {
-      if (!Array.isArray(value) || !value.length || value.length > TOPIC_CHOICES.length) return undefined;
-      const known = value.filter((t): t is TopicChoice => TOPIC_CHOICES.includes(t as TopicChoice));
-      return known.length === value.length && new Set(known).size === known.length ? known : undefined;
-    }
-    case 'confirmHide':
-      return typeof value === 'boolean' ? value : undefined;
-    default:
-      return undefined;
-  }
-}
+const bool = (v: unknown) => (typeof v === 'boolean' ? v : undefined);
+const oneOf =
+  <T>(choices: readonly T[]) =>
+  (v: unknown) =>
+    choices.includes(v as T) ? (v as T) : undefined;
 
-/** The format a release must read for each setting that came after the first ones (decision 0550) */
-const SETTING_FORMAT: Partial<Record<SyncedSetting, number>> = { confirmHide: 3 };
+/** Each setting's check: a clean copy of the value, or undefined when it is not one Settings offers */
+const SETTING_VALUES: { [K in SyncedSetting]: (v: unknown) => SyncedSettings[K] | undefined } = {
+  newPerDay: (v) => (int(v, 0, 500) ? v : undefined),
+  maxInterval: (v) => (int(v, 1, 36_500) ? v : undefined),
+  retention: (v) => (num(v, 0.5, 0.99) ? v : undefined),
+  topics: (v) => {
+    if (!Array.isArray(v) || !v.length || v.length > TOPIC_CHOICES.length) return undefined;
+    const known = v.filter((t): t is TopicChoice => TOPIC_CHOICES.includes(t as TopicChoice));
+    return known.length === v.length && new Set(known).size === known.length ? known : undefined;
+  },
+  confirmHide: bool,
+  accent: oneOf(ACCENTS),
+  speed: oneOf(SPEED_CHOICES),
+  autoPlayExpression: bool,
+  autoPlayMeaning: bool,
+  swipeFeedback: bool,
+  // Always in the same order, so two phones compare the same layout as the same text (0115)
+  gestures: (v) => (isLayout(v) ? { left: v.left, right: v.right, up: v.up, down: v.down } : undefined),
+  listenThink: oneOf(THINK_CHOICES),
+  listenSpeed: oneOf(SPEED_CHOICES),
+  listenGuidance: oneOf(GUIDANCE_CHOICES),
+  listenShuffle: bool,
+  listenAutoPlay: bool
+};
+
+/**
+ * The format a release must read to take each setting (decision 0550): 1 for the first four (0114), 3 for the answer
+ * to Hide card's question (0550) and 4 for the rest (0551). A setting added later takes the format raised for it.
+ */
+const SETTING_FORMAT: Readonly<Record<SyncedSetting, number>> = {
+  newPerDay: 1,
+  topics: 1,
+  retention: 1,
+  maxInterval: 1,
+  confirmHide: 3,
+  accent: 4,
+  speed: 4,
+  autoPlayExpression: 4,
+  autoPlayMeaning: 4,
+  swipeFeedback: 4,
+  gestures: 4,
+  listenThink: 4,
+  listenSpeed: 4,
+  listenGuidance: 4,
+  listenShuffle: 4,
+  listenAutoPlay: 4
+};
+
+const isSetting = (key: unknown): key is SyncedSetting => SYNCED_SETTINGS.includes(key as SyncedSetting);
 
 /**
  * The version a phone that reads `format` sees for a stored batch or checkpoint page: its own, or PROGRESS_FORMAT
@@ -295,7 +338,7 @@ export function versionFor(format: number | undefined, v: number, changes: reado
   const reads = format ?? BATCH_FORMAT;
   if (reads >= PROGRESS_FORMAT) return v;
   const unknown = changes.some(
-    (c) => isObj(c) && c.k === 'setting' && (SETTING_FORMAT[c.key as SyncedSetting] ?? BATCH_FORMAT) > reads
+    (c) => isObj(c) && c.k === 'setting' && isSetting(c.key) && SETTING_FORMAT[c.key] > reads
   );
   return unknown ? PROGRESS_FORMAT : v;
 }
@@ -339,8 +382,9 @@ export function parseChange(v: unknown): ProgressChange | null {
     }
     case 'setting': {
       const { key, at } = v;
-      if (!time(at)) return null;
-      const value = parseSetting(key, v.value);
+      if (!time(at) || !isSetting(key)) return null;
+      // nosemgrep: javascript.lang.security.audit.unsafe-dynamic-method -- key is one of SYNCED_SETTINGS, checked above
+      const value = SETTING_VALUES[key](v.value);
       return value === undefined ? null : ({ k: 'setting', key, at, value } as SettingChange);
     }
     default:

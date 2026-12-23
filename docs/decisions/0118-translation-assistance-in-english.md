@@ -46,8 +46,9 @@ the translations Fluent already has.
   the Meaning language and, in English, the Translate language while the phone is idle after the first card, so
   Translate is ready when the back shows. A card with no translation (a personal expression, or a file that could
   not load) shows no Translate.
-- **Your way in English** says, under English meanings: "If you need help, turn on Translation assistance in
-  Settings."
+- **Your way in English** said, under English meanings: "If you need help, turn on Translation assistance in
+  Settings." Since [0538](0538-study-starts-right-after-sign-in.md) there is no Your way: the end of the first round says
+  it once instead.
 - **The expression's page** in English shows the translation while Translation assistance is on (as mockup 09 does),
   and none while it is off.
 - The T key shows and hides the translation in every interface, as the button does.

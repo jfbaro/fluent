@@ -159,7 +159,7 @@ R428 opens Account offline with the Settings code absent from Study’s first lo
 
 | Area | Files and what they cover | Boundary or gap |
 | --- | --- | --- |
-| First visit | first-open, home-screen. Welcome, installed or tab, iOS versions, Android welcome with an early, late or absent install prompt, embedded browsers, Samsung Internet and Firefox menus, refusal, reminders, permission, Your way, first card and gesture demonstration | Actual Home Screen relaunch, prompts and notifications need a device |
+| First visit | first-open, home-screen. Welcome, installed or tab, iOS versions, Android welcome with an early, late or absent install prompt, embedded browsers, Samsung Internet and Firefox menus, refusal, reminders, permission, first card at once and gesture demonstration | Actual Home Screen relaunch, prompts and notifications need a device |
 | Identity | sign-in, google-sign-in, passkeys. New and returning, paused, invite, caps, human check, email, paste, verify, resend, failure, return link, Google callback, collection from a separate browser view (R464), cancellation and recovery | Local mail and identity provider substitutes. No real inbox or Google consent |
 | Navigation | navigation, gestures. Tabs, history, deep links, back, edge swipe, swipe assignments, scroll, thresholds, motion, dots, keyboard and undo | Android vibration and genuine touch input have platform limits |
 | Study | study. Front and back, meaning, usage and translation, ratings, hide, restore, schedule, topics, plan, counts, extra rounds, review order, rollover and undo | Long histories also covered by scheduler and progress tests. Real touch needs a phone |

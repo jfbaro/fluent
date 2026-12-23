@@ -414,7 +414,7 @@ describe('the answer to Hide card’s question, which releases before 0550 would
       push: [batch('plain', [review('c1', NOW)]), batch('asks', [review('c2', NOW), asks(NOW, false)])]
     });
     // A release reads a batch up to version 1 and a checkpoint page up to version 2, and stops at anything newer
-    for (const format of [undefined, 2]) expect((await read(format)).pull.map((b) => b.v)).toEqual([1, 3]);
+    for (const format of [undefined, 2]) expect((await read(format)).pull.map((b) => b.v)).toEqual([1, 4]);
     expect((await read(3)).pull.map((b) => b.v)).toEqual([1, 1]);
   });
 
@@ -434,7 +434,7 @@ describe('the answer to Hide card’s question, which releases before 0550 would
     const page = (await read(3, later)).pull[0];
     expect(page.v).toBe(2);
     expect(page.changes).toContainEqual(asks(NOW, false));
-    expect((await read(2, later)).pull[0].v).toBe(3);
+    expect((await read(2, later)).pull[0].v).toBe(4);
   });
 
   it('still lets such a release fold what it can read', async () => {
@@ -449,6 +449,97 @@ describe('the answer to Hide card’s question, which releases before 0550 would
     const { source } = (await sync('ana', ask, { now: later })).body;
     expect((await sync('ana', { ...ask, checkpoint: buildCheckpoint(source) }, { now: later })).status).toBe(200);
     expect((await read(2, later)).pull[0].v).toBe(2);
+  });
+});
+
+describe('every choice on Study, Pronunciation and Listen, which releases before 0551 would refuse (decision 0551)', () => {
+  const choice = (key, value, at = NOW) => ({ k: 'setting', key, at, value });
+  const read = async (format, now = NOW) =>
+    (await sync('ana', { accountId: 'ana', cursor: 0, cursorId: null, format, push: [] }, { now })).body;
+  const kept = [
+    choice('accent', 'uk'),
+    choice('speed', 0.75),
+    choice('autoPlayExpression', true),
+    choice('autoPlayMeaning', true),
+    choice('swipeFeedback', false),
+    choice('gestures', { left: 'knew', right: 'missed', up: 'hide', down: 'known' }),
+    choice('listenThink', 10),
+    choice('listenSpeed', 0.5),
+    choice('listenGuidance', 'minimal'),
+    choice('listenShuffle', true),
+    choice('listenAutoPlay', true)
+  ];
+
+  it('keeps each with the account, the swipes always in the same order, and refuses any other form', async () => {
+    const refused = [
+      choice('accent', 'au'),
+      choice('speed', 2),
+      choice('autoPlayExpression', 'yes'),
+      choice('swipeFeedback', 1),
+      choice('gestures', { left: 'missed', right: 'missed', up: 'known', down: 'hide' }),
+      choice('gestures', { left: 'missed', right: 'knew', up: 'known', down: 'hide', back: 'hide' }),
+      choice('gestures', 'missed,knew,known,hide'),
+      choice('listenThink', 3),
+      choice('listenSpeed', 1.5),
+      choice('listenGuidance', 'loud'),
+      choice('listenShuffle', null),
+      choice('listenAutoPlay', 'on'),
+      choice('constructor', {})
+    ];
+    for (const [i, change] of refused.entries()) {
+      const res = await sync('ana', {
+        accountId: 'ana',
+        cursor: 0,
+        cursorId: null,
+        push: [batch(`bad-${i}`, [change])]
+      });
+      expect(res, JSON.stringify(change)).toMatchObject({ status: 400, body: { error: 'INVALID_BATCH' } });
+    }
+    const swipes = choice('gestures', { down: 'known', up: 'hide', right: 'missed', left: 'knew' });
+    await sync('ana', {
+      accountId: 'ana',
+      cursor: 0,
+      cursorId: null,
+      push: [batch('kept', [...kept.slice(0, 5), swipes, ...kept.slice(6)])]
+    });
+    const [stored] = (await read(4)).pull;
+    expect(stored.changes).toEqual(kept);
+    expect(Object.keys(stored.changes[5].value)).toEqual(['left', 'right', 'up', 'down']);
+  });
+
+  it('shows such a release a batch with one of them as a newer format, and the release of 0550 its own batches as they are', async () => {
+    await sync('ana', {
+      accountId: 'ana',
+      cursor: 0,
+      cursorId: null,
+      format: 4,
+      push: [
+        batch('plain', [review('c1', NOW)]),
+        batch('asks', [choice('confirmHide', false)]),
+        batch('swipes', [review('c2', NOW), kept[5]])
+      ]
+    });
+    expect((await read(2)).pull.map((b) => b.v)).toEqual([1, 4, 4]);
+    expect((await read(3)).pull.map((b) => b.v)).toEqual([1, 1, 4]);
+    expect((await read(4)).pull.map((b) => b.v)).toEqual([1, 1, 1]);
+  });
+
+  it('folds them like any other setting, and a checkpoint page that holds one is newer for such a release too', async () => {
+    const sent = await sync('ana', {
+      accountId: 'ana',
+      cursor: 0,
+      cursorId: null,
+      format: 4,
+      push: [batch('choices', [review('c1', NOW), ...kept])]
+    });
+    const later = NOW + 36 * DAY;
+    const ask = { accountId: 'ana', cursor: sent.body.cursor, cursorId: sent.body.cursorId, format: 4, push: [] };
+    const { source } = (await sync('ana', ask, { now: later })).body;
+    expect((await sync('ana', { ...ask, checkpoint: buildCheckpoint(source) }, { now: later })).status).toBe(200);
+    const page = (await read(4, later)).pull[0];
+    expect(page.v).toBe(2);
+    for (const change of kept) expect(page.changes).toContainEqual(change);
+    expect((await read(3, later)).pull[0].v).toBe(4);
   });
 });
 
