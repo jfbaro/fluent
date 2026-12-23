@@ -33,7 +33,8 @@ it('starts small, widens on fast replies and narrows on slow replies', async () 
     )
   ).toBe(true);
   expect(received).toEqual(files);
-  expect(Math.max(...widths)).toBe(MAX_WIDTH);
+  // The widest window an iPhone kept moving with, as measured in decision 0350
+  expect(Math.max(...widths)).toBe(128);
   expect(widths.slice(60, 80).every((w) => w <= 32)).toBe(true);
 });
 

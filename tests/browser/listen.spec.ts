@@ -323,6 +323,27 @@ test.describe('playing', () => {
     expect(await page.locator('header.bar .time').boundingBox()).toEqual(time);
   });
 
+  test('the first recording holds one expression, so its sound comes soon, and the next ones six (0128)', async ({
+    learner: { page }
+  }) => {
+    // The sizes of the recordings the player makes, without the short silence that unlocks sound on the tap
+    await page.addInitScript(() => {
+      const made: number[] = [];
+      (window as unknown as { recordingSizes: number[] }).recordingSizes = made;
+      const create = URL.createObjectURL.bind(URL);
+      URL.createObjectURL = (recording: Blob) => {
+        if (recording.type === 'audio/wav' && recording.size > 50_000) made.push(recording.size);
+        return create(recording);
+      };
+    });
+    await openListen(page);
+    await playButton(page).click();
+    const sizes = () => page.evaluate(() => (window as unknown as { recordingSizes: number[] }).recordingSizes);
+    await expect.poll(async () => (await sizes()).length).toBeGreaterThan(1);
+    const [first, next] = await sizes();
+    expect(first! * 2).toBeLessThan(next!);
+  });
+
   test('how long Play took to the first sound is counted, with no card or text (0128)', async ({
     learner: { page }
   }) => {

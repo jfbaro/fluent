@@ -132,6 +132,18 @@ it('holds an in-flight permit until a full second after the reply', async () => 
   expect((await note(3)).status).toBe('queued');
   expect(requests).toHaveLength(1);
 });
+it('a code that could not leave at once leaves by itself a moment later, without the minute tick (0240)', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout'], now: start });
+  respond = () => fail('internal_server_error', 500);
+  const work = [];
+  const answer = await requestCode(req(), env, { waitUntil: (promise) => work.push(promise) });
+  expect((await answer.json()).waitSeconds).toBeGreaterThan(0);
+  respond = ok;
+  await vi.advanceTimersByTimeAsync(5000);
+  await Promise.all(work);
+  expect(requests).toHaveLength(2);
+  expect(count('SELECT * FROM mail_queue')).toEqual([]);
+});
 it('a retry for somebody else never holds a new code back (R270)', async () => {
   // Hold the retry until 1,500 ms. The real delay can be as short as 1,000 ms (0298).
   vi.spyOn(Math, 'random').mockReturnValue(0.5);

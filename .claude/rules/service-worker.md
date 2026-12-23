@@ -15,4 +15,8 @@ paths:
 - Commit a new snapshot only at a navigation and only when every required object is verified.
 - Garbage collection is by reachability from active, previous, candidate and pinned releases. Never by age.
 - Never overwrite an R2 object; a change gets a new digest and a new key. The HTML generation only increases.
-- After changes run `npm test` and the browser tests in data.spec.ts and updates.spec.ts (they carry the offline and update guarantees). A pull request that touches these paths runs every journey in CI (`.github/workflows/journeys.yml`, decision 0061).
+- Two places stay free for the card on screen, and nothing on the phone is asked for twice: every row of
+  `docs/quality/optimisations.md` keeps its check (decision 0580).
+- After changes run `npm test` (`tools/quality/service-worker.test.mjs` drives the whole worker) and the browser tests
+  in data.spec.ts and updates.spec.ts, which carry the offline and update guarantees. A pull request that touches these
+  paths runs the journeys of its areas and updates every old generation (decision 0511).
