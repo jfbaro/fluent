@@ -111,7 +111,10 @@
       {:else if busy && !list}<p role="status">{t('checking')}</p>{/if}
       {#if list}
         {#if paused || list.mode === 'open'}
-          <p>{t(paused ? 'invitesPaused' : 'invitesOpen')}</p>
+          <div class="empty-state">
+            <span class="state-mark" aria-hidden="true"><Icon name="mail" size={34} stroke={2.2} /></span>
+            <p class="caption">{t(paused ? 'invitesPaused' : 'invitesOpen')}</p>
+          </div>
         {:else if list.available > 0}
           <h2 class="group-title">{t('inviteAvailable', { n: list.available })}</h2>
           <p>{t('inviteTerms')}</p>

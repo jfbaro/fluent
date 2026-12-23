@@ -3,8 +3,8 @@ import { globSync, readFileSync } from 'node:fs';
 import { parse } from 'svelte/compiler';
 import { expect, it } from 'vitest';
 
-const roles = new Set(['group-title', 'caption', 'sheet-body', 'field-label']);
-const headings = new Set(['group-title', 'sheet-title', 'state-title', 'hero']);
+const roles = new Set(['group-title', 'caption', 'sheet-body', 'empty-title', 'field-label']);
+const headings = new Set(['group-title', 'sheet-title', 'state-title', 'empty-title', 'hero']);
 const typography = /^(font($|-)|letter-spacing|line-height|text-align|text-wrap|text-indent)/;
 
 // A vertical gap is fine. Side margins and padding belong to the container.

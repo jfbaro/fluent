@@ -159,7 +159,7 @@ test(
       expect(await framesAt(page, 3), name).toEqual(['/', '/', '/']);
       await read.evaluate((r) => r.release());
       await expect(page).toHaveURL(name === 'Progress' ? /\/progress$/ : /\/listen$/);
-      await expect(page.locator('.layer .surface .state-title').first()).toBeVisible();
+      await expect(page.locator('.layer .surface .empty-title').first()).toBeVisible();
       await expect(page.locator('.layer [role="status"]').filter({ hasText: /Loading|Preparing/ })).toHaveCount(0);
       await waits.evaluate((w) => w.run());
       await openTab(page, 'Study');
@@ -181,7 +181,7 @@ test('on a phone whose history takes longer than a sheet to read, Progress opens
   await expect(layer.getByRole('heading', { name: 'Progress', exact: true })).toBeVisible();
   await expect(layer.getByRole('status')).toHaveText('Loading…');
   await read.evaluate((r) => r.release());
-  await expect(layer.locator('.state-title').first()).toBeVisible();
+  await expect(layer.locator('.empty-title').first()).toBeVisible();
   await expect(layer.getByRole('status').filter({ hasText: 'Loading…' })).toHaveCount(0);
 });
 

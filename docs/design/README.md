@@ -175,13 +175,20 @@ four `apps/learner/src/assets/link-preview.*.png` files. No local server or acco
   [Day samples](type-day.png) and [Night samples](type-night.png) show the measured styles at 390 pt
   before and after 0313, with identical words in each column.
 - Each role has one class in `apps/learner/src/styles/base.css`: `.screen-title`, `.screen-lead`, `.group-title`,
-  `.numeral`, `.playable` (reading text with its play button), `.sheet-title`, `.caption`,
+  `.numeral`, `.playable` (reading text with its play button), `.sheet-title`, `.empty-title`, `.caption`,
   `.sheet-body`, `.field-label` and `.screen-intro` (a screen with no top bar starts lower). A screen adds only margins to them (and the size of a
   `.numeral`). These names are global: a screen's own class must never reuse one, or it picks up the role's style.
 - Give repeated sections 28 pt before the heading and 12 pt to the first paragraph. Both `.sheet-body` and
   `.caption` are 17 pt with 1.45 line spacing, on a screen and in a sheet alike. The container sets one start edge for titles, paragraphs and rows.
   A switch sits beside its label. A note uses the whole row below, including the space under the switch.
   Keep a short centred block such as Support centred throughout. See [0271](../decisions/0271-reading-column.md).
+- One space under a label (`--label-gap`, 8 pt) and one height for a button (`--button-height`, 60 pt, with 10 pt between
+  icon and words), whether the button is filled or quiet ([0591](../decisions/0591-one-empty-state-one-button-height-one-gap.md)).
+- "Nothing here yet" is one design, `.empty-state`: the round mark, a headline of the bar's 24 pt (`.empty-title`, never larger
+  than the screen's title, and left out where there is nothing to name), a 17 pt note, then a link under it for an action that
+  stays on the screen or a button at the foot for one that goes to another tab. The end of a round and a report's "Thank you"
+  are arrivals and keep their 34 pt.
+- Admin's sections that open and close have the learner's chevron, drawn in `admin.css`, never the browser's triangle.
 - Balance headings and short labels. Keep a paragraph’s last word with its neighbours when possible.
 - Text is never cut off ([0048](../decisions/0048-text-fits-instead-of-being-cut.md)). A top bar title or a
   segmented label that does not fit gets smaller (`packages/shared/src/fit-text.ts`), then wraps; an ellipsis is the last resort.

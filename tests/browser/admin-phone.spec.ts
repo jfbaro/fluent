@@ -373,3 +373,36 @@ test(
     expect(clear).toBe(true);
   }
 );
+
+test(
+  'every disclosure in Admin has the learner’s chevron and not the browser’s triangle (R595)',
+  { tag: '@regression' },
+  async ({ admin: { page, call } }) => {
+    await page.setViewportSize({ width: 393, height: 852 });
+    await page.goto('/admin/#health');
+    // A cleanup that has finished is what gives Health its "Last cleanup" disclosure
+    for (let slices = 0; slices < 30; slices++) {
+      const run = await call('POST', '/api/v1/admin/cleanup');
+      expect(run.status, run.body).toBe(200);
+      if (run.json().finished) break;
+    }
+    await page.reload();
+    const summary = page.locator('details.meta > summary');
+    await expect(summary).toBeVisible();
+    for (const section of ['Health', 'Overview', 'Usage', 'People']) {
+      await page.getByRole('button', { name: section, exact: true }).click();
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(section);
+      await page.getByRole('main').getByRole('heading', { level: 2 }).first().waitFor();
+      const markers = await page
+        .locator('summary')
+        .evaluateAll((all) =>
+          all
+            .filter((el) => getComputedStyle(el).display === 'list-item')
+            .map((el) => el.textContent?.trim().slice(0, 30))
+        );
+      expect(markers, section + ' disclosures with a native marker').toEqual([]);
+    }
+    await page.getByRole('button', { name: 'Health', exact: true }).click();
+    expect(await summary.evaluate((el) => getComputedStyle(el, '::after').content), 'chevron').toBe('""');
+  }
+);

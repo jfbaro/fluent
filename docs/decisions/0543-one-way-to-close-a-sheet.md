@@ -30,3 +30,6 @@ either one; the point is that Fluent uses one.
 
 **Tests.** Journeys that tapped Got it tap Close. The install-sheet layout journey (R221) now checks that the arrow and
 the Close button are in view in every language and Safari version.
+
+**Amended on 23 December 2026 by [0591](0591-one-empty-state-one-button-height-one-gap.md).** Admin uses the same
+chevron on every section that opens and closes, so the browser's triangle is gone from it too.

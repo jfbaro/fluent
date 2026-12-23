@@ -904,7 +904,7 @@ test(
     await coverCatalog(page, 'hidden');
     await context.setOffline(true);
     await page.goto('/library');
-    await expect(page.locator('.list .empty')).toBeAttached();
+    await expect(page.locator('.list .empty-state')).toBeAttached();
     const hidden = page.getByRole('button', { name: 'See hidden cards' });
     await expect(hidden).toBeVisible();
     await hidden.click();

@@ -488,13 +488,8 @@
     display: flex;
     align-items: center;
     min-height: var(--tap);
-    cursor: pointer;
     color: var(--accent-text);
     font-weight: 600;
-    list-style: none;
-  }
-  .quiet summary::-webkit-details-marker {
-    display: none;
   }
 
   .latest {

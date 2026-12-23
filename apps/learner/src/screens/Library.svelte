@@ -258,8 +258,11 @@
     </div>
     <div class="list" class:fade-end={offsets[results.length]! > viewport} use:scrollArea onscroll={onScroll}>
       {#if results.length === 0}
-        <div class="empty">
-          <h2 class="sheet-title" aria-live="polite">
+        <div class="empty-state">
+          <span class="state-mark" aria-hidden="true">
+            <Icon name={query.trim() ? 'search' : 'cards'} size={34} stroke={2.2} />
+          </span>
+          <h2 class="empty-title" aria-live="polite">
             {query.trim()
               ? t('noResults', { q: query.trim() })
               : t(filter === 'mine' ? 'yourExpressions' : filter === 'hidden' ? 'nothingHidden' : 'allHidden')}
@@ -405,12 +408,7 @@
     color: var(--accent-text);
     font-weight: 600;
   }
-  .empty {
+  .empty-state {
     margin: 20px 0;
-  }
-  .empty button {
-    margin-top: 8px;
-    text-align: start;
-    font-weight: 600;
   }
 </style>
