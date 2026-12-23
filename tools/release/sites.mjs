@@ -7,6 +7,7 @@
  * sign in and study (tools/release/check-site.mjs); production has none, so nothing tests there as a learner.
  */
 import { join } from 'node:path';
+import { bindDurableObjects } from './durable-objects.mjs';
 
 export const SITES = {
   production: {
@@ -68,14 +69,19 @@ export const CERTIFICATES_LEFT_OUT = Object.fromEntries(
 );
 
 /**
- * What both Workers always have, however their site was set up: when they run on their own (worker/src/operations/
- * maintenance.ts), the cache the learner page and immutable files are kept in (decisions 0238 and 0306), a minified
- * bundle (decision 0531) and no certificate code (decision 0536). Setup and every deploy write it, so an older site
- * file gets it too.
+ * What both Workers always have, however their site was set up: the cache the learner page and immutable files are
+ * kept in (decisions 0238 and 0306), a minified bundle (decision 0531), no certificate code (decision 0536), the two
+ * scheduled runs, the Durable Objects and Admin's dataset. Setup and every deploy write it, so an older site file gets
+ * it too.
  */
-export function shareWorkerSettings(config) {
-  config.triggers = { crons: ['*/10 * * * *', '* * * * *'] };
+export function shareWorkerSettings(config, site) {
   config.cache = { enabled: true };
   config.minify = true;
   config.alias = CERTIFICATES_LEFT_OUT;
+  // Mail and reminders every minute, upkeep every ten (worker/src/operations/maintenance.ts)
+  config.triggers = { crons: ['*/10 * * * *', '* * * * *'] };
+  // The two sites share eight sends at a time (decision 0240)
+  config.vars = { ...config.vars, MAIL_SLOTS: site.name === 'staging' ? 1 : 7 };
+  bindDurableObjects(config);
+  bindAdminAnalytics(config, site);
 }

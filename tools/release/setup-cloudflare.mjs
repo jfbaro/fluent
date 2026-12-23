@@ -49,8 +49,7 @@ import { publishBuild } from './publish.mjs';
 import { sitePublisher } from './publisher.mjs';
 import { checkoutCommit, productionProblems, requireFullRun } from './release-gate.mjs';
 import { RESEND_KEY_FILE, resendKey, senderProblem } from './resend-setup.mjs';
-import { bindDurableObjects } from './durable-objects.mjs';
-import { bindAdminAnalytics, shareWorkerSettings, siteOf } from './sites.mjs';
+import { shareWorkerSettings, siteOf } from './sites.mjs';
 import { newVapidKeys } from './vapid.mjs';
 import { ROOT } from '../local-files.mjs';
 
@@ -194,10 +193,7 @@ const wranglerConfig = {
   ],
   observability: { enabled: true, head_sampling_rate: 0.1 }
 };
-wranglerConfig.vars.MAIL_SLOTS = site.name === 'staging' ? 1 : 7;
-shareWorkerSettings(wranglerConfig);
-bindDurableObjects(wranglerConfig);
-bindAdminAnalytics(wranglerConfig, site);
+shareWorkerSettings(wranglerConfig, site);
 writeFileSync(config, JSON.stringify(wranglerConfig, null, 2));
 
 wrangler(['d1', 'migrations', 'apply', 'DB', '--remote', '--config', config]);

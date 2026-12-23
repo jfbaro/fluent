@@ -34,15 +34,29 @@ describe('the two copies of Fluent on Cloudflare', () => {
     expect(codeDelivery({ OTP_DELIVERY: 'email' }, staging.checkAccount)).toBe('relay');
   });
 
-  it('puts the same cache and bundle settings in a new or an older site file (decisions 0238, 0531, 0536)', () => {
-    const older = { name: 'fluent', cache: { enabled: false } };
-    shareWorkerSettings(older);
-    expect(older).toMatchObject({ cache: { enabled: true }, minify: true, alias: CERTIFICATES_LEFT_OUT });
-    // Reminders go in the minute's run (0572): a site with only the ten-minute one would send none
-    const { triggers } = wrangler.unstable_readConfig({
+  it('puts what both Workers always have in a new or an older site file (decisions 0238, 0240, 0531, 0536, 0572)', () => {
+    const local = wrangler.unstable_readConfig({
       config: new URL('../../worker/wrangler.jsonc', import.meta.url).pathname
     });
-    expect(older.triggers).toEqual(triggers);
+    for (const site of [siteOf({}), siteOf({ staging: true })]) {
+      const fresh = { name: site.worker, vars: { OWNER_EMAIL: 'owner@example.com' } };
+      const older = { ...structuredClone(fresh), cache: { enabled: false }, triggers: { crons: ['0 6 * * *'] } };
+      for (const file of [fresh, older]) shareWorkerSettings(file, site);
+      expect(older).toEqual(fresh);
+      const again = structuredClone(fresh);
+      shareWorkerSettings(again, site);
+      expect(again).toEqual(fresh);
+      expect(fresh).toMatchObject({
+        cache: { enabled: true },
+        minify: true,
+        alias: CERTIFICATES_LEFT_OUT,
+        triggers: local.triggers,
+        durable_objects: {
+          bindings: local.durable_objects.bindings.map(({ name, class_name }) => ({ name, class_name }))
+        },
+        vars: { OWNER_EMAIL: 'owner@example.com' }
+      });
+    }
   });
 
   it('develops and tests on the bundle that ships: minified, without certificate code, behind the edge cache (decisions 0238, 0531, 0536)', () => {
