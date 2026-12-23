@@ -11,20 +11,17 @@
  * Settings and usage statistics) reads it from here, so no screen hard-codes a direction.
  */
 import type { Outcome } from '@fluent/shared/fsrs-settings';
+import { DEFAULT_LAYOUT, EXITS, isLayout, type Action, type Exit, type SwipeLayout } from '@fluent/shared/swipe-layout';
 
-/** The four ways a card can leave, as the swipe that sends it goes */
-export type Exit = 'left' | 'right' | 'up' | 'down';
-/** What a swipe does: one of the three ratings, or Hide card */
-export type Action = Outcome | 'hide';
-/** Which action each direction carries: every action sits in exactly one direction */
-export type SwipeLayout = Record<Exit, Action>;
-
-/** Every way a card leaves, in the order the card names them: left, right, up, then down */
-export const EXITS: readonly Exit[] = ['left', 'right', 'up', 'down'];
-/** The four actions, in the order Settings lists them */
-export const ACTIONS: readonly Action[] = ['missed', 'knew', 'known', 'hide'];
-
-export const DEFAULT_LAYOUT: Readonly<SwipeLayout> = { left: 'missed', right: 'knew', up: 'known', down: 'hide' };
+export {
+  ACTIONS,
+  DEFAULT_LAYOUT,
+  EXITS,
+  isLayout,
+  type Action,
+  type Exit,
+  type SwipeLayout
+} from '@fluent/shared/swipe-layout';
 
 /** Keyboard shortcuts: 1 Missed it, 2 Knew it, 3 Mastered, whichever way carries them */
 export const RATING_KEYS: Record<Outcome, string> = { missed: '1', knew: '2', known: '3' };
@@ -72,15 +69,6 @@ export function exitLabel(layout: SwipeLayout, exit: Exit) {
 /** The swipe that does `action`, so its button and key send the card the same way */
 export function exitOf(layout: SwipeLayout, action: Action): Exit {
   return EXITS.find((e) => layout[e] === action) ?? 'left';
-}
-
-/** A stored layout is valid when each direction carries an action and every action is carried once */
-export function isLayout(value: unknown): value is SwipeLayout {
-  if (!value || typeof value !== 'object') return false;
-  const v = value as Record<string, unknown>;
-  if (Object.keys(v).length !== EXITS.length) return false;
-  const used = EXITS.map((e) => v[e]);
-  return used.every((a) => ACTIONS.includes(a as Action)) && new Set(used).size === ACTIONS.length;
 }
 
 /**
