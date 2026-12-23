@@ -1,6 +1,6 @@
 # 0518 A checkpoint keeps every miss, and the first answers of each sampled day
 
-**Accepted** on 22 December 2026. Amends [0233](0233-phone-checkpoints.md). Found by the 12-hour property soak of
+**Accepted** on 22 December 2026. Amends [0233](0233-phone-checkpoints.md). Replaced by [0590](0590-a-checkpoint-keeps-every-answer.md): a checkpoint now keeps every answer, because late Undos could still bring a folded day back into Listen's sample. Found by the 12-hour property soak of
 21 and 22 December (seed 1916569356) and confirmed with a late Undo (R513).
 
 **Why.** Under 0233 a checkpoint keeps one miss per card, the last, and the first answer that counts on each of the

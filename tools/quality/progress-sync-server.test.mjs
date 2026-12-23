@@ -4,6 +4,7 @@ import { runs } from '../../tests/properties/property-runs.ts';
 import { maintainStores } from '../../worker/src/learner-store/store-client.ts';
 import { buildCheckpoint } from '../../packages/shared/src/checkpoint.ts';
 import { checkpointBefore513 } from '../../tests/support/checkpoint-before-513.ts';
+import { checkpointBefore590 } from '../../tests/support/checkpoint-before-590.ts';
 import { learnerStores } from './support/learner-store.mjs';
 // The progress sync endpoint on the real D1 schema (decision 0114), with every migration run on SQLite
 // (support/d1-sqlite.mjs).
@@ -11,7 +12,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openSession, signedIn } from '../../worker/src/sign-in/auth.ts';
 import { startAsNew } from '../../worker/src/progress/start-as-new.ts';
 import { syncProgress } from '../../worker/src/progress/progress.ts';
-import { PROGRESS_LIMITS, parseChange } from '../../packages/shared/src/progress-sync.ts';
+import {
+  FOLDS_EVERY_ANSWER,
+  PROGRESS_FORMAT,
+  PROGRESS_LIMITS,
+  parseChange
+} from '../../packages/shared/src/progress-sync.ts';
 import { d1, migratedDatabase } from './support/d1-sqlite.mjs';
 
 const NOW = Date.UTC(2026, 11, 14, 12);
@@ -354,11 +360,17 @@ it('copies a lost phone’s D1 history once, resuming at a verified page after i
 });
 it('requires exact coverage, survives a crash, racing phones, a late proposal and an old cursor', async () => {
   seed(40, { daily: true });
-  const ask = { accountId: 'ana', cursor: 40, cursorId: 'old-' + String(40).padStart(16, '0'), format: 2 };
+  const ask = {
+    accountId: 'ana',
+    cursor: 40,
+    cursorId: 'old-' + String(40).padStart(16, '0'),
+    format: FOLDS_EVERY_ANSWER
+  };
   const { source } = (await sync('ana', ask)).body;
   const checkpoint = buildCheckpoint(source);
   const body = { ...ask, checkpoint };
-  expect(checkpoint.keep.length).toBeLessThan(40);
+  // Every answer stays (decision 0590)
+  expect(checkpoint.keep).toHaveLength(40);
   expect((await sync('ana', { ...ask, checkpoint: { ...checkpoint, keep: checkpoint.keep.slice(1) } })).status).toBe(
     400
   );
@@ -419,25 +431,40 @@ it('reads a checkpoint from its start when the page a phone holds is of another 
     expect(cardsOf(await sync('ana', { ...ask, page: { ...first.body.page, id } }))).toEqual(['a']);
 });
 
-it('refuses a checkpoint built by the rule before R513, folds nothing and keeps saving (0518)', async () => {
-  // Card c answered once a day for 40 days, missed on days 3 and 39: the earlier rule keeps only day 39's miss
+it('refuses a checkpoint built by an earlier rule, offers none to its release, folds nothing and keeps saving (0518, 0590)', async () => {
+  // Card c answered once a day for 40 days, missed on days 3 and 39: the rule before R513 keeps only day 39's miss, and
+  // the rule of 0518 folds away the answers of the days Listen samples only after late Undos
   const stmt = db.prepare("INSERT INTO progress_batches VALUES('ana',?,?,1,?,1,?)");
   for (let i = 1; i <= 40; i++)
     stmt.run(
       i,
       'old-' + String(i).padStart(16, '0'),
       NOW - 50 * DAY + i,
-      JSON.stringify([{ ...review('c', NOW - (90 - i) * DAY), grade: i === 3 || i === 39 ? 1 : 3 }])
+      JSON.stringify([
+        {
+          ...review('c', NOW - (90 - i) * DAY),
+          grade: i === 3 || i === 39 ? 1 : 3,
+          day: new Date(NOW - (90 - i) * DAY).toISOString().slice(0, 10)
+        }
+      ])
     );
-  const ask = { accountId: 'ana', cursor: 40, cursorId: 'old-' + String(40).padStart(16, '0'), format: 2 };
+  const ask = {
+    accountId: 'ana',
+    cursor: 40,
+    cursorId: 'old-' + String(40).padStart(16, '0'),
+    format: FOLDS_EVERY_ANSWER
+  };
+  // A release from before 0590 is offered nothing to fold, so it never builds a selection the store would refuse
+  for (const format of [undefined, 2, 4]) expect((await sync('ana', { ...ask, format })).body.source).toBeUndefined();
   const { source } = (await sync('ana', ask)).body;
-  const before = checkpointBefore513(source);
   const now = buildCheckpoint(source);
-  // Each rule refuses the other's selection: a phone or store on either release only waits for the other
-  expect(before.keep).not.toEqual(now.keep);
-  expect(now.keep.map((i) => source.changes[i].at)).toContain(NOW - 87 * DAY);
-  expect(before.keep.map((i) => source.changes[i].at)).not.toContain(NOW - 87 * DAY);
-  expect((await sync('ana', { ...ask, checkpoint: before })).status).toBe(400);
+  for (const before of [checkpointBefore513(source), checkpointBefore590(source)]) {
+    // Each rule refuses the other's selection: a phone or store on either release only waits for the other
+    expect(before.keep).not.toEqual(now.keep);
+    expect(now.keep.map((i) => source.changes[i].at)).toContain(NOW - 87 * DAY);
+    expect((await sync('ana', { ...ask, checkpoint: before })).status).toBe(400);
+  }
+  expect(checkpointBefore513(source).keep.map((i) => source.changes[i].at)).not.toContain(NOW - 87 * DAY);
   expect(rows()).toHaveLength(40);
   expect(env.LEARNERS.sql('ana').prepare('SELECT * FROM checkpoint').all()).toEqual([]);
   const pushed = await sync('ana', { ...ask, push: [batch('next', [review('d', NOW)])] });
@@ -476,7 +503,8 @@ describe('the answer to Hide card’s question, which releases before 0550 would
       push: [batch('plain', [review('c1', NOW)]), batch('asks', [review('c2', NOW), asks(NOW, false)])]
     });
     // A release reads a batch up to version 1 and a checkpoint page up to version 2, and stops at anything newer
-    for (const format of [undefined, 2]) expect((await read(format)).pull.map((b) => b.v)).toEqual([1, 4]);
+    for (const format of [undefined, 2])
+      expect((await read(format)).pull.map((b) => b.v)).toEqual([1, PROGRESS_FORMAT]);
     expect((await read(3)).pull.map((b) => b.v)).toEqual([1, 1]);
   });
 
@@ -489,17 +517,23 @@ describe('the answer to Hide card’s question, which releases before 0550 would
       push: [batch('asks', [review('c1', NOW), asks(NOW, false)])]
     });
     const later = NOW + 36 * DAY;
-    const ask = { accountId: 'ana', cursor: sent.body.cursor, cursorId: sent.body.cursorId, format: 3, push: [] };
+    const ask = {
+      accountId: 'ana',
+      cursor: sent.body.cursor,
+      cursorId: sent.body.cursorId,
+      format: FOLDS_EVERY_ANSWER,
+      push: []
+    };
     const { source } = (await sync('ana', ask, { now: later })).body;
     expect((await sync('ana', { ...ask, checkpoint: buildCheckpoint(source) }, { now: later })).status).toBe(200);
     expect(rows()).toHaveLength(0);
     const page = (await read(3, later)).pull[0];
     expect(page.v).toBe(2);
     expect(page.changes).toContainEqual(asks(NOW, false));
-    expect((await read(2, later)).pull[0].v).toBe(4);
+    expect((await read(2, later)).pull[0].v).toBe(PROGRESS_FORMAT);
   });
 
-  it('still lets such a release fold what it can read', async () => {
+  it('still lets such a release read what a later release folded', async () => {
     const sent = await sync('ana', {
       accountId: 'ana',
       cursor: 0,
@@ -508,8 +542,11 @@ describe('the answer to Hide card’s question, which releases before 0550 would
     });
     const later = NOW + 36 * DAY;
     const ask = { accountId: 'ana', cursor: sent.body.cursor, cursorId: sent.body.cursorId, format: 2, push: [] };
-    const { source } = (await sync('ana', ask, { now: later })).body;
-    expect((await sync('ana', { ...ask, checkpoint: buildCheckpoint(source) }, { now: later })).status).toBe(200);
+    // Since 0590 the store offers a release of 0550's time nothing to fold
+    expect((await sync('ana', ask, { now: later })).body.source).toBeUndefined();
+    const { source } = (await sync('ana', { ...ask, format: FOLDS_EVERY_ANSWER }, { now: later })).body;
+    const folded = { ...ask, format: FOLDS_EVERY_ANSWER, checkpoint: buildCheckpoint(source) };
+    expect((await sync('ana', folded, { now: later })).status).toBe(200);
     expect((await read(2, later)).pull[0].v).toBe(2);
   });
 });
@@ -581,8 +618,8 @@ describe('every choice on Study, Pronunciation and Listen, which releases before
         batch('swipes', [review('c2', NOW), kept[5]])
       ]
     });
-    expect((await read(2)).pull.map((b) => b.v)).toEqual([1, 4, 4]);
-    expect((await read(3)).pull.map((b) => b.v)).toEqual([1, 1, 4]);
+    expect((await read(2)).pull.map((b) => b.v)).toEqual([1, PROGRESS_FORMAT, PROGRESS_FORMAT]);
+    expect((await read(3)).pull.map((b) => b.v)).toEqual([1, 1, PROGRESS_FORMAT]);
     expect((await read(4)).pull.map((b) => b.v)).toEqual([1, 1, 1]);
   });
 
@@ -595,13 +632,19 @@ describe('every choice on Study, Pronunciation and Listen, which releases before
       push: [batch('choices', [review('c1', NOW), ...kept])]
     });
     const later = NOW + 36 * DAY;
-    const ask = { accountId: 'ana', cursor: sent.body.cursor, cursorId: sent.body.cursorId, format: 4, push: [] };
+    const ask = {
+      accountId: 'ana',
+      cursor: sent.body.cursor,
+      cursorId: sent.body.cursorId,
+      format: FOLDS_EVERY_ANSWER,
+      push: []
+    };
     const { source } = (await sync('ana', ask, { now: later })).body;
     expect((await sync('ana', { ...ask, checkpoint: buildCheckpoint(source) }, { now: later })).status).toBe(200);
     const page = (await read(4, later)).pull[0];
     expect(page.v).toBe(2);
     for (const change of kept) expect(page.changes).toContainEqual(change);
-    expect((await read(3, later)).pull[0].v).toBe(4);
+    expect((await read(3, later)).pull[0].v).toBe(PROGRESS_FORMAT);
   });
 });
 

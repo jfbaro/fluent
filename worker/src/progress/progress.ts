@@ -10,6 +10,7 @@
 import {
   BATCH_FORMAT,
   CHECKPOINT_FORMAT,
+  FOLDS_EVERY_ANSWER,
   isRandomId,
   type ProgressSyncRequest,
   PROGRESS_LIMITS,
@@ -30,8 +31,10 @@ export async function syncProgress(request: Request, env: Env, now = Date.now(),
   return withSession(request, env, 'sync', now, highLoad ? { busy: '1' } : {});
 }
 
-/** The phone's release reads checkpoint pages (decision 0233), so it may fold the account's old batches into one */
+/** The phone's release reads checkpoint pages (decision 0233) */
 const readsCheckpoints = (body: ProgressSyncRequest): boolean => (body.format ?? BATCH_FORMAT) >= CHECKPOINT_FORMAT;
+/** The phone's release folds the account's old batches by the store's rule, keeping every answer (decision 0590) */
+const foldsLikeTheStore = (body: ProgressSyncRequest): boolean => (body.format ?? BATCH_FORMAT) >= FOLDS_EVERY_ANSWER;
 
 export async function progressRequest(request: Request, userId: string) {
   const body = await readJson<ProgressSyncRequest>(request, PROGRESS_LIMITS.requestBytes);
@@ -137,7 +140,7 @@ export function exchange(sql: SqlStorage, request: ProgressSyncRequest, now: num
       answer.pull.push({ id: row.place, seq: row.seq, v: versionFor(body.format, row.v, changes), changes });
     }
   }
-  if (!answer.more && readsCheckpoints(body) && answer.cursor > head.seq && !answer.pull.length)
+  if (!answer.more && foldsLikeTheStore(body) && answer.cursor > head.seq && !answer.pull.length)
     answer.source = offer(sql, head, now, answer.cursor);
   if (highLoad && !answer.more) answer.automaticWaitSeconds = 900;
   return json(answer);
