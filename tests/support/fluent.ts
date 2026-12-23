@@ -799,12 +799,8 @@ export async function swipeCard(
   await wait(settle);
 }
 
-/**
- * Finishes today's plan: sets new cards per day to `cards`, then shows each card's meaning and rates it Knew it (key 2)
- * until "All done for today" shows. Knew it finishes a new card for today (decision 0057), so each card is rated
- * once. The rating key is in this one place, so a change to the ratings changes only this helper.
- */
-export async function finishSession(page: Page, cards = 5): Promise<void> {
+/** Sets new cards per day to `cards`, as a learner does in Settings, and opens Study on the first card of that plan */
+export async function startRound(page: Page, cards = 5): Promise<void> {
   await page.goto(`${BASE}/settings/new-cards`);
   const option = page.getByRole('radio', { name: String(cards), exact: true });
   await option.click();
@@ -812,6 +808,15 @@ export async function finishSession(page: Page, cards = 5): Promise<void> {
   await settingsSaved(page, { newPerDay: cards });
   await planSaved(page, cards);
   await page.goto(`${BASE}/`);
+}
+
+/**
+ * Finishes today's plan: sets new cards per day to `cards`, then shows each card's meaning and rates it Knew it (key 2)
+ * until "All done for today" shows. Knew it finishes a new card for today (decision 0057), so each card is rated
+ * once. The rating key is in this one place, so a change to the ratings changes only this helper.
+ */
+export async function finishSession(page: Page, cards = 5): Promise<void> {
+  await startRound(page, cards);
   const allDone = page.getByText('All done for today');
   for (let ratings = 0; ratings < cards; ratings++) {
     await expect(page.locator('article.card[data-face="question"] .hero').or(allDone).first()).toBeVisible();

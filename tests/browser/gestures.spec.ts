@@ -16,6 +16,7 @@ import {
   settingsSaved,
   showGestureDemo,
   showMeaning,
+  startRound,
   swipeCard,
   useInterface,
   wait,
@@ -764,6 +765,62 @@ test.describe('what each swipe did (decision 0020)', () => {
     await expect(results(page)).toHaveText('Knew it');
     expect(await results(page).evaluate((el) => getComputedStyle(el).animationName)).toMatch(/result-fade$/);
   });
+});
+
+test.describe('the last card of a round (decisions 0020 and 0111)', () => {
+  /** A round of five, four of them rated with swipes: the last card is on screen and at rest */
+  async function toLastCard(page: Page): Promise<void> {
+    await startRound(page, 5);
+    for (let rated = 0; rated < 4; rated++) await swipeCard(page, 260, 0);
+    await cardAtRest(page);
+  }
+
+  test(
+    'the summary comes with its count, and no label lands on its buttons (R519)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await toLastCard(page);
+      await swipeCard(page, 260, 0, { settle: 0 });
+      await expect(page.locator('.completion')).toHaveText('5 of 5 cards');
+      // The header counts what the summary counts, at once, not a second later when a label has flown up to it
+      expect(await page.locator('.count .tally').textContent()).toBe('5');
+      await expect(page.locator('.results .result'), 'no label over the summary').toHaveCount(0);
+      await wait(600);
+      await expect(page.locator('.results .result'), 'none comes later either').toHaveCount(0);
+      // With no label to say it, the toast names what the swipe did
+      await expect(page.locator('.toast')).toContainText('Knew it');
+      await expect(page.locator('.toast')).not.toHaveClass(/\bcompact\b/);
+    }
+  );
+
+  test(
+    'no blank card lies where the summary will come up while the last card leaves (R520)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await toLastCard(page);
+      type Frame = { summary: boolean; beneath: number };
+      await page.evaluate(() => {
+        const frames: Frame[] = ((window as unknown as { frames: Frame[] }).frames = []);
+        const record = () => {
+          const under = document.querySelector('.under-card');
+          frames.push({
+            summary: !!document.querySelector('.state'),
+            beneath: under ? Number(getComputedStyle(under).opacity) : 0
+          });
+          requestAnimationFrame(record);
+        };
+        requestAnimationFrame(record);
+      });
+      await swipeCard(page, 260, 0, { settle: 0 });
+      await expect(page.locator('.completion')).toBeVisible();
+      const leaving = (await page.evaluate(() => (window as unknown as { frames: Frame[] }).frames)).filter(
+        (frame) => !frame.summary
+      );
+      expect(leaving.length, 'frames were seen while the card left').toBeGreaterThan(3);
+      // The card beneath is for the next card. Nothing follows the last one, so it is gone before the summary comes.
+      expect(leaving.at(-1)!.beneath).toBe(0);
+    }
+  );
 });
 
 test.describe('card motion: a coin turn between the faces, a slide for every rating (decisions 0072 and 0127)', () => {
