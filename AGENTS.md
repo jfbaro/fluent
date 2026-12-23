@@ -44,6 +44,7 @@ npm ci                                   # also installs the pre-push hook
 npm run dev -- --owner you@example.com   # local Worker with D1 and R2 on http://127.0.0.1:8787
 npm run format                           # Prettier; format:check is what CI runs
 npm run check                            # must report 0 errors and 0 warnings
+npm run check:promises                   # must report nothing: a promise nobody waits for (0582)
 npm run check:unused                     # must report nothing (knip)
 npm test                                 # unit tests
 npm run test:browser                     # every scenario in Chrome and Safari (tests/browser); starts npm run dev if needed

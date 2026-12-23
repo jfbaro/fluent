@@ -415,5 +415,6 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0573](0573-long-lists-in-slices.md) | People search, the cleanup and a day's counts keep a fixed size however long the table is | Accepted, amends 0236 and 0401 |
 | [0580](0580-each-optimisation-names-its-check.md) | Every improvement in speed, size or cost names the test or budget that fails when it is lost; the service worker's downloads are tested in Node | Accepted, extends 0203, 0510 and 0514 |
 | [0581](0581-unit-tests-run-no-journeys.md) | A change to a unit test alone runs no journeys and no update rehearsal: no phone receives it, and every pull request runs all unit tests | Accepted, amends 0511 |
+| [0582](0582-no-forgotten-promises.md) | No promise is left without anyone waiting for it, in the code, the tests and the tools | Accepted |
 | [0584](0584-the-privacy-policy-is-a-file.md) | The privacy policy is one file per language in the Worker's static assets, 25 KB less for the Worker to read at every start | Accepted, amends 0028, refines 0536 |
 | [0585](0585-one-scheduling-model-on-the-phone.md) | The phone gets only the FSRS-6 model, put together from the library's own parts: 3.8 KB less at every launch | Accepted, extends 0035 and 0455 |
