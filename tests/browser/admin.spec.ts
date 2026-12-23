@@ -1183,6 +1183,98 @@ test(
   }
 );
 
+test(
+  'a section left between two of its reads never takes over Reload from the section on screen (R599)',
+  { tag: '@regression' },
+  async ({ admin: { page } }) => {
+    await page.goto('/admin/#overview');
+    await page.reload();
+    const nav = page.getByRole('navigation', { name: 'Sections' });
+    const alert = page.getByRole('alert');
+
+    // People's first read is answered only after the person moved to Overview, and its second one goes out then
+    let answer: () => void = () => {};
+    const left = new Promise<void>((resolve) => (answer = resolve));
+    let asked = false;
+    await page.route('**/api/v1/admin/users?*', async (route) => {
+      const response = await route.fetch();
+      asked = true;
+      await left;
+      await route.fulfill({ response });
+    });
+    await nav.getByRole('button', { name: 'People' }).click();
+    await expect.poll(() => asked).toBe(true);
+    await page.context().setOffline(true);
+    await nav.getByRole('button', { name: 'Overview' }).click();
+    await expect(alert).toHaveText('You are offline. The admin needs a connection.');
+    answer();
+    await page.waitForTimeout(500);
+    await page.unroute('**/api/v1/admin/users?*');
+    await page.context().setOffline(false);
+
+    await page.getByRole('button', { name: 'Reload' }).click();
+    await expect(page.getByRole('heading', { name: 'Sign‑in protection' })).toBeVisible();
+    await expect(alert).toHaveCount(0);
+  }
+);
+
+test(
+  'a change that gets no answer after its section was left still says so, with no Reload of the section on screen',
+  { tag: '@C-ADMIN-09' },
+  async ({ admin: { page, call } }) => {
+    const email = uniqueEmail('left');
+    await call('POST', '/api/v1/admin/users', { email, role: 'learner' });
+    await page.goto('/admin/#users');
+    await page.reload();
+    let answer: () => void = () => {};
+    const left = new Promise<void>((resolve) => (answer = resolve));
+    await page.route('**/api/v1/admin/users/*', async (route) => {
+      await left;
+      await route.abort('connectionreset');
+    });
+    page.once('dialog', (d) => void d.accept());
+    await personRow(page, email).getByRole('button', { name: 'Block' }).click();
+    await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Overview' }).click();
+    await expect(page.getByRole('heading', { name: 'Sign‑in protection' })).toBeVisible();
+    answer();
+    await expect(page.getByRole('alert')).toHaveText(
+      'We could not confirm the change. Reload to check it before trying again.'
+    );
+    await expect(page.getByRole('button', { name: 'Reload' })).toHaveCount(0);
+  }
+);
+
+test(
+  'pressing the tab of the section on screen keeps its error and its Reload (R600)',
+  { tag: '@regression' },
+  async ({ admin: { page } }) => {
+    await page.goto('/admin/#users');
+    await page.reload();
+    const overview = page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Overview' });
+    const alert = page.getByRole('alert');
+    const noAnswer = 'The server did not answer. Check the connection and try again.';
+
+    // Pressed again while its first read is out
+    let answer: () => void = () => {};
+    const pressed = new Promise<void>((resolve) => (answer = resolve));
+    await page.route('**/api/v1/admin/overview', async (route) => {
+      await pressed;
+      await route.abort('connectionreset');
+    });
+    await overview.click();
+    await overview.click();
+    answer();
+    await expect(alert).toHaveText(noAnswer);
+
+    // Pressed again with the error on screen
+    await overview.click();
+    await expect(alert).toHaveText(noAnswer);
+    await page.unroute('**/api/v1/admin/overview');
+    await page.getByRole('button', { name: 'Reload' }).click();
+    await expect(page.getByRole('heading', { name: 'Sign‑in protection' })).toBeVisible();
+  }
+);
+
 test('Back and Forward move between the sections opened, and each names its browser tab', async ({
   admin: { page }
 }) => {

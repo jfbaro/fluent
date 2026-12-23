@@ -2,8 +2,9 @@
   /** A part of one person's row in People that loads each time it is opened (decisions 0214 and 0482) */
   import type { Snippet } from 'svelte';
   import { api } from '../lib/api.ts';
-  import { fail } from '../lib/session.svelte.ts';
+  import { sectionFail } from '../lib/session.svelte.ts';
 
+  const fail = sectionFail();
   let { title, path, children }: { title: string; path: string; children: Snippet<[T]> } = $props();
   let loaded = $state<T>();
   let pending = false;

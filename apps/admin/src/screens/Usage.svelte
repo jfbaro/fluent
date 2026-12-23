@@ -47,8 +47,9 @@
     timing,
     timingCell
   } from '../lib/usage/usage-view.ts';
-  import { fail } from '../lib/session.svelte.ts';
+  import { sectionFail } from '../lib/session.svelte.ts';
 
+  const fail = sectionFail();
   const PERIODS = [7, 30, 90] as const;
   const FRAME_NAMES: Record<FrameKind, string> = { swipe: 'Swipes', nav: 'Screen changes', scroll: 'Library scroll' };
 

@@ -5,7 +5,6 @@
 import { REQUEST_TIMEOUT_MS } from '@fluent/shared/api';
 import { whileHeard } from '@fluent/shared/silence';
 import { errorMessage, unansweredCode } from './errors.ts';
-import { currentScreen } from './screen.ts';
 
 /** A change can finish on the server after Sign out. Its reply belongs to the previous workspace. */
 let workspace = 0;
@@ -16,29 +15,22 @@ export function discardPendingReplies(): void {
 
 export class PreviousWorkspace extends Error {}
 
-/**
- * A request that failed. `screen` is the section on screen when it was sent (`currentScreen()`), and `change` says
- * it asked the server to change something.
- */
+/** A request that failed. `change` says it asked the server to change something. */
 export class ApiFailure extends Error {
-  readonly screen: number;
-  readonly change: boolean;
   constructor(
     readonly status: number,
     readonly code: string,
     message: string,
-    { screen = currentScreen(), change = false } = {}
+    readonly change = false
   ) {
     super(message);
-    this.screen = screen;
-    this.change = change;
   }
 }
 
 /** A request with no answer, or with one that stopped half way */
-function unanswered(asked: { screen: number; change: boolean }): ApiFailure {
-  const code = unansweredCode(asked.change, navigator.onLine);
-  return new ApiFailure(0, code, errorMessage(0, code), asked);
+function unanswered(change = false): ApiFailure {
+  const code = unansweredCode(change, navigator.onLine);
+  return new ApiFailure(0, code, errorMessage(0, code), change);
 }
 
 /**
@@ -50,7 +42,7 @@ export async function api<T>(
   init: { method?: string; body?: unknown; safeToRepeat?: boolean } = {}
 ): Promise<T> {
   const method = init.method ?? (init.body !== undefined ? 'POST' : 'GET');
-  const asked = { screen: currentScreen(), change: method !== 'GET' && !init.safeToRepeat };
+  const change = method !== 'GET' && !init.safeToRepeat;
   const startedIn = workspace;
   const res = await fetch(path, {
     method,
@@ -63,23 +55,22 @@ export async function api<T>(
   const data = (await res?.json().catch(() => (res.ok ? null : {}))) as
     (T & { error?: string; message?: string }) | null;
   if (startedIn !== workspace) throw new PreviousWorkspace();
-  if (!res || !data) throw unanswered(asked);
+  if (!res || !data) throw unanswered(change);
   if (!res.ok) {
     const code = data.error ?? 'HTTP';
-    throw new ApiFailure(res.status, code, errorMessage(res.status, code, data.message), asked);
+    throw new ApiFailure(res.status, code, errorMessage(res.status, code, data.message), change);
   }
   return data;
 }
 
 /** The text of a file of the published release. A slow connection that keeps sending gets to the end of it (0592). */
 export async function readFile(url: string): Promise<string> {
-  const asked = { screen: currentScreen(), change: false };
   try {
     const { signal, read } = whileHeard();
     const res = await fetch(url, { credentials: 'same-origin', signal });
-    if (!res.ok) throw new ApiFailure(res.status, 'HTTP', errorMessage(res.status, 'HTTP'), asked);
+    if (!res.ok) throw new ApiFailure(res.status, 'HTTP', errorMessage(res.status, 'HTTP'));
     return await read(res).text();
   } catch (err) {
-    throw err instanceof ApiFailure ? err : unanswered(asked);
+    throw err instanceof ApiFailure ? err : unanswered();
   }
 }

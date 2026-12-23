@@ -10,9 +10,10 @@
   import { api, ApiFailure } from '../lib/api.ts';
   import { errorMessage } from '../lib/errors.ts';
   import { clearError, feedback } from '../lib/feedback.svelte.ts';
-  import { fail, session, startGoogle, startSession } from '../lib/session.svelte.ts';
+  import { sectionFail, session, startGoogle, startSession } from '../lib/session.svelte.ts';
   import { wording } from '../lib/wording.ts';
 
+  const fail = sectionFail();
   let email = $state('');
   let code = $state('');
   let step = $state<'email' | 'code'>('email');
