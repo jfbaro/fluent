@@ -376,7 +376,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0491](0491-issue-reports-in-pages.md) | Keep issue reports for 13 months, in a table of their own, read in pages | Accepted |
 | [0492](0492-open-the-mail-app-on-android.md) | On Android the code screen has a button that opens the learner's mail app (Gmail, Outlook, Yahoo Mail, Proton Mail), never a website; none on iPhone, computers, other domains or relayed codes; amends 0221 | Accepted |
 | [0500](0500-each-site-has-one-address.md) | Each site has one address: workers.dev goes off with the next deploy, and the move notice is removed | Accepted, supersedes 0225, amends 0123 |
-| [0501](0501-continuous-screen-changes.md) | Keep a screen readable as it changes | Proposed |
+| [0501](0501-continuous-screen-changes.md) | Keep a screen readable as it changes | Accepted |
 | [0510](0510-the-rule-of-done.md) | One rule for when a change is done, read by every agent and checked on every pull request; one merge at a time | Accepted |
 | [0511](0511-journeys-of-the-area.md) | A pull request runs every journey of what it touches, and the size budgets | Accepted |
 | [0512](0512-fixed-test-catalog.md) | The journeys run on a fixed catalog; the published one has its own checks; one line names the Playwright release | Accepted |
@@ -387,12 +387,12 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0517](0517-weekly-report.md) | Every Monday, four numbers say whether Fluent is getting steadier | Accepted |
 | [0518](0518-checkpoints-keep-every-miss.md) | A checkpoint keeps every miss and the first answers of each sampled day, so a late Undo cannot uncover one already folded | Accepted |
 | [0520](0520-report-sent-screen.md) | After Report an issue, a calm screen that thanks the learner, says when to expect an answer and animates once | Accepted |
-| [0521](0521-listen-time-in-the-top-bar.md) | Listen's player shows the time of the hour it is in, in the top bar as Study shows its plan | Proposed, amended by 0533 |
+| [0521](0521-listen-time-in-the-top-bar.md) | Listen's player shows the time of the hour it is in, in the top bar as Study shows its plan | Accepted, amended by 0533 |
 | [0522](0522-a-filled-field-keeps-its-look.md) | A field the browser filled keeps its look: one shared rule paints over Chrome's, Safari's and Chrome on iPhone's tint, in Day and Night | Accepted, amends 0264 |
 | [0523](0523-report-form-screenshot.md) | One card for Report an issue: a screenshot, the device when sharing is on, and a draft that stays | Accepted |
 | [0530](0530-cloudflare-settings-are-written-down.md) | Every Cloudflare setting is written down with its reason, and the guide is kept true with each change | Accepted, amends 0456 |
 | [0531](0531-the-worker-is-minified.md) | The deployed Worker is minified, so it is a third smaller and loads sooner; stack traces stay readable through the uploaded source map | Accepted, refines 0238 and 0306 |
-| [0533](0533-listen-opens-on-the-player.md) | Listen opens on its player, silent, where it stopped; Play when opened is a choice in Settings | Proposed, amends 0144, 0325 and 0521 |
+| [0533](0533-listen-opens-on-the-player.md) | Listen opens on its player, silent, where it stopped; Play when opened is a choice in Settings | Accepted, amends 0144, 0325 and 0521 |
 | [0534](0534-passkeys-for-learners.md) | A learner can sign in with a passkey: made and removed in Account & data after a recent sign-in, asked for only on a tap, never opening Admin | Accepted, extends 0022 and 0029, amended by 0537 |
 | [0535](0535-passkeys-for-the-admin.md) | An administrator can sign in with a passkey made for the admin: the first straight after Google, never in the emergency window, ended with the role | Accepted, extends 0022 and 0029 |
 | [0536](0536-the-worker-leaves-certificates-out.md) | The Worker leaves out the certificate code it never used and starts the passkey library only for a passkey request; its size has a budget | Accepted, refines 0531 and 0534 |
