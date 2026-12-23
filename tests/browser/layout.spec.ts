@@ -180,6 +180,22 @@ test('every scroll area keeps its own layer, so a scrolled frame never repaints 
   await expect.poll(layer).toBe('transform');
 });
 
+test('a change inside a screen or a Library row never makes the phone lay out and paint what is around it (0580)', async ({
+  learner: { page }
+}) => {
+  await openTab(page, 'Library');
+  const top = page.locator('.stack > .layer:not(.under)');
+  for (const part of ['.screen', '.vlist li'])
+    await expect
+      .poll(() =>
+        top
+          .locator(part)
+          .first()
+          .evaluate((el) => getComputedStyle(el).contain)
+      )
+      .toBe('layout paint');
+});
+
 test(
   'the Progress selection stays inside its control when French labels stack or return to one row (R268)',
   { tag: '@regression' },
