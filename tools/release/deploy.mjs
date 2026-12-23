@@ -32,8 +32,7 @@ import { publishBuild } from './publish.mjs';
 import { sitePublisher } from './publisher.mjs';
 import { checkoutCommit, productionProblems, requestedReleaseProblems, requireFullRun } from './release-gate.mjs';
 import { readSiteFiles, siteFilesDigest } from './site-files.mjs';
-import { bindDurableObjects } from './durable-objects.mjs';
-import { bindAdminAnalytics, shareWorkerSettings, siteOf } from './sites.mjs';
+import { shareWorkerSettings, siteOf } from './sites.mjs';
 import { newVapidKeys } from './vapid.mjs';
 
 const { values } = parseArgs({ options: { staging: { type: 'boolean' }, note: { type: 'string' } } });
@@ -80,10 +79,7 @@ if (!deployment.vapidPublicKey) {
 const wranglerConfig = JSON.parse(configText);
 wranglerConfig.vars = { ...wranglerConfig.vars, VAPID_PUBLIC_KEY: deployment.vapidPublicKey };
 wranglerConfig.workers_dev = onWorkersDev(wranglerConfig.vars.PUBLIC_ORIGIN, deployment.url);
-wranglerConfig.vars.MAIL_SLOTS = site.name === 'staging' ? 1 : 7;
-shareWorkerSettings(wranglerConfig);
-bindDurableObjects(wranglerConfig);
-bindAdminAnalytics(wranglerConfig, site);
+shareWorkerSettings(wranglerConfig, site);
 replaceText(config, JSON.stringify(wranglerConfig, null, 2));
 
 // Staging tests a release only if it runs like production (decision 0077). Staging stops while it lacks something
