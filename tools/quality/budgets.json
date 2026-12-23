@@ -46,7 +46,7 @@
     },
     "Worker": {
       "files": "build/worker/index.js",
-      "kb": 415
+      "kb": 417
     },
     "offline release": {
       "release": "build/release/release.json",
