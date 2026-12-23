@@ -310,9 +310,10 @@ form.typing .screen-lead {
   box-shadow: inset 0 1px 0 var(--line);
 }
 
-/* A paragraph owns the column. Its container owns the outer gutter (0271). */
-.prose,
-.caption {
+/* A paragraph owns the column. Its container owns the outer gutter (0271). A note on a screen and a note
+   in a sheet are the same 17 pt (0542). */
+.caption,
+.sheet-body {
   font-size: var(--fs-subhead);
   color: var(--ink-2);
   line-height: 1.45;
@@ -320,16 +321,11 @@ form.typing .screen-lead {
   text-wrap: pretty;
 }
 
-.prose {
-  font-size: var(--fs-row);
-}
-
-p.caption,
-p.prose {
+p.caption {
   margin: var(--text-gap) 0 0;
 }
 
-.group-title + :is(.caption, .prose),
+.group-title + .caption,
 p.caption:first-child {
   margin-top: 0;
 }
@@ -347,9 +343,6 @@ p.caption:first-child {
 
 .sheet-body {
   margin: 0 0 22px;
-  font-size: var(--fs-reading);
-  line-height: 1.45;
-  color: var(--ink-2);
 }
 
 .sheet-cta {

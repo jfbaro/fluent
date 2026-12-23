@@ -176,10 +176,10 @@ four `apps/learner/src/assets/link-preview.*.png` files. No local server or acco
   before and after 0313, with identical words in each column.
 - Each role has one class in `apps/learner/src/styles/base.css`: `.screen-title`, `.screen-lead`, `.group-title`,
   `.numeral`, `.playable` (reading text with its play button), `.sheet-title`, `.caption`,
-  `.prose`, `.field-label` and `.screen-intro` (a screen with no top bar starts lower). A screen adds only margins to them (and the size of a
+  `.sheet-body`, `.field-label` and `.screen-intro` (a screen with no top bar starts lower). A screen adds only margins to them (and the size of a
   `.numeral`). These names are global: a screen's own class must never reuse one, or it picks up the role's style.
-- Give repeated sections 28 pt before the heading and 12 pt to the first paragraph. Both `.prose` and
-  `.caption` use 1.45 line spacing. The container sets one start edge for titles, paragraphs and rows.
+- Give repeated sections 28 pt before the heading and 12 pt to the first paragraph. Both `.sheet-body` and
+  `.caption` are 17 pt with 1.45 line spacing, on a screen and in a sheet alike. The container sets one start edge for titles, paragraphs and rows.
   A switch sits beside its label. A note uses the whole row below, including the space under the switch.
   Keep a short centred block such as Support centred throughout. See [0271](../decisions/0271-reading-column.md).
 - Balance headings and short labels. Keep a paragraph’s last word with its neighbours when possible.

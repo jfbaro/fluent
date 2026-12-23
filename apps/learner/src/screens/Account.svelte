@@ -143,7 +143,7 @@
       </header>
       {#if passkeys}<ul class="rows"><NavRow label={t('passkeys')} path="/settings/passkeys" /></ul>{/if}
       <h2 class="group-title">{t('accountProgress')}</h2>
-      <p class="body prose">{t('accountProgressBody')}</p>
+      <p class="body caption">{t('accountProgressBody')}</p>
       <ul class="rows">
         <ToggleRow
           label={t('saveAutomatically')}
@@ -177,7 +177,7 @@
         <Icon name="cloud-up" size={24} /><ButtonLabel text={syncStatus.running ? t('savingNow') : t('saveNow')} />
       </button>
       <h2 class="group-title">{t('studyBackup')}</h2>
-      <p class="body prose">{t('backupBody')}</p>
+      <p class="body caption">{t('backupBody')}</p>
       <div class="row when last">
         <span class="pair">
           <span class="grow">{t('lastBackup')}</span>

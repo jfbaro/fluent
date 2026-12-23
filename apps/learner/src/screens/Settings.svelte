@@ -288,10 +288,6 @@
   .support p {
     text-wrap: balance;
   }
-  .sheet-body {
-    font-size: var(--fs-subhead);
-    letter-spacing: var(--track-small);
-  }
   /* A postscript to the note, in its ink and one size smaller; the part that leaves the app is in link colour */
   .open-source {
     display: block;

@@ -1012,7 +1012,7 @@ test(
       document.documentElement.style.fontSize = '48px';
     });
     await settled(page);
-    await expect(body).toHaveCSS('font-size', '60px');
+    await expect(body).toHaveCSS('font-size', '51px');
     expect(await splitWords(page, '.body')).toEqual([]);
     expect(await overflowing(page)).toEqual([]);
   }
