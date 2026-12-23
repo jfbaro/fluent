@@ -12,6 +12,7 @@ import {
   unfinished,
   unlinked,
   unmentionedCommands,
+  unnumberedFixes,
   unusedTokens
 } from './leftovers.mjs';
 
@@ -48,6 +49,19 @@ describe('the searches', () => {
     });
     expect(namesNothing(repo)).toEqual(['docs/deploy.md: npm run gone', 'docs/deploy.md: tools/gone.mjs']);
     expect(unmentionedCommands(repo)).toEqual(['lonely']);
+  });
+
+  it('find fixes whose row in the register has no pull request yet', () => {
+    const rows = [
+      '| R1 | A card jumped | #12 | a test |',
+      '| R2 | A late sound | this PR | a test |',
+      '| R3 | New | this PR | t |'
+    ];
+    const repo = files({ 'docs/quality/regressions.md': rows.join('\n') });
+    expect(unnumberedFixes(repo, (row) => (row === '| R2 |' ? '#34' : undefined))).toEqual([
+      'R2: #34',
+      'R3: not merged yet'
+    ]);
   });
 
   it('find decisions left as Proposed and skips nobody checked for long', () => {
