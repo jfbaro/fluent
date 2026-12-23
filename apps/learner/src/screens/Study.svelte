@@ -1017,8 +1017,13 @@
             </button>
           {/if}
           {#if study.canKeepGoing}
-            <!-- The daily limit is a goal (0057). Another round stays available while new cards remain (0148). -->
-            <button class="btn-secondary" data-usage="keep-going" onclick={() => void study.keepGoing()}>
+            <!-- The daily limit is a goal (0057). Another round stays available while new cards remain (0148). It is the
+                 screen's one filled button unless missed cards wait, whose review takes that place (0540). -->
+            <button
+              class={study.missed ? 'btn-secondary' : 'btn-primary'}
+              data-usage="keep-going"
+              onclick={() => void study.keepGoing()}
+            >
               <Icon name="plus" size={20} /><ButtonLabel text={t('keepGoing')} />
             </button>
           {:else}
@@ -1097,6 +1102,7 @@
       turn={() => (cardEl ? turnFace(cardEl) : Promise.resolve())}
       label={(way: Exit) => cardEl?.querySelector<HTMLElement>(`.label-${way}`) ?? null}
       onend={endDemo}
+      ontap={() => void turnOver('tap')}
     />
   {/if}
 </div>

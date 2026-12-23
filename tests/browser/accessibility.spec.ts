@@ -387,16 +387,8 @@ test('the first open: welcome, sign-in screens, the first card and its gesture d
   await page.goto('/');
   await page.waitForURL('**/welcome');
   expect(await violations(page), 'welcome').toEqual([]);
-  // In Safari on an iPhone, Continue in Safari warns first (decision 0101)
-  const onward = page.getByRole('button', { name: /^Continue in .+$/ });
-  if (await onward.count()) {
-    await onward.click();
-    const anyway = page.getByRole('dialog').getByRole('button', { name: /^Continue in .+ anyway$/ });
-    await anyway.waitFor();
-    await wait(400);
-    expect(await violations(page), 'the warning before going on in the browser').toEqual([]);
-    await anyway.click();
-  } else await page.getByRole('button', { name: 'Get started' }).click();
+  // In Safari on an iPhone the way on is Continue in Safari, straight to Sign in (decision 0539)
+  await page.getByRole('button', { name: /^(Get started|Continue in .+)$/ }).click();
   await page.waitForURL('**/sign-in');
   await page.locator('button.google').waitFor();
   expect(await violations(page), 'sign-in').toEqual([]);

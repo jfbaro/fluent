@@ -158,13 +158,6 @@ const dictionary: Dictionary = {
   welcomeInstallNote: 'Abre Fluent como una app y estudia las tarjetas descargadas sin conexión.',
   continueInSafari: 'Continuar en Safari',
   continueInBrowser: 'Continuar en el navegador',
-  browserWarningTitle: 'Mejor en tu pantalla de inicio',
-  browserWarningSafari:
-    'En Safari, Fluent no puede recordarte que estudies. En la pantalla de inicio, inicia sesión para recuperar el progreso guardado en tu cuenta.',
-  browserWarningBrowser:
-    'En el navegador, Fluent no puede recordarte que estudies. En la pantalla de inicio, inicia sesión para recuperar el progreso guardado en tu cuenta.',
-  continueInSafariAnyway: 'Continuar en Safari de todos modos',
-  continueInBrowserAnyway: 'Continuar en el navegador de todos modos',
   getStarted: 'Empezar',
   welcomeFreeNote: 'Gratis y sin anuncios.',
   welcomeSaveNote: 'Inicia sesión en otro teléfono para recuperar tu progreso guardado.',

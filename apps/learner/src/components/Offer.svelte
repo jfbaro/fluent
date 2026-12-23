@@ -2,7 +2,8 @@
   /**
    * One offer on the All done card after a finished session: Add to Home Screen (decision 0075), the reminder offer
    * (decision 0024), a backup (decision 0089) or the invitation to share Fluent (decision 0044). The study screen
-   * shows at most one in a moment.
+   * shows at most one in a moment. Its button is the quiet kind: the next lesson, not an offer, is the loudest thing on
+   * All done (decision 0540).
    */
   import Icon, { type IconName } from './Icon.svelte';
   import { t } from '../lib/i18n/i18n.svelte.ts';
@@ -19,7 +20,7 @@
     icon: IconName;
     title: string;
     body: string;
-    /** Label of the primary button */
+    /** Label of the offer's button */
     action: string;
     /** The primary button's work is running */
     busy?: boolean;
@@ -32,7 +33,7 @@
   <span class="offer-mark" aria-hidden="true"><Icon name={icon} size={24} /></span>
   <h3 class="offer-title">{title}</h3>
   <p class="offer-body">{body}</p>
-  <button class="btn-primary" disabled={busy} onclick={onaction}>{action}</button>
+  <button class="btn-secondary" disabled={busy} onclick={onaction}>{action}</button>
   <button class="btn-plain" onclick={onnotnow}>{t('notNow')}</button>
 </div>
 

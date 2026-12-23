@@ -4,8 +4,10 @@
    * it turns, pulls it toward each swipe so the card names what that swipe does, and taps it back. The steps and their
    * motion come from lib/study/gesture-demo.ts; this component plays them. It never acts: no rating, no reveal, no hide.
    *
-   * A touch anywhere on the screen, a key or Skip stops it at once (Study calls `stop`). The hand is decoration and is
-   * hidden from assistive technology; the screen reader hears the card and its buttons as always.
+   * A touch anywhere on the screen, a key or Skip stops it at once (Study calls `stop`). A tap on the card itself, away
+   * from its buttons, also does what a tap on the card does, once the card is back at rest, so the first touch is
+   * never spent (decision 0541). The hand is decoration and is hidden from assistive technology; the screen reader
+   * hears the card and its buttons as always.
    */
   import { onMount } from 'svelte';
   import {
@@ -20,7 +22,7 @@
   import type { Exit, SwipeLayout } from '../lib/study/gestures.ts';
   import { DUR_FAST_MS, DUR_SLOW_MS, EASE_OUT } from '../lib/motion.ts';
   import { prefersReducedMotion } from '../lib/platform/platform.ts';
-  import { headroomOf } from '../lib/study/swipe.ts';
+  import { TAP_MS, headroomOf, outsideTap } from '../lib/study/swipe.ts';
 
   let {
     card,
@@ -28,7 +30,8 @@
     verticalAllowed,
     turn,
     label,
-    onend
+    onend,
+    ontap
   }: {
     /** The study card the hand works on */
     card: HTMLElement;
@@ -41,6 +44,8 @@
     label: (way: Exit) => HTMLElement | null;
     /** The demonstration ended: played to its end, or stopped */
     onend: (how: 'watched' | 'stopped') => void;
+    /** A tap on the card stopped it: the tap the card would have had without the hand, once the card is at rest */
+    ontap: () => void;
   } = $props();
 
   let ghost: HTMLDivElement;
@@ -149,6 +154,40 @@
     end('stopped');
   }
 
+  /** A click follows a lift at once; the one a tap would have made on what is under the finger is held back this long */
+  const CLICK_AFTER_LIFT_MS = 100;
+
+  /**
+   * A touch that stops the demonstration, and nothing more: a tap does not click what is under the finger, so a tap on
+   * a button rates and hides nothing, and a drag was never going to. The one exception is a tap on the card itself, away
+   * from its buttons, while no turn is under way: it turns the card, as a tap on it does. The listeners outlive this
+   * component, which goes as soon as the demonstration has stopped, before the finger has lifted.
+   */
+  function touched(e: PointerEvent): void {
+    const { clientX: x, clientY: y, pointerId, timeStamp } = e;
+    const hit = document.elementsFromPoint(x, y).find((el) => card.contains(el));
+    const onCard = !turning && !!hit && !hit.closest('button, a, [data-no-swipe]');
+    void stop();
+    const hold = (click: Event): void => {
+      click.stopPropagation();
+      click.preventDefault();
+    };
+    const lifted = (up: PointerEvent): void => {
+      if (up.pointerId !== pointerId) return;
+      removeEventListener('pointerup', lifted);
+      removeEventListener('pointercancel', lifted);
+      const tapped =
+        up.type === 'pointerup' && up.timeStamp - timeStamp < TAP_MS && !outsideTap(up.clientX - x, up.clientY - y);
+      if (!tapped) return;
+      addEventListener('click', hold, { capture: true, once: true });
+      setTimeout(() => removeEventListener('click', hold, true), CLICK_AFTER_LIFT_MS);
+      // The card settles back to rest as the demonstration stops; the turn waits for that
+      if (onCard) void Promise.all(card.getAnimations().map((a) => a.finished.catch(() => undefined))).then(ontap);
+    };
+    addEventListener('pointerup', lifted);
+    addEventListener('pointercancel', lifted);
+  }
+
   onMount(() => {
     const box = card.getBoundingClientRect();
     restX = box.left + box.width / 2;
@@ -166,8 +205,9 @@
   });
 </script>
 
-<!-- A touch anywhere stops the demonstration; it never reaches the card, so it never turns, rates or hides it -->
-<div class="catcher" aria-hidden="true" onpointerdown={() => void stop()}></div>
+<!-- A touch anywhere stops the demonstration; it never reaches the card, so it never rates or hides it. A tap on the
+     card also turns it (see `touched`). -->
+<div class="catcher" aria-hidden="true" onpointerdown={touched}></div>
 <div class="ghost" style:left="{restX}px" style:top="{restY}px" aria-hidden="true" bind:this={ghost}>
   <div class="move" bind:this={move}>
     <div class="ring" bind:this={ring}></div>

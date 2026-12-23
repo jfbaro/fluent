@@ -1,7 +1,8 @@
 /**
- * The gesture demonstration (decision 0290): on a phone's first card, a hand drawn like the app's icons taps the card
- * so it turns, pulls it toward each of the four swipes in the learner's own layout so the card names what that swipe
- * does, and taps it back to its front. It plays once on a phone, never acts, and Show the gestures plays it again.
+ * The gesture demonstration (decision 0290): on a phone's first card, a hand drawn like the app's icons pulls the card
+ * toward each of the four swipes in the learner's own layout, on its front, so the card names what that swipe does
+ * before it has been turned (decision 0541), then taps it so it turns and taps it back to its front. It plays once on
+ * a phone, never acts, and Show the gestures plays it again.
  *
  * This module is the script and its motion, as keyframes: what happens in which order, and how the hand, the card and
  * the card's label move together. GestureDemo.svelte plays it. Every step moves only `transform` and `opacity`, and the
@@ -19,15 +20,16 @@ export type DemoStep = { kind: 'turn' } | { kind: 'swipe'; way: Exit };
 const ORDER: readonly Action[] = ['knew', 'missed', 'known', 'hide'];
 
 /**
- * What the demonstration shows, in order: a tap that turns the card to its back, the swipe of each action in the
- * learner's layout, and a tap that turns it back to its front. Up and down belong to scrolling while the text needs
- * more room than the card has (decision 0059), so then only the sideways swipes are shown (decision 0176).
+ * What the demonstration shows, in order: the swipe of each action in the learner's layout, on the card's front, where
+ * a learner can already rate it, then a tap that turns the card to its back and a tap that turns it back to its front.
+ * Up and down belong to scrolling while the text needs more room than the card has (decision 0059), so then only the
+ * sideways swipes are shown (decision 0176).
  */
 export function demoSteps(layout: SwipeLayout, verticalAllowed: boolean): DemoStep[] {
   const swipes = ORDER.map((action) => exitOf(layout, action))
     .filter((way) => verticalAllowed || way === 'left' || way === 'right')
     .map((way): DemoStep => ({ kind: 'swipe', way }));
-  return [{ kind: 'turn' }, ...swipes, { kind: 'turn' }];
+  return [...swipes, { kind: 'turn' }, { kind: 'turn' }];
 }
 
 /**

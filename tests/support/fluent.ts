@@ -473,20 +473,13 @@ export async function signIn(
 
 /**
  * From the first screen of someone new on this phone (decision 0079) to Sign in: Get started, or Continue in Safari
- * where the welcome offers Add to Home Screen first, then "anyway" on its warning (decision 0101). A profile that
- * signed out opens on Sign in itself.
+ * where the welcome offers Add to Home Screen first (decision 0539: no second warning). A profile that signed out
+ * opens on Sign in itself.
  */
 export async function toSignIn(page: Page): Promise<void> {
   await page.waitForURL(/\/(welcome|sign-in)$/);
   if (new URL(page.url()).pathname !== '/welcome') return;
-  const way = page.getByRole('button', { name: /^(Get started|Continue in .+)$/ });
-  const warns = (await way.textContent())?.trim() !== 'Get started';
-  await way.click();
-  if (warns)
-    await page
-      .getByRole('dialog')
-      .getByRole('button', { name: /^Continue in .+ anyway$/ })
-      .click();
+  await page.getByRole('button', { name: /^(Get started|Continue in .+)$/ }).click();
   await page.waitForURL('**/sign-in');
 }
 

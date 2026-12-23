@@ -158,13 +158,6 @@ const dictionary: Dictionary = {
   welcomeInstallNote: 'Abra o Fluent como um app e estude os cartões baixados mesmo sem internet.',
   continueInSafari: 'Continuar no Safari',
   continueInBrowser: 'Continuar no navegador',
-  browserWarningTitle: 'Melhor na Tela de Início',
-  browserWarningSafari:
-    'No Safari, o Fluent não pode enviar lembretes de estudo. Na Tela de Início, entre para recuperar o progresso salvo na conta.',
-  browserWarningBrowser:
-    'No navegador, o Fluent não pode enviar lembretes de estudo. Na Tela de Início, entre para recuperar o progresso salvo na conta.',
-  continueInSafariAnyway: 'Continuar no Safari mesmo assim',
-  continueInBrowserAnyway: 'Continuar no navegador mesmo assim',
   getStarted: 'Começar',
   welcomeFreeNote: 'Grátis e sem anúncios.',
   welcomeSaveNote: 'Entre em outro celular para recuperar o progresso salvo na conta.',

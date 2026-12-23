@@ -834,20 +834,6 @@ test('the welcome fits a 320 pt screen in every language: nothing cut off, no wo
       expect(await cutOff(welcome), where).toEqual([]);
       expect(await brokenWords(welcome), where).toEqual([]);
       expect(await buttonFaults(welcome, 2), where).toEqual([]);
-      if (userAgent) {
-        // The warning before going on in Safari (decision 0101): whole words, and both its ways in sight
-        await welcome.locator('.welcome .quiet').click();
-        const sheet = welcome.locator('dialog[open]');
-        await sheet.locator('.not-now').waitFor();
-        await wait(400);
-        const { broken } = await lineBreaks(welcome, 'dialog[open]');
-        expect(
-          broken.filter((b) => b.fits).map((b) => b.word),
-          `${where}: its warning`
-        ).toEqual([]);
-        for (const button of await sheet.getByRole('button').all())
-          await expect(button, `${where}: its warning`).toBeInViewport({ ratio: 1 });
-      }
       await context.close();
     }
   }

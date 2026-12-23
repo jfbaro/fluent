@@ -41,9 +41,6 @@ test.describe('someone who has never seen Fluent', () => {
     await page.goto('/');
     await page.waitForURL('**/welcome');
     await page.getByRole('button', { name: /^(Get started|Continue in .+)$/ }).click();
-    const anyway = page.getByRole('button', { name: /^Continue in .+ anyway$/ });
-    await anyway.or(page.locator('button.to-email')).first().waitFor();
-    if (await anyway.isVisible()) await anyway.click();
     await page.locator('button.to-email').click();
     await page.fill('#email', email);
     const seen = codeCount(email);

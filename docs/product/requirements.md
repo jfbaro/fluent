@@ -38,20 +38,21 @@ This document says what Fluent does today and the bar it must meet. Choices made
 - **Welcome.** Someone with no account on this phone opens on a welcome: what Fluent does, in one title and one
   line, with a card to try (tap to see its meaning and back; its play button plays a bundled English recording, 0092)
   and Get started. In a browser tab on an iPhone it recommends Add to Home Screen first, with Continue in Safari (or
-  Continue in the browser) as the second, quieter choice; that one first says in a sheet that the browser can't
-  send reminders and keeps its progress apart from the Home Screen app, with Add to Home Screen and Continue anyway
-  ([0101](../decisions/0101-continue-in-safari-warns-first.md)). A learner who signed out opens on Sign in, not on
-  the welcome.
+  Continue in the browser) as the second, quieter choice, which goes straight to Sign in: the recommendation is made
+  once, with no second warning ([0539](../decisions/0539-the-welcome-recommends-once.md)). A learner who signed out
+  opens on Sign in, not on the welcome.
 - **No questions before the first card** ([0538](../decisions/0538-study-starts-right-after-sign-in.md)). The first
   sign-in on this phone opens the first card at once, with 10 new cards a day; Settings › Study changes it later.
   Meanings stay in English. In an English interface, on a phone that lists Portuguese or Spanish, the end of the first
   round says once, with a link to Settings, where Translation assistance is (0118); the other interfaces show
   Translate on every card's back.
 - **Gesture demonstration** ([0290](../decisions/0290-a-hand-shows-the-gestures-on-the-first-card.md)). Instead of
-  a tour or tips, on the phone's first card a hand drawn like the app's icons taps the card so it turns, pulls it
-  toward each swipe so the card names what it does (Knew it, Missed it, Mastered, Hide card, in the learner's swipe
-  layout; only the sideways ones while the text scrolls), and taps it back to its front. It acts on nothing, takes
-  about ten seconds, and plays once on a phone. A touch anywhere, a key or Skip (where ⋯ stands) stops it at once.
+  a tour or tips, on the phone's first card a hand drawn like the app's icons pulls the card toward each swipe, on its
+  front, so the card names what it does (Knew it, Missed it, Mastered, Hide card, in the learner's swipe layout; only
+  the sideways ones while the text scrolls), then taps it so it turns and taps it back to its front
+  ([0541](../decisions/0541-the-hand-shows-the-front-and-the-first-tap-turns.md)). It acts on nothing, takes about
+  ten seconds, and plays once on a phone. A touch anywhere, a key or Skip (where ⋯ stands) stops it at once; a tap
+  on the card itself also turns it, so the first touch is never spent.
   Show the gestures, in the study menu and in the Swipe guide, plays it again. With Reduce Motion nothing travels:
   the touch shows and each name fades in and out where it is.
 
@@ -135,7 +136,9 @@ An existing member signs in without taking one. The invitation includes no learn
    phones ([0550](../decisions/0550-hide-question-follows-the-account.md)), and Undo restores the card.
 5. **End of a session.** The app tells apart a finished plan ("All done for today", with the next review time)
    and an empty plan. A round ends with a summary of today's answers, Learn 10 more and See your progress; with
-   missed cards left it says "Round complete" and offers to review them ([0370](../decisions/0370-round-summary.md)). It never stops to wait for a learning step
+   missed cards left it says "Round complete" and offers to review them ([0370](../decisions/0370-round-summary.md)).
+   The next lesson is the one filled button there (Learn 10 more, or Review missed when cards wait); an offer below
+   it is a quiet button ([0540](../decisions/0540-the-next-lesson-is-the-loudest-button.md)). It never stops to wait for a learning step
    ([0057](../decisions/0057-studying-never-stops-to-wait.md)). All done offers Learn 10 more for a learner who
    wants more: new cards then come in rounds of 10 on their own while the next days have room for their reviews
    ([0110](../decisions/0110-new-cards-go-on-while-the-next-days-have-room.md)). It makes at most one offer per

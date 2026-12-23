@@ -210,11 +210,6 @@ for (const scheme of ['light', 'dark']) {
   await w.waitForURL('**/welcome');
   await wait(500);
   await w.screenshot({ path: `${OUT}/${theme}/27-welcome-iphone-safari.png` });
-  // Continue in Safari warns first (decision 0101)
-  await w.locator('.welcome .quiet').click();
-  await w.locator('dialog[open] .not-now').waitFor();
-  await wait(500);
-  await w.screenshot({ path: `${OUT}/${theme}/38-welcome-browser-warning.png` });
   await iphone.close();
   await p.getByRole('button', { name: 'Get started' }).click();
   await p.waitForURL('**/sign-in');
