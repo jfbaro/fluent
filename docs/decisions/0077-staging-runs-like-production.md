@@ -39,7 +39,10 @@ and response headers.
   setting or value tried on staging first, is shown as a warning there. A **production** deploy refuses at any
   difference, so nothing tried on staging reaches learners until production has it too, and production never runs
   with a setting staging did not test. `npm run check:parity` runs the same comparison alone. Email addresses are
-  shortened in what it prints.
+  shortened in what it prints. A shared switch that the deploying site lacks only because one of its own
+  migrations, not applied yet, adds it (production before 0011 has no invitation rules) waits for that migration:
+  the deploy compares again after its migrations and before the new Worker, and stops there at any gap that
+  remains (R601).
 - **Production setup is gated like a release.** Once production exists, `npm run setup:cloudflare` (which builds,
   deploys and publishes) refuses unless the checkout is `main` as GitHub has it, green with every journey, and
   passed on staging, the same as `npm run deploy`. A setting therefore goes to staging first

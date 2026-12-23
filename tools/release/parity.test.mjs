@@ -2,7 +2,15 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { domainConfig } from './domain.mjs';
-import { configGaps, OWN_SWITCHES, SHARED_SWITCHES, secretGaps, settingGaps } from './parity.mjs';
+import {
+  configGaps,
+  deployStops,
+  OWN_SWITCHES,
+  pendingSwitches,
+  SHARED_SWITCHES,
+  secretGaps,
+  settingGaps
+} from './parity.mjs';
 
 /** A site's Wrangler configuration as setup:cloudflare writes it, with that site's own names and keys */
 const config = (own, extra = {}) => ({
@@ -134,6 +142,80 @@ describe('staging is as close to production as it can be (decision 0077)', () =>
     expect(settingGaps(settings('open', '200'), [{ key: 'signUp', value: 'paused' }])).toEqual([
       lacks('setting signUpDailyCap: production has 200, staging has nothing (set it in /admin)')
     ]);
+  });
+
+  it('lets a shared switch that a site has not had yet wait for the migration that adds it, and nothing else (R601)', () => {
+    const rules = { key: 'invitationRules', value: '{"initial":3}' };
+    const cap = { key: 'signUpDailyCap', value: '200' };
+    const pending = { production: new Map([['invitationRules', '0011_invitations.sql']]), staging: new Map() };
+    const waiting = {
+      text: 'setting invitationRules: production has nothing, staging has {"initial":3} (migration 0011_invitations.sql adds it)',
+      stagingLacks: false,
+      waitsFor: { site: 'production', migration: '0011_invitations.sql' }
+    };
+    expect(settingGaps([cap], [cap, rules], pending)).toEqual([waiting]);
+    // A value that differs is no missing row: no migration settles it
+    expect(settingGaps([cap, { ...rules, value: '{}' }], [cap, rules], pending)).toEqual([
+      differs('setting invitationRules: production has {}, staging has {"initial":3} (set it in /admin)')
+    ]);
+    // Production's migrations do not add staging's rows
+    expect(settingGaps([cap, rules], [cap], pending)).toEqual([
+      lacks('setting invitationRules: production has {"initial":3}, staging has nothing (set it in /admin)')
+    ]);
+
+    // Production's deploy applies production's migrations: it waits for them, then compares again
+    expect(deployStops('production', [waiting], false)).toEqual([]);
+    expect(deployStops('production', [waiting], true)).toEqual([waiting]);
+    // A staging deploy never applies production's migrations, and stops for what staging lacks, as before
+    expect(deployStops('staging', [waiting], false)).toEqual([]);
+    const stagingWaits = { ...lacks('setting signUpDailyCap: …'), waitsFor: { site: 'staging', migration: 'x.sql' } };
+    expect(deployStops('staging', [stagingWaits], false)).toEqual([]);
+    expect(deployStops('production', [stagingWaits], false)).toEqual([stagingWaits]);
+    expect(deployStops('staging', [lacks('a'), differs('b')], false)).toEqual([lacks('a')]);
+    expect(deployStops('production', [lacks('a'), differs('b')], false)).toEqual([lacks('a'), differs('b')]);
+  });
+
+  it('compares again after the site’s migrations and before its new Worker, when a switch waited for them', () => {
+    const deploy = readFileSync(new URL('./deploy.mjs', import.meta.url), 'utf8');
+    const at = (text) => {
+      expect(deploy).toContain(text);
+      return deploy.indexOf(text);
+    };
+    const before = at('refuseIf(deployStops(site.name, gaps, false))');
+    const migrations = at("'d1', 'migrations', 'apply'");
+    const after = at('refuseIf(deployStops(site.name, parityGaps(ROOT), true))');
+    const worker = at("['wrangler', 'deploy', '--config'");
+    expect(before < migrations && migrations < after && after < worker).toBe(true);
+  });
+
+  it('reads which shared switches the migrations a site has not applied add', () => {
+    const root = new URL('../../', import.meta.url).pathname;
+    const folder = join(root, 'worker/migrations');
+    const migrations = readdirSync(folder)
+      .filter((name) => name.endsWith('.sql'))
+      .sort()
+      .map((name) => [name, readFileSync(join(folder, name), 'utf8')]);
+    const names = migrations.map(([name]) => name);
+    const upTo = (prefix) => names.filter((name) => name < prefix);
+    // Production on 23 December 2026: generation 9, with migrations 0001 to 0009
+    expect(pendingSwitches(upTo('0010'), migrations)).toEqual(new Map([['invitationRules', '0011_invitations.sql']]));
+    expect(pendingSwitches(upTo('0004'), migrations)).toEqual(
+      new Map([
+        ['signUpDailyCap', '0004_open_sign_up.sql'],
+        ['invitationRules', '0011_invitations.sql']
+      ])
+    );
+    expect(pendingSwitches(names, migrations)).toEqual(new Map());
+    // Only a row the migration inserts counts, and only a shared switch
+    expect(
+      pendingSwitches(
+        [],
+        [
+          ['a.sql', "UPDATE app_settings SET value='1' WHERE key='invitationRules';"],
+          ['b.sql', "INSERT INTO app_settings (key, value) VALUES ('signUp', 'open'), ('signUpDailyCap', '9');"]
+        ]
+      )
+    ).toEqual(new Map([['signUpDailyCap', 'b.sql']]));
   });
 
   it('knows every admin switch the Worker, its migrations and the release tools use', () => {
