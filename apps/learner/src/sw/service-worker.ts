@@ -72,7 +72,6 @@ interface ReleaseRecord {
   manifestSha: string;
   state: ReleaseState;
   bootAttempts: number;
-  createdAt: number;
 }
 
 interface Control {
@@ -100,74 +99,68 @@ const db = openOnce('fluent-release', 1, (d) => {
   d.createObjectStore('pins');
 });
 
-async function kvGet<T>(key: string): Promise<T | undefined> {
-  const d = await db();
-  return requestResult(d.transaction('kv').objectStore('kv').get(key)) as Promise<T | undefined>;
+type Table = 'kv' | 'releases' | 'verified' | 'pins';
+
+/** The answer to one question about a table */
+async function read<T>(table: Table, ask: (rows: IDBObjectStore) => IDBRequest): Promise<T> {
+  return requestResult(ask((await db()).transaction(table).objectStore(table))) as Promise<T>;
 }
 
-async function kvSet(key: string, value: unknown): Promise<void> {
-  const d = await db();
-  const tx = d.transaction('kv', 'readwrite');
-  tx.objectStore('kv').put(value, key);
+/** Changes tables in one transaction, and resolves once it is on disk */
+async function write(tables: Table[], change: (...rows: IDBObjectStore[]) => void): Promise<void> {
+  const tx = (await db()).transaction(tables, 'readwrite');
+  change(...tables.map((table) => tx.objectStore(table)));
   await transactionDone(tx);
 }
+
+const kvGet = <T>(key: string) => read<T | undefined>('kv', (kv) => kv.get(key));
+const kvSet = (key: string, value: unknown) => write(['kv'], (kv) => kv.put(value, key));
 
 async function getRelease(id: string | null): Promise<ReleaseRecord | undefined> {
-  if (!id) return undefined;
-  const d = await db();
-  return requestResult(d.transaction('releases').objectStore('releases').get(id)) as Promise<ReleaseRecord | undefined>;
+  return id ? read('releases', (releases) => releases.get(id)) : undefined;
 }
 
-async function putRelease(rec: ReleaseRecord): Promise<void> {
-  const d = await db();
-  const tx = d.transaction('releases', 'readwrite');
-  tx.objectStore('releases').put(rec);
-  await transactionDone(tx);
-}
+const putRelease = (rec: ReleaseRecord) => write(['releases'], (releases) => releases.put(rec));
 
 const EMPTY_CONTROL: Control = { active: null, previous: null, candidate: null, highestGeneration: 0 };
 async function control(): Promise<Control> {
-  return { ...EMPTY_CONTROL, ...((await kvGet<Control>('control')) ?? {}) };
+  return { ...EMPTY_CONTROL, ...(await kvGet<Control>('control')) };
 }
 
 /** Commits release control and release states in one transaction: the atomic pointer switch. */
 async function commitControl(next: Control, releases: ReleaseRecord[]): Promise<void> {
-  const d = await db();
-  const tx = d.transaction(['kv', 'releases'], 'readwrite');
-  tx.objectStore('kv').put(next, 'control');
-  for (const r of releases) tx.objectStore('releases').put(r);
-  await transactionDone(tx);
+  await write(['kv', 'releases'], (kv, records) => {
+    kv.put(next, 'control');
+    for (const r of releases) records.put(r);
+  });
   indexCache = null;
 }
 
 const verified = new Map<string, Verified>();
 let verifiedLoaded: Promise<void> | null = null;
 function loadVerified(): Promise<void> {
-  verifiedLoaded ??= (async () => {
-    const d = await db();
-    const all = (await requestResult(d.transaction('verified').objectStore('verified').getAll())) as Verified[];
+  verifiedLoaded ??= read<Verified[]>('verified', (receipts) => receipts.getAll()).then((all) => {
     for (const v of all) verified.set(v.url, v);
-  })();
+  });
   return verifiedLoaded;
 }
 
+/** Whether these very bytes are on the phone; loadVerified() comes first */
+const onPhone = (url: string, sha256: string) => verified.get(url)?.sha256 === sha256;
+
 async function markVerified(v: Verified): Promise<void> {
   verified.set(v.url, v);
-  const d = await db();
-  const tx = d.transaction('verified', 'readwrite');
-  tx.objectStore('verified').put(v);
-  await transactionDone(tx);
+  await write(['verified'], (receipts) => receipts.put(v));
 }
 
 async function forgetVerified(urls: string[]): Promise<void> {
   if (!urls.length) return;
-  const d = await db();
-  const tx = d.transaction('verified', 'readwrite');
-  for (const u of urls) {
-    verified.delete(u);
-    tx.objectStore('verified').delete(u);
-  }
-  await transactionDone(tx);
+  await write(['verified'], (receipts) => {
+    for (const u of urls) {
+      verified.delete(u);
+      receipts.delete(u);
+    }
+  });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -220,7 +213,6 @@ async function fetchAndStore(
 /** Stores bytes whose digest was just checked, with their receipt. */
 async function keepVerified(url: string, bytes: ArrayBuffer, sha256: string): Promise<Response> {
   const stored = new Response(bytes, {
-    status: 200,
     headers: { 'Content-Type': contentTypeFor(url), 'Content-Length': String(bytes.byteLength), ETag: `"${sha256}"` }
   });
   const cache = await caches.open(ASSET_CACHE);
@@ -241,7 +233,7 @@ async function keepVerified(url: string, bytes: ArrayBuffer, sha256: string): Pr
  * come one by one.
  */
 async function fetchPack(pack: LibraryPack, urlOf: Map<string, string>): Promise<boolean> {
-  const runs = missingRuns(pack, (sha) => verified.get(urlOf.get(sha)!)?.sha256 === sha);
+  const runs = missingRuns(pack, (sha) => onPhone(urlOf.get(sha)!, sha));
   for (const run of runs) {
     const first = run[0]!;
     const end = run.at(-1)!.offset + run.at(-1)!.bytes;
@@ -357,8 +349,7 @@ function fetchPriority(priority: number): RequestPriority {
 
 async function runJob(job: Job): Promise<void> {
   await loadVerified();
-  const have = verified.get(job.url);
-  if (have?.sha256 === job.sha256 && (await cachedResponse(job.url))) {
+  if (onPhone(job.url, job.sha256) && (await cachedResponse(job.url))) {
     job.resolve(true);
     return;
   }
@@ -442,7 +433,7 @@ async function runPack(pack: LibraryPack, urlOf: Map<string, string>): Promise<b
   }
   const left = pack.clips
     .map((c) => ({ url: urlOf.get(c.sha256)!, sha256: c.sha256, bytes: c.bytes }))
-    .filter((c) => verified.get(c.url)?.sha256 !== c.sha256);
+    .filter((c) => !onPhone(c.url, c.sha256));
   return (await Promise.all(left.map((c) => request(c, 4)))).every(Boolean);
 }
 
@@ -455,15 +446,18 @@ interface ReleaseInventory {
   required: AssetEntry[];
   clips: AudioIndexShard['clips'];
   /** Study's clips: what Full library downloads */
-  optional: { url: string; sha256: string; bytes: number }[];
+  optional: WantItem[];
   /** Whether the release also publishes Study's clips in library packs (decision 0351) */
   packs: boolean;
   /**
    * Listen's clips in the languages whose index this phone holds (it fetched them when Listen opened): verified on
    * download and kept by cleanup, never part of Full library (decision 0051).
    */
-  listen: { url: string; sha256: string; bytes: number }[];
+  listen: WantItem[];
 }
+
+/** Everything of a release that may be on the phone */
+const filesOf = (inv: ReleaseInventory) => [...inv.manifest.assets, ...inv.optional, ...inv.listen];
 
 const inventories = new Map<string, Promise<ReleaseInventory | null>>();
 let indexCache: Map<string, { sha256: string; bytes: number }> | null = null;
@@ -522,16 +516,13 @@ async function expectedIndex(): Promise<Map<string, { sha256: string; bytes: num
   if (indexCache) return indexCache;
   const ctl = await control();
   const map = new Map<string, { sha256: string; bytes: number }>();
-  for (const id of [ctl.active, ctl.candidate, ctl.previous, ...(await livePinned())]) {
+  for (const id of [ctl.active, ctl.candidate, ctl.previous, ...(await pinned())]) {
     const rec = await getRelease(id);
     if (!rec) continue;
     map.set(rec.manifestUrl, { sha256: rec.manifestSha, bytes: 0 });
     const inv = await inventory(rec);
     if (!inv) continue;
-    for (const a of inv.required) map.set(a.url, a);
-    for (const a of inv.manifest.assets) map.set(a.url, a);
-    for (const a of inv.optional) map.set(a.url, a);
-    for (const a of inv.listen) map.set(a.url, a);
+    for (const file of filesOf(inv)) map.set(file.url, file);
   }
   indexCache = map;
   return map;
@@ -606,7 +597,6 @@ async function navigate(event: FetchEvent): Promise<Response> {
         if (event.resultingClientId) void pin(event.resultingClientId, activeId);
         // The snapshot keeps only its bytes; security headers are added on every navigation.
         return new Response(html.body, {
-          status: 200,
           headers: documentHeaders({ 'X-Fluent-Publication': html.headers.get('X-Fluent-Publication') ?? '' })
         });
       }
@@ -751,6 +741,7 @@ function discover(force = false, install = false): Promise<void> {
         !/^[0-9a-f]{64}$/.test(manifestSha ?? '')
       )
         return;
+      await collecting?.catch(() => undefined);
       const ctl = await control();
       if (generation < ctl.highestGeneration) return; // stale edge response: never downgrade
       const snapshotId = await sha256Hex(html);
@@ -779,8 +770,7 @@ function discover(force = false, install = false): Promise<void> {
         manifestUrl,
         manifestSha: manifestSha!,
         state: 'staging',
-        bootAttempts: 0,
-        createdAt: Date.now()
+        bootAttempts: 0
       };
       await commitControl(
         { ...ctl, candidate: snapshotId, highestGeneration: Math.max(ctl.highestGeneration, generation) },
@@ -846,31 +836,26 @@ async function stage(snapshotId: string): Promise<void> {
 // Pins, health and garbage collection (spec 7, 10.2)
 // ---------------------------------------------------------------------------------------------
 
-async function pin(clientId: string, snapshotId: string): Promise<void> {
-  const d = await db();
-  const tx = d.transaction('pins', 'readwrite');
-  tx.objectStore('pins').put({ snapshotId, at: Date.now() }, clientId);
-}
+const pin = (clientId: string, snapshotId: string) =>
+  write(['pins'], (pins) => pins.put({ snapshotId, at: Date.now() }, clientId));
 
 async function pinOf(clientId: string): Promise<string | null> {
-  const d = await db();
-  const v = (await requestResult(d.transaction('pins').objectStore('pins').get(clientId))) as
-    { snapshotId: string } | undefined;
-  return v?.snapshotId ?? null;
+  return (await read<{ snapshotId: string } | undefined>('pins', (pins) => pins.get(clientId)))?.snapshotId ?? null;
 }
 
-async function livePinned(): Promise<string[]> {
-  const d = await db();
-  const store = d.transaction('pins').objectStore('pins');
-  const [keys, values] = await Promise.all([requestResult(store.getAllKeys()), requestResult(store.getAll())]);
-  const live = new Set((await self.clients.matchAll({ includeUncontrolled: true })).map((c) => c.id));
-  const out = new Set<string>();
-  keys.forEach((k, i) => {
-    const v = values[i] as { snapshotId: string; at: number };
+/** The releases that open pages run. Every launch leaves a pin, so the cleanup (`readwrite`) deletes the ones of closed pages. */
+async function pinned(mode: IDBTransactionMode = 'readonly'): Promise<Set<string>> {
+  const open = new Set((await self.clients.matchAll({ includeUncontrolled: true })).map((c) => c.id));
+  const pins = (await db()).transaction('pins', mode).objectStore('pins');
+  const [ids, rows] = await Promise.all([requestResult(pins.getAllKeys()), requestResult(pins.getAll())]);
+  const held = new Set<string>();
+  (rows as { snapshotId: string; at: number }[]).forEach(({ snapshotId, at }, i) => {
+    const id = ids[i] as string;
     // Unknown liveness is treated conservatively for a day.
-    if (live.has(String(k)) || Date.now() - v.at < DAY_MS) out.add(v.snapshotId);
+    if (open.has(id) || Date.now() - at < DAY_MS) held.add(snapshotId);
+    else if (mode === 'readwrite') pins.delete(id);
   });
-  return [...out];
+  return held;
 }
 
 async function acknowledge(clientId: string): Promise<void> {
@@ -880,48 +865,50 @@ async function acknowledge(clientId: string): Promise<void> {
   const rec = await getRelease(snapshotId);
   if (rec && rec.state === 'active-unconfirmed') {
     await putRelease({ ...rec, state: 'healthy', bootAttempts: 0 });
-    setTimeout(() => void collectGarbage(), 10_000);
+    setTimeout(collectGarbage, 10_000);
   }
 }
 
-let collecting = false;
-async function collectGarbage(): Promise<void> {
+/**
+ * The cleanup after a release proves itself. It and a look for a new release take turns: the files of a release that
+ * arrives halfway belong to none it knows, and it would delete them (R581).
+ */
+let collecting: Promise<void> | null = null;
+
+function collectGarbage(): void {
   if (collecting || discovering) return;
-  collecting = true;
-  try {
-    const ctl = await control();
-    const roots = new Set(
-      [ctl.active, ctl.previous, ctl.candidate, ...(await livePinned())].filter((x): x is string => !!x)
-    );
-    const reachable = new Set<string>();
-    for (const id of roots) {
-      const rec = await getRelease(id);
-      const inv = await inventory(rec);
-      if (!rec || !inv) return; // uncertain ownership: repair first, never sweep blindly
-      reachable.add(rec.manifestUrl);
-      for (const a of inv.manifest.assets) reachable.add(a.url);
-      for (const a of inv.optional) reachable.add(a.url);
-      for (const a of inv.listen) reachable.add(a.url);
-    }
-    const cache = await caches.open(ASSET_CACHE);
-    const keys = await cache.keys();
-    const removed: string[] = [];
-    for (const req of keys) {
-      const path = new URL(req.url).pathname;
-      if (reachable.has(path) || inflight.has(path)) continue;
-      await cache.delete(req);
-      removed.push(path);
-    }
-    await forgetVerified(removed);
-    const htmlCache = await caches.open(HTML_CACHE);
-    for (const req of await htmlCache.keys()) {
-      const id = new URL(req.url).pathname.slice(SNAPSHOT_PREFIX.length);
-      if (!roots.has(id)) await htmlCache.delete(req);
-    }
-    indexCache = null;
-  } finally {
-    collecting = false;
+  collecting = sweep().finally(() => (collecting = null));
+}
+
+async function sweep(): Promise<void> {
+  const ctl = await control();
+  const roots = new Set(
+    [ctl.active, ctl.previous, ctl.candidate, ...(await pinned('readwrite'))].filter((x): x is string => !!x)
+  );
+  const reachable = new Set<string>();
+  for (const id of roots) {
+    const rec = await getRelease(id);
+    const inv = await inventory(rec);
+    if (!rec || !inv) return; // uncertain ownership: repair first, never sweep blindly
+    reachable.add(rec.manifestUrl);
+    for (const file of filesOf(inv)) reachable.add(file.url);
   }
+  const cache = await caches.open(ASSET_CACHE);
+  const keys = await cache.keys();
+  const removed: string[] = [];
+  for (const req of keys) {
+    const path = new URL(req.url).pathname;
+    if (reachable.has(path) || inflight.has(path)) continue;
+    await cache.delete(req);
+    removed.push(path);
+  }
+  await forgetVerified(removed);
+  const htmlCache = await caches.open(HTML_CACHE);
+  for (const req of await htmlCache.keys()) {
+    const id = new URL(req.url).pathname.slice(SNAPSHOT_PREFIX.length);
+    if (!roots.has(id)) await htmlCache.delete(req);
+  }
+  indexCache = null;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1012,7 +999,7 @@ async function startBulk(): Promise<void> {
   if (onCellular() && !allowCellular) return setBulkState('waiting-wifi');
   // During first setup stage() starts the download as soon as the release is ready (R48).
   if (!inv) return setBulkState('running');
-  const missing = [...inv.required, ...inv.optional].filter((a) => verified.get(a.url)?.sha256 !== a.sha256);
+  const missing = [...inv.required, ...inv.optional].filter((a) => !onPhone(a.url, a.sha256));
   if (!missing.length) return setBulkState('complete');
   const estimate = await navigator.storage?.estimate?.().catch(() => undefined);
   if (run !== bulkRun) return;
@@ -1031,7 +1018,7 @@ async function startBulk(): Promise<void> {
   const packs = inv.packs ? await libraryPacks(inv.optional) : [];
   // libraryPacks groups every distinct digest in the optional index (0351).
   const packed = new Set(packs.length ? urlOf.values() : []);
-  const wanted = packs.filter((p) => missingRuns(p, (sha) => verified.get(urlOf.get(sha)!)?.sha256 === sha).length);
+  const wanted = packs.filter((p) => missingRuns(p, (sha) => onPhone(urlOf.get(sha)!, sha)).length);
   const keepGoing = () => run === bulkRun && bulkMayRun();
   const complete =
     (await transfer(
@@ -1056,7 +1043,7 @@ async function status(): Promise<SwStatus> {
   if (inv) {
     for (const a of [...inv.required, ...inv.optional]) {
       totalBytes += a.bytes;
-      if (verified.get(a.url)?.sha256 === a.sha256) verifiedBytes += a.bytes;
+      if (onPhone(a.url, a.sha256)) verifiedBytes += a.bytes;
       else if (inv.required.includes(a as AssetEntry)) requiredOk = false;
     }
   }
@@ -1179,11 +1166,6 @@ const restoredBulk = kvGet<{ state: BulkState; allowCellular: boolean; bulkRetry
 });
 
 // ---------------------------------------------------------------------------------------------
-// Usage statistics upload after the app closed (docs/decisions/0011). Chrome on Android only;
-// elsewhere the page uploads at the next launch. The page registers both tags.
-// ---------------------------------------------------------------------------------------------
-
-// ---------------------------------------------------------------------------------------------
 // Faults (decision 0116): kept in the usage store for the app to count at its next start, as the worker knows no
 // account. Each is kept once per kind, name and place in this worker's life, and never awaited where a page waits.
 // ---------------------------------------------------------------------------------------------
@@ -1220,6 +1202,11 @@ self.addEventListener('error', (e) => noteFault('worker', e.error, eventPlace(e,
 self.addEventListener('unhandledrejection', (e) =>
   noteFault('worker', e.reason, codePlace((e.reason as { stack?: unknown } | null)?.stack, self.location.origin))
 );
+
+// ---------------------------------------------------------------------------------------------
+// Usage statistics upload after the app closed (docs/decisions/0011). Chrome on Android only;
+// elsewhere the page uploads at the next launch. The page registers both tags.
+// ---------------------------------------------------------------------------------------------
 
 interface SyncEventLike extends ExtendableEvent {
   readonly tag: string;
