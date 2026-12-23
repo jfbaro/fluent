@@ -13,7 +13,8 @@
         "tests/upgrade/*.spec.ts",
         "tests/upgrade/playwright.config.ts"
       ],
-      "project": ["tools/**/*.{mjs,ts}!", "!tools/**/*.test.mjs!", "tests/**/*.{mjs,ts}"]
+      "project": ["tools/**/*.{mjs,ts}!", "!tools/**/*.test.mjs!", "tests/**/*.{mjs,ts}"],
+      "ignoreDependencies": ["ts-fsrs"]
     },
     "apps/learner": {
       "entry": ["src/main.ts!", "src/sw/service-worker.ts!"],

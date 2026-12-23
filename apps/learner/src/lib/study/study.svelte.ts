@@ -559,7 +559,7 @@ class Study {
       const grade = OUTCOMES[outcome];
       // Never before the card's last rating, even one from a phone whose clock runs ahead: ratings stay in order
       const at = Math.max(now, (before?.memory?.lastReviewAt?.getTime() ?? 0) + 1);
-      const memory = await review(
+      const memory = review(
         before?.memory ?? null,
         id,
         grade,
@@ -858,13 +858,13 @@ class Study {
     this.snapshotTimer = setTimeout(() => void this.writeSnapshot(), delay);
   }
 
-  async estimate(now = Date.now()): Promise<{ estimate: number; studied: number }> {
+  estimate(now = Date.now()): { estimate: number; studied: number } {
     let estimate = 0;
     let studied = 0;
     for (const s of this.states.values()) {
       if (s.hidden || !s.memory || s.memory.state === 0) continue;
       studied++;
-      estimate += await retrievability(s.memory, now, settings.prefs.retention, settings.prefs.maxInterval);
+      estimate += retrievability(s.memory, now, settings.prefs.retention, settings.prefs.maxInterval);
     }
     return { estimate, studied };
   }
@@ -872,7 +872,7 @@ class Study {
   private async writeSnapshot(): Promise<void> {
     if (!this.db) return;
     const now = Date.now();
-    const { estimate, studied } = await this.estimate(now);
+    const { estimate, studied } = this.estimate(now);
     if (studied === 0) return;
     await saveSnapshot(this.db, { day: dayKey(now), estimate, studied, at: now });
     queued();

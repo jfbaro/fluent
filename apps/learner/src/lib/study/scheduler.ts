@@ -3,57 +3,85 @@
  * Grades: Knew it 3 and Missed it 1 (decision 0030, `OUTCOMES` in @fluent/shared/fsrs-settings); a 4 (Effortless)
  * comes only from history saved before 0030.
  */
-import { DefaultScheduler } from 'ts-fsrs';
+import {
+  dateChrono,
+  defineScheduler,
+  schedulerDesiredRetentionMiddleware,
+  schedulerFuzzingMiddleware,
+  schedulerLearningStepsMiddleware,
+  schedulerMaximumIntervalMiddleware,
+  schedulerMonotonicIntervalMiddleware,
+  schedulerScheduledDaysMiddleware,
+  schedulerStatsMiddleware
+} from 'ts-fsrs';
+import { FSRS6Model, FSRS6_DEFAULT_WEIGHTS } from 'ts-fsrs/models/fsrs-6';
 import { SCHEDULER_DEFAULTS } from '@fluent/shared/fsrs-settings';
 import type { CardState, MemoryState } from '../storage/db.ts';
 import { hash32 } from '../seeded.ts';
 import { dayKey, endOfDay, startOfDay } from '../local-day.ts';
 import { HOUR_MS, DAY_MS } from '@fluent/shared/time';
 
-type Scheduler = Awaited<ReturnType<typeof DefaultScheduler<'FSRS-6'>>>;
-const cache = new Map<string, Promise<Scheduler>>();
+/**
+ * The library's own FSRS-6 scheduler, put together here from its parts. Its `DefaultScheduler` does the same, but picks
+ * the model by name, so a phone would carry the five it never uses in its launch files (decision 0585). The order
+ * is the library's, and tests/properties/scheduler-library.test.ts holds both to the same schedules.
+ */
+const FSRS6 = defineScheduler({ model: FSRS6Model, chrono: dateChrono }).use(
+  schedulerDesiredRetentionMiddleware,
+  schedulerFuzzingMiddleware,
+  schedulerStatsMiddleware,
+  schedulerScheduledDaysMiddleware,
+  schedulerLearningStepsMiddleware,
+  schedulerMaximumIntervalMiddleware,
+  schedulerMonotonicIntervalMiddleware
+);
 
-function scheduler(retention: number, maxInterval: number): Promise<Scheduler> {
-  const key = `${retention}:${maxInterval}`;
-  let s = cache.get(key);
-  if (!s) {
-    s = DefaultScheduler({
-      version: 'FSRS-6',
-      desiredRetention: retention,
-      maximumInterval: maxInterval,
+const createScheduler = (desiredRetention: number, maximumInterval: number) =>
+  FSRS6.create({
+    config: {
+      desiredRetention,
+      maximumInterval,
       enableFuzz: true,
       enableShortTerm: true,
+      weights: [...FSRS6_DEFAULT_WEIGHTS],
+      numRelearningSteps: SCHEDULER_DEFAULTS.relearningSteps.length,
       learningSteps: [...SCHEDULER_DEFAULTS.learningSteps],
       relearningSteps: [...SCHEDULER_DEFAULTS.relearningSteps]
-    });
-    cache.set(key, s);
-  }
+    }
+  });
+
+const cache = new Map<string, ReturnType<typeof createScheduler>>();
+
+function scheduler(retention: number, maxInterval: number) {
+  const key = `${retention}:${maxInterval}`;
+  let s = cache.get(key);
+  if (!s) cache.set(key, (s = createScheduler(retention, maxInterval)));
   return s;
 }
 
-export async function review(
+export function review(
   memory: MemoryState | null,
   cardId: string,
   grade: 1 | 3 | 4,
   now: number,
   retention: number,
   maxInterval: number
-): Promise<MemoryState> {
-  const s = await scheduler(retention, maxInterval);
+): MemoryState {
+  const s = scheduler(retention, maxInterval);
   const current = memory ?? (s.newCard({ now: new Date(now), cardId }) as unknown as MemoryState);
   const result = s.review({ card: current as never, grade, now: new Date(now) });
   return { ...(result.card as unknown as MemoryState) };
 }
 
 /** Probability of recall now. Zero for never-reviewed cards. */
-export async function retrievability(
+export function retrievability(
   memory: MemoryState | null,
   now: number,
   retention: number,
   maxInterval: number
-): Promise<number> {
+): number {
   if (!memory || memory.state === 0 || !memory.lastReviewAt) return 0;
-  const s = await scheduler(retention, maxInterval);
+  const s = scheduler(retention, maxInterval);
   const elapsed = Math.max(0, (now - memory.lastReviewAt.getTime()) / DAY_MS);
   return s.model.forgettingCurve({ stability: memory.stability, difficulty: memory.difficulty } as never, elapsed);
 }
