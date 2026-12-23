@@ -22,7 +22,7 @@ import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { d1Rows } from './d1.mjs';
-import { siteOf } from './sites.mjs';
+import { shareWorkerSettings, siteOf } from './sites.mjs';
 
 /** Configuration entries that name a site's own resources or keys: they must exist on both, with their own values */
 const OWN_VALUES = [
@@ -130,9 +130,11 @@ export const OWN_SWITCHES = [
 /**
  * @param {{ key: string, value: string }[]} production
  * @param {{ key: string, value: string }[]} staging
- * @param {{ production: Map<string, string>, staging: Map<string, string> }} pending the shared switches each site's
- *   migrations not applied yet add, and the migration that adds each (`pendingSwitches`)
- * @returns {Gap[]} how the switches both sites share differ, set in each site's /admin
+ * @param {{ production: Map<string, Seed>, staging: Map<string, Seed> }} pending the shared switches each site's
+ *   migrations not applied yet add, with the migration and the value (`pendingSwitches`)
+ * @returns {Gap[]} how the switches both sites share differ, set in each site's /admin. A row a site lacks waits for
+ *   its migration only when that migration adds the other site's value: any other would stop the deploy after
+ *   migrations no older Worker can take back, so it stops before them (R601).
  */
 export function settingGaps(production, staging, pending = { production: new Map(), staging: new Map() }) {
   const value = (rows, key) => rows.find((row) => row.key === key)?.value;
@@ -141,33 +143,54 @@ export function settingGaps(production, staging, pending = { production: new Map
     const [a, b] = [value(production, key), value(staging, key)];
     if (a === b) continue;
     const site = a === undefined ? 'production' : b === undefined ? 'staging' : null;
-    const migration = site && pending[site].get(key);
-    const settles = migration ? `migration ${migration} adds it` : 'set it in /admin';
+    const seed = site ? pending[site].get(key) : undefined;
+    const other = site === 'production' ? 'staging' : 'production';
+    const waits = seed && seed.value === (site === 'production' ? b : a);
+    const settles = !seed
+      ? 'set it in /admin'
+      : waits
+        ? `migration ${seed.migration} adds it`
+        : `migration ${seed.migration} adds ${seed.value}: give ${other} that value in /admin first`;
     gaps.push({
       text: `setting ${key}: production has ${a ?? 'nothing'}, staging has ${b ?? 'nothing'} (${settles})`,
       stagingLacks: b === undefined,
-      ...(migration ? { waitsFor: { site, migration } } : {})
+      ...(waits ? { waitsFor: { site, migration: seed.migration } } : {})
     });
   }
   return gaps;
 }
 
+/** A shared switch a migration adds: the migration's name and the value it writes */
+/** @typedef {{ migration: string, value: string }} Seed */
+
 /**
  * The shared switches that the migrations a site has not applied add to app_settings, each with the first migration
- * that adds it. A site set up before a switch existed gets its row from that migration, which its next deploy applies.
+ * that adds it and the value it writes. A site set up before a switch existed gets its row from that migration, which
+ * its next deploy applies.
  * @param {string[]} applied the names of the migrations the site has applied
  * @param {[string, string][]} migrations every migration, name and SQL, in the order they apply
- * @returns {Map<string, string>}
+ * @returns {Map<string, Seed>}
  */
 export function pendingSwitches(applied, migrations) {
   const adds = new Map();
   for (const [name, sql] of migrations) {
     if (applied.includes(name)) continue;
     for (const [insert] of sql.matchAll(/INSERT\s+(?:OR\s+\w+\s+)?INTO\s+app_settings\b[^;]*/gi))
-      for (const [, key] of insert.matchAll(/(?:VALUES|\),)\s*\(\s*'(\w+)'/gi))
-        if (SHARED_SWITCHES.includes(key) && !adds.has(key)) adds.set(key, name);
+      for (const [, key, value] of insert.matchAll(/(?:VALUES|\),)\s*\(\s*'(\w+)'\s*,\s*'((?:[^']|'')*)'/gi))
+        if (SHARED_SWITCHES.includes(key) && !adds.has(key))
+          adds.set(key, { migration: name, value: value.replaceAll("''", "'") });
   }
   return adds;
+}
+
+/**
+ * A site's Wrangler configuration as its next deploy writes it: every deploy gives both sites the settings they always
+ * share (`shareWorkerSettings`) before it compares them, so an older site file is not a difference (R601).
+ */
+export function deployedConfig(config, site) {
+  const deployed = structuredClone(config);
+  shareWorkerSettings(deployed, site);
+  return deployed;
 }
 
 /**
@@ -199,7 +222,7 @@ export function parityGaps(root) {
         env: { ...process.env, WRANGLER_SEND_METRICS: 'false' }
       });
     return {
-      config: JSON.parse(readFileSync(config, 'utf8')),
+      config: deployedConfig(JSON.parse(readFileSync(config, 'utf8')), site),
       secrets: JSON.parse(wrangler('secret', 'list', '--format', 'json')).map((secret) => secret.name),
       settings: d1Rows(
         { root, config },

@@ -87,7 +87,11 @@ replaceText(config, JSON.stringify(wranglerConfig, null, 2));
 // A shared switch this site lacks only until one of its own migrations adds it is compared again after them (R601).
 const gaps = parityGaps(ROOT);
 refuseIf(deployStops(site.name, gaps, false));
-if (gaps.length) console.warn(`Staging differs from production, which production will refuse:\n${listed(gaps)}`);
+// What production's own deploy would refuse at: a row its migrations add with staging's value waits for them (R601)
+const productionRefuses = deployStops('production', gaps, false);
+if (productionRefuses.length)
+  console.warn(`Staging differs from production, which production will refuse:\n${listed(productionRefuses)}`);
+else if (gaps.length) console.log(`Production's deploy settles these itself:\n${listed(gaps)}`);
 else console.log(MATCHES);
 // A failed check must not leave an earlier pass standing. A staging Worker older than its records (before decision
 // 0081) answers 404 and has no pass to clear.
@@ -129,7 +133,7 @@ if (site.name === 'staging') {
       commit,
       releaseId: release.releaseId,
       manifestKey: release.manifestKey,
-      productionGaps: gaps.map((gap) => gap.text)
+      productionGaps: productionRefuses.map((gap) => gap.text)
     });
     console.log(
       `Staging passed on ${commit.slice(0, 7)}. Now run npm run verify:staging: production takes generation ${release.generation} only after it.`
