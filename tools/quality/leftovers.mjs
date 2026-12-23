@@ -146,6 +146,18 @@ export function oddNames(files) {
   });
 }
 
+/** The pull request that first brought this text to a file, by the number in its commit's title */
+const broughtBy = (text, path) =>
+  git('log', '--reverse', '--format=%s', `-S${text}`, '--', path).match(/#\d+(?=\)$)/m)?.[0];
+
+/** Fixes in the register whose row still says "this PR", with the number to write once it has merged */
+export function unnumberedFixes(files, numberOf = broughtBy) {
+  const register = 'docs/quality/regressions.md';
+  return [...files.get(register).matchAll(/^\| (R\d+) \|.*\| this PR \|/gm)].map(
+    ([, id]) => `${id}: ${numberOf(`| ${id} |`, register) ?? 'not merged yet'}`
+  );
+}
+
 /** Notes to come back to, left in the code */
 export function unfinished(files) {
   return [...files]
@@ -181,6 +193,7 @@ export function leftovers(now = Date.now(), files = repository()) {
     'Design tokens nothing reads': unusedTokens(files),
     'Copy that equals the English': sameAsEnglish(files),
     'File names outside the naming table': oddNames(files),
+    'Fixes without the number of their pull request': unnumberedFixes(files),
     'Notes to come back to': unfinished(files),
     'Pictures older than the screens': stalePictures()
   };
