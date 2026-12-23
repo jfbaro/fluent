@@ -593,7 +593,8 @@ test(
     await page.goto('/admin/#users');
     await page.reload();
     const loading = page.locator('.panel').getByRole('status').filter({ hasText: 'Loading…' });
-    const files = '**/content/catalog.*.json';
+    // Both files stay silent: one that arrived just now would give the other fifteen seconds more (0592)
+    const files = '**/content/*.json';
     await page.route(files, () => {});
     await Promise.all([
       page.waitForRequest(files),

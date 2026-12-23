@@ -8,6 +8,7 @@ import { clipRefs, type AudioIndexShard, type ListenIndexShard } from '@fluent/s
 import { ASSET_CACHE, type WantItem } from '../lib/release/sw-protocol.ts';
 import { sha256Hex } from '@fluent/shared/digest';
 import { contentTypeFor } from '@fluent/shared/served-files';
+import { whileHeard } from '@fluent/shared/silence';
 import { control, getRelease, markVerified, pinned, write, type Control, type ReleaseRecord } from './records.ts';
 
 /** Listen's optional indexes (content/listen-<voice>-<locale>.<sha>.json), loaded only when Listen opens */
@@ -45,19 +46,22 @@ export async function fetchAndStore(
   expectedSha: string,
   priority: RequestPriority = 'auto',
   library = false,
+  waited?: () => boolean,
   mode: RequestCache = url.startsWith('/audio/') ? 'no-store' : 'default'
 ): Promise<Response> {
+  const { signal, read } = whileHeard(waited);
   const res = await fetch(url, {
     credentials: 'same-origin',
     cache: mode,
     priority,
+    signal,
     ...(library ? { headers: { 'X-Fluent-Download': 'library' } } : {})
   });
   if (!usableResponse(res, library, 200)) throw new Error(`${url}: HTTP ${res.status}`);
-  const bytes = await res.arrayBuffer();
+  const bytes = await read(res).arrayBuffer();
   const actual = await sha256Hex(bytes);
   if (actual !== expectedSha) {
-    if (mode === 'default') return fetchAndStore(url, expectedSha, priority, library, 'reload');
+    if (mode === 'default') return fetchAndStore(url, expectedSha, priority, library, waited, 'reload');
     throw new IntegrityError(`${url}: digest mismatch`);
   }
   return keepVerified(url, bytes, actual);
@@ -114,21 +118,25 @@ export async function commitControl(next: Control, releases: ReleaseRecord[]): P
   forgetIndex();
 }
 
-async function readJson<T>(url: string, sha: string): Promise<T> {
+async function readJson<T>(url: string, sha: string, waited?: () => boolean): Promise<T> {
   let res = await cachedResponse(url);
-  if (!res) res = await fetchAndStore(url, sha);
+  if (!res) res = await fetchAndStore(url, sha, 'auto', false, waited);
   return (await res.json()) as T;
 }
 
-export async function inventory(rec: ReleaseRecord | undefined): Promise<ReleaseInventory | null> {
+/** What a release holds. `waited` says whether someone waits for it, if it has to be downloaded (0592). */
+export async function inventory(
+  rec: ReleaseRecord | undefined,
+  waited?: () => boolean
+): Promise<ReleaseInventory | null> {
   if (!rec) return null;
   let p = inventories.get(rec.snapshotId);
   if (!p) {
     p = (async () => {
       try {
-        const manifest = validateManifest(await readJson<unknown>(rec.manifestUrl, rec.manifestSha));
+        const manifest = validateManifest(await readJson<unknown>(rec.manifestUrl, rec.manifestSha, waited));
         const audioEntry = manifest.assets.find((a) => a.url === manifest.content.audioIndex)!;
-        const audio = await readJson<AudioIndexShard>(audioEntry.url, audioEntry.sha256);
+        const audio = await readJson<AudioIndexShard>(audioEntry.url, audioEntry.sha256, waited);
         const ref = ([url, sha256, bytes]: [string, string, number]) => ({ url, sha256, bytes });
         const optional = clipRefs(audio).map(ref);
         const listen: ReleaseInventory['listen'] = [];

@@ -7,6 +7,7 @@ import type { AudioIndexShard, CardRecord, CatalogShard, ClipRef, ClipSlot, Loca
 import { SLOT_KEY } from '@fluent/shared/catalog';
 import type { LocaleCode, ReleaseManifest } from '@fluent/shared/release';
 import { compareCards, keysOf, normalize } from '@fluent/shared/library-order';
+import { whileHeard } from '@fluent/shared/silence';
 
 export interface Card extends CardRecord {
   /** Personal expression created on this device */
@@ -41,10 +42,13 @@ export function pageGeneration(): number {
 }
 
 async function getJson<T>(url: string): Promise<T> {
-  const res = await fetch(url, { credentials: 'same-origin' });
+  // The service worker already gives up on a silent site. Without one, as in the browser inside another app, the page
+  // does (0592); a launch from the phone's own copy pays nothing for it.
+  const own = navigator.serviceWorker?.controller ? null : whileHeard();
+  const res = await fetch(url, { credentials: 'same-origin', signal: own?.signal });
   if (res.status === 401) throw new SignedOutError('signed out');
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
-  return (await res.json()) as T;
+  return (await (own?.read(res) ?? res).json()) as T;
 }
 
 export async function loadContent(): Promise<Release> {
