@@ -17,7 +17,7 @@ import {
   uniqueEmail,
   type TabName
 } from '../support/fluent.ts';
-import { LEARNERS, answer, savedStudy } from '../support/learners.ts';
+import { LEARNERS, answer, heroNow, savedStudy } from '../support/learners.ts';
 import { expect, test } from './fixtures.ts';
 
 const TABS = Object.keys(TAB_PATHS) as TabName[];
@@ -108,7 +108,7 @@ for (const learner of LEARNERS)
       await showMeaning(page);
       await page.keyboard.press('2');
       await expect.poll(async () => (await savedStudy(page)).answers.length).toBe(before.answers.length + 1);
-      await expect.poll(async () => heroText(page).catch(() => '')).not.toBe(term);
+      await expect.poll(() => heroNow(page)).not.toBe(term);
       await page.keyboard.press('z');
       await expect.poll(() => heroText(page)).toBe(term);
       await expect.poll(() => savedStudy(page)).toEqual(before);

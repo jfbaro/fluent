@@ -49,10 +49,18 @@ export async function answer(page: Page, key: '1' | '2' | '3'): Promise<void> {
   const term = await heroText(page);
   await showMeaning(page);
   await page.keyboard.press(key);
-  await expect
-    .poll(async () => ((await page.locator('article.card .hero').count()) ? await heroText(page) : ''))
-    .not.toBe(term);
+  // Nothing is on the card's place once the round has ended: read it without waiting for a card
+  await expect.poll(() => heroNow(page)).not.toBe(term);
 }
+
+/**
+ * What the card on screen names right now, or '' where there is none, as at the end of a round. One read in the page,
+ * which never waits: `heroText` waits for a card, so a poll that first counted the cards and then read one could start
+ * waiting for a card that had just gone (the summary replaced it) and end only when the test did. In Safari a first
+ * round failed that way, and the poll then reported the last card it had seen.
+ */
+export const heroNow = (page: Page) =>
+  page.evaluate(() => document.querySelector('article.card .hero')?.textContent?.trim() ?? '');
 
 /** Hides the card on screen, agreeing when Fluent asks */
 export async function hideCard(page: Page): Promise<void> {
