@@ -192,14 +192,20 @@ function watchSize(): void {
   sample.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;width:1em;height:1em';
   document.body.append(sample);
   let frame = 0;
+  /** The sizes the page was last measured at */
+  let seen = '';
   function measurePage(): void {
     frame = 0;
+    seen = `${sample.offsetWidth} ${root.offsetWidth}`;
     root.toggleAttribute('data-large-text', sample.offsetWidth > 24 || root.offsetWidth < 260);
     measureAll();
   }
+  // The text is fitted as it appears, so the page is measured once now, with nothing fitted yet: an observer reports
+  // the size it starts with as a change, and measuring everything again then moves a card the learner has scrolled.
+  measurePage();
   // Ignore layout inside the app. A fitted label must never start a new round.
   const observer = new ResizeObserver(() => {
-    if (!frame) frame = requestAnimationFrame(measurePage);
+    if (!frame && seen !== `${sample.offsetWidth} ${root.offsetWidth}`) frame = requestAnimationFrame(measurePage);
   });
   observer.observe(sample);
   observer.observe(root);

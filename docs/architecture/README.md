@@ -487,7 +487,7 @@ flowchart LR
   Uniform -->|Stacked| Fill[Selected button shows its own background] --> Both
 ```
 
-#### Learner typography (0271, 0312, 0313, 0315, 0317, 0318, 0321, 0322, 0329, 0330)
+#### Learner typography (0271, 0312, 0313, 0315, 0317, 0318, 0321, 0322, 0329, 0330, 0542)
 
 ```mermaid
 flowchart LR
@@ -517,7 +517,8 @@ flowchart LR
 
 The unit check reads learner components, including screens loaded on demand.
 R280 to R283 measure the result in both browsers. R319 to R321 cover live size changes, including
-when no fitted control is mounted (0312).
+when no fitted control is mounted (0312). The page is measured once at start, before the app mounts, and again
+only when the page, the sample or the fonts change size (0542).
 
 #### Example emphasis (0223, 0461)
 
