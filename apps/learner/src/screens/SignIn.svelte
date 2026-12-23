@@ -112,18 +112,16 @@
     };
   });
 
-  /** Starts a way in: clears what the last one said, and says at once when there is no connection */
-  function begin(way: typeof tried): boolean {
+  /** Starts a way in, and clears what the last one said. The answer decides whether there is a connection (R602). */
+  function begin(way: typeof tried): void {
     tried = way;
     error = passkeyNote = '';
     app.googleCancelled = false;
-    if (!navigator.onLine) error = t('offlineSignIn');
-    else busy = true;
-    return busy;
+    busy = true;
   }
 
   async function passkey() {
-    if (!begin('passkey')) return;
+    begin('passkey');
     try {
       await app.signedIn(await signInWithPasskey('learner', api));
     } catch (err) {
@@ -135,7 +133,7 @@
   }
 
   async function google() {
-    if (!begin('google')) return;
+    begin('google');
     try {
       await app.startGoogle();
     } catch (err) {

@@ -40,13 +40,11 @@
       fieldError = t('errInvalidEmail');
       return;
     }
-    if (!navigator.onLine) {
-      failure = t('offlineSignIn');
-      return;
-    }
     busy = true;
     try {
-      const opts = options ?? (await app.loadSignInOptions());
+      // The browser can say offline with the connection up (R602), so the Worker is asked: before the human check,
+      // which without a connection would wait half a minute for its token
+      const opts = navigator.onLine && options ? options : await app.loadSignInOptions(!navigator.onLine);
       const token = opts?.humanCheck ? await check?.token() : undefined;
       if (token === null) {
         failure = t('errHumanCheck');

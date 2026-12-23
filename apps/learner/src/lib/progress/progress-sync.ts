@@ -158,10 +158,13 @@ export class SyncEngine {
     this.soon(SYNC_TIMES.afterReturn);
   }
 
-  /** Sync now, from Settings: runs with automatic sync off too, and waits for another tab's round */
-  now(): Promise<boolean> {
+  /**
+   * Sync now, from Settings: runs with automatic sync off too, and waits for another tab's round. `connected` when the
+   * Worker has just answered, as right after signing in, whatever the browser says of the connection (R602).
+   */
+  now(connected?: boolean): Promise<boolean> {
     this.blocked = false;
-    return this.run(true);
+    return this.run(true, connected);
   }
 
   private onChange = (): void => {
@@ -226,9 +229,9 @@ export class SyncEngine {
     }, wait);
   }
 
-  private run(manual: boolean): Promise<boolean> {
-    if (this.running) return manual ? this.running.then(() => this.run(true)) : this.running;
-    const run = this.rounds(manual).finally(() => {
+  private run(manual: boolean, connected?: boolean): Promise<boolean> {
+    if (this.running) return manual ? this.running.then(() => this.run(true, connected)) : this.running;
+    const run = this.rounds(manual, connected).finally(() => {
       this.running = null;
       if (this.flushAfter && document.visibilityState === 'hidden') this.flush();
       this.flushAfter = false;
@@ -237,9 +240,9 @@ export class SyncEngine {
     return run;
   }
 
-  private async rounds(manual: boolean): Promise<boolean> {
+  private async rounds(manual: boolean, connected = navigator.onLine): Promise<boolean> {
     const { db, accountId, hooks } = this.host;
-    if (!navigator.onLine) {
+    if (!connected) {
       this.host.report({ problem: 'offline' });
       return false;
     }
