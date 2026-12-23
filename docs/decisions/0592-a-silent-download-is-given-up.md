@@ -17,6 +17,12 @@ the silence and not on the whole download: a slow one that keeps arriving is nev
   phone's own copy sets no timer.
 - Admin, for the files of the published release.
 
+**Waiting for its place is not silence.** A weak connection sends the downloads one behind another, the ones someone
+waits for first ([0073](0073-getting-the-most-from-http3.md)). A library pack or a file of an update can hear nothing
+for minutes only because the card on screen, or the pack before it, is still arriving. So what arrives for a download
+that may be ahead counts for it too: one that nobody waits for is given up only when nothing at all has arrived for
+15 seconds, and one that someone waits for when nothing has arrived for any that someone waits for.
+
 **How long someone waits.** A first open says the library did not arrive 15 seconds after the last byte, and Try again
 asks at once. A file someone is waiting for is not tried four times when it goes silent, because that would be more than
 a minute of waiting. On an installed phone such a file is asked for once more on its way to the page, so the worst case
@@ -24,8 +30,9 @@ there is 30 seconds. The first card never waits for any of this. A download nobo
 or the library, keeps its four tries. If all four go silent, the installed version stays and the next look goes on
 from the files that did arrive.
 
-**What it leaves out.** A recording played while it downloads has the player's own handling. The first page and its
-scripts, before Fluent runs, have the browser's limits.
+**What it leaves out.** One file that stalls alone, while many others keep arriving, waits for those to end if nobody
+needs it. A recording played while it downloads has the player's own handling. The first page and its scripts, before
+Fluent runs, have the browser's limits.
 
-**Cost.** 0.2 KB more in the service worker (12.2 to 12.4 KB gzipped), read once per version and never before the first
-card. Nothing is sent or read more on the server.
+**Cost.** 0.2 KB more in the service worker (its limit goes from 12.2 to 12.4 KB gzipped), read once per version and
+never before the first card. Nothing is sent or read more on the server.

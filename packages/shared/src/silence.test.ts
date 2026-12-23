@@ -1,10 +1,11 @@
 /** A download gives up on silence, never on slowness (decision 0592). */
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { REQUEST_TIMEOUT_MS } from './api.ts';
 import { whileHeard } from './silence.ts';
 
-beforeEach(() => void vi.useFakeTimers());
-afterEach(() => void vi.useRealTimers());
+// One clock for the whole file, as in a page: what arrived is remembered from one download to the next
+beforeAll(() => void vi.useFakeTimers());
+afterAll(() => void vi.useRealTimers());
 
 /** An answer that sends one letter every `every` ms and, after `letters` of them, ends or goes silent */
 function answer(signal: AbortSignal, letters: number, every: number, ends: boolean): Response {
@@ -48,4 +49,45 @@ it('gives up on a request that nobody answers, and gives an answer that has star
   expect(signal.aborted).toBe(false);
   await vi.advanceTimersByTimeAsync(1);
   expect(signal.aborted).toBe(true);
+});
+
+/** A download that nobody answers, and whether it was given up `ms` later */
+function unanswered(waited: () => boolean) {
+  const { signal } = whileHeard(waited);
+  return async (ms: number) => {
+    await vi.advanceTimersByTimeAsync(ms);
+    return signal.aborted;
+  };
+}
+
+/** Something arrives for another download */
+const arrives = (waited: boolean) => void whileHeard(() => waited).read(new Response());
+
+it.each([
+  ['nobody waits for', 'any other', false, false],
+  ['nobody waits for', 'one someone waits for', false, true],
+  ['someone waits for', 'another one someone waits for', true, true]
+])('a download %s keeps its place while %s arrives', async (_one, _other, waited, otherWaited) => {
+  const givenUpAfter = unanswered(() => waited);
+  await givenUpAfter(REQUEST_TIMEOUT_MS - 1000);
+  arrives(otherWaited);
+  expect(await givenUpAfter(REQUEST_TIMEOUT_MS - 1)).toBe(false);
+  expect(await givenUpAfter(1), 'fifteen seconds after the last arrival').toBe(true);
+});
+
+it('someone waiting hears after fifteen seconds, whatever arrives in the background', async () => {
+  const givenUpAfter = unanswered(() => true);
+  await givenUpAfter(REQUEST_TIMEOUT_MS - 1000);
+  arrives(false);
+  expect(await givenUpAfter(1000)).toBe(true);
+});
+
+it('someone who starts to wait for a background download hears within fifteen seconds', async () => {
+  let waited = false;
+  const givenUpAfter = unanswered(() => waited);
+  await givenUpAfter(REQUEST_TIMEOUT_MS - 1000);
+  arrives(false);
+  await givenUpAfter(2000);
+  waited = true;
+  expect(await givenUpAfter(REQUEST_TIMEOUT_MS)).toBe(true);
 });

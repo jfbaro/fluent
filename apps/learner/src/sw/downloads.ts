@@ -140,7 +140,8 @@ async function runJob(job: Job): Promise<void> {
         job.url,
         job.sha256,
         fetchPriority(job.priority),
-        job.priority === 4 && job.url.startsWith('/audio/')
+        job.priority === 4 && job.url.startsWith('/audio/'),
+        () => !job.priority
       );
       job.resolve(true);
       onProgress();
@@ -200,7 +201,7 @@ async function fetchPack(pack: LibraryPack, urlOf: Map<string, string>): Promise
     const first = run[0]!;
     const end = run.at(-1)!.offset + run.at(-1)!.bytes;
     const whole = run.length === pack.clips.length;
-    const { signal, read } = whileHeard();
+    const { signal, read } = whileHeard(() => false);
     const res = await fetch(pack.url, {
       credentials: 'same-origin',
       cache: 'no-store',

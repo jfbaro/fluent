@@ -46,9 +46,10 @@ export async function fetchAndStore(
   expectedSha: string,
   priority: RequestPriority = 'auto',
   library = false,
+  waited?: () => boolean,
   mode: RequestCache = url.startsWith('/audio/') ? 'no-store' : 'default'
 ): Promise<Response> {
-  const { signal, read } = whileHeard();
+  const { signal, read } = whileHeard(waited);
   const res = await fetch(url, {
     credentials: 'same-origin',
     cache: mode,
@@ -60,7 +61,7 @@ export async function fetchAndStore(
   const bytes = await read(res).arrayBuffer();
   const actual = await sha256Hex(bytes);
   if (actual !== expectedSha) {
-    if (mode === 'default') return fetchAndStore(url, expectedSha, priority, library, 'reload');
+    if (mode === 'default') return fetchAndStore(url, expectedSha, priority, library, waited, 'reload');
     throw new IntegrityError(`${url}: digest mismatch`);
   }
   return keepVerified(url, bytes, actual);

@@ -185,6 +185,29 @@ describe('a download that goes silent (0592)', () => {
     expect(await (await phone.read(catalog)).text()).toBe('{"catalog":"a"}');
   });
 
+  it('leaves an update waiting for its place while the card on screen is downloading', async () => {
+    const release = await installed();
+    site.publish({ mark: 'b' });
+    site.holds = (path) => path === CATALOG || isAudio(path);
+    const update = phone.send({ type: 'check-update' });
+    await phone.send({ type: 'want', priority: 0, items: [release.clips[0]] });
+    await out(2);
+    phone.silence(12_000);
+    site.answer(release.clips[0].url);
+    await settle();
+
+    phone.silence(4000);
+    await settle();
+    expect(site.out(), 'the update is still on its way').toEqual([CATALOG]);
+    phone.silence(12_000);
+    await until(() => site.out().length === 0, 'nothing has arrived for fifteen seconds');
+    phone.skipPauses();
+    await until(() => site.timesAsked(CATALOG) === 2, 'the second try');
+    site.answerAll();
+    await update;
+    expect((await phone.status()).updateReady).toBe(true);
+  });
+
   it('does not keep someone waiting through four tries for a file they opened', async () => {
     const release = await installed();
     const [clip] = release.clips;

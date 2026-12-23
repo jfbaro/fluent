@@ -178,9 +178,13 @@ export async function openPhone(site) {
   vi.stubGlobal('fetch', site.fetch);
   // The worker's own timers, to stop them with the phone
   const timers = [];
+  // `silence` moves the worker's clock forward
+  let later = 0;
+  const clock = performance.now.bind(performance);
+  const time = vi.spyOn(performance, 'now').mockImplementation(() => clock() + later);
   vi.stubGlobal('setTimeout', (run, wait, ...args) => {
     const timer = startTimer(run, wait, ...args);
-    timers.push({ timer, run, wait });
+    timers.push({ timer, run, wait, at: performance.now() });
     return timer;
   });
   vi.stubGlobal('clearTimeout', (timer) => {
@@ -228,10 +232,12 @@ export async function openPhone(site) {
       stopTimer(due.timer);
       due.run();
     },
-    /** Fifteen seconds pass in which no file on its way sends a byte (0592) */
-    silence: () => {
-      const due = timers.filter((one) => one.wait === REQUEST_TIMEOUT_MS);
-      for (const { timer, run } of due) {
+    /** `ms` pass in which no file on its way sends a byte (0592) */
+    silence: (ms = REQUEST_TIMEOUT_MS) => {
+      later += ms;
+      const limits = timers.filter(({ wait }) => wait > 10_000 && wait <= REQUEST_TIMEOUT_MS);
+      for (const { timer, run, wait, at } of limits) {
+        if (at + wait > performance.now()) continue;
         clearTimeout(timer);
         run();
       }
@@ -271,6 +277,7 @@ export async function openPhone(site) {
       await tick(20);
       timers.forEach(({ timer }) => stopTimer(timer));
       await tick(20);
+      time.mockRestore();
       vi.unstubAllGlobals();
     }
   };
