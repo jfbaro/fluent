@@ -774,7 +774,7 @@ test(
 );
 
 test(
-  'the Safari steps, whole words, Got it and the arrow fit in every language (R221)',
+  'the Safari steps, whole words and the arrow fit in every language (R221)',
   { tag: '@regression' },
   async ({ browser }) => {
     const safari = (version: string) =>
@@ -792,7 +792,7 @@ test(
         await page.waitForURL('**/welcome');
         await page.locator('.welcome .btn-primary').click();
         const sheet = page.locator('dialog[open]');
-        await sheet.locator('.sheet-cta').waitFor();
+        await sheet.locator('.pointer').waitFor();
         await wait(450);
         const where = `${code} Safari ${version}`;
         expect(
@@ -808,7 +808,7 @@ test(
           await sheet.locator('.content').evaluate((content) => content.scrollHeight - content.clientHeight),
           where
         ).toBe(0);
-        await expect(sheet.locator('.sheet-cta'), where).toBeInViewport({ ratio: 1 });
+        await expect(sheet.locator('.close'), where).toBeInViewport({ ratio: 1 });
         await expect(sheet.locator('.pointer svg'), `${where}: the arrow`).toBeInViewport({ ratio: 1 });
         await context.close();
       }
@@ -1408,7 +1408,7 @@ test(
         const size = (el: Element | null) => (el ? getComputedStyle(el).fontSize : null);
         const box = dialog.querySelector('.confirm')!.getBoundingClientRect();
         return {
-          title: size(dialog.querySelector('.confirm .title'))!,
+          title: size(dialog.querySelector('.confirm .sheet-title'))!,
           body: size(dialog.querySelector('.confirm .body')),
           answers: [...dialog.querySelectorAll('.answers button')].map((b) =>
             Math.round(b.getBoundingClientRect().width)
@@ -1418,6 +1418,7 @@ test(
           switches: dialog.querySelectorAll('[role=switch]').length
         };
       });
+      expect(found.title, `${where}: a sheet title`).not.toBeNull();
       expect(found.checkboxes, `${where}: a switch, not a web checkbox`).toBe(0);
       expect(found.switches, `${where}: the “Don’t ask me again” switch`).toBe(switches);
       seen.push({ where, ...found });
@@ -1765,7 +1766,7 @@ test.describe('sheets on a short phone with triple text', () => {
       const sheet = page.getByRole('dialog', { name: 'Today’s plan' });
       const content = sheet.locator('.content');
       await plan.tap();
-      await sheet.getByRole('button', { name: 'Got it' }).scrollIntoViewIfNeeded();
+      await sheet.locator('.sheet-body').last().scrollIntoViewIfNeeded();
       expect(await content.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
       await page.keyboard.press('Escape');
       await expect(sheet).toHaveCount(0);

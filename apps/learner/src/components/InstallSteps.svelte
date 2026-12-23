@@ -122,7 +122,7 @@
   }
 </script>
 
-<Sheet open={homeScreen.guideOpen} onclose={() => homeScreen.closeGuide()} label={t('installStepsTitle')}>
+<Sheet open={homeScreen.guideOpen} onclose={() => homeScreen.closeGuide()} label={t('installStepsTitle')} close>
   <h2 class="sheet-title">{t('installStepsTitle')}</h2>
   <ol class="steps" class:drawn style:--count={steps.length}>
     {#each steps as [icon, text], i (text)}
@@ -161,7 +161,6 @@
       {t(native ? 'install' : 'copyLink')}
     </button>
   {/if}
-  <button class="btn-primary sheet-cta" onclick={() => homeScreen.closeGuide()}>{t('gotIt')}</button>
   {#if pointed}
     <!-- Points at Safari's own button, which sits right under the page: the Page Menu at the left of the address bar,
          ⋯ at the bottom right, or Share in the middle -->
@@ -272,16 +271,6 @@
     .hint {
       display: none;
     }
-  }
-  summary {
-    min-height: var(--tap);
-    align-content: center;
-    color: var(--accent-text);
-    cursor: pointer;
-  }
-  /* The help row already leaves space below its label. Keep the arrow above Safari’s toolbar (0196). */
-  details:not([open]) + .sheet-cta {
-    margin-top: 8px;
   }
   .copy {
     margin-top: 16px;

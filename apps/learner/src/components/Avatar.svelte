@@ -155,6 +155,9 @@
     width: 100%;
     margin-bottom: 8px;
   }
+  .sheet-cancel {
+    margin-top: 10px;
+  }
   .hint {
     margin: 12px 0 0;
   }

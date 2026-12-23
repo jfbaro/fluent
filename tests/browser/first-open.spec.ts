@@ -191,7 +191,7 @@ test.describe('someone new in Safari on an iPhone', () => {
     await page.getByRole('button', { name: 'Add to Home Screen' }).click();
     const sheet = page.locator('dialog[open]');
     await expect(sheet.getByText('Install Fluent')).toBeVisible();
-    await sheet.getByRole('button', { name: 'Got it' }).click();
+    await sheet.getByRole('button', { name: 'Close' }).click();
     await expect(sheet).toHaveCount(0);
     await page.getByRole('button', { name: 'Continue in Safari' }).click();
     await page.waitForURL('**/sign-in');

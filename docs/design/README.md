@@ -115,6 +115,11 @@ drawn in Portuguese and approved on 13 December 2026. Mockups 30 and 31 are the 
 real app in English (the Day render, held still) after Jean chose the one-time tour and the hand as an outline in the
 accent blue on 18 December 2026.
 
+Since [0542](../decisions/0542-one-quiet-label-and-one-sheet-title.md), [0543](../decisions/0543-one-way-to-close-a-sheet.md)
+and [0544](../decisions/0544-the-tab-bar-floats.md) the group labels, sheet titles, the way a sheet closes and the tab bar
+look different from mockups 07, 11 to 15, 25 and 32 to 36: where they differ, the decisions win until the owner's Mac
+renders them again (0421).
+
 Mockups 32 to 36 are the tab bar of [0084](../decisions/0084-tabs-at-the-bottom.md) on each tab's first screen,
 drawn in Portuguese on the real app and approved on 13 December 2026. Renders 32 to 36 show the same screens in
 Portuguese; the other renders show the bar in English. Where a mockup from before 0084 (03, 08, 11, 12, 19) has a
@@ -163,8 +168,9 @@ four `apps/learner/src/assets/link-preview.*.png` files. No local server or acco
 - One family: the system font on Apple devices (SF Pro, with its optical sizes), and the bundled Inter Variable
   with its optical size axis everywhere else (`packages/shared/src/fonts/`, Latin, 73 KB, SIL Open Font License).
 - Use the shared sizes and tracking in `tokens.css` ([0313](../decisions/0313-one-type-scale.md)).
-  At the standard setting a note is 17 pt, reading text and controls are 20 pt, a section or bar title
-  is 24 pt and a screen title is 34 to 40 pt. An expression can reach 60 pt. Use regular for reading,
+  At the standard setting a note is 17 pt, reading text and controls are 20 pt, the bar's title is 24 pt, a sheet's
+  title is 28 pt, the label over a group of rows is 17 pt semibold in the secondary ink
+  ([0542](../decisions/0542-one-quiet-label-and-one-sheet-title.md)) and a screen title is 34 to 40 pt. An expression can reach 60 pt. Use regular for reading,
   semibold for controls and bold for titles and key figures. The Google label keeps its brand style.
   [Day samples](type-day.png) and [Night samples](type-night.png) show the measured styles at 390 pt
   before and after 0313, with identical words in each column.
@@ -221,7 +227,7 @@ four `apps/learner/src/assets/link-preview.*.png` files. No local server or acco
   go ([0095](../decisions/0095-hide-card-reads-like-the-other-gestures.md), [0130](../decisions/0130-the-four-swipes-are-the-learners-to-assign.md)).
   The two side arrows stay with their names ([0318](../decisions/0318-keep-the-side-arrows.md)).
   When a card scrolls, hide only the up and down arrows ([0176](../decisions/0176-available-swipe-hints.md)).
-- Keep the [tab bar](../decisions/0084-tabs-at-the-bottom.md) outside the card. No confetti or streaks.
+- Keep the [tab bar](../decisions/0084-tabs-at-the-bottom.md), a floating pill since 0544, outside the card. No confetti or streaks.
 - Motion uses transform and opacity only, follows the finger, and respects Reduce Motion. Pushes slide in from
   the right over 360 ms; a rated card slides away the way its swipe goes and the next one rises in
   ([0072](../decisions/0072-swipes-slide-away.md)); Reduce Motion fades instead.

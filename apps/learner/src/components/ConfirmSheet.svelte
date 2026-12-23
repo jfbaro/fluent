@@ -57,14 +57,14 @@
       : [
           { ...confirm, look: 'btn-primary' },
           ...(alternative ? [{ ...alternative, look: 'btn-secondary' }] : []),
-          { ...notNow, look: 'btn-plain not-now' }
+          { ...notNow, look: 'btn-plain sheet-cancel' }
         ];
   });
 </script>
 
 <Sheet {open} {onclose} label={title}>
   <div class="confirm">
-    <h2 class="group-title title">{title}</h2>
+    <h2 class="sheet-title">{title}</h2>
     {#if body}<p class="caption body">{body}</p>{/if}
     {#if children}<div class="extra">{@render children()}</div>{/if}
     <div class="answers">
@@ -93,14 +93,5 @@
   }
   .destroy {
     color: var(--danger);
-  }
-  .btn-plain.not-now {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    width: 100%;
-    min-height: 56px;
-    font-size: var(--fs-button);
-    font-weight: 400;
   }
 </style>

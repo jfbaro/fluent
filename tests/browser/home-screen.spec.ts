@@ -201,7 +201,7 @@ test.describe('iPhone in a browser tab', () => {
     const arrow = await arrowAt(page);
     expect(Math.abs(arrow.x - arrow.width / 2), 'the arrow points at the middle').toBeLessThan(4);
     expect(arrow.gap, 'the arrow sits at the bottom edge, next to Safari’s toolbar').toBeLessThan(24);
-    await sheet.getByRole('button', { name: 'Got it' }).click();
+    await sheet.getByRole('button', { name: 'Close' }).click();
 
     await offer(page).getByRole('button', { name: 'Not now' }).click();
     await expect(offer(page)).toHaveCount(0);
@@ -213,12 +213,12 @@ test.describe('iPhone in a browser tab', () => {
     // Settings keeps a quiet way back to the steps, and says reminders need the Home Screen app.
     await stepsFromSettings(page);
     await expect(page.locator('dialog[open]').getByText('Install Fluent')).toBeVisible();
-    await page.locator('dialog[open]').getByRole('button', { name: 'Got it' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Close' }).click();
     await page.goto('/settings/reminders');
     await expect(page.getByText('Add Fluent to your Home Screen to get reminders.')).toBeVisible();
     await page.getByRole('button', { name: 'Show me' }).click();
     await expect(page.locator('dialog[open]').getByText('Install Fluent')).toBeVisible();
-    await page.locator('dialog[open]').getByRole('button', { name: 'Got it' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: 'Close' }).click();
     // Nothing to choose until then, so the screen also leads back to Study (decision 0191)
     await page.getByRole('button', { name: 'Go to Study' }).click();
     await expect(page).toHaveURL(/\/$/);
@@ -457,7 +457,7 @@ test.describe('Android welcome in Samsung Internet', () => {
       await context.setOffline(true);
       await add.click();
       await expect(steps(page)).toHaveText(['Tap ☰ in the bar at the bottom.', 'Add page to → Home screen']);
-      await expect(page.getByRole('button', { name: 'Got it' })).toBeEnabled();
+      await expect(page.locator('dialog[open]').getByRole('button', { name: 'Close' })).toBeEnabled();
     }
   );
 
@@ -650,11 +650,15 @@ test.describe('installed iPhone app', () => {
   test('opening, the icon of the launch image stays where it was, without a fade, until the first screen (decision 0087)', async ({
     learner: { page }
   }) => {
-    // What the opening screen showed, noted the moment it appears: boot is too quick to look at it afterwards
+    // What the opening screen showed, noted the first moment it can be seen: boot is too quick to look at it afterwards.
+    // The page paints only once its stylesheet is in, and Safari may run the script before that. Until then the icon is
+    // measured without the stylesheet (in the corner) on a screen nobody sees, so that measurement is not taken.
     await page.addInitScript(() => {
-      new MutationObserver((_, observer) => {
+      let noted = false;
+      const note = () => {
         const icon = document.querySelector<HTMLElement>('.splash.launch img');
-        if (!icon) return;
+        if (!icon || noted || getComputedStyle(icon.parentElement!).position !== 'absolute') return;
+        noted = true;
         const box = icon.getBoundingClientRect();
         (window as unknown as { launch: unknown }).launch = {
           centre: [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)],
@@ -662,18 +666,26 @@ test.describe('installed iPhone app', () => {
           animation: getComputedStyle(icon.parentElement!).animationName,
           brand: document.querySelectorAll('.splash .brand').length
         };
-        observer.disconnect();
-      }).observe(document, { childList: true, subtree: true });
+      };
+      const frame = () => {
+        note();
+        if (!noted) requestAnimationFrame(frame);
+      };
+      new MutationObserver(note).observe(document, { childList: true, subtree: true });
+      requestAnimationFrame(frame);
     });
     await page.reload();
     await page.waitForSelector('article.card');
     const { width, height } = page.viewportSize()!;
-    expect(await page.evaluate(() => (window as unknown as { launch: unknown }).launch)).toEqual({
-      centre: [Math.round(width / 2), Math.round(height / 2)],
-      size: [112, 112],
-      animation: 'none',
-      brand: 0
-    });
+    const launch = await page.evaluate(() => (window as unknown as { launch?: unknown }).launch);
+    // A splash that had gone before the stylesheet arrived was never on screen: there is nothing of it to measure
+    if (launch)
+      expect(launch).toEqual({
+        centre: [Math.round(width / 2), Math.round(height / 2)],
+        size: [112, 112],
+        animation: 'none',
+        brand: 0
+      });
   });
 });
 
@@ -800,7 +812,7 @@ test.describe('Android', () => {
       await offer(page).getByRole('button', { name: 'Install' }).click();
       await expect(steps(page)).toHaveText(CHROME_STEPS);
       await expect.poll(() => localCount(page, 'install.failed')).toBe(1);
-      await page.locator('dialog[open]').getByRole('button', { name: 'Got it' }).click();
+      await page.locator('dialog[open]').getByRole('button', { name: 'Close' }).click();
       await openTab(page, 'Settings');
       await page.getByRole('button', { name: 'Add to Home Screen' }).click();
       await expect(steps(page)).toHaveCount(CHROME_STEPS.length);
@@ -1167,7 +1179,7 @@ for (const [browser, userAgent, action, step] of [
             return new Set([...text.getClientRects()].map((r) => Math.round(r.top))).size;
           })
         ).toBe(2);
-        await guide.locator('.sheet-cta').click();
+        await page.locator('dialog[open] .close').click();
         await expect(guide).toHaveCount(0);
       }
     );

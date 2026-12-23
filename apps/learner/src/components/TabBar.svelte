@@ -90,19 +90,23 @@
 </nav>
 
 <style>
+  /* A pill as wide as the screens' surfaces, floating above the home indicator (0544). It stays inside the band
+     the screens leave for it (--below), so nothing ever scrolls under it. */
   .tabs {
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    left: var(--inset);
+    right: var(--inset);
+    bottom: var(--tabbar-lift);
     z-index: 3;
-    height: calc(var(--tabbar) + env(safe-area-inset-bottom));
-    padding: 0 4px env(safe-area-inset-bottom);
+    height: var(--tabbar);
+    padding: 0 4px;
     display: grid;
     grid-auto-flow: column;
     /* Let a long name borrow room from shorter neighbours. Each icon keeps its tap area (0330). */
     grid-auto-columns: minmax(max(var(--tap), 18%), auto);
-    background: var(--page);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
   }
   .tab {
     display: grid;
@@ -113,6 +117,9 @@
     padding-inline: 4px;
     line-height: 1.1;
     min-width: 0;
+    isolation: isolate;
+    position: relative;
+    --under: var(--surface);
     /* ink-2, not ink-3: the names are small, and must still read at 4.5:1 */
     color: var(--ink-2);
     font-size: var(--fs-tab);
@@ -127,8 +134,19 @@
     max-width: 100%;
     font-size: calc(1em * var(--fit, 1));
   }
+  /* The current tab sits in a soft pill, as well as in the accent colour. The pill keeps 4 pt from the bar's edge and
+     only as little as 1 pt when larger text fills the bar. */
   .tab.on {
     color: var(--accent-text);
+    --under: var(--accent-soft);
+  }
+  .tab.on::before {
+    content: '';
+    position: absolute;
+    inset: clamp(1px, (var(--tabbar) - 30px - 1.1 * var(--fs-tab)) / 2 - 2px, 4px) 0;
+    z-index: -1;
+    border-radius: var(--radius-pill);
+    background: var(--accent-soft);
   }
   svg {
     fill: none;
@@ -139,7 +157,7 @@
   }
   /* The silhouette, as well as the colour, marks the active tab. Preserve the hole in the gear. */
   .solid {
-    fill: var(--page);
+    fill: var(--under);
   }
   .tab.on .fill {
     fill: currentColor;
@@ -147,6 +165,5 @@
   .tab:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: -4px;
-    border-radius: var(--radius-control);
   }
 </style>

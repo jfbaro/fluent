@@ -113,6 +113,8 @@
   let hideResolve: ((ok: boolean) => void) | null = null;
 
   const current = $derived(shownId ? cardById(shownId) : undefined);
+  /** The last card of the round has been answered: the summary comes next, and nothing follows the card on screen */
+  const roundOver = $derived(study.status === 'done' || study.status === 'empty');
   // A personal expression stores its private note in the same field.
   const usageCard = $derived(current?.n && !current.personal ? current : null);
   const meaning = $derived(current ? meaningOf(current, settings.prefs.explanations) : null);
@@ -482,16 +484,19 @@
   function flown(exit: Exit): void {
     animating = false;
     const result = actionOf(layout, exit);
-    // What the swipe did flies into its count (decision 0111); with Reduce Motion it fades where it is
     const flight = leavingResult;
     leavingResult = undefined;
-    if (settings.prefs.swipeFeedback && resultLayer) {
+    // The summary after the last card shows its own count, so no label comes up over its buttons (R519)
+    if (roundOver) {
+      if (flight) landed(flight);
+    } else if (settings.prefs.swipeFeedback && resultLayer) {
+      // What the swipe did flies into its count (decision 0111); with Reduce Motion it fades where it is
       resultLayer.show(exit, result, flight ? { to: () => tallyEl, landed: () => landed(flight) } : undefined);
     } else if (flight) releaseFlight(flight);
     toast(result === 'hide' ? t('cardHidden') : t(RATING_LABELS[result]), {
       label: t('undo'),
       run: undo,
-      compact: !!flight
+      compact: !!flight && !roundOver
     });
     if (undoOnLanding) {
       undoOnLanding = false;
@@ -827,7 +832,7 @@
   <div class="stage">
     <!-- The card beneath: the next card comes up from where it lies (decision 0470) -->
     {#if current}
-      <div class="under-card" aria-hidden="true" inert bind:this={turn.stack}></div>
+      <div class="under-card" class:gone={roundOver} aria-hidden="true" inert bind:this={turn.stack}></div>
     {/if}
     <article
       class="card"
@@ -1128,12 +1133,11 @@
   </Sheet>
 {/if}
 
-<Sheet open={planOpen} onclose={() => (planOpen = false)} label={t('todaysPlan')}>
+<Sheet open={planOpen} onclose={() => (planOpen = false)} label={t('todaysPlan')} close>
   <h2 class="sheet-title">{t('todaysPlan')}</h2>
   <p class="sheet-body">{planLabel}.</p>
   {@render answerRows(TALLY_WAYS)}
   <p class="sheet-body">{t('todaysPlanNote')}</p>
-  <button class="btn-primary sheet-cta" onclick={() => (planOpen = false)}>{t('gotIt')}</button>
 </Sheet>
 
 <!-- The question names the card, which may be turned to its back or under the sheet (design audit E07) -->
@@ -1229,6 +1233,10 @@
     pointer-events: none;
     transform: translate3d(0, calc(2.5% + var(--grid)), 0) scale(0.95);
     transition: transform var(--dur) var(--ease-out);
+  }
+  /* Nothing follows the last card of a round: the blank card goes at once, and the summary comes up from where it lay (R520) */
+  .under-card.gone {
+    opacity: 0;
   }
   @media (prefers-reduced-motion: no-preference) {
     .stage:has(article:global([data-swipe]:not([data-swipe='']))) .under-card {

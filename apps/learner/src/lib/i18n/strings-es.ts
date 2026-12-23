@@ -191,7 +191,6 @@ const dictionary: Dictionary = {
   showGestures: 'Mostrar los gestos',
   recallTip: '¿Lo recordaste con tus palabras? También cuenta.',
   recognitionTip: '¿Solo lo reconociste al leerlo? Elige No lo recordé.',
-  gotIt: 'Entendido',
   hideTitle: '¿Ocultar «{term}»?',
   hideBody: 'Esta tarjeta dejará de aparecer en Estudio. Puedes recuperarla en Biblioteca › Ocultas.',
   dontAskAgain: 'No volver a preguntar',

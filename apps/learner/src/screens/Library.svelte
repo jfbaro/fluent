@@ -259,7 +259,7 @@
     <div class="list" class:fade-end={offsets[results.length]! > viewport} use:scrollArea onscroll={onScroll}>
       {#if results.length === 0}
         <div class="empty">
-          <h2 class="group-title" aria-live="polite">
+          <h2 class="sheet-title" aria-live="polite">
             {query.trim()
               ? t('noResults', { q: query.trim() })
               : t(filter === 'mine' ? 'yourExpressions' : filter === 'hidden' ? 'nothingHidden' : 'allHidden')}

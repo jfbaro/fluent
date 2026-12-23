@@ -149,11 +149,6 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
   }
-  summary {
-    min-height: var(--tap);
-    padding-block: 12px;
-    color: var(--accent-text);
-  }
   .sub {
     display: block;
     margin-top: 4px;
