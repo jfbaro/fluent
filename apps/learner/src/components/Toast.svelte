@@ -91,7 +91,7 @@
     flex-wrap: wrap;
     overflow: auto;
     gap: 8px;
-    padding: 4px 4px 4px 16px;
+    padding: 4px 16px;
     border-radius: 16px;
     background: var(--ink);
     color: var(--surface);
@@ -117,6 +117,9 @@
   }
   .toast > * {
     max-width: 100%;
+  }
+  .toast:has(button) {
+    padding-right: 4px;
   }
   .toast.compact {
     padding: 4px;

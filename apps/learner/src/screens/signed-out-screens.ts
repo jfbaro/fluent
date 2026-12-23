@@ -9,3 +9,4 @@ export { default as SignInEmail } from './SignInEmail.svelte';
 export { default as SignInCode } from './SignInCode.svelte';
 export { default as SignInGoogle } from './SignInGoogle.svelte';
 export { default as YourWay } from './YourWay.svelte';
+export { default as PasskeyOffer } from './PasskeyOffer.svelte';

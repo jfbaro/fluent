@@ -11,6 +11,10 @@ import { BASE } from './fluent.ts';
 /** The local Worker by name: a passkey belongs to a name, and 127.0.0.1 is only a number */
 export const NAMED = BASE.replace('127.0.0.1', 'localhost');
 
+/** The learner app's and Admin's button on Sign in: on an iPhone, as in Safari's tests, the learner app names Face ID (0537) */
+export const withPasskey = (page: Page) =>
+  page.getByRole('button', { name: /^Sign in with (a passkey|Face ID|Touch ID)$/ });
+
 export interface PasskeyPhone {
   /** How many keys the phone keeps */
   keys(): Promise<number>;

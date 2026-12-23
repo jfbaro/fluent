@@ -285,16 +285,21 @@ for (const scheme of ['light', 'dark']) {
   await r.screenshot({ path: `${OUT}/${theme}/26-invitation-code.png` });
   await relayed.close();
 }
-// Passkeys, and Sign in on a phone that has used one, on a phone that keeps them (decision 0534)
+// The question after a sign-in on an iPhone with Face ID, then Passkeys and Sign in there (decisions 0534 and 0537)
 for (const scheme of ['light', 'dark']) {
   theme = scheme === 'light' ? 'day' : 'night';
-  const keeper = await browser.newContext({ ...PHONE, colorScheme: scheme });
+  const keeper = await browser.newContext({ ...PHONE, colorScheme: scheme, userAgent: IPHONE_SAFARI_UA });
   await quietPrompts(keeper);
   const p = await keeper.newPage();
   await passkeyPhone(p, 'chromium');
   await signIn(p, `passkeys-${theme}-${Date.now()}@example.com`, undefined, { origin: NAMED });
+  const question = p.getByRole('dialog', { name: 'Use Face ID next time?' });
+  await question.getByRole('button', { name: 'Turn on' }).waitFor();
+  await wait(700);
+  await p.screenshot({ path: `${OUT}/${theme}/43-face-id-next-time.png` });
+  await question.getByRole('button', { name: 'Turn on' }).click();
+  await p.getByText('Next time, sign in with Face ID.').waitFor();
   await p.goto(`${NAMED}/settings/passkeys`);
-  await p.getByRole('button', { name: 'Create a passkey' }).click();
   await p.locator('.rows li').waitFor();
   await p.reload();
   await p.locator('.rows li').waitFor();
@@ -304,7 +309,7 @@ for (const scheme of ['light', 'dark']) {
   await p.getByRole('button', { name: 'Sign out', exact: true }).click();
   await p.getByRole('dialog').getByRole('button', { name: 'Sign out', exact: true }).click();
   await p.waitForURL('**/sign-in');
-  await p.getByRole('button', { name: 'Sign in with a passkey' }).waitFor();
+  await p.getByRole('button', { name: 'Sign in with Face ID' }).waitFor();
   await wait(700);
   await p.screenshot({ path: `${OUT}/${theme}/42-sign-in-with-a-passkey.png` });
   await keeper.close();

@@ -137,6 +137,7 @@
     "apps/learner/src/screens/Listen": ["listen", "look"],
     "apps/learner/src/screens/ListenSettings.svelte": ["listen", "settings", "look"],
     "apps/learner/src/screens/listen-screens.ts": ["listen"],
+    "apps/learner/src/screens/PasskeyOffer.svelte": ["sign-in", "look"],
     "apps/learner/src/screens/Passkeys.svelte": ["sign-in", "look"],
     "apps/learner/src/screens/Progress.svelte": ["progress", "look"],
     "apps/learner/src/screens/Pronunciation.svelte": ["settings", "study", "look"],
