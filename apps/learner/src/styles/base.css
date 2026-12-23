@@ -281,6 +281,10 @@ form.typing .screen-lead {
 }
 
 /* One hierarchy for meanings and examples, including the sound preview (0324, 0325, 0334, 0337). */
+/* The text gives way to the play button beside it: a word wider than its line gets smaller (fit-text.ts, R588) */
+.explanation p {
+  min-width: 0;
+}
 .explanation :is(.meaning, .tr-meaning) {
   margin: 0;
   font-size: var(--fs-list-title);
