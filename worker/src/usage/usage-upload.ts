@@ -85,7 +85,7 @@ export async function usageRequest(
     accepted.push({ day: data.day, revision });
     if (data.day > latest || data.day < earliest) continue;
     if (!diagnostics) delete data.faults;
-    Object.assign(data.context, browserAndSystem(agent, data.context.platform));
+    data.context = { ...data.context, ...browserAndSystem(agent, data.context.platform) };
     days.push({ day: data.day, revision, data });
   }
   return { installId: body.installId, days, answer: { accepted, diagnostics } };
