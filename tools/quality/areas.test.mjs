@@ -51,6 +51,28 @@ describe('what a pull request runs', () => {
     expect(planFor(['apps/learner/src/lib/listen/listen-pass.ts']).journeys).toEqual(['audio', 'listen']);
   });
 
+  it('runs every journey when the frame or a style every screen shares changes, and no update rehearsal (0586)', () => {
+    // 0544 lifted the tab bar in base.css and TabBar.svelte, and only Full ran the Progress journey that it broke
+    for (const path of [
+      'apps/learner/index.html',
+      'apps/learner/src/App.svelte',
+      'apps/learner/src/components/Sheet.svelte',
+      'apps/learner/src/components/TabBar.svelte',
+      'apps/learner/src/components/Toast.svelte',
+      'apps/learner/src/components/TopBar.svelte',
+      'apps/learner/src/styles/base.css',
+      'packages/shared/src/base.css',
+      'packages/shared/src/fonts/inter-latin-opsz.woff2',
+      'packages/shared/src/line-breaks.css',
+      'packages/shared/src/tokens.css'
+    ]) {
+      expect(planFor([path]).journeys, path).toEqual([...journeys].sort());
+      expect(planFor([path]).rehearse, path).toBe(false);
+    }
+    // A part that some screens use still runs only theirs
+    expect(planFor(['apps/learner/src/components/BarChart.svelte']).journeys).not.toContain('listen');
+  });
+
   it('runs a changed file of journeys itself, unless it was deleted', () => {
     expect(planFor(['tests/browser/share.spec.ts']).journeys).toEqual(['share']);
     expect(planFor(['tests/browser/share.spec.ts'], () => false).journeys).toEqual([]);
