@@ -17,21 +17,16 @@ function retained(changes: ProgressChange[]) {
   const { keep } = buildCheckpoint({ base: 1, upTo: 2, id: 'next', changes, since: 100 });
   return keep.map((i) => changes[i]!);
 }
-it('keeps level, Listen, recent answers, preceding schedules and permanent Undo across a second fold', () => {
+it('keeps every answer an Undo has not taken back, and every Undo, across a second fold (0590)', () => {
   const old = Array.from({ length: 50 }, (_, i) => review(i + 1));
   const recent = Array.from({ length: 30 }, (_, i) => review(i + 100));
   const undo = { k: 'undo', card: 'one', at: 49 } as const;
   const first = retained([...old, undo, ...recent]);
-  expect(first).toEqual([review(1), review(3), undo, ...recent]);
+  expect(first).toEqual([...old.filter((r) => r.at !== 49), undo, ...recent]);
   expect(retained([...first, review(49), review(50)])).toEqual(first);
-  expect(retained(old)).toEqual([review(1), review(3), ...old.slice(-21)]);
-  // A day with 45 answers keeps its first 21, enough for late Undos to leave a first answer (0518), and the last 21
-  const manyOnLastDay = old.slice(5).map((r) => ({ ...r, day: '006' }));
-  expect(retained([...old.slice(0, 5), ...manyOnLastDay])).toEqual([
-    ...old.slice(0, 5),
-    ...manyOnLastDay.slice(0, 21),
-    ...manyOnLastDay.slice(-21)
-  ]);
+  // A day with 45 answers keeps all of them: late Undos can bring any of the card's days back into Listen's sample
+  const manyOnOneDay = old.slice(5).map((r) => ({ ...r, day: '006' }));
+  expect(retained([...old.slice(0, 5), ...manyOnOneDay])).toEqual([...old.slice(0, 5), ...manyOnOneDay]);
 });
 it('a deleted expression cannot return and newer choices survive in either order', () => {
   const changes: ProgressChange[] = [

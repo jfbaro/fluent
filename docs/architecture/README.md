@@ -691,8 +691,9 @@ flowchart LR
   Merge -->|Interrupted| Retry[Read again]
 ```
 
-Ordinary batches use format 1. The phone advertises format 2 for checkpoints.
-See [0233](../decisions/0233-phone-checkpoints.md) and [0518](../decisions/0518-checkpoints-keep-every-miss.md).
+Ordinary batches use format 1. A phone that reads checkpoint pages sends format 2 or more, and the store offers a
+checkpoint to fold only to one that sends 5, whose checkpoints keep every answer.
+See [0233](../decisions/0233-phone-checkpoints.md) and [0590](../decisions/0590-a-checkpoint-keeps-every-answer.md).
 
 ### Address and promotion
 

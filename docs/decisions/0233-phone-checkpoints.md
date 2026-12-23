@@ -1,6 +1,6 @@
 # 0233 A phone builds a checkpoint in parts
 
-**Accepted.** Amends 0114 and 0115. Adopts the checkpoint in 0140 with two safeguards. Amended by [0518](0518-checkpoints-keep-every-miss.md): every miss stays, and the first 21 answers of each sampled day.
+**Accepted.** Amends 0114 and 0115. Adopts the checkpoint in 0140 with two safeguards. Amended by [0518](0518-checkpoints-keep-every-miss.md): every miss stays, and the first 21 answers of each sampled day. Amended by [0590](0590-a-checkpoint-keeps-every-answer.md): every answer stays, and only a release that folds this way is offered a checkpoint.
 
 A count cannot prove that a phone kept the right cards. After a complete save, offer it an
 ordered slice of already saved changes older than 35 days and the previous checkpoint entries

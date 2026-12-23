@@ -26,10 +26,16 @@ export const BATCH_FORMAT = 1;
 export const CHECKPOINT_FORMAT = 2;
 /**
  * What a release reads, sent with each request: 2 reads checkpoint pages (0233), 3 also the answer to Hide card's
- * question (decision 0550), 4 every choice on Study, Pronunciation and Listen (decision 0551). Raised whenever a release
- * reads a change an older one would refuse (0115).
+ * question (decision 0550), 4 every choice on Study, Pronunciation and Listen (decision 0551), 5 builds checkpoints that
+ * keep every answer (decision 0590). Raised whenever a release reads a change an older one would refuse (0115), or folds
+ * by another rule.
  */
-export const PROGRESS_FORMAT = 4;
+export const PROGRESS_FORMAT = 5;
+/**
+ * The first release whose checkpoints keep every answer (decision 0590). The store offers a checkpoint only to it and
+ * later ones: an earlier release would build one by its own rule, have it refused and build it again at every sync.
+ */
+export const FOLDS_EVERY_ANSWER = 5;
 
 export const PROGRESS_LIMITS = {
   /** Changes in one batch */
