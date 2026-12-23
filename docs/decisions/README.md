@@ -378,7 +378,7 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0500](0500-each-site-has-one-address.md) | Each site has one address: workers.dev goes off with the next deploy, and the move notice is removed | Accepted, supersedes 0225, amends 0123 |
 | [0501](0501-continuous-screen-changes.md) | Keep a screen readable as it changes | Accepted |
 | [0510](0510-the-rule-of-done.md) | One rule for when a change is done, read by every agent and checked on every pull request; one merge at a time | Accepted |
-| [0511](0511-journeys-of-the-area.md) | A pull request runs every journey of what it touches, and the size budgets | Accepted |
+| [0511](0511-journeys-of-the-area.md) | A pull request runs every journey of what it touches, and the size budgets | Accepted, amended by 0581 and 0586 |
 | [0512](0512-fixed-test-catalog.md) | The journeys run on a fixed catalog; the published one has its own checks; one line names the Playwright release | Accepted |
 | [0513](0513-verify-the-code-verify-staging.md) | Full verifies the code with no site; `npm run verify:staging` verifies the release staging serves; production requires both | Accepted |
 | [0514](0514-the-contract.md) | Each promise to a learner or an administrator has an ID, and the tests that prove it carry it | Accepted |
@@ -419,4 +419,5 @@ Keep existing numbers, including the gaps. See [0248](0248-current-documentation
 | [0582](0582-no-forgotten-promises.md) | No promise is left without anyone waiting for it, in the code, the tests and the tools | Accepted |
 | [0584](0584-the-privacy-policy-is-a-file.md) | The privacy policy is one file per language in the Worker's static assets, 25 KB less for the Worker to read at every start | Accepted, amends 0028, refines 0536 |
 | [0585](0585-one-scheduling-model-on-the-phone.md) | The phone gets only the FSRS-6 model, put together from the library's own parts: 3.8 KB less at every launch | Accepted, extends 0035 and 0455 |
+| [0586](0586-the-frame-runs-every-journey.md) | A change to the frame or to a style every screen shares runs every journey on its pull request, so it is not Full that finds what it broke | Accepted, amends 0511 |
 | [0590](0590-a-checkpoint-keeps-every-answer.md) | A checkpoint keeps every answer no Undo took back, so late Undos never change what Listen and Progress read; only releases that fold this way are offered one | Accepted, amends 0233 and replaces 0518 |
