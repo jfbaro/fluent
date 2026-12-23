@@ -409,13 +409,14 @@ for (const [language, code, names] of [
 }
 
 test(
-  'an interrupted slide from Your way leaves only the first card on screen (R328)',
+  'an interrupted slide back from a Settings screen leaves only the screen it returns to (R328)',
   { tag: '@regression' },
   async ({ learner: { page } }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.goto('/your-way');
-    const skip = page.getByRole('button', { name: 'Skip', exact: true });
-    await expect(skip).toBeVisible();
+    await page.goto('/settings/study');
+    const back = page.getByRole('button', { name: 'Back', exact: true });
+    await expect(back).toBeVisible();
+    await screenSettled(page);
     // Interrupt only the departing screen, after the slide has begun. Keep all browser and framework events real.
     await page.locator('.layer').evaluate((layer) => {
       layer.addEventListener(
@@ -430,12 +431,11 @@ test(
         { once: true }
       );
     });
-    await skip.click();
+    await back.click();
     await expect(page.locator('body')).toHaveAttribute('data-interrupted', 'true');
     await screenSettled(page);
-    await expect(page.locator('.your-way')).toHaveCount(0);
-    await expect(page.locator('article.card')).toBeVisible();
-    await openTab(page, 'Settings');
+    await expect(page.locator('.layer')).toHaveCount(1);
+    await expect(page).toHaveURL(/\/settings$/);
     await openTab(page, 'Study');
     await expect(page.locator('article.card')).toHaveCount(1);
   }

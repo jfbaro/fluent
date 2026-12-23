@@ -296,7 +296,11 @@ test.describe('invitation after a strong day', () => {
     await finishSession(page);
     await wait(1000);
     await expect(invitation(page)).toHaveCount(0);
-    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('fluent.prompts')!).shareInvited)).toBeUndefined();
+    // Another note may have written the phone's prompts by now (the line on Translation assistance, 0538): the
+    // invitation is what must not be recorded
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('fluent.prompts')!).shareInvited ?? false)).toBe(
+      false
+    );
   });
 });
 

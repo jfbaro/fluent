@@ -356,7 +356,6 @@ test.describe('Translate on a phone that speaks only English (decisions 0093 and
 
   /** Saves Translate to as Fluent kept it before decision 0093, with no word on whether it was picked, and reopens */
   async function savedBefore0093(page: Page, translateTo: string): Promise<void> {
-    await settingsSaved(page, { choicesMade: true });
     await page.evaluate(async (translateTo) => {
       const name = (await indexedDB.databases()).map((d) => d.name ?? '').find((n) => n.startsWith('fluent-user-'))!;
       await new Promise<void>((resolve, reject) => {
@@ -436,7 +435,6 @@ test(
   },
   async ({ learner: { page } }) => {
     // UK can no longer be chosen (decision 0105); a choice saved before then is still on the phone.
-    await settingsSaved(page, { choicesMade: true });
     await page.evaluate(async () => {
       const name = (await indexedDB.databases()).map((d) => d.name ?? '').find((n) => n.startsWith('fluent-user-'))!;
       await new Promise<void>((resolve, reject) => {

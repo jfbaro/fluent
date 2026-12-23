@@ -582,7 +582,7 @@ async function changeLearner(page: Page) {
   await page.click('button[type=submit]');
   await page.waitForURL('**/sign-in/code');
   await page.locator('.hidden-input').fill(await nextCode(other, seen));
-  await toFirstCard(page); // a new account answers Your way first
+  await toFirstCard(page);
   await wait(400);
 }
 

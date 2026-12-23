@@ -28,8 +28,7 @@ const guest = {
   'sign-in-google': '/sign-in/google',
   'sign-in': '/sign-in',
   'sign-in-email': '/sign-in/email',
-  'sign-in-code': '/sign-in/code',
-  'your-way': '/your-way'
+  'sign-in-code': '/sign-in/code'
 };
 
 function signedIn(edit: string) {
@@ -100,8 +99,7 @@ for (const [name, code] of LANGUAGES) {
         const otp = await nextCode(address, seen);
         await checkPhone(page, guest['sign-in-code'], code);
         await page.locator('.hidden-input').fill(otp);
-        await page.locator('.your-way').waitFor();
-        await checkPhone(page, guest['your-way'], code);
+        await page.locator('article.card').waitFor();
       });
     });
     test('every signed-in screen keeps words whole and on the type scale', async ({ learner: { page } }) => {
