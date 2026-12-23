@@ -155,13 +155,6 @@ export const en = {
   welcomeInstallNote: 'Open Fluent like an app and study downloaded cards offline.',
   continueInSafari: 'Continue in Safari',
   continueInBrowser: 'Continue in the browser',
-  browserWarningTitle: 'Better on your Home Screen',
-  browserWarningSafari:
-    'In Safari, Fluent can’t remind you to study. On your Home Screen, sign in to get the progress saved in your account.',
-  browserWarningBrowser:
-    'In the browser, Fluent can’t remind you to study. On your Home Screen, sign in to get the progress saved in your account.',
-  continueInSafariAnyway: 'Continue in Safari anyway',
-  continueInBrowserAnyway: 'Continue in the browser anyway',
   getStarted: 'Get started',
   welcomeFreeNote: 'Free. No ads.',
   welcomeSaveNote: 'Sign in on another phone to restore your saved progress.',

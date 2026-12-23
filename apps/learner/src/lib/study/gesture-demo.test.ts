@@ -6,13 +6,13 @@ import { COMMIT_SHARE } from './swipe.ts';
 const WIDTH = 374;
 
 describe('the gesture demonstration', () => {
-  it('turns the card, shows Knew it, Missed it, Mastered and Hide card in the default layout, and turns it back', () => {
+  it('shows Knew it, Missed it, Mastered and Hide card in the default layout on the front, then turns the card and back', () => {
     expect(demoSteps({ ...DEFAULT_LAYOUT }, true)).toEqual([
-      { kind: 'turn' },
       { kind: 'swipe', way: 'right' },
       { kind: 'swipe', way: 'left' },
       { kind: 'swipe', way: 'up' },
       { kind: 'swipe', way: 'down' },
+      { kind: 'turn' },
       { kind: 'turn' }
     ]);
   });

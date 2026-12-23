@@ -2,16 +2,15 @@
   /**
    * The first screen of someone new on this phone (decision 0079): what Fluent does, with a card to try. In Safari on
    * an iPhone it recommends adding Fluent to the Home Screen before signing in, because the Home Screen app keeps its
-   * own storage: signing in there once keeps the progress, and nobody signs in twice. Going on in the browser asks
-   * once more, in plain words, what the browser can't do (decision 0101). Android offers installation below Get started (0292).
+   * own storage: signing in there once keeps the progress, and nobody signs in twice. Going on in the browser goes
+   * straight to Sign in: the recommendation is made once, here (decision 0539). Android offers installation below
+   * Get started (0292).
    */
   import { onMount, tick } from 'svelte';
   import recordingUrl from '../assets/welcome.mp3';
   import Brand from '../components/Brand.svelte';
   import ButtonLabel from '../components/ButtonLabel.svelte';
   import Icon from '../components/Icon.svelte';
-  import ConfirmSheet from '../components/ConfirmSheet.svelte';
-  import { SHEET_CLOSE_MS } from '../components/Sheet.svelte';
   import TopBar from '../components/TopBar.svelte';
   import AudioRow from '../components/AudioRow.svelte';
   import { app } from '../lib/app.svelte.ts';
@@ -19,7 +18,7 @@
   import { turnInPlace } from '../lib/study/card-turn.ts';
   import { homeScreen } from '../lib/platform/home-screen.svelte.ts';
   import { t } from '../lib/i18n/i18n.svelte.ts';
-  import { prefersReducedMotion, safariTab } from '../lib/platform/platform.ts';
+  import { safariTab } from '../lib/platform/platform.ts';
   import { overflows } from '../lib/overflow.ts';
   import { router } from '../lib/router.svelte.ts';
 
@@ -75,15 +74,6 @@
     player.stop();
     router.go('/sign-in');
   }
-
-  /** Continue in Safari first says what the browser can't do, with Add to Home Screen beside it (decision 0101) */
-  let warned = $state(false);
-
-  /** Either way on starts once the sheet has gone, so it never stacks on the steps or slides off with the welcome */
-  function leaveWarning(then: () => void) {
-    warned = false;
-    setTimeout(then, prefersReducedMotion() ? 0 : SHEET_CLOSE_MS);
-  }
 </script>
 
 <div class="screen welcome">
@@ -124,7 +114,7 @@
           <Icon name="phone" size={24} /><ButtonLabel text={t(homeScreen.label)} />
         </button>
         <p class="note">{t('welcomeInstallNote')}</p>
-        <button class="btn-text quiet" type="button" onclick={() => (warned = true)}>
+        <button class="btn-text quiet" type="button" onclick={signIn}>
           {inSafari ? t('continueInSafari') : t('continueInBrowser')}
         </button>
       {:else}
@@ -143,20 +133,6 @@
     </div>
   </div>
 </div>
-
-{#if installFirst}
-  <ConfirmSheet
-    open={warned}
-    onclose={() => (warned = false)}
-    title={t('browserWarningTitle')}
-    body={inSafari ? t('browserWarningSafari') : t('browserWarningBrowser')}
-    confirm={{ label: t(homeScreen.label), onclick: () => leaveWarning(() => void homeScreen.add()) }}
-    cancel={{
-      label: inSafari ? t('continueInSafariAnyway') : t('continueInBrowserAnyway'),
-      onclick: () => leaveWarning(signIn)
-    }}
-  />
-{/if}
 
 <style>
   /* One raised surface on Welcome. The two edges stay still while the sample turns (0323). */
@@ -255,7 +231,7 @@
     gap: var(--text-gap);
     padding-top: var(--pad);
   }
-  /* The way on in the browser stays in sight, a step quieter than the recommended one (decision 0101) */
+  /* The way on in the browser stays in sight, a step quieter than the recommended one (decisions 0101, 0539) */
   .quiet {
     color: var(--ink-2);
     font-size: var(--fs-callout);

@@ -1,6 +1,6 @@
 # 0101 Continue in Safari warns first
 
-**Status.** Accepted. Recorded on 14 December 2026. Amends the welcome of
+**Status.** Superseded by [0539](0539-the-welcome-recommends-once.md). Recorded on 14 December 2026. Amends the welcome of
 [0079](0079-a-welcome-your-way-and-a-guided-first-card.md).
 
 **Context.** In a browser tab on an iPhone the welcome recommends Add to Home Screen, with Continue in Safari

@@ -45,7 +45,7 @@ Library, Progress and Settings have journeys but no promises here yet, except wh
 | C-STUDY-17 | Every card starts in English. Translate shows the learner’s language in place and works with no network. | journey |
 | C-STUDY-18 | A recording on the phone plays with no network. One that is missing says so and does not take Undo away. | journey |
 | C-STUDY-19 | Sound starts by itself only for whoever switched it on, once per card, and stops when the card leaves. | journey |
-| C-STUDY-20 | The gesture demonstration plays once, answers nothing and stops at a touch. | journey |
+| C-STUDY-20 | The gesture demonstration plays once, shows the four swipes on the front, answers nothing and stops at a touch. | journey |
 
 ## Listen
 

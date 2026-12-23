@@ -68,7 +68,7 @@ export const COMMIT_SHARE = 0.28;
 const FLICK_SPEED = 0.55;
 const FLICK_MIN_PX = 44;
 /** A touch lifted within this time, without moving, is a tap */
-const TAP_MS = 500;
+export const TAP_MS = 500;
 /** The closest the top of a card dragged up comes to the top of the screen, in px, so its label stays in sight */
 const TOP_GAP = 8;
 

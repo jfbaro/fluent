@@ -31,18 +31,22 @@ const settle = () => wait(600);
 
 /**
  * Records, in order, each swipe whose name the card shows during the gesture demonstration (its label fades in and
- * out), and every motion of the card itself, from the next page load on
+ * out) with the face the card is on then, and every motion of the card itself, from the next page load on
  */
 async function watchDemo(page: Page): Promise<void> {
   await page.addInitScript(() => {
-    const seen = window as unknown as { demoNames: string[]; demoCard: string[] };
+    const seen = window as unknown as { demoNames: string[]; demoFaces: (string | null)[]; demoCard: string[] };
     seen.demoNames = [];
+    seen.demoFaces = [];
     seen.demoCard = [];
     const animate = Element.prototype.animate;
     Element.prototype.animate = function (this: Element, ...args: Parameters<Element['animate']>) {
       const frames = (Array.isArray(args[0]) ? args[0] : []) as Keyframe[];
       const way = /\blabel-(left|right|up|down)\b/.exec(this.getAttribute('class') ?? '')?.[1];
-      if (way && this.closest('article.card') && frames.some((f) => f.opacity === 1)) seen.demoNames.push(way);
+      if (way && this.closest('article.card') && frames.some((f) => f.opacity === 1)) {
+        seen.demoNames.push(way);
+        seen.demoFaces.push(this.closest('article.card')!.getAttribute('data-face'));
+      }
       if (this.matches('.stage .card')) seen.demoCard.push(frames.map((f) => f.transform ?? 'fade').join(' > '));
       return animate.apply(this, args);
     };
@@ -50,6 +54,8 @@ async function watchDemo(page: Page): Promise<void> {
 }
 
 const demoNames = (page: Page) => page.evaluate(() => (window as unknown as { demoNames: string[] }).demoNames);
+const demoFaces = (page: Page) =>
+  page.evaluate(() => (window as unknown as { demoFaces: (string | null)[] }).demoFaces);
 const prompts = (page: Page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem('fluent.prompts') ?? '{}') as Record<string, unknown>);
 const catcher = (page: Page) => page.locator('.catcher');
@@ -60,7 +66,7 @@ const DEMO_TIMEOUT = 20_000;
 test.describe('the gesture demonstration on a phone’s first card', () => {
   test.use({ viewport: WHOLE_IPHONE_15 });
 
-  test('a hand turns the card, shows each swipe’s name in order, turns it back, and acts on nothing @C-STUDY-20', async ({
+  test('a hand shows each swipe’s name in order on the front, then turns the card and back, and acts on nothing @C-STUDY-20', async ({
     learner: { page }
   }) => {
     await expect(page.locator('dialog[open]'), 'no tour to close first').toHaveCount(0);
@@ -71,13 +77,25 @@ test.describe('the gesture demonstration on a phone’s first card', () => {
     await expect(catcher(page), 'it starts by itself').toBeAttached();
     await expect(skip(page), 'Skip stands where More actions was').toBeVisible();
     await expect(page.getByRole('button', { name: 'More actions' })).toHaveCount(0);
-    await expect(card, 'the hand turns the card to its back').toHaveAttribute('data-face', 'answer');
+    await expect(card, 'it shows the four swipes first, before the card is turned').toHaveAttribute(
+      'data-face',
+      'question'
+    );
+    await expect(card, 'then the hand turns the card to its back').toHaveAttribute('data-face', 'answer', {
+      timeout: DEMO_TIMEOUT
+    });
     await expect(catcher(page), 'then it ends by itself').toHaveCount(0, { timeout: DEMO_TIMEOUT });
     expect(await demoNames(page), 'Knew it, Missed it, Mastered, Hide card, where the layout puts them').toEqual([
       'right',
       'left',
       'up',
       'down'
+    ]);
+    expect(await demoFaces(page), 'every name shows on the front, which can already be swiped').toEqual([
+      'question',
+      'question',
+      'question',
+      'question'
     ]);
     await expect(card, 'and it leaves the card on its front').toHaveAttribute('data-face', 'question');
     expect(await heroText(page)).toBe('step up');
@@ -96,13 +114,18 @@ test.describe('the gesture demonstration on a phone’s first card', () => {
     await addExpression(page, 'step up', 'Take responsibility');
     await showGestureDemo(page);
     const card = page.locator('article.card');
-    await expect(card).toHaveAttribute('data-face', 'answer');
+    await expect(catcher(page)).toBeAttached();
+    // A drag across the card, started while the hand plays, only stops it
     const box = (await card.boundingBox())!;
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 3);
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 3);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 160, box.y + box.height / 3, { steps: 8 });
+    await page.mouse.up();
     await expect(catcher(page)).toHaveCount(0);
-    await expect(card, 'back on its front').toHaveAttribute('data-face', 'question');
+    await expect(card, 'still on its front').toHaveAttribute('data-face', 'question');
     await cardAtRest(page);
     expect(await card.evaluate((el) => getComputedStyle(el).transform)).toBe('none');
+    await expect(page.locator('.toast'), 'nothing rated or hidden').toHaveCount(0);
     expect(await prompts(page)).toMatchObject({ gestureDemoShown: true });
 
     // Show the gestures plays it again; a key stops it and does nothing else (2 would be Knew it)
@@ -120,6 +143,45 @@ test.describe('the gesture demonstration on a phone’s first card', () => {
     await expect(card).toHaveAttribute('data-face', 'question');
     expect(await heroText(page)).toBe('step up');
     await expect(page.locator('.toast'), 'nothing rated or hidden').toHaveCount(0);
+  });
+
+  test(
+    'a tap on the card while the hand plays stops it and turns the card, so the first touch is not spent (R518)',
+    { tag: '@regression' },
+    async ({ learner: { page } }) => {
+      await addExpression(page, 'step up', 'Take responsibility');
+      await showGestureDemo(page);
+      const card = page.locator('article.card');
+      await expect(catcher(page)).toBeAttached();
+      await expect(card).toHaveAttribute('data-face', 'question');
+      const box = (await card.boundingBox())!;
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 3);
+      await expect(catcher(page)).toHaveCount(0);
+      await expect(card, 'the same tap turned it over').toHaveAttribute('data-face', 'answer');
+      await expect(card.getByText('Take responsibility')).toBeVisible();
+      await expect(page.locator('.toast'), 'nothing rated or hidden').toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'More actions' })).toBeVisible();
+    }
+  );
+
+  test('a tap on a rating button while the hand plays only stops it: nothing is rated @C-STUDY-20', async ({
+    learner: { page }
+  }) => {
+    await addExpression(page, 'step up', 'Take responsibility');
+    await showGestureDemo(page);
+    const card = page.locator('article.card');
+    await expect(catcher(page)).toBeAttached();
+    const box = (await page
+      .getByRole('button', { name: /Knew it/ })
+      .first()
+      .boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(catcher(page)).toHaveCount(0);
+    await wait(600);
+    await cardAtRest(page);
+    await expect(card, 'still on its front').toHaveAttribute('data-face', 'question');
+    await expect(page.locator('.toast'), 'nothing rated or hidden').toHaveCount(0);
+    expect(await heroText(page)).toBe('step up');
   });
 
   test('Show the gestures in the Swipe guide plays it in the learner’s own layout', async ({ learner: { page } }) => {

@@ -162,13 +162,6 @@ const dictionary: Dictionary = {
   welcomeInstallNote: 'Ouvrez Fluent comme une app et révisez hors ligne les cartes téléchargées.',
   continueInSafari: 'Continuer dans Safari',
   continueInBrowser: 'Continuer dans le navigateur',
-  browserWarningTitle: 'Mieux sur l’écran d’accueil',
-  browserWarningSafari:
-    'Dans Safari, Fluent ne peut pas vous rappeler d’étudier. Depuis l’écran d’accueil, connectez-vous pour retrouver les progrès enregistrés dans votre compte.',
-  browserWarningBrowser:
-    'Dans le navigateur, Fluent ne peut pas vous rappeler d’étudier. Depuis l’écran d’accueil, connectez-vous pour retrouver les progrès enregistrés dans votre compte.',
-  continueInSafariAnyway: 'Continuer dans Safari quand même',
-  continueInBrowserAnyway: 'Continuer dans le navigateur quand même',
   getStarted: 'Commencer',
   welcomeFreeNote: 'Gratuit et sans publicité.',
   welcomeSaveNote: 'Connectez-vous sur un autre téléphone pour retrouver vos progrès enregistrés.',

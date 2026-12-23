@@ -380,6 +380,10 @@ p.caption:first-child {
   transform: scale(0.98);
 }
 
+.btn-secondary:disabled {
+  opacity: 0.45;
+}
+
 /* Words too long for one line, even at their smallest (components/ButtonLabel.svelte), take two balanced lines that
    keep clear of the edges, and the icon beside them keeps its size (decision 0058) */
 .btn-primary,
