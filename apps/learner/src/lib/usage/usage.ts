@@ -36,6 +36,7 @@ import {
   type UsageFault
 } from '@fluent/shared/usage';
 import { currentRelease, pageGeneration, releaseName } from '../study/content.ts';
+import { connection } from '../platform/connection.ts';
 import { codePlace, eventPlace, faultName } from './faults.ts';
 import { encodeLayout } from '../study/gestures.ts';
 import { attachFaults, queueAttempt, sendAttempts } from './issue-attempts.ts';
@@ -517,7 +518,7 @@ class UsageCollector {
   launched(): void {
     if (!this.active) return;
     this.count('launch.count');
-    if (!navigator.onLine) this.count('launch.offline');
+    if (!connection.online) this.count('launch.offline');
     this.timing('launchMs', performance.now());
     void this.noteGeneration();
   }
@@ -534,7 +535,7 @@ class UsageCollector {
     this.endSession();
     this.count('session.count');
     this.count(`daypart.${daypart(new Date().getHours())}`);
-    if (!navigator.onLine) this.count('session.offline');
+    if (!connection.online) this.count('session.offline');
     this.lastInput = 0;
     this.sessionStartedAt = Date.now();
     this.saveSessionSpan(this.sessionStartedAt);
@@ -759,7 +760,7 @@ class UsageCollector {
         this.comeBackIn(accountId, hold);
         return 'spread' as const;
       }
-      const outcome = await uploadIfDue({ accountId, force }).catch(() => 'failed' as const);
+      const outcome = await uploadIfDue({ accountId, force, online: connection.online }).catch(() => 'failed' as const);
       if (outcome === 'offline' || outcome === 'failed') void this.registerBackgroundSync();
       await this.readSwitch();
       return outcome;

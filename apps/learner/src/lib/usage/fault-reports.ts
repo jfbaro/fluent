@@ -15,6 +15,7 @@ import {
 } from '@fluent/shared/fault-reports';
 import { DAY_MS, utcDay } from '@fluent/shared/time';
 import { FAULT_REPORTS_KEY as KEY, MAX_FAULTS, type UsageFault } from '@fluent/shared/usage';
+import { connection } from '../platform/connection.ts';
 import { readLocal, removeLocal, writeLocal } from '../storage/local-record.ts';
 
 const ENDPOINT = '/api/v1/fault-reports';
@@ -102,7 +103,7 @@ export async function sendReports(
   fetchFn: typeof fetch = fetch,
   now = Date.now()
 ): Promise<'sent' | 'nothing' | 'failed'> {
-  if (sending || !navigator.onLine) return 'nothing';
+  if (sending || !connection.online) return 'nothing';
   sending = true;
   try {
     let outcome: 'sent' | 'nothing' = 'nothing';

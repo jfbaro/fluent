@@ -10,6 +10,7 @@ import type { TopicChoice } from '@fluent/shared/catalog';
 import { OUTCOMES, SCHEDULER_DEFAULTS, type Outcome } from '@fluent/shared/fsrs-settings';
 import { transactionDone } from '../storage/idb.ts';
 import { type CardState, type PersonalExpression, type ReviewRecord, type UserDb } from '../storage/db.ts';
+import { connection } from '../platform/connection.ts';
 import { card as contentCard, catalogCards } from './content.ts';
 import { LEVEL_KEY, levelAfterRating, levelFromHistory, START_LEVEL, type Level } from './level.ts';
 import { catalogGraded, chooseNewCards } from './new-card-choice.ts';
@@ -371,7 +372,7 @@ class Study {
     const personal = await this.personalOrder();
     // If the connection dropped, prefer the batch we asked the worker to cache before the last answer.
     const order = [...personal];
-    if (!navigator.onLine) {
+    if (!connection.online) {
       const forecast = await this.db.meta<Forecast>('smartForecast').catch(() => undefined);
       const upcoming =
         forecast?.topics === settings.prefs.topics.join() && Array.isArray(forecast.upcoming)
@@ -521,7 +522,7 @@ class Study {
       ids.push(n.id);
       exclude.add(n.id);
     }
-    if (ids.length <= 3 && navigator.onLine) {
+    if (ids.length <= 3 && connection.online) {
       this.preview = this.chooseNew([], SCHEDULER_DEFAULTS.moreNewCards, new Set(this.plan.ids), true);
       ids.push(...this.preview);
     }
@@ -609,7 +610,7 @@ class Study {
       });
       if (level) {
         this.level = level;
-        this.plan = { ...this.plan, ids: navigator.onLine ? this.rechooseNew() : this.plan.ids };
+        this.plan = { ...this.plan, ids: connection.online ? this.rechooseNew() : this.plan.ids };
         void this.db.setMeta('plan', $state.snapshot(this.plan)).catch((err) => usage.fault('save', err, 'plan'));
       }
       if (this.planStale) await this.refreshPlan();

@@ -5,6 +5,7 @@
  * clips; the timeline (listen-timeline.ts) says where everything is in it.
  */
 import { ASSET_CACHE } from '../release/sw-protocol.ts';
+import { connection } from '../platform/connection.ts';
 import type { ClipRef } from '@fluent/shared/catalog';
 import { sha256Hex } from '@fluent/shared/digest';
 import type { ListenLocale } from '@fluent/shared/release';
@@ -34,7 +35,7 @@ export class ListenProblem extends Error {
 export async function fetchVerified(url: string, expected: string, signal?: AbortSignal): Promise<ArrayBuffer> {
   let res: Response;
   try {
-    if (navigator.onLine === false && typeof caches !== 'undefined') {
+    if (!connection.online && typeof caches !== 'undefined') {
       // An offline cache miss cannot be repaired with a request. Verify local bytes below too.
       const local = await caches.match(url, { cacheName: ASSET_CACHE });
       signal?.throwIfAborted();
@@ -43,10 +44,10 @@ export async function fetchVerified(url: string, expected: string, signal?: Abor
     } else res = await fetch(url, { credentials: 'same-origin', signal });
   } catch (err) {
     if ((err as DOMException)?.name === 'AbortError') throw err;
-    throw new ListenProblem(navigator.onLine ? 'failed' : 'offline');
+    throw new ListenProblem(connection.online ? 'failed' : 'offline');
   }
   if (res.status === 404) throw new ListenProblem('missing');
-  if (res.status !== 200) throw new ListenProblem(navigator.onLine ? 'failed' : 'offline');
+  if (res.status !== 200) throw new ListenProblem(connection.online ? 'failed' : 'offline');
   const bytes = await res.arrayBuffer();
   if ((await sha256Hex(bytes)) !== expected) throw new ListenProblem('invalid');
   return bytes;

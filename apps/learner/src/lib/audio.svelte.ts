@@ -4,6 +4,7 @@
  * (decisions 0006, 0457). Pitch is preserved at 0.75x and 0.5x.
  */
 import type { ClipSlot } from '@fluent/shared/catalog';
+import { connection } from './platform/connection.ts';
 import { card, clip } from './study/content.ts';
 import { deviceVoice } from './study/device-voice.ts';
 import { mediaFault, speechFault } from './usage/faults.ts';
@@ -142,7 +143,7 @@ class Player {
       if (name === 'NotAllowedError' && auto) usage.count('audio.autoRefused');
       else if (name !== 'AbortError' && name !== 'MediaAborted') {
         usage.fault('audio', err, 'recorded');
-        if (!auto) this.problem = navigator.onLine ? 'audioInterrupted' : 'offlineRecording';
+        if (!auto) this.problem = connection.online ? 'audioInterrupted' : 'offlineRecording';
       }
     };
     el.onended = () => finish();

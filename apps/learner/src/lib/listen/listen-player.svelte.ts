@@ -28,6 +28,7 @@ import type { ClipRef } from '@fluent/shared/catalog';
 import type { ListenLocale } from '@fluent/shared/release';
 import { app } from '../app.svelte.ts';
 import { keepPitch, player as studyPlayer } from '../audio.svelte.ts';
+import { connection } from '../platform/connection.ts';
 import { card } from '../study/content.ts';
 import { uiLanguage, t } from '../i18n/i18n.svelte.ts';
 import { DEFAULT_THINK, guidanceFor, type Guidance, type ListenSpeed, type ThinkSeconds } from './listen-choices.ts';
@@ -594,7 +595,7 @@ class ListenPlayer {
     const listNo = this.listNo;
     let list = [...cards];
     for (;;) {
-      if (from >= list.length) throw new ListenProblem(navigator.onLine ? 'failed' : 'offline');
+      if (from >= list.length) throw new ListenProblem(connection.online ? 'failed' : 'offline');
       const ids = list.slice(from, Math.min(list.length, from + size));
       // The narration these expressions will be played with is fetched and decoded in the same breath as their clips
       // (decision 0128), not after them. A failure here is left to the final preparation below, which reports it.

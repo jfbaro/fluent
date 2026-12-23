@@ -289,6 +289,7 @@ export interface UploadOptions {
 
   now?: number;
   fetchFn?: typeof fetch;
+  /** Whether there is a connection. The page passes what it knows (0594); the service worker has only the browser's word */
   online?: boolean;
 }
 
