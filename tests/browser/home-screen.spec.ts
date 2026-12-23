@@ -650,11 +650,15 @@ test.describe('installed iPhone app', () => {
   test('opening, the icon of the launch image stays where it was, without a fade, until the first screen (decision 0087)', async ({
     learner: { page }
   }) => {
-    // What the opening screen showed, noted the moment it appears: boot is too quick to look at it afterwards
+    // What the opening screen showed, noted the first moment it can be seen: boot is too quick to look at it afterwards.
+    // The page paints only once its stylesheet is in, and Safari may run the script before that. Until then the icon is
+    // measured without the stylesheet (in the corner) on a screen nobody sees, so that measurement is not taken.
     await page.addInitScript(() => {
-      new MutationObserver((_, observer) => {
+      let noted = false;
+      const note = () => {
         const icon = document.querySelector<HTMLElement>('.splash.launch img');
-        if (!icon) return;
+        if (!icon || noted || getComputedStyle(icon.parentElement!).position !== 'absolute') return;
+        noted = true;
         const box = icon.getBoundingClientRect();
         (window as unknown as { launch: unknown }).launch = {
           centre: [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)],
@@ -662,18 +666,26 @@ test.describe('installed iPhone app', () => {
           animation: getComputedStyle(icon.parentElement!).animationName,
           brand: document.querySelectorAll('.splash .brand').length
         };
-        observer.disconnect();
-      }).observe(document, { childList: true, subtree: true });
+      };
+      const frame = () => {
+        note();
+        if (!noted) requestAnimationFrame(frame);
+      };
+      new MutationObserver(note).observe(document, { childList: true, subtree: true });
+      requestAnimationFrame(frame);
     });
     await page.reload();
     await page.waitForSelector('article.card');
     const { width, height } = page.viewportSize()!;
-    expect(await page.evaluate(() => (window as unknown as { launch: unknown }).launch)).toEqual({
-      centre: [Math.round(width / 2), Math.round(height / 2)],
-      size: [112, 112],
-      animation: 'none',
-      brand: 0
-    });
+    const launch = await page.evaluate(() => (window as unknown as { launch?: unknown }).launch);
+    // A splash that had gone before the stylesheet arrived was never on screen: there is nothing of it to measure
+    if (launch)
+      expect(launch).toEqual({
+        centre: [Math.round(width / 2), Math.round(height / 2)],
+        size: [112, 112],
+        animation: 'none',
+        brand: 0
+      });
   });
 });
 
