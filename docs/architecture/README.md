@@ -191,6 +191,8 @@ the phone and use the same rules for search and ordering.
   single transaction, and then chooses again the plan's new cards not yet shown.
   Undo restores the previous state, face and counts. Hiding never creates a review event. It keeps today's
   ratings in order for the scheduler.
+- `lib/study/round-end.svelte.ts`: what the end of a round adds under its summary (`components/RoundSummary.svelte`): two
+  notes, and at most one offer in a visit, in the order sign in again, Home Screen, backup, invitation to share.
 - `lib/study/swipe.ts`: one pointer path for touch and mouse, with axis lock, velocity and distance thresholds, a
   return to rest on an ambiguous or reversed drag, and an action on release through the swipe layout on either face.
   Drag frames change only the card's transform, opacity and CSS variables; nothing scrolls it (0470). The reading
