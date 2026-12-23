@@ -1581,6 +1581,22 @@ test.describe('offline', () => {
     await expect(page.getByText('Listen and try to recall the meaning.')).toBeVisible();
   });
 
+  test(
+    'when the browser wrongly says it is offline, Listen still gets a list that is not on the phone, and plays it (R607)',
+    { tag: ['@regression', '@C-LISTEN-09'] },
+    async ({ learner: { page } }) => {
+      await saveMisses(page, (await recordedCards(page)).slice(0, 5));
+      await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false }));
+      await page.reload();
+      await page.waitForSelector('article.card');
+      await openTab(page, 'Listen');
+      await expect(playButton(page)).toBeEnabled({ timeout: 20_000 });
+      await playButton(page).click();
+      await page.getByRole('button', { name: 'Skip intro' }).click();
+      await expect(positionOf(page, 1)).toBeVisible();
+    }
+  );
+
   test('a list played once resumes with no network, after the app was closed @C-LISTEN-04', async ({
     learner: { page },
     context

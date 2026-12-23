@@ -33,6 +33,7 @@ to nobody, doubled and refused ([0380](0380-property-tests.md), `progress-connec
 We left out trying again every few minutes: it would spend battery on requests that fail, to help a case that the next
 opening already solves.
 
-**What still believes the browser.** Study prefers cards already on the phone, Listen picks its message, and statistics
-and problem reports wait: being wrong there costs the learner nothing, or a clearer message at most. The service worker
-downloads by itself only when the browser says online, as before.
+**Every part of the page asks that one place.** The first version left Listen, Study, statistics and problem reports with
+the browser's word, as if being wrong there cost nothing. It did: Listen refused to look for a recording that was not on
+the phone (R607), and Study kept to the cards already there. A test now refuses that question to the browser anywhere
+else in the page. Only the service worker still goes by the browser's word, for what it downloads by itself.

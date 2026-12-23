@@ -1,6 +1,7 @@
 /** A separate entry per tap survives an offline launch or a page closed by iOS (0150). */
 import type { IssueDetails } from '@fluent/shared/api';
 import { DAY_MS, utcDay } from '@fluent/shared/time';
+import { connection } from '../platform/connection.ts';
 import { localKeys, readLocal, removeLocal, writeLocal } from '../storage/local-record.ts';
 import { records } from './usage-store.ts';
 
@@ -43,7 +44,7 @@ export async function sendAttempts(accountId: string, sharing: boolean, diagnost
       if (attempt?.accountId === accountId) writeLocal(key, { id: attempt.id });
     }
   }
-  if (!navigator.onLine) return;
+  if (!connection.online) return;
   for (const key of keys) {
     const attempt = readLocal<Attempt>(key);
     if (!attempt?.id) {
