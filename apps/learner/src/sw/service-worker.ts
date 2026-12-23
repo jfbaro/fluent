@@ -15,518 +15,68 @@
  *  - Faults: a rollback, a refused download, a full phone, an installed app missing its own files, and the worker's
  *    own errors are kept for the app to count at its next start (decision 0116), never awaited on a fetch.
  *
+ * This file answers pages, finds and installs releases, and cleans up. Beside it: `records.ts` (what is kept in
+ * IndexedDB), `release-files.ts` (which files a release needs, fetched and checked), `downloads.ts` (the queue, the full
+ * library, Smart download and the status), `faults.ts`, `reminders.ts` and `usage-upload.ts`.
+ *
  * The script URL /sw.js is stable; it changes only for worker fixes, never per content release.
  */
-import {
-  validateManifest,
-  WORKER_PROTOCOL,
-  LOCAL_DATA_SCHEMA,
-  type AssetEntry,
-  type ListenLocale,
-  type ReleaseManifest
-} from '@fluent/shared/release';
-import { clipRefs, type AudioIndexShard, type ListenIndexShard } from '@fluent/shared/catalog';
-import {
-  ASSET_CACHE,
-  SW_PROTOCOL,
-  type BulkState,
-  type PageMessage,
-  type SwStatus,
-  type WantItem,
-  type WorkerMessage
-} from '../lib/release/sw-protocol.ts';
-import { openOnce, requestResult, transactionDone } from '../lib/storage/idb.ts';
-import { codePlace, eventPlace, faultName, fileKind } from '../lib/usage/faults.ts';
-import { addUnclaimed, uploadIfDue } from '../lib/usage/usage-store.ts';
-import { USAGE_SYNC_TAG, type FaultKind } from '@fluent/shared/usage';
-import { libraryFits, PACKS_AT_ONCE, transfer } from './library-transfer.ts';
-import { libraryPacks, missingRuns, type LibraryPack } from '@fluent/shared/library-packs';
-import { smartBatches, smartRoom } from './smart-download.ts';
-import { needsConnectionPage } from './offline-page.ts';
+import { LOCAL_DATA_SCHEMA, WORKER_PROTOCOL, type AssetEntry } from '@fluent/shared/release';
 import { sha256Hex } from '@fluent/shared/digest';
 import { documentHeaders } from '@fluent/shared/security';
-import { HOUR_MS, DAY_MS, pause } from '@fluent/shared/time';
 import { byteRange, contentRange, contentTypeFor } from '@fluent/shared/served-files';
+import { ASSET_CACHE, SW_PROTOCOL, type PageMessage, type WorkerMessage } from '../lib/release/sw-protocol.ts';
+import { fileKind } from '../lib/usage/faults.ts';
+import {
+  broadcast,
+  bulk,
+  chooseBulk,
+  inflight,
+  libraryGoesOn,
+  request,
+  restoredBulk,
+  startBulk,
+  startSmart,
+  status,
+  updateBegins,
+  updateStops
+} from './downloads.ts';
+import { noteFault } from './faults.ts';
+import { needsConnectionPage } from './offline-page.ts';
+import {
+  control,
+  forgetVerified,
+  getRelease,
+  kvSet,
+  loadVerified,
+  pin,
+  pinned,
+  pinOf,
+  putRelease,
+  type Control,
+  type ReleaseRecord
+} from './records.ts';
+import {
+  cachedResponse,
+  commitControl,
+  expectedIndex,
+  filesOf,
+  forgetIndex,
+  heldListenLocales,
+  HTML_CACHE,
+  inventory,
+  isStorageFull,
+  manifestOf,
+  pageOf,
+  SNAPSHOT_PREFIX
+} from './release-files.ts';
+import './reminders.ts';
+import './usage-upload.ts';
 
 declare const self: ServiceWorkerGlobalScope;
 
-const HTML_CACHE = 'fluent-html-v1';
 const IMMUTABLE = ['/assets/', '/content/', '/releases/', '/audio/'];
-const SNAPSHOT_PREFIX = '/__fluent/snapshot/';
-/** Listen's optional indexes (content/listen-<voice>-<locale>.<sha>.json), loaded only when Listen opens */
-const LISTEN_SHARD_PREFIX = '/content/listen-';
-/**
- * Downloads in flight at once. HTTP/2 and HTTP/3 carry them all on one connection, so several in flight hide each
- * other's round trip instead of waiting for it; two stay free for the card on screen (decision 0073).
- */
-const MAX_CONCURRENT = 6;
-const BULK_SLOTS = 4;
 const MAX_BOOT_ATTEMPTS = 2;
-
-type ReleaseState = 'staging' | 'ready' | 'active-unconfirmed' | 'healthy' | 'quarantined';
-
-interface ReleaseRecord {
-  snapshotId: string;
-  generation: number;
-  manifestUrl: string;
-  manifestSha: string;
-  state: ReleaseState;
-  bootAttempts: number;
-}
-
-interface Control {
-  active: string | null;
-  previous: string | null;
-  candidate: string | null;
-  highestGeneration: number;
-}
-
-interface Verified {
-  url: string;
-  sha256: string;
-  bytes: number;
-}
-
-// ---------------------------------------------------------------------------------------------
-// IndexedDB: release metadata. Bytes always live in Cache Storage and are written first.
-// ---------------------------------------------------------------------------------------------
-
-/** Release records: a refused open is tried again at the next call, never kept as the answer (openOnce) */
-const db = openOnce('fluent-release', 1, (d) => {
-  d.createObjectStore('kv');
-  d.createObjectStore('releases', { keyPath: 'snapshotId' });
-  d.createObjectStore('verified', { keyPath: 'url' });
-  d.createObjectStore('pins');
-});
-
-type Table = 'kv' | 'releases' | 'verified' | 'pins';
-
-/** The answer to one question about a table */
-async function read<T>(table: Table, ask: (rows: IDBObjectStore) => IDBRequest): Promise<T> {
-  return requestResult(ask((await db()).transaction(table).objectStore(table))) as Promise<T>;
-}
-
-/** Changes tables in one transaction, and resolves once it is on disk */
-async function write(tables: Table[], change: (...rows: IDBObjectStore[]) => void): Promise<void> {
-  const tx = (await db()).transaction(tables, 'readwrite');
-  change(...tables.map((table) => tx.objectStore(table)));
-  await transactionDone(tx);
-}
-
-const kvGet = <T>(key: string) => read<T | undefined>('kv', (kv) => kv.get(key));
-const kvSet = (key: string, value: unknown) => write(['kv'], (kv) => kv.put(value, key));
-
-async function getRelease(id: string | null): Promise<ReleaseRecord | undefined> {
-  return id ? read('releases', (releases) => releases.get(id)) : undefined;
-}
-
-const putRelease = (rec: ReleaseRecord) => write(['releases'], (releases) => releases.put(rec));
-
-const EMPTY_CONTROL: Control = { active: null, previous: null, candidate: null, highestGeneration: 0 };
-async function control(): Promise<Control> {
-  return { ...EMPTY_CONTROL, ...(await kvGet<Control>('control')) };
-}
-
-/** Commits release control and release states in one transaction: the atomic pointer switch. */
-async function commitControl(next: Control, releases: ReleaseRecord[]): Promise<void> {
-  await write(['kv', 'releases'], (kv, records) => {
-    kv.put(next, 'control');
-    for (const r of releases) records.put(r);
-  });
-  indexCache = null;
-}
-
-const verified = new Map<string, Verified>();
-let verifiedLoaded: Promise<void> | null = null;
-function loadVerified(): Promise<void> {
-  verifiedLoaded ??= read<Verified[]>('verified', (receipts) => receipts.getAll()).then((all) => {
-    for (const v of all) verified.set(v.url, v);
-  });
-  return verifiedLoaded;
-}
-
-/** Whether these very bytes are on the phone; loadVerified() comes first */
-const onPhone = (url: string, sha256: string) => verified.get(url)?.sha256 === sha256;
-
-async function markVerified(v: Verified): Promise<void> {
-  verified.set(v.url, v);
-  await write(['verified'], (receipts) => receipts.put(v));
-}
-
-async function forgetVerified(urls: string[]): Promise<void> {
-  if (!urls.length) return;
-  await write(['verified'], (receipts) => {
-    for (const u of urls) {
-      verified.delete(u);
-      receipts.delete(u);
-    }
-  });
-}
-
-// ---------------------------------------------------------------------------------------------
-// Hashing and verified storage
-// ---------------------------------------------------------------------------------------------
-
-class AuthRequired extends Error {}
-class IntegrityError extends Error {}
-
-/** The phone has no room left for Fluent: Cache Storage or IndexedDB refused a write */
-const isStorageFull = (err: unknown) => err instanceof DOMException && err.name === 'QuotaExceededError';
-
-/** A pause or an expired session stops the whole download, including individual clips. */
-function usableResponse(res: Response, library: boolean, status: number): boolean {
-  if (library && res.status === 503 && res.headers.get('Retry-After') === '3600') throw new LibraryPause();
-  if (res.status === 401) throw new AuthRequired();
-  return res.status === status && !res.redirected && res.type === 'basic';
-}
-
-/**
- * Fetches a complete object, verifies its digest and stores it. Never stores unverified bytes.
- *
- * Every object's address names its bytes, so a copy the browser already holds is the object: the default cache mode
- * uses it with no request at all (0306). Cache Storage owns the verified recordings, so they skip a second copy in
- * the HTTP cache. A held copy that fails the digest was damaged on the phone and is fetched once more past it.
- */
-async function fetchAndStore(
-  url: string,
-  expectedSha: string,
-  priority: RequestPriority = 'auto',
-  library = false,
-  mode: RequestCache = url.startsWith('/audio/') ? 'no-store' : 'default'
-): Promise<Response> {
-  const res = await fetch(url, {
-    credentials: 'same-origin',
-    cache: mode,
-    priority,
-    ...(library ? { headers: { 'X-Fluent-Download': 'library' } } : {})
-  });
-  if (!usableResponse(res, library, 200)) throw new Error(`${url}: HTTP ${res.status}`);
-  const bytes = await res.arrayBuffer();
-  const actual = await sha256Hex(bytes);
-  if (actual !== expectedSha) {
-    if (mode === 'default') return fetchAndStore(url, expectedSha, priority, library, 'reload');
-    throw new IntegrityError(`${url}: digest mismatch`);
-  }
-  return keepVerified(url, bytes, actual);
-}
-
-/** Stores bytes whose digest was just checked, with their receipt. */
-async function keepVerified(url: string, bytes: ArrayBuffer, sha256: string): Promise<Response> {
-  const stored = new Response(bytes, {
-    headers: { 'Content-Type': contentTypeFor(url), 'Content-Length': String(bytes.byteLength), ETag: `"${sha256}"` }
-  });
-  const cache = await caches.open(ASSET_CACHE);
-  await cache.put(url, stored.clone());
-  await markVerified({ url, sha256, bytes: bytes.byteLength });
-  // A Listen index now held locally makes its clips known: rebuild the inventories that list them.
-  if (url.startsWith(LISTEN_SHARD_PREFIX)) {
-    inventories.clear();
-    indexCache = null;
-  }
-  return stored;
-}
-
-/**
- * Fetches the recordings this phone lacks from one library pack, one byte range per run of missing neighbours, and
- * stores each recording on its own, verified, exactly as if it had come alone (decision 0351). Answers false when
- * the pack cannot help, for example a release published before packs or a pack the site lacks: its recordings then
- * come one by one.
- */
-async function fetchPack(pack: LibraryPack, urlOf: Map<string, string>): Promise<boolean> {
-  const runs = missingRuns(pack, (sha) => onPhone(urlOf.get(sha)!, sha));
-  for (const run of runs) {
-    const first = run[0]!;
-    const end = run.at(-1)!.offset + run.at(-1)!.bytes;
-    const whole = run.length === pack.clips.length;
-    const res = await fetch(pack.url, {
-      credentials: 'same-origin',
-      cache: 'no-store',
-      priority: 'low',
-      headers: { 'X-Fluent-Download': 'library', ...(whole ? {} : { Range: `bytes=${first.offset}-${end - 1}` }) }
-    });
-    if (!usableResponse(res, true, whole ? 200 : 206)) return false;
-    const bytes = await res.arrayBuffer();
-    // A broken stream can also resolve with just the first bytes. Use the same recovery as a rejected read.
-    const expected = end - first.offset;
-    if (bytes.byteLength < expected) throw new Error();
-    if (bytes.byteLength > expected) return false;
-    for (const clip of run) {
-      const part = bytes.slice(clip.offset - first.offset, clip.offset - first.offset + clip.bytes);
-      if ((await sha256Hex(part)) !== clip.sha256) return false;
-      await keepVerified(urlOf.get(clip.sha256)!, part, clip.sha256);
-    }
-    onProgress();
-  }
-  return true;
-}
-
-async function cachedResponse(url: string): Promise<Response | undefined> {
-  const cache = await caches.open(ASSET_CACHE);
-  return cache.match(url);
-}
-
-// ---------------------------------------------------------------------------------------------
-// Download coordinator: one queue, deduplicated by URL, prioritized (spec 9.4)
-// P0 current card / user request, P1 next card, P2 second card, P3 update staging, P4 bulk, P5 Smart download
-// ---------------------------------------------------------------------------------------------
-
-interface Job {
-  url: string;
-  sha256: string;
-  bytes: number;
-  priority: number;
-  promise: Promise<boolean>;
-  resolve: (ok: boolean) => void;
-}
-
-const queue: Job[] = [];
-const inflight = new Map<string, Job>();
-let running = 0;
-let runningBulk = 0;
-/** The Worker refused a download because this phone's session has ended (HTTP 401) */
-let authBlocked = false;
-/** A download could not be stored because the phone is out of space */
-let storageFull = false;
-/**
- * Why the last look for a new release found one and could not keep it (decision 0106): the Worker refused it (the
- * session has ended) or the phone had no room. Before 0106 both were silent, and Check for updates said "up to date".
- */
-let updateStopped: 'sign-in' | 'space' | null = null;
-
-function request(item: WantItem, priority: number): Promise<boolean> {
-  const existing = inflight.get(item.url) ?? queue.find((j) => j.url === item.url);
-  if (existing) {
-    if (priority < existing.priority) existing.priority = priority;
-    pump();
-    return existing.promise;
-  }
-  let resolve!: (ok: boolean) => void;
-  const promise = new Promise<boolean>((r) => (resolve = r));
-  const pending = { ...item, priority, promise, resolve };
-  // Only transfer() admits library files, a window at a time. Never fill the study and update slots (0303).
-  if (priority === 4) startJob(pending);
-  else {
-    queue.push(pending);
-    pump();
-  }
-  return promise;
-}
-
-function pump(): void {
-  queue.sort((a, b) => a.priority - b.priority);
-  while (running < MAX_CONCURRENT && queue.length) {
-    const idx = queue.findIndex((j) => j.priority < 3 || (j.priority >= 3 && runningBulk < BULK_SLOTS));
-    if (idx < 0) break;
-    const job = queue.splice(idx, 1)[0]!;
-    startJob(job);
-  }
-}
-
-function startJob(job: Job): void {
-  // Release the original slot even if a learner asks for this URL during a download (R54).
-  const shared = job.priority !== 4;
-  const background = shared && job.priority >= 3;
-  if (shared) running++;
-  if (background) runningBulk++;
-  inflight.set(job.url, job);
-  void runJob(job).finally(() => {
-    inflight.delete(job.url);
-    if (background) runningBulk--;
-    if (shared) {
-      running--;
-      pump();
-    }
-  });
-}
-
-/**
- * The priority the browser sends to Cloudflare with the request (HTTP/3 priorities, RFC 9218): the card on screen
- * first, updates and Download library after it (decision 0073). A browser without the hint ignores it.
- */
-function fetchPriority(priority: number): RequestPriority {
-  return priority === 0 ? 'high' : priority >= 3 ? 'low' : 'auto';
-}
-
-async function runJob(job: Job): Promise<void> {
-  await loadVerified();
-  if (onPhone(job.url, job.sha256) && (await cachedResponse(job.url))) {
-    job.resolve(true);
-    return;
-  }
-  for (let attempt = 0; attempt < 4; attempt++) {
-    if (job.priority === 4 && !bulkMayRun()) break;
-    try {
-      await fetchAndStore(
-        job.url,
-        job.sha256,
-        fetchPriority(job.priority),
-        job.priority === 4 && job.url.startsWith('/audio/')
-      );
-      job.resolve(true);
-      onProgress();
-      return;
-    } catch (err) {
-      if (stopsDownload(err, job.priority === 4, job.url)) break;
-      if (job.priority === 5) break; // The next study window can retry a speculative download.
-      await retryDelay(attempt);
-    }
-  }
-  job.resolve(false);
-}
-
-/** Records why a download failed. True when trying the same download again cannot help now. */
-function stopsDownload(err: unknown, library: boolean, url: string): boolean {
-  if (err instanceof LibraryPause) {
-    if (bulk === 'running') {
-      bulkRetryAt = Date.now() + HOUR_MS;
-      setBulkState('paused');
-      scheduleBulk();
-    }
-    return true;
-  }
-  if (err instanceof AuthRequired) {
-    authBlocked = true;
-    return true;
-  }
-  if (err instanceof IntegrityError) {
-    noteFault('integrity', null, fileKind(url), 'candidate');
-    return true; // a deployment fault: never retry into a poisoned store
-  }
-  if (isStorageFull(err)) {
-    // Trying again fills nothing: the status says so until the next check finds room (R110, decision 0106)
-    storageFull = true;
-    if (library && bulk === 'running') setBulkState('space');
-    noteFault('space', err, 'download', 'candidate');
-    return true;
-  }
-  if (!navigator.onLine) {
-    if (library && bulk === 'running') setBulkState('offline');
-    return true;
-  }
-  return false;
-}
-
-const retryDelay = (attempt: number) => pause(Math.min(30_000, 1000 * 2 ** attempt) * (0.8 + Math.random() * 0.4));
-
-/** A pack still under way when the download resumes is awaited, never fetched a second time. */
-const packsInFlight = new Map<string, Promise<boolean>>();
-function startPack(pack: LibraryPack, urlOf: Map<string, string>): Promise<boolean> {
-  let running = packsInFlight.get(pack.url);
-  if (!running) {
-    running = runPack(pack, urlOf).finally(() => packsInFlight.delete(pack.url));
-    packsInFlight.set(pack.url, running);
-  }
-  return running;
-}
-
-/** One library pack, tried like a single download; if the pack cannot help, its recordings come one by one. */
-async function runPack(pack: LibraryPack, urlOf: Map<string, string>): Promise<boolean> {
-  for (let attempt = 0; attempt < 4; attempt++) {
-    if (!bulkMayRun()) return false;
-    try {
-      if (await fetchPack(pack, urlOf)) return true;
-      break;
-    } catch (err) {
-      if (stopsDownload(err, true, pack.url)) return false;
-      await retryDelay(attempt);
-    }
-  }
-  const left = pack.clips
-    .map((c) => ({ url: urlOf.get(c.sha256)!, sha256: c.sha256, bytes: c.bytes }))
-    .filter((c) => !onPhone(c.url, c.sha256));
-  return (await Promise.all(left.map((c) => request(c, 4)))).every(Boolean);
-}
-
-// ---------------------------------------------------------------------------------------------
-// Release inventory index: what each protected release needs
-// ---------------------------------------------------------------------------------------------
-
-interface ReleaseInventory {
-  manifest: ReleaseManifest;
-  required: AssetEntry[];
-  clips: AudioIndexShard['clips'];
-  /** Study's clips: what Full library downloads */
-  optional: WantItem[];
-  /** Whether the release also publishes Study's clips in library packs (decision 0351) */
-  packs: boolean;
-  /**
-   * Listen's clips in the languages whose index this phone holds (it fetched them when Listen opened): verified on
-   * download and kept by cleanup, never part of Full library (decision 0051).
-   */
-  listen: WantItem[];
-}
-
-/** Everything of a release that may be on the phone */
-const filesOf = (inv: ReleaseInventory) => [...inv.manifest.assets, ...inv.optional, ...inv.listen];
-
-const inventories = new Map<string, Promise<ReleaseInventory | null>>();
-let indexCache: Map<string, { sha256: string; bytes: number }> | null = null;
-
-async function readJson<T>(url: string, sha: string): Promise<T> {
-  let res = await cachedResponse(url);
-  if (!res) res = await fetchAndStore(url, sha);
-  return (await res.json()) as T;
-}
-
-async function inventory(rec: ReleaseRecord | undefined): Promise<ReleaseInventory | null> {
-  if (!rec) return null;
-  let p = inventories.get(rec.snapshotId);
-  if (!p) {
-    p = (async () => {
-      try {
-        const manifest = validateManifest(await readJson<unknown>(rec.manifestUrl, rec.manifestSha));
-        const audioEntry = manifest.assets.find((a) => a.url === manifest.content.audioIndex)!;
-        const audio = await readJson<AudioIndexShard>(audioEntry.url, audioEntry.sha256);
-        const ref = ([url, sha256, bytes]: [string, string, number]) => ({ url, sha256, bytes });
-        const optional = clipRefs(audio).map(ref);
-        const listen: ReleaseInventory['listen'] = [];
-        for (const url of Object.values(manifest.content.listen?.locales ?? {})) {
-          const held = await cachedResponse(url);
-          if (held) listen.push(...clipRefs((await held.json()) as ListenIndexShard).map(ref));
-        }
-        return {
-          manifest,
-          required: manifest.assets.filter((a) => a.required),
-          clips: audio.clips,
-          optional,
-          packs: audio.packs === 1,
-          listen
-        };
-      } catch {
-        return null;
-      }
-    })();
-    inventories.set(rec.snapshotId, p);
-    void p.then((v) => v === null && inventories.delete(rec.snapshotId));
-  }
-  return p;
-}
-
-/** The languages whose Listen index this phone holds for a release */
-async function heldListenLocales(rec: ReleaseRecord | undefined): Promise<ListenLocale[]> {
-  const locales = (await inventory(rec))?.manifest.content.listen?.locales ?? {};
-  const held: ListenLocale[] = [];
-  for (const [locale, url] of Object.entries(locales) as [ListenLocale, string][])
-    if (await cachedResponse(url)) held.push(locale);
-  return held;
-}
-
-/** Expected digests for every URL reachable from a protected release. */
-async function expectedIndex(): Promise<Map<string, { sha256: string; bytes: number }>> {
-  if (indexCache) return indexCache;
-  const ctl = await control();
-  const map = new Map<string, { sha256: string; bytes: number }>();
-  for (const id of [ctl.active, ctl.candidate, ctl.previous, ...(await pinned())]) {
-    const rec = await getRelease(id);
-    if (!rec) continue;
-    map.set(rec.manifestUrl, { sha256: rec.manifestSha, bytes: 0 });
-    const inv = await inventory(rec);
-    if (!inv) continue;
-    for (const file of filesOf(inv)) map.set(file.url, file);
-  }
-  indexCache = map;
-  return map;
-}
 
 // ---------------------------------------------------------------------------------------------
 // Fetch routing (spec 6.1)
@@ -592,7 +142,7 @@ async function navigate(event: FetchEvent): Promise<Response> {
         }
       }
       const activeId = ctl.active;
-      const html = activeId ? await (await caches.open(HTML_CACHE)).match(SNAPSHOT_PREFIX + activeId) : undefined;
+      const html = activeId ? await pageOf(activeId) : undefined;
       if (html && activeId) {
         if (event.resultingClientId) void pin(event.resultingClientId, activeId);
         // The snapshot keeps only its bytes; security headers are added on every navigation.
@@ -644,10 +194,7 @@ async function immutable(req: Request, path: string): Promise<Response> {
   let full = await cachedResponse(path);
   if (!full) {
     const expected = (await expectedIndex()).get(path);
-    if (expected && expected.sha256) {
-      const ok = await request({ url: path, sha256: expected.sha256, bytes: expected.bytes }, 0);
-      if (ok) full = await cachedResponse(path);
-    }
+    if (expected && (await request(expected, 0))) full = await cachedResponse(path);
     if (!full) {
       // Unknown or unverifiable object: pass through without storing it as a trusted dependency.
       return fetch(req).catch((err: unknown) => {
@@ -695,9 +242,6 @@ function meta(html: string, name: string): string | null {
   return re.exec(html)?.[1] ?? null;
 }
 
-const hasPage = async (snapshotId: string) =>
-  !!(await (await caches.open(HTML_CACHE)).match(SNAPSHOT_PREFIX + snapshotId));
-
 /**
  * Looks for a new release and downloads it. `install` comes only from the signed-in app's setup: the Worker serves
  * releases without a session (decision 0113), so a phone with nothing installed yet waits for it, and someone who never
@@ -710,7 +254,7 @@ function discover(force = false, install = false): Promise<void> {
   discoveringInstall = install;
   discovering = (async () => {
     lastDiscovery = Date.now();
-    updateStopped = null;
+    updateStops(null);
     try {
       const before = await control();
       if (!before.active && !before.candidate && !install) return;
@@ -753,7 +297,7 @@ function discover(force = false, install = false): Promise<void> {
         if (snapshotId === ctl.candidate) await stage(snapshotId);
         // The page of the release in use, gone while its records stayed, is kept again below with the same bytes
         // (R508). A phone too full to keep it still opens online, and the next look tries again.
-        if (snapshotId === ctl.candidate || (await hasPage(snapshotId))) return;
+        if (snapshotId === ctl.candidate || (await pageOf(snapshotId))) return;
       }
       await (
         await caches.open(HTML_CACHE)
@@ -779,7 +323,7 @@ function discover(force = false, install = false): Promise<void> {
       await stage(snapshotId);
     } catch (err) {
       // A full phone cannot keep even the new release's page (R110)
-      if (isStorageFull(err)) updateStopped = 'space';
+      if (isStorageFull(err)) updateStops('space');
       else console.warn('discovery failed', err);
     } finally {
       discovering = null;
@@ -792,26 +336,23 @@ function discover(force = false, install = false): Promise<void> {
 async function stage(snapshotId: string): Promise<void> {
   const rec = await getRelease(snapshotId);
   if (!rec || rec.state !== 'staging') return;
-  authBlocked = false;
-  storageFull = false;
-  const stopped = () => (updateStopped = authBlocked ? 'sign-in' : storageFull ? 'space' : null);
-  const okManifest = await request({ url: rec.manifestUrl, sha256: rec.manifestSha, bytes: 0 }, 3);
-  if (!okManifest) return void stopped();
+  updateBegins();
+  if (!(await request(manifestOf(rec), 3))) return updateStops();
   // A release that cannot be read or used yet stays the candidate, and the next check tries it again: a dropped
   // connection heals, and a release made for a newer worker is taken once the browser has installed that worker
   // (R51, decision 0055). Only a release that fails to start is refused for good (rollback()).
   const inv = await inventory(rec);
-  if (!inv) {
-    // A manifest this worker cannot read may be made for a newer one: ask the browser for it now, not only at the
-    // next launch, so an app that is only ever brought back to the front still gets it (decision 0106).
+  if (
+    !inv ||
+    inv.manifest.minWorkerProtocol > WORKER_PROTOCOL ||
+    inv.manifest.localDataSchema.readMin > LOCAL_DATA_SCHEMA.write
+  ) {
+    // A manifest this worker cannot read or use may be made for a newer one: ask the browser for it now, not only at
+    // the next launch, so an app that is only ever brought back to the front still gets it (decision 0106).
     void self.registration.update().catch(() => undefined);
     return;
   }
   const m = inv.manifest;
-  if (m.minWorkerProtocol > WORKER_PROTOCOL || m.localDataSchema.readMin > LOCAL_DATA_SCHEMA.write) {
-    void self.registration.update().catch(() => undefined);
-    return;
-  }
   // The Listen indexes of the languages this phone already listens in come with the release: Listen then opens offline
   // after the switch, and the cleanup knows which of its recordings the new release still uses (R290, R295).
   const listening = await heldListenLocales(await getRelease((await control()).active));
@@ -819,7 +360,7 @@ async function stage(snapshotId: string): Promise<void> {
     .map((locale) => m.assets.find((a) => a.url === m.content.listen?.locales[locale]))
     .filter((a): a is AssetEntry => !!a);
   const results = await Promise.all([...inv.required, ...listenIndexes].map((a) => request(a, 3)));
-  if (results.some((ok) => !ok)) return void stopped(); // incomplete: keep the working release and resume later
+  if (results.some((ok) => !ok)) return updateStops(); // incomplete: keep the working release and resume later
   const ctl = await control();
   if (!ctl.active) {
     // First installation: the running page already proved this release, so it starts healthy.
@@ -833,37 +374,15 @@ async function stage(snapshotId: string): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Pins, health and garbage collection (spec 7, 10.2)
+// Health and cleanup (spec 7, 10.2)
 // ---------------------------------------------------------------------------------------------
-
-const pin = (clientId: string, snapshotId: string) =>
-  write(['pins'], (pins) => pins.put({ snapshotId, at: Date.now() }, clientId));
-
-async function pinOf(clientId: string): Promise<string | null> {
-  return (await read<{ snapshotId: string } | undefined>('pins', (pins) => pins.get(clientId)))?.snapshotId ?? null;
-}
-
-/** The releases that open pages run. Every launch leaves a pin, so the cleanup (`readwrite`) deletes the ones of closed pages. */
-async function pinned(mode: IDBTransactionMode = 'readonly'): Promise<Set<string>> {
-  const open = new Set((await self.clients.matchAll({ includeUncontrolled: true })).map((c) => c.id));
-  const pins = (await db()).transaction('pins', mode).objectStore('pins');
-  const [ids, rows] = await Promise.all([requestResult(pins.getAllKeys()), requestResult(pins.getAll())]);
-  const held = new Set<string>();
-  (rows as { snapshotId: string; at: number }[]).forEach(({ snapshotId, at }, i) => {
-    const id = ids[i] as string;
-    // Unknown liveness is treated conservatively for a day.
-    if (open.has(id) || Date.now() - at < DAY_MS) held.add(snapshotId);
-    else if (mode === 'readwrite') pins.delete(id);
-  });
-  return held;
-}
 
 async function acknowledge(clientId: string): Promise<void> {
   const snapshotId = await pinOf(clientId);
   const ctl = await control();
   if (!snapshotId || snapshotId !== ctl.active) return;
   const rec = await getRelease(snapshotId);
-  if (rec && rec.state === 'active-unconfirmed') {
+  if (rec?.state === 'active-unconfirmed') {
     await putRelease({ ...rec, state: 'healthy', bootAttempts: 0 });
     setTimeout(collectGarbage, 10_000);
   }
@@ -908,173 +427,7 @@ async function sweep(): Promise<void> {
     const id = new URL(req.url).pathname.slice(SNAPSHOT_PREFIX.length);
     if (!roots.has(id)) await htmlCache.delete(req);
   }
-  indexCache = null;
-}
-
-// ---------------------------------------------------------------------------------------------
-// Bulk download (spec 9.1, 9.2) and status
-// ---------------------------------------------------------------------------------------------
-
-class LibraryPause extends Error {}
-let bulkRetryAt = 0;
-let resumeTimer: ReturnType<typeof setTimeout> | undefined;
-function scheduleBulk() {
-  clearTimeout(resumeTimer);
-  if (bulkRetryAt)
-    resumeTimer = setTimeout(
-      () => {
-        if (bulkRetryAt && navigator.onLine) void startBulk();
-      },
-      Math.max(0, bulkRetryAt - Date.now())
-    );
-}
-let bulk: BulkState = 'idle';
-let allowCellular = false;
-
-function setBulkState(s: BulkState): void {
-  bulk = s;
-  void kvSet('bulk', { state: s, allowCellular, bulkRetryAt });
-  void broadcast();
-}
-
-function onCellular(): boolean {
-  const c = (navigator as WorkerNavigator & { connection?: { type?: string } }).connection;
-  return c?.type === 'cellular';
-}
-
-function bulkMayRun(): boolean {
-  if (bulk !== 'running') return false;
-  if (onCellular() && !allowCellular) {
-    setBulkState('waiting-wifi');
-    return false;
-  }
-  return true;
-}
-
-// Keep one card at a time in the background slots. A new prediction supersedes earlier work across tabs.
-let smartRun = 0;
-async function startSmart(ids: string[], mobile: boolean, clientId: string): Promise<void> {
-  const run = ++smartRun;
-  const connection = (navigator as WorkerNavigator & { connection?: { saveData?: boolean } }).connection;
-  const allowed = () =>
-    run === smartRun &&
-    navigator.onLine &&
-    !connection?.saveData &&
-    (mobile || !onCellular()) &&
-    bulk !== 'running' &&
-    bulk !== 'waiting-wifi' &&
-    !storageFull;
-  if (!allowed() || !navigator.storage?.estimate) return;
-  const estimate = await navigator.storage.estimate().catch(() => null);
-  if (!estimate) return;
-  const release = (await pinOf(clientId)) ?? (await control()).active;
-  const inv = await inventory(await getRelease(release));
-  if (!inv) return;
-  await loadVerified();
-  let used = 0;
-  for (const item of verified.values()) used += item.bytes;
-  let count = 0;
-  for (const batch of smartBatches(ids, inv.clips, verified, smartRoom(estimate, used))) {
-    if (!allowed()) return;
-    if (count++ % 8 === 0) {
-      const client = (await self.clients.get(clientId)) as WindowClient | undefined;
-      if (client?.visibilityState !== 'visible') return;
-    }
-    if (!(await Promise.all(batch.map((item) => request(item, 5)))).every(Boolean)) return;
-  }
-}
-
-let bulkRun = 0;
-let interrupted = false;
-
-async function startBulk(): Promise<void> {
-  if (bulkRetryAt > Date.now()) return;
-  bulkRetryAt = 0;
-  interrupted = false;
-  const run = ++bulkRun;
-  const ctl = await control();
-  const inv = await inventory(await getRelease(ctl.active));
-  await loadVerified();
-  if (run !== bulkRun) return;
-  if (onCellular() && !allowCellular) return setBulkState('waiting-wifi');
-  // During first setup stage() starts the download as soon as the release is ready (R48).
-  if (!inv) return setBulkState('running');
-  const missing = [...inv.required, ...inv.optional].filter((a) => !onPhone(a.url, a.sha256));
-  if (!missing.length) return setBulkState('complete');
-  const estimate = await navigator.storage?.estimate?.().catch(() => undefined);
-  if (run !== bulkRun) return;
-  if (
-    estimate &&
-    !libraryFits(
-      missing.reduce((total, file) => total + file.bytes, 0),
-      estimate
-    )
-  )
-    return setBulkState('space');
-  if (!navigator.onLine) return setBulkState('offline');
-  setBulkState('running');
-  // Study's recordings come in packs when the release has them (0351); the rest, and any pack that fails, one by one
-  const urlOf = new Map(inv.optional.map((a) => [a.sha256, a.url]));
-  const packs = inv.packs ? await libraryPacks(inv.optional) : [];
-  // libraryPacks groups every distinct digest in the optional index (0351).
-  const packed = new Set(packs.length ? urlOf.values() : []);
-  const wanted = packs.filter((p) => missingRuns(p, (sha) => onPhone(urlOf.get(sha)!, sha)).length);
-  const keepGoing = () => run === bulkRun && bulkMayRun();
-  const complete =
-    (await transfer(
-      missing.filter((a) => !packed.has(a.url)),
-      async (file) => keepGoing() && request(file, 4)
-    )) && (await transfer(wanted, async (pack) => keepGoing() && startPack(pack, urlOf), PACKS_AT_ONCE));
-  if (run === bulkRun && bulk === 'running')
-    setBulkState(complete ? 'complete' : navigator.onLine ? 'paused' : 'offline');
-}
-
-async function status(): Promise<SwStatus> {
-  await loadVerified();
-  const ctl = await control();
-  const active = await getRelease(ctl.active);
-  const inv = await inventory(active);
-  const cand = await getRelease(ctl.candidate);
-  let verifiedBytes = 0;
-  let totalBytes = 0;
-  // Without its page the release cannot open offline, whatever else is on the phone (R508). An inventory means an
-  // active release.
-  let requiredOk = !!inv && (await hasPage(ctl.active!));
-  if (inv) {
-    for (const a of [...inv.required, ...inv.optional]) {
-      totalBytes += a.bytes;
-      if (onPhone(a.url, a.sha256)) verifiedBytes += a.bytes;
-      else if (inv.required.includes(a as AssetEntry)) requiredOk = false;
-    }
-  }
-  return {
-    protocol: SW_PROTOCOL,
-    activeGeneration: active?.generation ?? 0,
-    updateReady: cand?.state === 'ready',
-    updateWaitsFor: updateStopped ?? (cand?.state === 'staging' ? 'download' : null),
-    offlineReady: requiredOk,
-    verifiedBytes,
-    totalBytes,
-    bulk,
-    ...(bulkRetryAt ? { bulkRetryAt } : {})
-  };
-}
-
-let lastBroadcast = 0;
-let broadcastTimer: ReturnType<typeof setTimeout> | null = null;
-async function broadcast(): Promise<void> {
-  const s = await status();
-  for (const c of await self.clients.matchAll()) c.postMessage({ type: 'status', status: s } satisfies WorkerMessage);
-  lastBroadcast = Date.now();
-}
-
-function onProgress(): void {
-  if (broadcastTimer) return;
-  const wait = Math.max(0, 700 - (Date.now() - lastBroadcast));
-  broadcastTimer = setTimeout(() => {
-    broadcastTimer = null;
-    void broadcast();
-  }, wait);
+  forgetIndex();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1086,7 +439,11 @@ self.addEventListener('message', (event) => {
   if (!msg || msg.protocol !== SW_PROTOCOL || typeof msg.type !== 'string') return;
   const port = event.ports[0];
   const source = event.source as Client | null;
-  const reply = async () => port?.postMessage({ type: 'status', status: await status() } satisfies WorkerMessage);
+  /** Answers at once, and keeps the worker alive for as long as a download it started goes on */
+  const reply = async (download?: Promise<void>) => {
+    port?.postMessage({ type: 'status', status: await status() } satisfies WorkerMessage);
+    return download;
+  };
 
   const work = (async () => {
     switch (msg.type) {
@@ -1094,18 +451,7 @@ self.addEventListener('message', (event) => {
       case 'setup':
         await restoredBulk;
         if (msg.type === 'setup') await discover(true, true);
-        if (
-          navigator.onLine &&
-          ((interrupted && msg.type === 'setup') ||
-            bulk === 'offline' ||
-            (bulk === 'waiting-wifi' && !onCellular()) ||
-            (bulkRetryAt && bulkRetryAt <= Date.now()))
-        ) {
-          const download = startBulk();
-          await reply();
-          return download;
-        }
-        return reply();
+        return reply(libraryGoesOn(msg.type === 'setup') ? startBulk() : undefined);
       case 'check-update':
         await discover(true);
         return reply();
@@ -1120,9 +466,8 @@ self.addEventListener('message', (event) => {
         if (!Array.isArray(msg.items) || ![0, 1, 2].includes(msg.priority)) return;
         const known = await expectedIndex();
         for (const it of msg.items.slice(0, 12)) {
-          const exp = known.get(it.url);
-          if (exp && exp.sha256 === it.sha256)
-            void request({ url: it.url, sha256: exp.sha256, bytes: exp.bytes }, msg.priority);
+          const file = known.get(it.url);
+          if (file && file.sha256 === it.sha256) void request(file, msg.priority);
         }
         return;
       }
@@ -1131,19 +476,7 @@ self.addEventListener('message', (event) => {
         return;
       case 'bulk':
         await restoredBulk;
-        allowCellular = !!msg.allowCellular;
-        if (msg.action === 'start') {
-          const download = startBulk();
-          await reply();
-          return download;
-        } else {
-          bulkRetryAt = 0;
-          scheduleBulk();
-          setBulkState('paused');
-          interrupted = false;
-          bulkRun++;
-        }
-        return reply();
+        return reply(chooseBulk(msg.action === 'start', !!msg.allowCellular));
       case 'reminder-copy':
         if (typeof msg.title === 'string' && typeof msg.body === 'string')
           await kvSet('reminderCopy', { title: msg.title.slice(0, 80), body: msg.body.slice(0, 200) });
@@ -1152,112 +485,5 @@ self.addEventListener('message', (event) => {
   })();
   event.waitUntil(
     work.catch((err) => port?.postMessage({ type: 'error', message: String(err) } satisfies WorkerMessage))
-  );
-});
-
-// Restore bulk state after the worker restarts.
-const restoredBulk = kvGet<{ state: BulkState; allowCellular: boolean; bulkRetryAt?: number }>('bulk').then((s) => {
-  if (!s) return;
-  allowCellular = s.allowCellular;
-  interrupted = s.state === 'running';
-  bulk = interrupted ? 'paused' : s.state;
-  bulkRetryAt = s.bulkRetryAt ?? 0;
-  if (bulkRetryAt > Date.now()) scheduleBulk();
-});
-
-// ---------------------------------------------------------------------------------------------
-// Faults (decision 0116): kept in the usage store for the app to count at its next start, as the worker knows no
-// account. Each is kept once per kind, name and place in this worker's life, and never awaited where a page waits.
-// ---------------------------------------------------------------------------------------------
-
-const noted = new Set<string>();
-
-/** Keeps a fault with the release it concerns: the one running, the one being downloaded, or a given generation */
-function noteFault(
-  kind: FaultKind,
-  err: unknown,
-  where: string,
-  release: 'active' | 'candidate' | number = 'active'
-): void {
-  try {
-    const name = faultName(err);
-    const key = `${kind}|${name}|${where}`;
-    if (noted.has(key) || noted.size >= 50) return;
-    noted.add(key);
-    void (async () => {
-      let generation = typeof release === 'number' ? release : 0;
-      if (typeof release !== 'number') {
-        const ctl = await control();
-        generation =
-          (await getRelease(release === 'candidate' ? (ctl.candidate ?? ctl.active) : ctl.active))?.generation ?? 0;
-      }
-      await addUnclaimed({ kind, name, where, generation });
-    })().catch(() => undefined);
-  } catch {
-    /* keeping a fault must never become one */
-  }
-}
-
-self.addEventListener('error', (e) => noteFault('worker', e.error, eventPlace(e, self.location.origin)));
-self.addEventListener('unhandledrejection', (e) =>
-  noteFault('worker', e.reason, codePlace((e.reason as { stack?: unknown } | null)?.stack, self.location.origin))
-);
-
-// ---------------------------------------------------------------------------------------------
-// Usage statistics upload after the app closed (docs/decisions/0011). Chrome on Android only;
-// elsewhere the page uploads at the next launch. The page registers both tags.
-// ---------------------------------------------------------------------------------------------
-
-interface SyncEventLike extends ExtendableEvent {
-  readonly tag: string;
-}
-
-self.addEventListener(
-  'sync' as keyof ServiceWorkerGlobalScopeEventMap,
-  ((event: SyncEventLike) => {
-    if (event.tag !== USAGE_SYNC_TAG) return;
-    // A rejected promise asks the browser to retry the sync later with its own backoff.
-    event.waitUntil(
-      uploadIfDue().then((outcome) => {
-        if (outcome === 'offline' || outcome === 'failed') throw new Error(`usage upload ${outcome}`);
-      })
-    );
-  }) as EventListener
-);
-
-self.addEventListener(
-  'periodicsync' as keyof ServiceWorkerGlobalScopeEventMap,
-  ((event: SyncEventLike) => {
-    if (event.tag === USAGE_SYNC_TAG) event.waitUntil(uploadIfDue().then(() => undefined));
-  }) as EventListener
-);
-
-// ---------------------------------------------------------------------------------------------
-// Study reminders by Web Push (docs/decisions/0024). The push carries no text; the words are the ones the
-// page last gave in the learner's interface language. Every push must show a notification.
-// ---------------------------------------------------------------------------------------------
-
-self.addEventListener('push', (event) => {
-  event.waitUntil(
-    (async () => {
-      const copy = await kvGet<{ title: string; body: string }>('reminderCopy').catch(() => undefined);
-      await self.registration.showNotification(copy?.title ?? 'Fluent', {
-        body: copy?.body ?? '',
-        tag: 'fluent-reminder',
-        data: { url: '/' }
-      });
-    })()
-  );
-});
-
-self.addEventListener('notificationclick', (event) => {
-  event.notification.close();
-  event.waitUntil(
-    (async () => {
-      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-      const open = windows.find((c) => new URL(c.url).origin === self.location.origin);
-      if (open) await open.focus();
-      else await self.clients.openWindow('/');
-    })()
   );
 });

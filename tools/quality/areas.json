@@ -79,6 +79,7 @@
 
     "apps/learner/": ["shell", "look"],
     "apps/learner/src/sw/": ["updates"],
+    "apps/learner/src/sw/downloads.ts": ["updates", "study", "listen"],
     "apps/learner/src/sw/smart-download.ts": ["updates", "study", "listen"],
     "apps/learner/src/sw/library-transfer.ts": ["updates", "study", "listen"],
     "apps/learner/src/assets/": ["look", "sign-in"],
