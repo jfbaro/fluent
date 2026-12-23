@@ -54,12 +54,15 @@ domain, or Cloudflare refuses it. The mail records live under other names and ar
 Without the sending records, sign-in codes do not reach inboxes. Without the proxy on the two Fluent names, nothing here
 (HTTPS, rules, caching) would apply.
 
+The zone is shared: it also holds records of other projects, which are not Fluent's and are not in this table. They are not
+touched by anything here, but a move of the zone moves them too.
+
 | Registrar setting | Value | Why |
 | --- | --- | --- |
 | Auto-renew | On, paid years ahead | A lapsed domain takes both sites and every installed copy with it ([0123](../decisions/0123-fluent-has-its-own-address-and-the-old-one-stays.md)) |
 | Registrar lock | On | Stops a transfer nobody asked for |
 | WHOIS privacy | On | Keeps the owner's contact details off the public record |
-| DNSSEC | **On** since 22 Dec 2026, waiting for the registrar to publish the key | See [DNSSEC](#dnssec) |
+| DNSSEC | **On** since 22 Dec 2026, active by 23 Dec | See [DNSSEC](#dnssec) |
 
 ## HTTPS and TLS
 
@@ -102,7 +105,7 @@ from São Paulo, staging's about 25 ms.
 | Email obfuscation, Server-side excludes, Replace insecure JS libraries | On (defaults) | They rewrite HTML at the edge only when they find an email address, `<!--sse-->` tags or an old library. Fluent's pages have none, so they do nothing today. Not tested with a page that has one. | Nothing | Default |
 | Notifications | **HTTP DDoS Attack Alert** by email, plus the default budget alert | Tells the owner by email when an attack starts or any charge appears. A budget alert only warns, it cannot stop spending. | The owner finds out from learners | Hand |
 | Turnstile (human check) | **No widget exists**, so the check is off on both sites | [0014](../decisions/0014-open-sign-up-and-abuse-protection.md) plans it; it is free, and see [worth changing](#worth-changing-and-not-done) | New-address code requests rely on the other limits and the daily cap | Hand, then `setup:cloudflare` flags |
-| DNSSEC | On since 22 Dec 2026 (status pending until the registrar publishes the key) | See [DNSSEC](#dnssec) | A forged DNS answer could point the name elsewhere | Hand |
+| DNSSEC | On since 22 Dec 2026, active by 23 Dec | See [DNSSEC](#dnssec) | A forged DNS answer could point the name elsewhere | Hand |
 
 The Worker adds its own protection in front of all this: the `AUTH_LIMITER` (20 sign-in requests a minute per network) and
 `REQUEST_LIMITER` (600 other requests a minute per network) bindings, the per-address, network and browser code limits and
@@ -192,7 +195,10 @@ DNSSEC signs the zone, so a resolver can tell a real answer for `fluent.barolab.
 Registrar adds the key to the `.dev` registry by itself, which takes one to two days. Until then the status reads *pending*, a resolver finds
 no key at the parent and answers as before, and nothing can break. The first checks, made right after turning it on: both sites, the sign-in
 options, the MX, SPF, DKIM and DMARC records and the Email Routing status (ready) all answered through Google's and Cloudflare's resolvers.
-The step that matters, validation once the key is published, is written here when it has been seen.
+
+**Validated on 23 December 2026 at 12:00 UTC.** The status was *active*, and the DS record was at the parent. Google's and Cloudflare's resolvers,
+which check signatures, answered with the authenticated-data flag set and no error for the addresses of both sites, the MX, SPF, DKIM, DMARC
+and sending records. Both sites and the sign-in options answered, and Email Routing was still *ready*. Nothing needed undoing.
 
 - **Where.** The domain is registered at Cloudflare Registrar, so Cloudflare adds the delegation signer (DS) record for you: in Domain
   Registration > Manage Domains > `barolab.dev` > Configuration > Enable DNSSEC (or DNS > Settings > DNSSEC). The registrar notices the
