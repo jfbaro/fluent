@@ -123,6 +123,11 @@ export const COUNTER_NOTES: Record<string, string> = {
   'signIn.ended':
     'Launches where the daily sign-in check found that the Worker no longer knows this phone’s session (decision 0106)',
   'signIn.again': 'Sign in tapped to sign in again, on All done or after Check for updates (decision 0106)',
+  'passkeyOffer.shown':
+    'Whether to sign in with Face ID or a passkey next time, asked after a sign-in (once per phone)',
+  'passkeyOffer.turnedOn': 'Turned on from that question',
+  'passkeyOffer.notNow': 'That question put off with Not now or closed (it never shows again on that phone)',
+  'passkeyOffer.failed': 'Turn on tapped there, and the phone’s own dialog was closed or the passkey was not saved',
   'invite.opened': 'Opened Invitations',
   'invite.shared': 'Shared or copied an invitation',
   'invite.codeShown': 'Displayed invitation digits',

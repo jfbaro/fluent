@@ -354,7 +354,7 @@ The job runs separately from the repository scans and has no deployment permissi
 | `navigation.spec.ts` | Tab and screen navigation, history and return behaviour |
 | `phone-matrix.spec.ts` | The five tabs offline across languages, appearances and phone widths |
 | `sign-in.spec.ts` | Open sign-up, codes (wrong, expired, used, resent), the human check, new account pacing, two addresses per browser, sign-up modes, blocking, signing out |
-| `passkeys.spec.ts` | Making a passkey, signing in with it twice, removing it, confirming by code and by Google, closing the dialog, no connection, another account, a phone that keeps none, the first card offline. Chrome uses its own virtual authenticator, Safari a stand-in |
+| `passkeys.spec.ts` | The question after the first sign-in and its answers, by its name on an iPhone, nothing about it on a phone without one, a phone that already holds the key, making a passkey, signing in with it twice, removing it here and elsewhere, confirming by code and by Google, closing the dialog, no connection, another account, a phone that keeps none, the first card offline. Chrome uses its own virtual authenticator, Safari a stand-in |
 | `google-sign-in.spec.ts` | Sign in with Google for a new and an existing account, a busy provider, cancelling, finishing in another browser view, paused sign-up, blocked accounts, the admin, the privacy policy |
 | `study.spec.ts` | Both faces, turning the card, rating by button, swipe and key, swipes from text, a tap and reversed or completed drags from Translate, hints, Undo, hiding, failed saves, missed cards returning, end-of-session states |
 | `gestures.spec.ts` | Swipe assignments and reset, what each swipe did, edge swipe back on iPhone, haptics on iPhone and Android |
@@ -401,12 +401,12 @@ flowchart LR
   Welcome -->|Tap elsewhere on card| Turn[Turn the sample to meaning and example]
 ```
 
-#### Sign-in (0221, 0331, 0332)
+#### Sign-in (0221, 0331, 0332, 0537)
 
 ```mermaid
 flowchart LR
   SignIn[Sign in] --> Google[Continue with Google] --> Account
-  SignIn --> Passkey[Passkey, on a phone that keeps them] --> Account
+  SignIn --> Passkey[Passkey, on a phone where one was turned on] --> Account
   SignIn --> CodeChoice[Email or invitation code] --> Email[Email address] --> Mail[Paced delivery or relay]
   Mail -->|Email| Resend[Resend]
   Resend --> Code[Code field in Fluent]
@@ -414,6 +414,7 @@ flowchart LR
   Code -->|Verify| Account[Same account]
   Account -->|First study on the phone| Plan[Study plan]
   Plan -->|Skip or start| Study[First card]
+  Study -->|Once per phone, after Google or a code| Ask[Use Face ID or a passkey next time?]
 ```
 
 #### Verification email (0147)

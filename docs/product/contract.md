@@ -86,6 +86,7 @@ Library, Progress and Settings have journeys but no promises here yet, except wh
 | C-SIGNIN-15 | A passkey opens the account it was made in, with no address typed, until the learner removes it. | journey |
 | C-SIGNIN-16 | Making or removing a passkey needs a recent sign-in. Fluent asks for one and comes back to the same screen. | journey |
 | C-SIGNIN-17 | A passkey is asked for only on a tap. Closing the phone's dialog, losing the connection or a phone that keeps none leaves every other way in. | journey |
+| C-SIGNIN-18 | Sign in shows a passkey only on a phone where one was turned on. Fluent offers it once per phone after signing in, over the first card and never before it. | journey |
 
 ## Progress and privacy
 

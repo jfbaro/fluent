@@ -1,7 +1,8 @@
 # 0534 A learner can sign in with a passkey
 
-**Accepted** on 22 December 2026, on the owner's request. Extends [0022](0022-sign-in-with-google.md) and
-[0029](0029-sign-in-methods.md). Admin has its own record,
+**Accepted** on 22 December 2026, on the owner's request. Where the button shows, the question after a sign-in and the
+name it goes by are now in [0537](0537-face-id-asked-once-after-signing-in.md). Extends
+[0022](0022-sign-in-with-google.md) and [0029](0029-sign-in-methods.md). Admin has its own record,
 [0535](0535-passkeys-for-the-admin.md).
 
 **Why.** Someone who signed out had to repeat Google or wait for a code. A passkey is a key that the phone or its

@@ -4,7 +4,7 @@
    * remove any. A change needs a sign-in from the last ten minutes, so the screen asks for one when it is older.
    */
   import type { Passkey, PasskeyList } from '@fluent/shared/api';
-  import { createPasskey, notePasskey, passkeyDismissed, passkeyRepeated } from '@fluent/shared/passkey';
+  import { notePasskey, passkeyDismissed } from '@fluent/shared/passkey';
   import { onMount } from 'svelte';
   import ButtonLabel from '../components/ButtonLabel.svelte';
   import ConfirmSheet from '../components/ConfirmSheet.svelte';
@@ -15,8 +15,7 @@
   import { app } from '../lib/app.svelte.ts';
   import { formatDate, t } from '../lib/i18n/i18n.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
-
-  const PATH = '/api/v1/passkeys';
+  import { makePasskey, passkeyHeld, passkeyName, PASSKEYS_PATH } from '../lib/sign-in/make-passkey.ts';
 
   let list = $state.raw<PasskeyList>();
   let busy = $state(false);
@@ -25,7 +24,7 @@
   let removing = $state.raw<Passkey | null>(null);
 
   onMount(() => {
-    const load = () => void run(() => api<PasskeyList>(PATH));
+    const load = () => void run(() => api<PasskeyList>(PASSKEYS_PATH));
     if (app.online) load();
     addEventListener('online', load);
     return () => removeEventListener('online', load);
@@ -42,7 +41,7 @@
     } catch (err) {
       const code = err instanceof ApiFailure && err.code;
       if (code === 'CONFIRM_ACCOUNT' || code === 'SIGNED_OUT') confirming = true;
-      else if (passkeyRepeated(err) || code === 'PASSKEY_EXISTS') toast(t('passkeyHere'));
+      else if (passkeyHeld(err)) toast(t('passkeyHere'));
       else if (code === 'PASSKEY_LIMIT') toast(t('passkeyLimit'));
       else if (!list) failed = true;
       else if (!passkeyDismissed(err)) toast(t(app.online ? 'errGeneric' : 'passkeysOffline'));
@@ -54,13 +53,7 @@
 
   async function create() {
     if (!list?.confirmed) return void (confirming = true);
-    const made = await run(async () => {
-      const answer = await createPasskey(await api(`${PATH}/options`, { method: 'POST' }));
-      return api<PasskeyList>(PATH, { body: { answer } });
-    });
-    if (!made) return;
-    notePasskey('learner', true);
-    toast(t('passkeyCreated'));
+    if (await run(makePasskey)) toast(t('passkeyReady', { way: passkeyName() }));
   }
 
   function ask(key: Passkey) {
@@ -71,7 +64,7 @@
   async function remove() {
     const id = removing?.id;
     removing = null;
-    if (!(await run(() => api<PasskeyList>(`${PATH}/${id}`, { method: 'DELETE' })))) return;
+    if (!(await run(() => api<PasskeyList>(`${PASSKEYS_PATH}/${id}`, { method: 'DELETE' })))) return;
     if (!list?.passkeys.length) notePasskey('learner', false);
     toast(t('passkeyRemoved'));
   }
@@ -118,7 +111,7 @@
       {:else if !app.online}<p class="caption" role="status">{t('passkeysOffline')}</p>
       {:else if failed}
         <p class="caption" role="alert">{t('errGeneric')}</p>
-        <button class="btn-text" onclick={() => run(() => api<PasskeyList>(PATH))}>{t('tryAgain')}</button>
+        <button class="btn-text" onclick={() => run(() => api<PasskeyList>(PASSKEYS_PATH))}>{t('tryAgain')}</button>
       {:else if busy}<p class="caption" role="status">{t('checking')}</p>{/if}
     </div>
   </div>

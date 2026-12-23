@@ -133,7 +133,8 @@ the Home Screen steps for Android and Copy link (0088), the backup offer on All 
 first rating (0090), which follows Listen's locked screen (mockup 18), and Translation assistance (0118): its switch
 on Explanations follows the switch rows of Settings (render 39), and the back of a card translated in place keeps the
 answer face's layout (render 40), and passkeys ([0534](../decisions/0534-passkeys-for-learners.md)): the list follows
-the rows of Settings (render 41) and Sign in keeps its layout, with one more button (render 42). The install manifest's screenshots (0091) are
+the rows of Settings (render 41) and Sign in keeps its layout, with one more button (render 42). The question after a sign-in
+([0537](../decisions/0537-face-id-asked-once-after-signing-in.md)) is the same sheet as every other question (render 43). The install manifest's screenshots (0091) are
 Day renders 03, 05, 19 and 11, written by `npm run render:screens`.
 The admin has no mockup either: it uses the learner's tokens and type one step denser, in panels, rows and tables
 that share one left edge ([0062](../decisions/0062-the-admin-looks-like-fluent.md)).
