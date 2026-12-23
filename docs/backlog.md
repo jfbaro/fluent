@@ -28,7 +28,6 @@ changes.
 | 9 | Server metrics per route | Requests, status, time and D1 time of each API route ([0017](decisions/0017-metrics-and-alerts.md), steps 2 and 4) |
 | 9a | A history of actions with a report | Compare the proposal in [scale](operations/scale.md) section 11 with the report form and the tap record that exist (0150, 0523). Protect cards, notes and personal text. |
 | 10 | Visual regression tests | Each screen compared in CI with an approved image, Day and Night |
-| 11 | Type-aware linting | ESLint with typescript-eslint, starting with unawaited promises |
 | 12 | Shorter Admin sessions | Sessions of 7 days for administrators, now that they have passkeys ([0535](decisions/0535-passkeys-for-the-admin.md)), need a decision. |
 | 13 | Learner polish | Reverse cards, Undo after deleting a personal expression, and a contact line |
 | 13e | Smaller learner scripts | Review the [current compressed budgets](../tools/quality/budgets.json) and measure further reductions without delaying the first card. Listen already loads separately. |

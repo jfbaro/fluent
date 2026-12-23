@@ -63,8 +63,8 @@ function replay(
 }
 
 describe('one rating', () => {
-  it('moves the card on: one more repetition, due after now and within the longest interval, sane memory', () => {
-    fc.assert(
+  it('moves the card on: one more repetition, due after now and within the longest interval, sane memory', async () => {
+    await fc.assert(
       fc.property(
         past,
         grade,
@@ -98,8 +98,8 @@ describe('one rating', () => {
     );
   });
 
-  it('gives the same schedule every time, so every phone that replays a rating agrees (C-STUDY-11)', () => {
-    fc.assert(
+  it('gives the same schedule every time, so every phone that replays a rating agrees (C-STUDY-11)', async () => {
+    await fc.assert(
       fc.property(past, grade, retention, maxInterval, (ratings, g, r, max) => {
         const start = Date.UTC(2026, 3, 1);
         const before = replay('same', ratings, start, { retention: r, maxInterval: max });
@@ -111,8 +111,8 @@ describe('one rating', () => {
     );
   });
 
-  it('never brings Mastered back sooner than Knew it, nor Knew it sooner than Missed it (C-STUDY-11)', () => {
-    fc.assert(
+  it('never brings Mastered back sooner than Knew it, nor Knew it sooner than Missed it (C-STUDY-11)', async () => {
+    await fc.assert(
       fc.property(past, fc.integer({ min: 0, max: 200 * 24 }), retention, maxInterval, (ratings, h, r, max) => {
         const start = Date.UTC(2026, 5, 1);
         const before = replay('order', ratings, start, { retention: r, maxInterval: max });
@@ -126,8 +126,8 @@ describe('one rating', () => {
     );
   });
 
-  it('the chance of recall stays between 0 and 1 and only falls as time passes', () => {
-    fc.assert(
+  it('the chance of recall stays between 0 and 1 and only falls as time passes', async () => {
+    await fc.assert(
       fc.property(
         past,
         fc.integer({ min: 0, max: 100 * 24 }),

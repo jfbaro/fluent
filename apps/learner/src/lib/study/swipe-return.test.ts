@@ -41,8 +41,8 @@ it.each(['slide', 'fade'] as const)('clears the armed label before reversing a d
     arriving
   });
   const finger = { target: node, button: 0, pointerId: 1, isPrimary: true, clientY: 150, preventDefault: vi.fn() };
-  handlers.get('pointerdown')!({ ...finger, clientX: 300, timeStamp: 0 });
-  handlers.get('pointermove')!({ ...finger, clientX: 100, timeStamp: 30 });
+  await handlers.get('pointerdown')!({ ...finger, clientX: 300, timeStamp: 0 });
+  await handlers.get('pointermove')!({ ...finger, clientX: 100, timeStamp: 30 });
   paint(35);
   expect(dataset).toEqual({ swipe: 'left', armed: 'true' });
   await handlers.get('pointerup')!({ ...finger, clientX: 100, timeStamp: 50, type: 'pointerup' });

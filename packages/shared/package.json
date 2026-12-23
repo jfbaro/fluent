@@ -3,10 +3,18 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
+  },
   "exports": {
     "./*": "./src/*.ts",
     "./components/*": "./src/components/*",
     "./tokens.css": "./src/tokens.css",
     "./base.css": "./src/base.css"
+  },
+  "devDependencies": {
+    "svelte": "5.61.1",
+    "svelte-check": "4.8.1",
+    "typescript": "6.0.3"
   }
 }
