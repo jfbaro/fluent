@@ -19,6 +19,8 @@ looked like nothing else in the app.
 - The words "Got it" are gone from the app, in all four languages (`gotIt`).
 - One disclosure for `<details>`: the label in the accent colour and a chevron that turns down when it opens. Install
   Fluent's "Can't find the button?" and Swipe guide's "Keyboard" use it, from one rule in `base.css`.
+- The last button of a sheet keeps at least 30 pt under it (more with a home indicator), so it stays a full touch target
+  clear of the tab bar's band: a checker that does not know a sheet lies over the bar saw Cancel half under it at 760 pt.
 - The install sheet keeps its height rule and its arrow at the foot, pointing at Safari's own button (0196). With no
   Got it, the arrow is the last thing in the sheet. 0294 keeps the steps in place as before.
 

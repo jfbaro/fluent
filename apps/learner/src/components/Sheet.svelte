@@ -219,7 +219,9 @@
     outline-offset: -4px;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 5px var(--pad) calc(22px + env(safe-area-inset-bottom));
+    /* The last button clears the tab bar's band by a full touch target, as a tool that does not know a sheet lies over
+       the bar needs (target size), even without a home indicator */
+    padding: 5px var(--pad) max(30px, calc(22px + env(safe-area-inset-bottom)));
   }
   /* The ring of every focused control, drawn when a key has the focus here and never after a touch (R514) */
   .content.ring:focus {
