@@ -1,6 +1,6 @@
 # 0533 Listen opens on its player, silent, where it stopped
 
-Proposed on 22 December 2026, at the owner's request. Amends [0144](0144-listen-shows-its-choices-on-first-use-only.md)
+Accepted on 22 December 2026, at the owner's request, and built in #413. Amends [0144](0144-listen-shows-its-choices-on-first-use-only.md)
 and [0325](0325-ready-to-listen.md), whose first screen and return screen go away, and
 [0521](0521-listen-time-in-the-top-bar.md) on what the top bar holds. Keeps the guarantees of
 [0161](0161-listen-preparation-and-restart.md) and [0427](0427-listen-place-and-recall.md).
